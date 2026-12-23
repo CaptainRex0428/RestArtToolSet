@@ -1,0 +1,105 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import os from 'node:os'
+import {spawnSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+const cli=fileURLToPath(new URL('../plugins/turing-sync/sync.mjs',import.meta.url))
+function machine(t) {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sync-machine-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const [home,root,tmp,dev,tools,other]=['home','workspace','tmp','dev','tools','other'].map(name=>{
+    const p=path.join(dir,name)
+    fs.mkdirSync(p)
+    return p
+  })
+  const env={...process.env,HOME:home,USERPROFILE:home,TEMP:tmp,TMP:tmp,TMPDIR:tmp,TURING_SYNC_HOME:path.join(dir,'index')}
+  for(const k of Object.keys(env))if(/^(DEV|TOOLS)_ROOT$/i.test(k))delete env[k]
+  function exec(args,input) {
+    return spawnSync(process.execPath,args,{cwd:root,encoding:'utf8',env,input})
+  }
+  assert.equal(exec(['-p',"require('os').homedir()"],'').stdout.trim(),home)
+  function call(op,args={},error) {
+    const {status,stdout,stderr}=exec([cli,op],JSON.stringify(args))
+    if(error) {
+      assert.equal(status,1,stdout)
+      assert.match(stderr,error)
+    } else {
+      assert.equal(status,0,stderr)
+      return JSON.parse(stdout)
+    }
+  }
+  function approve(patch) {
+    return {...patch,previewId:call('roots_preview',patch).previewId,confirm:true}
+  }
+  return {env,root,home,tmp,dev,tools,other,file:path.join(home,'.turing/bindings.json'),call,approve,exec}
+}
+
+test('machine bindings are local, explicit, atomic and preserve unrelated settings',t=>{
+  const {call,approve,exec,env,file,dev,tools,other}=machine(t)
+  const patch={DEV_ROOT:dev,TOOLS_ROOT:tools}
+  assert.equal(call('roots_status').DEV_ROOT.source,'unbound')
+  const args=approve(patch)
+  assert.ok(!fs.existsSync(path.dirname(file)))
+  call('roots_apply',{...args,confirm:false},/confirmation/)
+  call('roots_apply',{...args,DEV_ROOT:other},/changed/)
+  call('roots_apply',{...args,previewId:'1.x'},/Expired/)
+  assert.equal(call('roots_apply',args).result,'saved')
+  const stored=JSON.parse(fs.readFileSync(file))
+  assert.equal(call('roots_status').TOOLS_ROOT.source,'file')
+  const update=approve({DEV_ROOT:other})
+  fs.writeFileSync(file,'\uFEFF'+JSON.stringify({...stored,SCRATCH_ROOT:'PRIVATE_TEXT'}))
+  call('roots_apply',update,/changed/)
+  const next=approve({DEV_ROOT:other})
+  fs.writeFileSync(file+'.lock','')
+  call('roots_apply',next,/EEXIST/)
+  fs.unlinkSync(file+'.lock')
+  env.DEV_ROOT=dev
+  call('roots_apply',next,/changed/)
+  const out=call('roots_apply',approve({DEV_ROOT:other}))
+  assert.equal(out.after.DEV_ROOT.overridden,true)
+  assert.equal(out.after.DEV_ROOT.effective,dev)
+  assert.equal(JSON.parse(fs.readFileSync(file)).SCRATCH_ROOT,'PRIVATE_TEXT')
+  assert.equal(out.after.TOOLS_ROOT.stored,stored.TOOLS_ROOT)
+  const mcp=exec([cli,'mcp'],JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'sync_roots_status'}})+'\n')
+  assert.deepEqual(JSON.parse(JSON.parse(mcp.stdout).result.content[0].text),out.after)
+  assert.ok(!mcp.stdout.includes('PRIVATE_TEXT'))
+})
+
+test('invalid roots and unsafe binding targets fail closed',t=>{
+  const {call,home,root,tmp,dev,file,other}=machine(t)
+  const cloud=path.join(home,'BaiduSyncdisk')
+  fs.mkdirSync(cloud)
+  for(const p of [root,tmp,home,cloud,path.parse(dev).root,'relative'])call('roots_preview',{DEV_ROOT:p},/Disallowed|Absolute|project directory/)
+  call('roots_preview',{DEV_ROOT:dev,TOOLS_ROOT:dev},/separate/)
+  call('roots_preview',{DEV_ROOT:dev,file:'elsewhere'},/Unexpected/)
+  fs.symlinkSync(other,path.dirname(file),process.platform==='win32'?'junction':'dir')
+  call('roots_preview',{DEV_ROOT:dev},/Unsafe/)
+  fs.unlinkSync(path.dirname(file))
+  fs.mkdirSync(path.dirname(file))
+  fs.writeFileSync(file,'{')
+  call('roots_preview',{DEV_ROOT:dev},/Invalid JSON/)
+  fs.linkSync(file,path.join(other,'copy'))
+  call('roots_preview',{DEV_ROOT:dev},/Unsafe/)
+})
+
+test('saved roots require opt-in and revalidation at index apply',t=>{
+  const {call,approve,root,dev,tools,other,env}=machine(t)
+  call('preview',{root,useDevRoot:true},/Missing DEV_ROOT/)
+  fs.mkdirSync(path.join(root,'.codex/tools'),{recursive:true})
+  fs.mkdirSync(path.join(root,'.codex/registries'))
+  fs.writeFileSync(path.join(root,'.codex/tools/tools.manifest.json'),'{"tools":[{"id":"node","dir":"node"}]}')
+  fs.writeFileSync(path.join(root,'.codex/registries/DEV_PROJECTS_MANIFEST.md'),'| APP-001 | git | ${DEV_ROOT}/demo | x | x | x | x | x | x |')
+  fs.mkdirSync(path.join(dev,'demo'))
+  fs.mkdirSync(path.join(tools,'node'))
+  call('roots_apply',approve({DEV_ROOT:dev,TOOLS_ROOT:tools}))
+  assert.deepEqual(call('preview',{root}).items.map(i=>i.after.status),['declared','declared'])
+  const scope={root,useDevRoot:true,useToolsRoot:true}
+  call('preview',{...scope,devRoot:dev},/Choose either/)
+  const p=call('preview',scope)
+  assert.deepEqual(p.items.map(i=>i.after.status),['directory','directory'])
+  env.DEV_ROOT=other
+  call('apply',{...scope,previewId:p.previewId,confirm:true},/mismatch/)
+  assert.equal(call('status',{root}).revision,0)
+})

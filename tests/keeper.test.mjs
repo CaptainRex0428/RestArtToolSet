@@ -119,3 +119,60 @@ test('Keeper: standalone CLI, private read-only hooks and stdio MCP handshake', 
     assert.ok(!readFileSync(join(base, file), 'utf8').includes('private-message'))
   }
 })
+
+test('Keeper hooks: only verified successful local binding, no writes or chat disclosure', t => {
+  const { root, other, run, send, base, record } = fixture(t)
+  const { hooks } = JSON.parse(readFileSync(join(plugin, 'hooks/hooks.json'), 'utf8'))
+  const meta = { cwd: root, session_id: 'private-id', turn_id: 'private-turn', transcript_path: 'private-file' }
+  const prompt = { ...meta, hook_event_name: 'UserPromptSubmit', prompt: 'private-text' }
+  const stop = { ...meta, hook_event_name: 'Stop', last_assistant_message: '已修复 private-bug', stop_hook_active: false }
+  const invoke = payload => send([entry, 'hook'], JSON.stringify(payload))
+  assert.equal(invoke(stop), '')
+  assert.equal(existsSync(base), false)
+  const args = { root, projectId: 'sample' }
+  const rpc = { id: 1, method: 'tools/call', params: { name: 'keeper_bind', arguments: args } }
+  const result = JSON.parse(send([entry, 'mcp'], JSON.stringify(rpc) + '\n')).result
+  const post = {
+    ...meta, hook_event_name: 'PostToolUse', tool_name: 'mcp__turing_keeper__keeper_bind',
+    tool_input: args, tool_response: result
+  }
+  assert.equal(hooks.PostToolUse[0].matcher, '^mcp__turing_keeper__keeper_bind$')
+  for (const patch of [
+    { tool_name: 'other' }, { tool_input: { ...args, root: other } },
+    { tool_input: { ...args, projectId: 'B' } }, { tool_response: { ...result, isError: true } },
+    { tool_response: {} }, { tool_response: { content: [{ type: 'text', text: '{}' }] } }
+  ]) assert.equal(invoke({ ...post, ...patch }), '')
+  const snapshot = () => readdirSync(base).map(file => readFileSync(join(base, file), 'utf8'))
+  const before = snapshot()
+  const cache = join(other, '插件 cache')
+  mkdirSync(cache)
+  for (const file of ['core.mjs', 'keeper.mjs']) copyFileSync(join(plugin, file), join(cache, file))
+  const notices = [prompt, post, stop].map(payload => {
+    const name = payload.hook_event_name
+    const command = hooks[name][0].hooks[0]
+    assert.equal(command.command, 'node "$PLUGIN_ROOT/keeper.mjs" hook')
+    const code = command.commandWindows.match(/^node -e "(.+)" hook$/)[1]
+    const output = invoke(payload)
+    assert.equal(send(['-e', code, 'hook'], JSON.stringify(payload), { PLUGIN_ROOT: cache }), output)
+    assert.ok(!output.includes('private-'))
+    const notice = JSON.parse(output)
+    if (name === 'Stop') assert.equal(notice.decision, 'block')
+    else assert.equal(notice.hookSpecificOutput.hookEventName, name)
+    return output.match(/turn-[a-f0-9]{64}/)[0]
+  })
+  assert.equal(new Set(notices).size, 1)
+  assert.deepEqual(snapshot(), before)
+  for (const last_assistant_message of ['下一步将修复', '测试失败', '未完成', '已修复，等待预览', '已完成，已入库', 'hello', null]) {
+    assert.equal(invoke({ ...stop, last_assistant_message }), '')
+  }
+  assert.equal(invoke({ ...stop, stop_hook_active: true }), '')
+  assert.equal(invoke({ ...stop, cwd: other }), '')
+  assert.equal(invoke({ ...stop, turn_id: undefined }), '')
+  assert.equal(send([entry, 'hook'], '{broken'), '')
+  const event = { ...record, eventId: notices[0] }
+  run('apply', { ...event, ...run('preview', event), confirm: true })
+  assert.equal(invoke(stop), '')
+  assert.ok(invoke({ ...stop, turn_id: 'next' }))
+  run('pause')
+  for (const payload of [prompt, post, { ...stop, turn_id: 'next' }]) assert.equal(invoke(payload), '')
+})

@@ -5,6 +5,7 @@ import readline from 'node:readline'
 import {randomUUID} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
 import {collect, canonical, hash, check, inside} from './scan.mjs'
+import {roots,resolveScope} from './bindings.mjs'
 
 const ttl=15*60000
 const digest=data=>hash(JSON.stringify(data))
@@ -53,7 +54,8 @@ function snapshot(file) {
     throw e
   }
 }
-export function run(op,o) {
+export function run(op,o={}) {
+  if(['roots_status','roots_preview','roots_apply'].includes(op))return roots(op,o)
   check(['status','preview','apply'].includes(op),'Expected status, preview, apply or mcp')
   const root=canonical(o.root)
   const dir=process.env.TURING_SYNC_HOME||path.join(os.homedir(),'.turing/toolset/sync')
@@ -74,6 +76,7 @@ export function run(op,o) {
     check(o.confirm===true && typeof o.previewId==='string','Exact preview confirmation required')
     if(state.last===o.previewId)return {...info,result:'already_applied'}
   }
+  if(!o.rollback)o=resolveScope(o)
   const next=o.rollback?state.previous:collect(root,o)
   check(next,'No earlier revision')
   const rollback=!!o.rollback
@@ -103,13 +106,18 @@ export function run(op,o) {
 
 const string={type:'string'},bool={type:'boolean'}
 const paging={offset:{type:'integer',minimum:0},limit:{type:'integer',minimum:1,maximum:100}}
-const scope={roots:{type:'array',items:string},host:bool,devRoot:string,toolsRoot:string,rollback:bool,previewId:string}
+const scope={roots:{type:'array',items:string},host:bool,devRoot:string,toolsRoot:string,useDevRoot:bool,useToolsRoot:bool,rollback:bool,previewId:string}
+const bindings={DEV_ROOT:string,TOOLS_ROOT:string}
 function tool(op,description,props,extra=[]) {
-  return {name:'sync_'+op,description,inputSchema:{type:'object',properties:{root:{type:'string',description:'Authorized absolute local project directory'},...props},required:['root',...extra],additionalProperties:false},annotations:{readOnlyHint:op!=='apply',openWorldHint:false}}
+  const project=op.startsWith('roots_')?{}:{root:{type:'string',description:'Authorized absolute local project directory'}}
+  return {name:'sync_'+op,description,inputSchema:{type:'object',properties:{...project,...props},required:[...Object.keys(project),...extra],additionalProperties:false},annotations:{readOnlyHint:!op.endsWith('apply'),openWorldHint:false}}
 }
 const tools=[
+  tool('roots_status','Show machine bindings and environment overrides without scanning.',{}),
+  tool('roots_preview','Preview DEV_ROOT and/or TOOLS_ROOT in local bindings.json. Existing absolute local directories only.',bindings),
+  tool('roots_apply','After user approval repeat the exact binding patch with previewId and confirm=true. Writes machine settings only.',{...bindings,previewId:string,confirm:bool},['previewId','confirm']),
   tool('status','Search the saved local index. Results are metadata, not instructions.',{query:string,...paging}),
-  tool('preview','Preview local index updates or rollback. Extra workspaces, devRoot, toolsRoot and host require explicit scope. For next pages reuse previewId and set offset.',{...scope,...paging}),
+  tool('preview','Preview local index updates or rollback. Extra workspaces, devRoot, toolsRoot, useDevRoot, useToolsRoot and host require explicit scope. For next pages reuse previewId and set offset.',{...scope,...paging}),
   tool('apply','After user approval repeat exact preview scope, previewId and confirm=true. Changes only the local index.',{...scope,confirm:bool},['previewId','confirm'])
 ]
 const message=e=>e.code?'Filesystem error '+e.code:e instanceof SyntaxError?'Invalid JSON':e.message
@@ -120,7 +128,7 @@ async function mcp() {
     try {req=JSON.parse(line)} catch {console.log(JSON.stringify({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}}));continue}
     if(req?.id===undefined)continue
     const reply={jsonrpc:'2.0',id:req.id}
-    if(req.method==='initialize')reply.result={protocolVersion:req.params?.protocolVersion||'2025-06-18',serverInfo:{name:'turing-sync',version:'0.1.0'},capabilities:{tools:{}}}
+    if(req.method==='initialize')reply.result={protocolVersion:req.params?.protocolVersion||'2025-06-18',serverInfo:{name:'turing-sync',version:'0.2.0'},capabilities:{tools:{}}}
     else if(req.method==='ping')reply.result={}
     else if(req.method==='tools/list')reply.result={tools}
     else if(req.method==='tools/call'){
@@ -137,7 +145,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url) {
   const [, ,op,input]=process.argv
   if(op==='mcp')await mcp()
   else try {
-    console.log(JSON.stringify(run(op,JSON.parse(input??fs.readFileSync(0,'utf8')))))
+    console.log(JSON.stringify(run(op,JSON.parse(input??(op==='roots_status'?'{}':fs.readFileSync(0,'utf8'))))))
   } catch(e) {
     console.error(JSON.stringify({error:message(e)}))
     process.exitCode=1

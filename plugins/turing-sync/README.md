@@ -33,6 +33,28 @@ Invoke-TuringAssetIndex status ($scope + @{query='skill'})
 
 For rollback, first set `$scope = @{root = (Get-Location).Path; rollback = $true}` and repeat the preview and review. Apply only the new preview. A rollback exchanges the previous and current index, preserving a single undo level. It never restores files. Preview tokens expire after 15 minutes. An immediate repeat of a successful apply returns the previous receipt. A changed scan, project, or index revision invalidates the token. Only an apply writes index data to `~/.turing/toolset/sync` or an absolute local `TURING_SYNC_HOME`. Each project is identified by its canonical absolute path. Moving the project changes that identity. An interrupted apply may leave a .lock file. Check for an active writer and preserve a backup before manual recovery.
 
+## Configure machine roots
+
+Use `sync_roots_status`, `sync_roots_preview` and `sync_roots_apply` over MCP. The corresponding CLI operations below use the PowerShell helper above. No project argument is needed. Select one or both existing local directories. Keep Git working copies in DEV_ROOT and installed tools in TOOLS_ROOT. They must be separate, outside cloud storage and temporary or system locations. No installation or directory scan occurs during configuration.
+
+```powershell
+Invoke-TuringAssetIndex roots_status @{}
+$patch = @{DEV_ROOT=(Read-Host 'Existing development root'); TOOLS_ROOT=(Read-Host 'Existing tools root')}
+$proposal = Invoke-TuringAssetIndex roots_preview $patch
+$proposal | ConvertTo-Json -Depth 5
+```
+
+Check the stored and effective paths. The matching environment variable takes priority over each file binding. An override stays active after saving. Only after approving the preview, run the following within 15 minutes.
+
+```powershell
+Invoke-TuringAssetIndex roots_apply ($patch + @{previewId=$proposal.previewId; confirm=$true})
+Invoke-TuringAssetIndex roots_status @{}
+```
+
+Only `roots_apply` updates `~/.turing/bindings.json`. It preserves unrelated keys. It never edits environment variables. Configure each machine independently. To correct a binding, preview and apply its replacement. Index rollback does not touch bindings.
+
+In a separately authorized index preview and apply, include `useDevRoot=true` or `useToolsRoot=true` to resolve the corresponding binding. Missing bindings stop that operation. Omitting both flags keeps the default scope unchanged. The one-time options `devRoot` and `toolsRoot` do not save settings and cannot be combined with the corresponding flag.
+
 ## Scope and evidence
 
 - Use absolute local paths. Additional ordered workspace roots go in `roots`. Keep scope consistent across runs. Omitting a workspace can remove its entries from the next index. Check `scopeChanged` and the removal list.
@@ -43,4 +65,4 @@ For rollback, first set `$scope = @{root = (Get-Location).Path; rollback = $true
 
 ## Interface
 
-The CLI accepts `status`, `preview` or `apply` followed by JSON or UTF-8 stdin. With `mcp` it serves `sync_status`, `sync_preview` and `sync_apply` over stdio. `status` and `preview` return up to 25 records by default. Set `limit` to 1–100 and `offset` to the next starting position. The index records local asset references. It has no remote synchronization or dependency installer.
+The index CLI accepts `status`, `preview` or `apply` followed by JSON or UTF-8 stdin. With `mcp` it serves `sync_status`, `sync_preview`, `sync_apply` and the three binding tools over stdio. `status` and `preview` return up to 25 records by default. Set `limit` to 1–100 and `offset` to the next starting position. The index records local asset references. It has no remote synchronization or dependency installer.

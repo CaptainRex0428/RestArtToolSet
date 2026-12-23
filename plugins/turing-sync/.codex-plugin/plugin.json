@@ -1,7 +1,7 @@
 {
   "name": "turing-sync",
-  "version": "0.2.0",
-  "description": "Configure local development and tool roots. Preview and reconcile project asset indexes with one-step rollback.",
+  "version": "0.3.0",
+  "description": "Configure roots, review local indexes and exchange approved project notes and asset metadata through a private folder.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {

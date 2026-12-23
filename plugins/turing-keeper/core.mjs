@@ -1,0 +1,136 @@
+import { createHash, randomUUID } from 'node:crypto'
+import { homedir } from 'node:os'
+import { isAbsolute, join, relative, resolve } from 'node:path'
+import { readFileSync, realpathSync, statSync, mkdirSync, writeFileSync, renameSync, unlinkSync, openSync, closeSync } from 'node:fs'
+
+function requireThat(test, message) {
+  if (!test) throw new Error(message)
+}
+const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
+const identifier = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(value)
+const local = value => typeof value === 'string' && isAbsolute(value) && !/^[/\\]{2}/.test(value)
+function resolveProject(root) {
+  requireThat(local(root), 'Pass an absolute local project root.')
+  const path = realpathSync.native(root)
+  requireThat(local(path) && statSync(path).isDirectory(), 'Expected a project directory.')
+  return process.platform === 'win32' ? path.toLowerCase() : path
+}
+
+function readState(file) {
+  try {
+    const state = JSON.parse(readFileSync(file, 'utf8'))
+    requireThat(state.schema === 1 && identifier(state.projectId) && Array.isArray(state.records)
+      && Number.isSafeInteger(state.revision), 'Invalid Keeper store.')
+    return state
+  } catch (err) {
+    if (err.code === 'ENOENT') return null
+    throw err
+  }
+}
+
+// Never overwrite another client's in-flight transaction.
+function exclusive(base, file, task) {
+  mkdirSync(base, { recursive: true, mode: 0o700 })
+  const lock = file + '.lock'
+  const fd = openSync(lock, 'wx', 0o600)
+  try {
+    const save = state => {
+      const tmp = file + '.' + randomUUID() + '.tmp'
+      writeFileSync(tmp, JSON.stringify(state) + '\n', { flag: 'wx', mode: 0o600, flush: true })
+      try { renameSync(tmp, file) } catch (err) { unlinkSync(tmp); throw err }
+      const written = readState(file)
+      requireThat(digest(written) === digest(state), 'Read-back failed. Check status before retrying.')
+      return written
+    }
+    return task(readState(file), save)
+  } finally {
+    closeSync(fd)
+    unlinkSync(lock)
+  }
+}
+
+const sensitive = /(?:password|passwd|api[-_ ]?key|authorization|secret|token|cookie|密码|密钥|令牌)\s*[:=：]|\bbearer\s+\S+|-----BEGIN |[A-Za-z]:[\\/]|(?:^|\s)\/|https?:\/\/|[\w.+-]+@[\w.-]+\.\w+|\b1[3-9]\d{9}\b|(?:sk-|gh[pousr]_|github_pat_)[\w-]{8,}/i
+
+function recordInput(input) {
+  const { eventId, kind, summary, evidence } = input
+  requireThat(identifier(eventId), 'Use a stable eventId (letters, digits, dot, dash or underscore).')
+  requireThat(['progress', 'decision', 'test', 'fix', 'blocker'].includes(kind), 'Unsupported kind.')
+  requireThat(typeof summary === 'string' && summary.trim() && summary.length <= 500
+    && !/[\x00-\x1f\x7f]/.test(summary) && !sensitive.test(summary), 'Supply one short, sanitized summary.')
+  requireThat(Array.isArray(evidence) && evidence.length > 0 && evidence.length <= 8, 'Supply 1 to 8 evidence references.')
+  const refs = evidence.map(value => {
+    requireThat(typeof value === 'string' && value.length <= 240 && !sensitive.test(value)
+      && !/[\x00-\x1f\\:*?"<>|]/.test(value)
+      && !value.split('/').some(p => !p || p.startsWith('.') || /[. ]$/.test(p))
+      && !/\.(pem|pfx|key|env)$/i.test(value), 'Use project-relative references with forward slashes.')
+    return value
+  })
+  return { eventId, kind, summary: summary.trim(), evidence: [...new Set(refs)].sort() }
+}
+
+function inspect(root, refs) {
+  return refs.map(ref => {
+    const file = realpathSync.native(resolve(root, ref))
+    const rel = relative(root, file)
+    requireThat(!isAbsolute(rel) && !rel.split(/[/\\]/).some(p => p.startsWith('.')), 'Evidence outside scope.')
+    const info = statSync(file)
+    requireThat(info.isFile(), 'Evidence must be a regular file.')
+    // Do not read the evidence contents.
+    return [ref, info.size, info.mtimeMs]
+  })
+}
+
+function describe(state) {
+  return state
+    ? { bound: true, projectId: state.projectId, paused: state.paused, revision: state.revision, count: state.records.length }
+    : { bound: false }
+}
+
+export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || join(homedir(), '.turing', 'toolset', 'keeper')) {
+  const root = resolveProject(input.root)
+  requireThat(local(base), 'Keeper storage must be an absolute local directory.')
+  const project = digest(root)
+  const file = join(base, project + '.json')
+  if (action === 'status') return describe(readState(file))
+
+  function execute(state, save) {
+    if (action === 'bind') {
+      requireThat(identifier(input.projectId), 'Invalid projectId.')
+      requireThat(!state || state.projectId === input.projectId, 'Directory already bound. No changes made.')
+      return describe(state || save({ schema: 1, projectId: input.projectId, paused: false, revision: 1, records: [] }))
+    }
+    requireThat(state, 'Bind the exact project directory first.')
+    if (action === 'pause' || action === 'resume') {
+      const paused = action === 'pause'
+      return describe(paused === state.paused ? state : save({ ...state, paused, revision: state.revision + 1 }))
+    }
+    requireThat(!state.paused, 'Keeper is paused for this project.')
+    if (action === 'query') {
+      const q = String(input.query || '').trim().toLowerCase()
+      const matches = state.records.filter(row => [row.eventId, row.kind, row.summary, ...row.evidence]
+        .some(s => s.toLowerCase().includes(q)))
+      return { ...describe(state), matches: matches.length, records: matches.slice(-20).reverse() }
+    }
+
+    requireThat(action === 'preview' || action === 'apply', 'Unknown operation.')
+    const record = recordInput(input)
+    const previous = state.records.find(r => r.eventId === record.eventId)
+    if (previous) {
+      const { savedAt, ...original } = previous
+      requireThat(digest(original) === digest(record), 'eventId already used for a different record.')
+      return { ...describe(state), status: 'unchanged', eventId: record.eventId, savedAt }
+    }
+
+    const now = Date.now()
+    const expiresAt = action === 'preview' ? now + 15 * 60_000 : input.expiresAt
+    const previewId = digest([project, state.projectId, state.revision, record, inspect(root, record.evidence), expiresAt])
+    if (action === 'preview') return { ...describe(state), status: 'preview', record, previewId, expiresAt }
+    requireThat(input.confirm === true && Number.isSafeInteger(expiresAt) && expiresAt > now
+      && input.previewId === previewId, 'Missing, stale or changed confirmation. Run preview again.')
+    const savedAt = new Date(now).toISOString()
+    const next = save({ ...state, revision: state.revision + 1, records: [...state.records, { ...record, savedAt }] })
+    return { ...describe(next), status: 'saved', eventId: record.eventId, savedAt }
+  }
+  return ['bind', 'pause', 'resume', 'apply'].includes(action)
+    ? exclusive(base, file, execute) : execute(readState(file))
+}

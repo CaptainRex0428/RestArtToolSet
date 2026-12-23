@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "turing_keeper": {
+      "command": "node",
+      "cwd": ".",
+      "args": [
+        "./keeper.mjs",
+        "mcp"
+      ]
+    }
+  }
+}

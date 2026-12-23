@@ -1,0 +1,13 @@
+{
+  "name": "turing-sync",
+  "version": "0.1.0",
+  "description": "Preview and reconcile local project asset indexes with one-step rollback.",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Turing Sync",
+    "shortDescription": "核对项目资源变动，确认后更新本地索引，支持回退。",
+    "developerName": "RestArtToolSet",
+    "category": "Developer Tools"
+  }
+}

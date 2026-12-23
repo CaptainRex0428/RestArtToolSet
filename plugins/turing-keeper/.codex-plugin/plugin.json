@@ -1,0 +1,19 @@
+{
+  "name": "turing-keeper",
+  "version": "0.1.0",
+  "description": "Keep project notes with evidence and explicit local approval.",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Turing Keeper",
+    "shortDescription": "Review and save local project notes.",
+    "longDescription": "Bind a project folder and search evidence-backed notes. Preview each entry before saving it locally.",
+    "developerName": "RestArtToolSet",
+    "category": "Developer Tools",
+    "brandColor": "#E96836",
+    "defaultPrompt": [
+      "Review local project memory."
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "turing_sync": {
+      "command": "node",
+      "cwd": ".",
+      "args": ["./sync.mjs", "mcp"]
+    }
+  }
+}

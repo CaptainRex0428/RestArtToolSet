@@ -1,0 +1,14 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+*.baiduyun.*
+*冲突文件*
+.env
+.env.*
+/.codex/
+/.agents/skills/
+.turing/
+node_modules/
+coverage/
+*.log
+*.tmp

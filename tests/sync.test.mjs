@@ -88,6 +88,6 @@ test('stdio MCP and stdin CLI work from an unrelated cwd',t=>{
   const frames=['initialize','tools/list','tools/call'].map((method,i)=>JSON.stringify({jsonrpc:'2.0',id:i,method,params:{name:'sync_preview',arguments:{root}}}))
   const reply=exec('mcp',frames.join('\n')+'\n')
   const answers=reply.stdout.trim().split('\n').map(line=>JSON.parse(line).result)
-  assert.equal(answers[1].tools.length,9)
+  assert.equal(answers[1].tools.length,20)
   assert.equal(JSON.parse(answers[2].content[0].text).target.skill,1)
 })

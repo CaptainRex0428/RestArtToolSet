@@ -1,12 +1,12 @@
 {
   "name": "turing-sync",
-  "version": "0.3.0",
-  "description": "Configure roots, review local indexes and exchange approved project notes and asset metadata through a private folder.",
+  "version": "0.4.0",
+  "description": "Configure roots, review local indexes and exchange approved project notes and asset metadata through a private folder or the separately approved public GitHub Hub.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Turing Sync",
-    "shortDescription": "核对项目资源变动，确认后更新本地索引，支持回退。",
+    "shortDescription": "核对本地资源，按授权将选中的项目记录同步到 GitHub Hub。",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools"
   }

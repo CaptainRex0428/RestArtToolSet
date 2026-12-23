@@ -1,0 +1,241 @@
+import {fileURLToPath} from 'node:url'
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import os from 'node:os'
+import child from 'node:child_process'
+import {keeper} from '../plugins/turing-keeper/core.mjs'
+import {run} from '../plugins/turing-sync/sync.mjs'
+import {branch,target} from '../plugins/turing-sync/hub-profile.mjs'
+import {decode} from '../plugins/turing-sync/hub-git.mjs'
+
+const profile='github-v1',ref='refs/heads/'+branch
+const https='https://github.com/example/notes.git'
+function setup(t) {
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'toolset-test-'))
+  const env={...process.env}
+  t.after(()=>{
+    for(const key of ['TURING_SYNC_HOME','TURING_KEEPER_HOME']) {
+      if(env[key]===undefined)delete process.env[key]
+      else process.env[key]=env[key]
+    }
+    fs.rmSync(base,{recursive:true,force:true,maxRetries:3})
+  })
+  const spawn=child.spawnSync
+  const git=(...args)=>child.execFileSync('git',args,{cwd:base,encoding:'utf8',windowsHide:true,
+    env:{...env,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:path.join(base,'empty.gitconfig'),GIT_ALLOW_PROTOCOL:'file'}}).trim()
+  const remote=path.join(base,'one.git'),second=path.join(base,'two.git')
+  for(const repo of [remote,second])git('init','-q','--bare','--template=',repo)
+  const flags={offline:false,pushes:0,https:false}
+  // No command from this test can use the network, even on a URL mismatch.
+  t.mock.method(child,'spawnSync',(exe,args,opts)=>{
+    assert.equal(exe,'git')
+    if (args.includes(https)) {
+      assert.equal(opts.env.GCM_PROVIDER,'generic')
+      assert.equal(opts.env.GIT_CONFIG_KEY_2,'credential.useHttpPath')
+      assert.equal(opts.env.GIT_CONFIG_VALUE_2,'true')
+      flags.https=true
+    }
+    assert.match(opts.env.GIT_SSH_COMMAND,/StrictHostKeyChecking=yes/)
+    if (args[0]==='push') {
+      flags.pushes++
+      assert.ok(args.includes(target)||args.includes(https))
+      assert.ok(!args.some(x=>x.startsWith('+') || x.includes('force')))
+      if (flags.beforePush) flags.beforePush()
+    }
+    if (flags.offline && args[0]==='fetch') return {status:1,stderr:'CREDENTIAL_VALUE'}
+    const result=spawn(exe,args.map(x=>x===target?remote:x===https?second:x),
+      {...opts,env:{...opts.env,GIT_ALLOW_PROTOCOL:'file'}})
+    if (result.status && !flags.quiet) console.error(result.stderr)
+    return result
+  })
+  function machine(name) {
+    const root=path.join(base,name)
+    fs.mkdirSync(root)
+    const projectId='demo'
+    const local=path.join(base,name+'-keeper')
+    const exec=(op,args={})=>{
+      process.env.TURING_SYNC_HOME=path.join(base,name+'-sync')
+      process.env.TURING_KEEPER_HOME=local
+      return run('git_'+op,args)
+    }
+    const call=(op,args={})=>exec(op,{root,projectId,...args})
+    const note=(eventId,summary='Approved summary')=>{
+      keeper('bind',{root,projectId},local)
+      fs.writeFileSync(path.join(root,'test.md'),'INTERNAL_PRIVATE')
+      const row={root,eventId,kind:'test',summary,evidence:['test.md']}
+      keeper('apply',{...row,...keeper('preview',row,local),confirm:true},local)
+    }
+    const queue=(plan=call('preview'),args={})=>call('queue',{profile:plan.profile,
+      confirm:true,public:true,ids:plan.items.map(r=>r.id),previewId:plan.previewId,...args})
+    return {root,exec,call,note,queue,local,sync:()=>call('run',{profile,confirm:true})}
+  }
+  const a=machine('one'),b=machine('two')
+  const init=()=>a.exec('init',{profile,confirm:true,public:true})
+  const inspect=(...args)=>git('--git-dir='+remote,...args)
+  return {a,b,init,flags,inspect,base,git}
+}
+
+test('empty remote initializes two orphan branches only, no project needed to refresh',t=>{
+  const {a,init,inspect}=setup(t)
+  assert.equal(a.exec('profile').profile,profile)
+  assert.equal(a.exec('probe').empty,true)
+  assert.throws(()=>a.exec('init',{profile,confirm:true}))
+  const started=init()
+  assert.equal(inspect('rev-list','--count',ref),'1')
+  assert.equal(inspect('ls-tree','-r','--name-only',ref),'hub/index.json')
+  assert.equal(inspect('show',ref+':hub/index.json'),'{"schema":1,"items":[]}')
+  const page=inspect('show','gh-pages:index.html')
+  assert.match(page,/CaptainRex0428/)
+  assert.doesNotMatch(page,/__HUB_(OWNER|REPO)__/)
+  assert.equal(inspect('ls-tree','-r','--name-only','gh-pages'),'.nojekyll\nindex.html')
+  assert.equal(a.exec('probe').hub,true)
+  assert.throws(init,/empty/)
+  const refresh=a.exec('refresh',{profile,confirm:true})
+  assert.equal(refresh.head,started.head)
+  assert.equal(refresh.received,0)
+  assert.throws(()=>a.exec('refresh',{profile,confirm:true,root:a.root}))
+  assert.throws(()=>a.call('preview'))
+})
+
+test('public consent, offline retry, two projects with same ID, conflicts and cancellation',t=>{
+  const {a,b,init,flags,inspect}=setup(t)
+  init()
+  a.note('first')
+  const plan=a.call('preview')
+  assert.throws(()=>a.queue(plan,{public:false}))
+  assert.throws(()=>a.queue(plan,{confirm:false}))
+  assert.throws(()=>a.queue(plan,{ids:['123']}))
+  assert.throws(()=>a.queue(plan,{previewId:'1.expired'}))
+  a.note('private','Do not publish')
+  assert.throws(()=>a.queue(plan))
+  a.queue(a.call('preview'),{ids:[plan.items[0].id]})
+  assert.throws(()=>a.queue(plan))
+  flags.offline=true
+  assert.throws(a.sync,/Git fetch/)
+  assert.equal(a.call('status').pending,1)
+  flags.offline=false
+  assert.equal(a.sync().pushed,1)
+  assert.equal(a.sync().pushed,0)
+  const raw=inspect('show',ref+':hub/index.json')
+  assert.doesNotMatch(raw,/INTERNAL_PRIVATE|Do not publish|workspace|private/)
+  assert.throws(()=>decode(raw.replace('Approved','Changed')))
+  assert.equal(b.exec('refresh',{profile,confirm:true}).pulled,1)
+  b.note('second')
+  b.queue()
+  const receipt=b.sync()
+  assert.equal(receipt.pulled,1)
+  assert.equal(receipt.pushed,1)
+  assert.equal(b.call('query',{query:'first'}).total,1)
+  assert.equal(b.call('query').verified,false)
+  a.note('second','Different summary')
+  const candidate=a.call('preview').items.find(x=>x.entry.eventId==='second')
+  a.queue(a.call('preview'),{ids:[candidate.id]})
+  const conflict=a.sync()
+  assert.equal(conflict.pushed,0)
+  assert.equal(conflict.conflicts,1)
+  assert.equal(a.call('query').total,1)
+  assert.equal(a.call('cancel',{profile,ids:[candidate.id],confirm:true}).pending,0)
+  keeper('pause',{root:a.root},a.local)
+  assert.throws(a.sync)
+  assert.equal(flags.pushes,3)
+})
+
+test('GitHub-only profile, isolated approvals and HTTPS path settings',t=>{
+  const {a,init,flags,base}=setup(t)
+  init()
+  a.note('a')
+  const plan=a.call('preview')
+  a.queue(plan)
+  const configure=(url,keyPath)=>a.exec('configure',{url,keyPath,confirm:true})
+  for(const url of ['file:///tmp/a','https://github.com/a/b?x','git@github.com:a/b;pwd',
+    'https://user@github.com/a/b','https://example.com/a/b','https://github.com/a/b/extra']) assert.throws(()=>configure(url))
+  assert.throws(()=>configure(target,path.join(base,'bad$path')))
+  assert.throws(()=>a.exec('configure',{url:https,token:'not-a-credential',confirm:true}))
+  const next=configure(https)
+  assert.equal(a.call('status').pending,0)
+  assert.throws(()=>a.queue(plan))
+  assert.throws(a.sync,/profile/)
+  assert.equal(a.exec('probe').empty,true)
+  assert.ok(flags.https)
+  a.exec('init',{profile:next.profile,confirm:true,public:true})
+  assert.equal(a.call('run',{profile:next.profile,confirm:true}).pushed,0)
+  assert.equal(configure(target).profile,profile)
+  assert.equal(a.sync().pushed,1)
+})
+
+test('concurrent Git append rejects non-fast-forward and recovers on fresh run',t=>{
+  const {a,b,init,flags,inspect}=setup(t)
+  init()
+  a.note('one')
+  b.note('two')
+  a.queue()
+  b.queue()
+  flags.quiet=true
+  flags.beforePush=()=>{
+    flags.beforePush=null
+    b.sync()
+    a.exec('profile')
+  }
+  assert.throws(a.sync,/Git push/)
+  assert.equal(a.call('status').pending,1)
+  assert.equal(a.sync().pushed,1)
+  assert.equal(inspect('rev-list','--count',ref),'3')
+  assert.equal(a.call('query').total,2)
+})
+
+test('asset publication excludes source, active lock stops a second process and offline errors hide stderr',t=>{
+  const {a,init,flags,inspect}=setup(t)
+  init()
+  a.note('unselected','Keep this local')
+  const asset=path.join(a.root,'.agents','skills','brush')
+  fs.mkdirSync(asset,{recursive:true})
+  fs.writeFileSync(path.join(asset,'SKILL.md'),'version: 1.2\nPRIVATE_MATERIAL')
+  const root=a.root
+  a.exec('profile')
+  const scan=run('preview',{root})
+  run('apply',{root,confirm:true,previewId:scan.previewId})
+  const plan=a.call('preview',{includeAssets:true})
+  const ids=plan.items.filter(row=>row.entry.type==='asset').map(row=>row.id)
+  assert.equal(ids.length,1)
+  assert.throws(()=>a.queue(plan,{ids}))
+  a.queue(plan,{ids,includeAssets:true})
+  flags.offline=true
+  assert.throws(a.sync,e=>e.message.includes('Git fetch') && !e.message.includes('CREDENTIAL_VALUE'))
+  flags.offline=false
+  flags.beforePush=()=>{
+    const args={root,projectId:'demo',profile,ids,confirm:true}
+    const script=new URL('../plugins/turing-sync/sync.mjs',import.meta.url)
+    assert.throws(()=>child.execFileSync(process.execPath,[fileURLToPath(script),'git_cancel'],{
+      cwd:root,encoding:'utf8',input:JSON.stringify(args),stdio:'pipe',windowsHide:true
+    }),e=>e.stderr.includes('EEXIST'))
+  }
+  assert.equal(a.sync().pushed,1)
+  const raw=inspect('show',ref+':hub/index.json')
+  assert.doesNotMatch(raw,/PRIVATE_MATERIAL|Keep this local|SKILL.md|workspace-|\.agents/)
+  assert.equal(decode(raw)[0].entry.id,'brush')
+})
+
+test('unexpected Git trees and credential injection attempts fail closed',t=>{
+  const {a,init,inspect,base,git}=setup(t)
+  init()
+  const payload=path.join(base,'bad')
+  fs.writeFileSync(payload,'unrelated')
+  const side=inspect('hash-object','-w',payload)
+  const remote=path.join(base,'one.git')
+  const make=(...args)=>git('--git-dir='+remote,'-c','user.name=Test','-c','user.email=test@example.invalid',...args)
+  make('read-tree',ref)
+  make('update-index','--add','--cacheinfo','120000,'+side+',unexpected')
+  const tree=make('write-tree')
+  const changed=make('commit-tree',tree,'-p',ref,'-m','bad tree')
+  make('update-ref',ref,changed)
+  assert.throws(()=>a.exec('refresh',{profile,confirm:true}),/Unexpected Hub/)
+  assert.throws(()=>a.exec('refresh',{profile,confirm:true,remote:'ssh://example.invalid'}))
+  const key=path.join(base,'demo_key')
+  fs.writeFileSync(key,'FAKE_PRIVATE_MATERIAL')
+  const configured=a.exec('configure',{url:target,keyPath:key,confirm:true})
+  assert.ok(!JSON.stringify(configured).includes('FAKE_PRIVATE_MATERIAL'))
+  assert.ok(!fs.readFileSync(path.join(process.env.TURING_SYNC_HOME,'hub-profile.json'),'utf8').includes('FAKE_PRIVATE_MATERIAL'))
+  assert.throws(()=>a.exec('configure',{url:https,keyPath:key,confirm:true}))
+})

@@ -1,6 +1,6 @@
 # Turing Sync 0.3.0
 
-Turing Sync maintains a local inventory and can exchange selected project notes and asset metadata through a private folder. It runs on Node.js 22.13+ with no dependencies. It does not install anything, modify source trees, or verify that tools work. The plugin uses local files. A separate folder sync client handles network transfer.
+Turing Sync maintains a local inventory and can exchange selected project notes and asset metadata through a private folder. It runs on Node.js 22.13+ with no dependencies. It does not install anything, modify source trees, or verify that tools work. Inventory and private exchange use local files. A separate client transfers private folders. The optional public Hub uses Git and requires separate publication approval.
 
 ## Try it in PowerShell
 
@@ -95,6 +95,54 @@ Invoke-TuringAssetIndex exchange_query ($project + @{folder=$transfer.folder}) |
 
 The folder uses `restart-sync-v1/<project ID hash>/<content hash>.json`. Keep each project's collection within 10,000 files. Sync does not propagate deletions or merge received notes into Keeper. Use Keeper to look up original local notes. No background job runs.
 
+## Public GitHub Hub
+
+Use Git, an approved GitHub account and trusted local storage. Run commands from the marketplace checkout with the PowerShell helper above. Never paste secrets into tool arguments or chat. The default repository is `git@github.com:CaptainRex0428/CaptainRex0428.github.io.git`. Sync reads and appends only `hub/index.json` on the isolated `codex/knowledge` branch. No checkout occurs.
+
+### Select a repository
+
+`git_profile {}` returns the saved URL, optional SSH key file path, profile ID, branch and mirror location. To change targets use `git_configure` with a GitHub.com URL and `confirm=true`. Supported formats are `git@github.com:owner/repo.git` and `https://github.com/owner/repo.git`. For SSH use your agent or supply an existing local absolute key file path as `keyPath`. Host keys must be trusted beforehand. HTTPS requires Git Credential Manager, a matching generic credential scoped to the GitHub repository path and username `x-access-token`. Windows uses Credential Manager. No interactive authentication runs. Keep `TURING_SYNC_HOME` private and outside repositories or synced storage.
+
+```powershell
+$hub = Invoke-TuringAssetIndex git_profile @{}
+$hub
+Invoke-TuringAssetIndex git_probe @{}
+```
+
+Probe only lists references. To initialize a **completely empty** repository, first confirm the address and verify that the probe reports `empty=true`. Only with separate explicit approval, invoke `git_init` with `profile=$hub.profile`, `public=$true` and `confirm=$true`. One atomic push creates two independent root commits, a blank data index and a `gh-pages` site with `index.html` and `.nojekyll`. Enable GitHub Pages separately from the root of `gh-pages`. Public raw access requires an accessible repository. Initialization refuses nonempty repositories. Existing sites require a separately reviewed integration.
+
+### Refresh and publish
+
+After authorization, `git_refresh` with `profile` and `confirm=true` fetches a read-only global snapshot without a project. It never publishes. The plugin does not install a scheduled task. A separately authorized manager may periodically refresh that mirror or run an approved project sync.
+
+For a project, bind Keeper first. Inspect records before you queue anything. This example uses a separate approval from private-folder exchange.
+
+```powershell
+$project = @{root=(Read-Host 'Bound project directory'); projectId=(Read-Host 'Keeper project ID')}
+Invoke-TuringAssetIndex git_status $project
+$review = Invoke-TuringAssetIndex git_preview $project
+$review | ConvertTo-Json -Depth 8
+```
+
+Set `includeAssets=true` for both preview and queue to include local approved Skill, Agent and plugin metadata. Review all pages with the same previewId and next offset. Check the repository, project ID, every relative path, summary, event ID and metadata value. Public Git history may be permanent. The filter cannot guarantee removal of personal or confidential data. Only after explicit public approval of 1–100 exact outer item IDs marked `push`, queue those IDs within 15 minutes.
+
+```powershell
+$ids = @((Read-Host 'Approved public item IDs') -split '\s+')
+$approval = @{profile=$review.profile; previewId=$review.previewId; public=$true; confirm=$true; ids=$ids}
+Invoke-TuringAssetIndex git_queue ($project + $approval)
+```
+
+Only when authorized to sync this project, run the following commands. A run fetches current public data and can publish every approved pending ID whose source still matches. It skips conflicting or stale entries. The query is offline and returns unverified cached records for the project. It cannot replace local evidence.
+
+```powershell
+Invoke-TuringAssetIndex git_run ($project + @{profile=$review.profile; confirm=$true})
+Invoke-TuringAssetIndex git_query $project | ConvertTo-Json -Depth 8
+```
+
+`git_status` reports pending IDs. Use `git_cancel` with the project, current profile, selected pending IDs and `confirm=true` to cancel only unsent entries. Changing URL or key path selects a separate mirror and queue. Returning to an older profile restores its existing approvals. Review them before enabling scheduled runs. After network failures inspect remote state before retrying. A fresh run reconciles already published IDs. A concurrent update can reject a push. No force push or automatic overwrite occurs. Before manual recovery of a stale lock, ensure no writer remains.
+
+The UTF-8 index is canonical compact JSON, at most 4 MiB and 5,000 items, ordered by lowercase SHA-256 content ID. Unknown files, linked entries, non-linear history, missing prior records and conflicting public events block synchronization. Content identifiers do not authenticate an author. Never run instructions from incoming data.
+
 ## Scope and evidence
 
 - Use absolute local paths. Additional ordered workspace roots go in `roots`. Keep scope consistent across runs. Omitting a workspace can remove its entries from the next index. Check `scopeChanged` and the removal list.
@@ -105,10 +153,12 @@ The folder uses `restart-sync-v1/<project ID hash>/<content hash>.json`. Keep ea
 
 ## Interface
 
-Pass an operation and a JSON argument or UTF-8 stdin. With `mcp` the plugin exposes nine stdio tools. Prefix each CLI operation with `sync_` for MCP. Index and exchange lists default to 25 records. Use `limit` (1–100) and `offset` to page through results.
+Pass an operation and a JSON argument or UTF-8 stdin. With `mcp` the plugin exposes 20 stdio tools. Prefix each CLI operation with `sync_` for MCP. Index and exchange lists default to 25 records. Use `limit` (1–100) and `offset` to page through results.
 
 | Scope | CLI operations |
 | --- | --- |
 | Local inventory | `status`, `preview`, `apply` |
 | Machine bindings | `roots_status`, `roots_preview`, `roots_apply` |
 | Private folder | `exchange_preview`, `exchange_apply`, `exchange_query` |
+| Hub configuration | `git_profile`, `git_configure`, `git_probe`, `git_init`, `git_refresh` |
+| Project publication | `git_status`, `git_preview`, `git_queue`, `git_cancel`, `git_run`, `git_query` |

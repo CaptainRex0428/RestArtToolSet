@@ -80,7 +80,7 @@ function append(dir, projectId, id, entry) {
   }
   check(read(file)===raw,'Exchange verification failed')
 }
-function inspect(o,query) {
+export function approvedSource(o) {
   const {projectId} = o
   check(identifier(projectId),'Invalid project ID')
   const root = canonical(o.root)
@@ -90,21 +90,6 @@ function inspect(o,query) {
   const binding = JSON.parse(read(path.join(keeper,digest(root)+'.json')))
   check(binding.schema===1 && binding.projectId===projectId && binding.paused===false &&
     Array.isArray(binding.records) && Number.isSafeInteger(binding.revision),'Need a matching, active Keeper binding')
-  const inbox = path.join(sync,namespace,hash(root),hash(projectId))
-  const received = readEntries(inbox,projectId)
-  let folder, outbox
-  if (!query || o.folder!==undefined) {
-    folder = canonical(directory(o.folder))
-    for (const local of [root,sync,keeper]) {
-      check(!inside(local,folder) && !inside(folder,local),'Use a separate private folder')
-    }
-    for (let d=folder;;d=path.dirname(d)) {
-      check(!stat(path.join(d,'.git')),'Exchange folder must be outside Git')
-      if (path.dirname(d)===d) break
-    }
-    outbox = path.join(folder,namespace,hash(projectId))
-  }
-  const shared = outbox ? readEntries(outbox,projectId) : new Map()
   const local = new Map()
   const excludedEvents = new Set()
   let skipped = 0
@@ -128,6 +113,30 @@ function inspect(o,query) {
         && !row.source.slice(prefix.length).startsWith('projects/')) add(projectEntry({...row,type:'asset'}))
     }
   }
+  return {root,sync,local,excludedEvents,skipped,revision,bindingRevision:binding.revision}
+}
+
+export {directory,read,stat,safe,identifier,projectEntry,envelope,digest}
+
+function inspect(o,query) {
+  const {projectId} = o
+  const {root,sync,local,excludedEvents,skipped,revision,bindingRevision} = approvedSource(o)
+  const keeper = directory(process.env.TURING_KEEPER_HOME || path.join(os.homedir(),'.turing/toolset/keeper'))
+  const inbox = path.join(sync,namespace,hash(root),hash(projectId))
+  const received = readEntries(inbox,projectId)
+  let folder, outbox
+  if (!query || o.folder!==undefined) {
+    folder = canonical(directory(o.folder))
+    for (const local of [root,sync,keeper]) {
+      check(!inside(local,folder) && !inside(folder,local),'Use a separate private folder')
+    }
+    for (let d=folder;;d=path.dirname(d)) {
+      check(!stat(path.join(d,'.git')),'Exchange folder must be outside Git')
+      if (path.dirname(d)===d) break
+    }
+    outbox = path.join(folder,namespace,hash(projectId))
+  }
+  const shared = outbox ? readEntries(outbox,projectId) : new Map()
   const all = new Map([...local,...received,...shared])
   const events = new Map()
   for (const [id,entry] of all) {
@@ -148,7 +157,7 @@ function inspect(o,query) {
     else if (local.has(id) && !shared.has(id)) items.push({id,entry,action:'push'})
     else if (shared.has(id) && !local.has(id) && !received.has(id)) items.push({id,entry,action:'pull'})
   }
-  const stamp = digest([root,projectId,inbox,outbox,!!o.includeAssets,binding.revision,revision,
+  const stamp = digest([root,projectId,inbox,outbox,!!o.includeAssets,bindingRevision,revision,
     [...local.keys()],[...received.keys()],[...shared.keys()],[...excludedEvents],skipped])
   return {stamp,items,skipped,inbox,outbox,received:received.size,shared:shared.size,conflicts:[...events.values()].filter(id=>!id).length}
 }

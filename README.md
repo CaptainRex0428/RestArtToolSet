@@ -5,9 +5,9 @@ Codex 插件市场 · Node.js 22.13+ · 无需安装 npm 依赖
 | 插件 | 用途 | 使用说明 |
 | --- | --- | --- |
 | Turing Keeper 0.2.0 | 绑定项目目录，预览、保存和查询带文件依据的项目记录，可随时暂停 | [命令与示例](plugins/turing-keeper/README.md) |
-| Turing Sync 0.3.0 | 配置开发与工具目录，更新本机资源索引，通过私有目录交换选中的项目记录和资源信息 | [命令与示例](plugins/turing-sync/README.md) |
+| Turing Sync 0.4.0 | 配置开发与工具目录，更新本机资源索引，通过私有目录交换记录，按条目授权发布到 GitHub | [命令与示例](plugins/turing-sync/README.md) |
 
-两个插件可单独安装。Keeper 和 Sync 默认把数据分别保存在本机 `~/.turing/toolset/keeper/` 和 `~/.turing/toolset/sync/`，按项目实际目录隔离。换目录后需重新绑定或建索引。跨设备交换需要本机已有且未暂停的 Keeper 绑定。公开仓库只分发插件，请把项目记录留在本机或指定的私有同步目录里。
+两个插件可单独安装。Keeper 和 Sync 默认把数据分别保存在本机 `~/.turing/toolset/keeper/` 和 `~/.turing/toolset/sync/`，按项目实际目录隔离。换目录后需重新绑定或建索引。同步项目记录需要本机已有且未暂停的 Keeper 绑定。只查看公开知识库时，无需绑定项目。
 
 ## 添加市场
 
@@ -91,6 +91,17 @@ Career 计划按求职过程组织材料，从分析岗位要求、针对岗位�
 摘要中只要出现正斜杠 `/`，Sync 就会跳过这条记录。文件路径请填在证据字段里，可用 `docs/guide.md` 这样的相对路径。
 
 **目录里的文件是明文。** 分享前请逐条检查摘要和文件名。自动筛查可能漏掉敏感信息，内容哈希也无法证明发送者身份。索引回退不能撤回已分享的记录。中断或过期后，请重新预览剩余条目再确认。完整示例见 [Sync 操作说明](plugins/turing-sync/README.md#exchange-records-between-computers)。
+
+## GitHub 公开知识库
+
+默认知识库位于 [CaptainRex0428.github.io](https://github.com/CaptainRex0428/CaptainRex0428.github.io) 的独立分支 `codex/knowledge`，网页从这个分支读取 `hub/index.json`。插件市场和知识库各自更新。私有目录里的收件、电脑配置和项目源文件不随知识库发布。
+
+- **选仓库**。用 `sync_git_profile` 查看当前地址。可以换成自己的 GitHub 仓库，通过 SSH 或 HTTPS 连接。换仓库后，待发条目留在原配置下。请在本机管理凭据，别把私钥或令牌发到对话里。
+- **查看公开内容**。用 `sync_git_refresh` 刷新本机公开索引。此操作不发送项目记录。需要定时检查时，让已获授权的管理器调用它。
+- **发布项目记录**。先用 `sync_git_preview` 核对目标、项目编号、摘要和证据路径。要包含资源信息时，再选择 `includeAssets`。只有明确同意公开的条目才可用 `sync_git_queue` 加入待发列表。授权同步后，`sync_git_run` 先检查远端，再提交仍符合条件的条目。两边同号异文时暂停发布该条。
+- **换电脑继续**。在另一台电脑绑定同一项目编号，核对仓库后运行项目同步。如果那台电脑已有获批的待发条目，这一步也会发送它们。用 `sync_git_query` 查询本机保存的公开项目记录，使用前请核对来源和本地文件。
+
+**公开内容可能长期保留在 Git 历史里。** 发布前请逐条去除个人信息、客户资料、凭据和敏感文件名。取消待发仅影响尚未发出的条目。首次使用空仓库时，可单独确认创建网页模板和空索引。GitHub Pages 仍需在仓库设置里启用。详见 [连接、初始化与发布说明](plugins/turing-sync/README.md#public-github-hub)。
 
 ## 从源码开发
 

@@ -1,9 +1,15 @@
 ---
 name: turing-sync
-description: Check Sync requirements, configure DEV_ROOT or TOOLS_ROOT, review local project inventory, exchange approved project records and asset metadata through a private folder, search received records, or manage explicitly approved public GitHub Hub synchronization. Use only for explicit runtime checks, configuration, inventory, exchange or lookup requests.
+description: Check Sync requirements, manage private sidebar project settings, review recovery or contribution plans, configure DEV_ROOT or TOOLS_ROOT, review local project inventory, exchange approved project records and asset metadata through a private folder, search received records, or manage explicitly approved public GitHub Hub synchronization. Use only for explicit runtime checks, configuration, inventory, exchange or lookup requests.
 ---
 
 Use the bundled turing_sync MCP tools. If unavailable, use Node with the absolute path to sync.mjs two levels above this file, with the operation and a JSON argument or UTF-8 stdin. No package installation is required.
+
+## Sidebar projects
+
+Read sync_private_status. Identify the requested sidebar project using its stable projectId and its local roots. Never infer consent from a matching path, an assigned item, a remote project, or a prior machine. Use sync_private_preview for settings, link, assign, authorize, sync, restore, remove or rollback. For remote reads confirm the intended destination and scope first. Show the exact changes, destination, conflicts, deletions and revoked grants. Resolve conflicts with a fresh preview. Only with explicit per-preview approval repeat the unchanged input with previewId and confirm=true in sync_private_apply. Never put secrets into arguments. Keep public Hub approvals separate.
+
+Pass projectId and one authorized root to project operations. Respect exclusions, scope denials and absent mappings. Never fall back to a legacy executable. For authorized recovery or contribution use the corresponding sync_recovery_* or sync_contribution_* tools. Show the plan and submit the exact approved preview including expiresAt. This only saves local plans or proposals. It grants no installation or publication rights.
 
 ## Machine bindings
 

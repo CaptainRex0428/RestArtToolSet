@@ -1,3 +1,4 @@
+import {projectScope} from './project-policy.mjs'
 import {canonicalKnowledge,validKnowledge,latestKnowledge,contentId} from './knowledge-contract.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -90,7 +91,8 @@ export function approvedSource(o,publicOnly=true) {
   const sync = directory(process.env.TURING_SYNC_HOME || path.join(os.homedir(),'.turing/toolset/sync'))
   const keeper = directory(process.env.TURING_KEEPER_HOME || path.join(os.homedir(),'.turing/toolset/keeper'))
   check(!inside(root,sync) && !inside(root,keeper),'Local stores must be outside the project')
-  const binding = JSON.parse(read(path.join(keeper,digest(root)+'.json')))
+  const scope=projectScope(root,projectId,'knowledge')
+  const binding = JSON.parse(read(path.join(keeper,scope.keeperKey+'.json')))
   check(binding.schema===1 && binding.projectId===projectId && binding.paused===false &&
     Array.isArray(binding.records) && Number.isSafeInteger(binding.revision),'Need a matching, active Keeper binding')
   const local = new Map()
@@ -115,9 +117,9 @@ export function approvedSource(o,publicOnly=true) {
     }
   }
   let revision = null
-  if (o.includeAssets===true && stat(path.join(sync,hash(root)+'.json'))) {
-    const index = JSON.parse(read(path.join(sync,hash(root)+'.json')))
-    check(index.project===hash(root) && Array.isArray(index.current.rows),'Invalid approved index')
+  if (o.includeAssets===true && stat(path.join(sync,scope.indexKey+'.json'))) {
+    const index = JSON.parse(read(path.join(sync,scope.indexKey+'.json')))
+    check(index.project===scope.indexKey && Array.isArray(index.current.rows),'Invalid approved index')
     revision = index.revision
     const prefix = 'workspace-0/'+path.basename(root)+'/'
     for (const row of index.current.rows) {
@@ -125,7 +127,7 @@ export function approvedSource(o,publicOnly=true) {
         && !row.source.slice(prefix.length).startsWith('projects/')) add(projectEntry({...row,type:'asset'}))
     }
   }
-  return {root,sync,local,excludedEvents,skipped,revision,bindingRevision:binding.revision,knowledge,epoch:binding.approvalEpoch??''}
+  return {root,sync,local,excludedEvents,skipped,revision,bindingRevision:binding.revision,knowledge,indexKey:scope.indexKey,epoch:scope.managed?digest([scope.epoch,binding.approvalEpoch]):(binding.approvalEpoch??'')}
 }
 
 export {directory,read,stat,safe,identifier,projectEntry,envelope,digest}
@@ -157,7 +159,7 @@ export function knowledgeView(local,rows) {
 
 function inspect(o,query) {
   const {projectId} = o
-  const {root,sync,local,excludedEvents,skipped,revision,bindingRevision,knowledge} = approvedSource(o,false)
+  const {root,sync,local,excludedEvents,skipped,revision,bindingRevision,knowledge,epoch} = approvedSource(o,false)
   const keeper = directory(process.env.TURING_KEEPER_HOME || path.join(os.homedir(),'.turing/toolset/keeper'))
   const inbox = path.join(sync,namespace,hash(root),hash(projectId))
   const received = readEntries(inbox,projectId)
@@ -198,7 +200,7 @@ function inspect(o,query) {
     else if (local.has(id) && !shared.has(id)) items.push({id,entry,action:'push'})
     else if (shared.has(id) && !local.has(id) && !received.has(id)) items.push({id,entry,action:'pull'})
   }
-  const stamp = digest([root,projectId,inbox,outbox,!!o.includeAssets,!!o.includeKnowledge,bindingRevision,revision,
+  const stamp = digest([root,epoch,projectId,inbox,outbox,!!o.includeAssets,!!o.includeKnowledge,bindingRevision,revision,
     [...local.keys()],[...received.keys()],[...shared.keys()],[...excludedEvents],skipped])
   return {stamp,items,skipped,inbox,outbox,received:received.size,shared:shared.size,conflicts:view.conflicts.size+[...events.values()].filter(id=>!id).length}
 }

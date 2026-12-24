@@ -1,3 +1,4 @@
+import {projectScope} from './project-policy.mjs'
 import {catalog} from './knowledge-contract.mjs'
 import {knowledge} from './knowledge.mjs'
 import { createHash, randomUUID } from 'node:crypto'
@@ -90,13 +91,46 @@ function describe(state) {
 
 export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || join(homedir(), '.turing', 'toolset', 'keeper')) {
   if (action === 'knowledge_catalog') return catalog
-  const root = resolveProject(input.root)
   requireThat(local(base), 'Keeper storage must be an absolute local directory.')
-  const project = digest(root)
-  const file = join(base, project + '.json')
-  if (action === 'status') return describe(readState(file))
+  if(input.allRoots!==undefined){
+    const {allRoots,projectId,...opts}=input
+    requireThat(['query','knowledge_query'].includes(action) && typeof allRoots==='boolean','Only queries may span project roots.')
+    if(!allRoots)return keeper(action,{...opts,projectId},base)
+    requireThat(identifier(projectId) && local(opts.root),'Select a managed project and one listed root.')
+    const anchor=process.platform==='win32'?resolve(opts.root).toLowerCase():resolve(opts.root)
+    const scope=projectScope(anchor,projectId,'keeper',base,action)
+    requireThat(scope.managed,'Multi-root queries require an authorized sidebar project.')
+    const roots=scope.roots.map((root,rootIndex)=>{
+      const item={root,rootIndex}
+      try{
+        if(resolveProject(root)!==root)return {...item,status:'unavailable'}
+        const current=projectScope(root,projectId,'keeper',base,action)
+        requireThat(current.epoch===scope.epoch,'Project authorization changed.')
+        const state=readState(join(base,current.keeperKey+'.json'))
+        if(!state)return {...item,status:'unbound'}
+        if(state.projectId!==projectId)return {...item,status:'unavailable'}
+        if(state.paused)return {...item,status:'paused'}
+        return {...item,status:'ok',result:keeper(action,{...opts,projectId,root},base)}
+      }catch(e){return {...item,status:e.code==='ENOENT'?'missing':'unavailable'}}
+    })
+    requireThat(projectScope(anchor,projectId,'keeper',base,action).epoch===scope.epoch,'Project authorization changed.')
+    return {projectId,allRoots,roots}
+  }
+  const root = resolveProject(input.root)
+  const scope=projectScope(root,input.projectId,'keeper',base,action)
+  const project=scope.managed?digest([scope.keeperKey,scope.epoch]):digest(root)
+  const file=join(base,scope.keeperKey+'.json')
+  const verify=state=>{
+    if(state && !scope.managed && !input.projectId)projectScope(root,state.projectId,'keeper',base,action)
+    requireThat(!state || !input.projectId || state.projectId===input.projectId,'Project ID mismatch.')
+    requireThat(!state || !scope.managed || state.projectId===scope.projectId,'Project ID mismatch.')
+    return state
+  }
+  if (action === 'status') return describe(verify(readState(file)))
 
   function execute(state, save) {
+    if(action!=='bind')verify(state)
+    if(scope.managed)requireThat(projectScope(root,input.projectId,'keeper',base,action).epoch===scope.epoch,'Project authorization changed.')
     if (action === 'bind') {
       requireThat(identifier(input.projectId), 'Invalid projectId.')
       requireThat(!state || state.projectId === input.projectId, 'Directory already bound. No changes made.')

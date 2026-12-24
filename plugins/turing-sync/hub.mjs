@@ -181,8 +181,8 @@ export function hub(op,o,page,gitPath) {
   }
   const dir=directory(path.dirname(config.mirror))
   if (global) return exclusive(config.mirror,()=>refresh(config.mirror,config))
-  const root=approvedSource(o).root
-  const file=path.join(dir,hash(root)+'.json')
+  const {root,indexKey}=approvedSource(o)
+  const file=path.join(dir,indexKey+'.json')
   const task=()=>{
     const state=load(file,o.projectId)
     const source=approvedSource({...o,includeAssets:!!o.includeAssets || !!state.pending.length,

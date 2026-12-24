@@ -20,3 +20,10 @@
 - Cause. Git subprocess failures were reported only at the operation level.
 - Fix. Check a supported executable before entering the Git workflow. Distinguish missing, outdated, uncertain, authentication and network results without returning stderr. Test CLI, MCP and the four Git operations in isolation.
 - Scope. The local version check cannot validate credentials. No external check is needed for offline actions. Node itself must start before a JavaScript plugin can issue a reminder.
+
+## Keeper 0.3.2 / Sync 0.5.2 · sidebar authority and standalone caches
+
+- Symptom. Standalone Hook fixtures failed to import the project policy. A disabled project channel could also make a later merge appear already reviewed.
+- Cause. The hand-built cache omitted a shared module. A remote version alone cannot track which channels have reconciled.
+- Fix. Ship identical policy modules in both packages, exercise the standalone cache and preserve a separate last-merged value for each channel. Bind grants to a local epoch, including prior knowledge approvals.
+- Boundary. Older binaries have no assignment enforcement. Keep legacy evidence per directory and combine only explicitly authorized reads. Keep permissions and recovery plans off the wire.

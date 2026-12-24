@@ -12,6 +12,7 @@ const entry = join(plugin, 'keeper.mjs')
 function fixture(t) {
   const temp = mkdtempSync(join(tmpdir(), 'turing-keeper-'))
   t.after(() => rmSync(temp, { recursive: true, force: true }))
+  process.env.TURING_SYNC_HOME=join(temp,'sync')
   const base = join(temp, 'state')
   const root = join(temp, '示例 workspace')
   const other = join(temp, 'second project')
@@ -97,7 +98,7 @@ test('Keeper: standalone CLI, private read-only hooks and stdio MCP handshake', 
   const code = windows.match(/^node -e "(.+)" hook$/)[1]
   const cache = join(base, '插件 cache')
   mkdirSync(cache)
-  for (const file of ['core.mjs', 'keeper.mjs', 'knowledge.mjs', 'knowledge-contract.mjs', 'requirements.mjs', 'requirements.json']) copyFileSync(join(plugin, file), join(cache, file))
+  for (const file of ['core.mjs', 'project-policy.mjs', 'keeper.mjs', 'knowledge.mjs', 'knowledge-contract.mjs', 'requirements.mjs', 'requirements.json']) copyFileSync(join(plugin, file), join(cache, file))
   assert.equal(send(['-e', code, 'hook'], hook, { PLUGIN_ROOT: cache }), notice)
   run('pause')
   assert.equal(send([entry, 'hook'], hook), '')
@@ -146,7 +147,7 @@ test('Keeper hooks: only verified successful local binding, no writes or chat di
   const before = snapshot()
   const cache = join(other, '插件 cache')
   mkdirSync(cache)
-  for (const file of ['core.mjs', 'keeper.mjs', 'knowledge.mjs', 'knowledge-contract.mjs', 'requirements.mjs', 'requirements.json']) copyFileSync(join(plugin, file), join(cache, file))
+  for (const file of ['core.mjs', 'project-policy.mjs', 'keeper.mjs', 'knowledge.mjs', 'knowledge-contract.mjs', 'requirements.mjs', 'requirements.json']) copyFileSync(join(plugin, file), join(cache, file))
   const notices = [prompt, post, stop].map(payload => {
     const name = payload.hook_event_name
     const command = hooks[name][0].hooks[0]

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "plugin": "turing-sync",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "category": "基础能力",
   "requirements": [
     {

@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline'
 import { readFileSync } from 'node:fs'
 import { keeper } from './core.mjs'
 
-const VERSION='0.3.1'
+const VERSION='0.3.2'
 function call(action,fields) {
   if(action==='requirements_status') return requirementsStatus('turing-keeper',VERSION)
   preflight('turing-keeper',VERSION,action)
@@ -16,6 +16,7 @@ const properties = { ...knowledgeFields,
   root: { type: 'string', description: 'Exact absolute project directory.' },
   projectId: { type: 'string', description: 'Stable, non-sensitive project identifier.' },
   query: { type: 'string' },
+  allRoots:{type:'boolean',description:'Only for an explicitly selected sidebar projectId. Keep evidence sources separate.'},
   eventId: { type: 'string', description: 'Reuse the same ID on retries.' },
   kind: { type: 'string', enum: ['progress', 'decision', 'test', 'fix', 'blocker'] },
   summary: { type: 'string', maxLength: 500, description: 'Sanitized fact. Never send private data, chat or credentials.' },
@@ -28,6 +29,8 @@ const event = ['eventId', 'kind', 'summary', 'evidence']
 function tool(action, description, keys = [], readOnlyHint = true, optional = [], needsRoot = true) {
   const required = needsRoot ? ['root', ...keys] : keys
   const fields = action === 'query' ? [...required, 'query'] : [...new Set([...required,...optional])]
+  if(['query','knowledge_query'].includes(action))fields.push('allRoots')
+  if(needsRoot && !fields.includes('projectId'))fields.push('projectId')
   return {
     name: 'keeper_' + action, description,
     inputSchema: { type: 'object', properties: Object.fromEntries(fields.map(k => [k, properties[k]])), required, additionalProperties: false },

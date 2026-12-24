@@ -1,0 +1,53 @@
+# Private settings and sidebar project protocol
+
+Keeper 0.3.2 exposes 12 tools. Sync 0.5.2 exposes 30. Upgrade both and open a new task before managing a project. This protocol controls operations inside these versions. It cannot change which tools, skills and hooks the host displays, disable old executables, or revoke another plugin's access. A person with write access to local settings or the plugin code can change the policy. Protect the user profile.
+
+## Review a change
+
+Use the Sync package CLI with a JSON object on standard input, or prefix its commands with `sync_` for MCP. Start with `private_status` and an empty object. Read `projects`, `target`, `switches`, `preferences`, `pending`, the local `revision`, `remoteVersion` and `history`. The first read creates no files. Keep this response local. It includes machine paths.
+
+For each change call `private_preview` with the exact action and arguments. Show the user the current and proposed settings (`next`), destination, `changes`, any `conflicts` and the incoming data. Sync and restore previews can **read** the configured destination. Only after explicit review repeat the request unchanged in `private_apply`, adding `previewId` and `confirm: true`. The review expires after 15 minutes. If local or remote state changes, review again. The same immediate successful request returns its prior receipt. A new command invalidates earlier approvals. Check the current state after interruption. Never blindly retry a remote write.
+
+Example inputs, each for a separate preview, with paths and IDs supplied by the local user:
+
+```json
+{"action":"settings","switches":{"projects":true},"preferences":{"theme":"dark","language":"zh","packages":["turing-keeper"]}}
+```
+
+```json
+{"action":"link","projectId":"portfolio","name":"Portfolio","sidebarId":"device-slot-7","roots":["/local/work/art","/local/work/text"],"packages":["turing-keeper","turing-sync"],"items":["exclude:sync_apply"]}
+```
+
+```json
+{"action":"authorize","projectId":"portfolio","grants":["keeper","sync"]}
+```
+
+## Mapping and permissions
+
+- `link` uses a stable, non-sensitive project ID across machines. Omit it only to generate an ID for a new project. Enter the existing ID when associating another device. The local sidebar ID must be unique. A project can list 1 to 32 local directories. Repeat link to change the mapping. An ambiguous path always requires the explicit project ID. A detached or previously managed path cannot silently regain legacy access.
+- `assign` replaces a project's `packages` and `items`. Package IDs come from the planning catalog. Only the two installed packages implement project operations. Other IDs describe desired assets. They do not execute code. Item types are `skill`, `agent`, `tool`, `plugin`, `hook`, `mcp`, `exclude`, `project`, `template` or `script`, followed by a colon and a stable ID. Never use a URL, credential, personal identifier or path.
+- Version selection uses `version:turing-keeper@0.3.2` or `version:turing-sync@0.5.2` alongside an assigned package, plugin or operation. Use one exact three-part baseline per package. The project value overrides personal preferences. Set `@market` to explicitly follow the marketplace. Absent preferences default to the marketplace. Older documents without pins still work. Pass installed versions as `deviceVersions` keyed by plugin ID to recovery. A mismatch or unknown version is a reason to review before installing. The plugin never installs, downgrades or runs multiple copies per project.
+- A whole package enables its operations, subject to local grants. Use `mcp:keeper_query` to allow just event lookup or `mcp:keeper_knowledge_query` for local knowledge search. Use `exclude:sync_apply` to disable index writes even when the full Sync package is assigned. Exclusions win. New bindings require `keeper_bind`. Read-only hooks stay silent without a matching status permission and an active, unambiguous binding.
+- `authorize` replaces `grants` on the selected device. The choices are `keeper`, `sync`, `knowledge`, `recovery` and `contribution`. An empty array pauses access. Project knowledge transfer also requires both plugin grants, the knowledge switch, Keeper read permissions, an active matching binding and the existing operation-specific approvals. Local knowledge stays available to authorized readers when transfer is disabled. Changing assignments, mapping or destination revokes existing grants. A root binding alone confers no authority to transfer data.
+- Keeper checks `status`, `bind`, `query`, `preview`, `apply`, `pause`, `resume` and the three knowledge read/write operations. Sync checks index status/preview/apply, all three exchange operations and all six project Git operations. Global runtime checks, the knowledge catalog, root bindings, profile settings and public refresh remain machine-level operations. Recovery and contribution each require their own grant. See [local plans and storage](PRIVATE-ADAPTERS.md).
+- For mapped projects pass `projectId` and the selected `root` on project requests. Keeper queries can add `allRoots: true` to group results by authorized root. Groups preserve duplicate IDs and separate missing, paused, unbound and unavailable roots. Pagination applies per root. All writes use one evidence directory. Existing Keeper files are reused only on an exact ID and path match. Rebuild old path-only indexes under the new project identity. Public approvals never migrate.
+- A project outside this registry retains the legacy directory workflow. Both plugins must use the same local Sync home. Do not install or run older versions alongside project-scoped assignments.
+
+## Sync and recovery
+
+`settings` accepts partial `preferences` (theme system/light/dark, language zh/en, package and item lists), partial `switches` and a local `target`. A null target disconnects. See [supported private destinations](PRIVATE-ADAPTERS.md). Preferences start enabled, projects and knowledge transfer start disabled. With no target, all settings remain local. The knowledge switch gates separate existing workflows and never adds content to this document.
+
+Use `{"action":"sync"}` to compare both sides. The initial upload requires review even for an empty destination. The portable schema contains only a version, preferences, project IDs, labels, package and item IDs, and deletion markers. Local paths, sidebar identity, grants, schedules, proposals, credentials and content stay out. Independent project changes merge. Concurrent edits to one project or the preference set require fresh review with `resolutions` keyed by project ID or `$preferences`, choosing `local` or `remote`. Deletion wins over stale edits. Regressed revisions, lost tombstones and changed remote validators stop reconciliation. No background process is started.
+
+| Action | Behavior |
+| --- | --- |
+| `restore`, mode `fresh` | Retire local mappings, reset preferences and turn off all switches. Retain the configured destination, local history and existing deletion markers. No remote access. No new deletion or inherited plan. |
+| `restore`, mode `preferences` | Read preferences only into local settings and leave the project channel off. |
+| `restore`, mode `selective` | Restore preferences and selected `projectIds`. Other remote projects remain untouched. |
+| `restore`, mode `full` | Restore preferences and eligible projects. Relink missing projects manually. Authority, files, tools and jobs are never restored. |
+| `remove`, mode `local` | Hide this project here. Explicit selective restore can recover it. |
+| `remove`, mode `unmanage` | End management, grants and local sync participation. Re-enroll via link. |
+| `remove`, mode `everywhere` | Queue a tombstone. Confirm project sync to propagate it. Other participating devices consume it on sync. Use a new ID for a new project. |
+| `rollback` with a local `revision` | Restore a prior selection without bringing back deleted IDs, grants, old paths or target settings. Review before syncing any resulting differences. |
+
+History stores up to 20 local snapshots subject to a size cap. Recovery uses the last available snapshot or a reviewed private destination. There is no automatic backup of local files. No removal action deletes project files, native sidebar entries, knowledge, Git history or account data. A remote write may succeed before the local receipt is saved. Recheck the remote version and preview the remaining changes in that case.

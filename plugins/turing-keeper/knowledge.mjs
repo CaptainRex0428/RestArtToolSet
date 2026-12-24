@@ -34,7 +34,7 @@ export function knowledge(action,input,state,project,save) {
   const latest=latestKnowledge(rows)
   const query=action==='knowledge_query',apply=action==='knowledge_apply'
   const allowed=query?queryKeys:apply?[...inputKeys,'previewId','expiresAt','confirm']:inputKeys
-  requireThat(Object.keys(input).every(k=>k==='root'||allowed.includes(k)),'Unexpected knowledge field')
+  requireThat(Object.keys(input).every(k=>k==='root'||k==='projectId'||allowed.includes(k)),'Unexpected knowledge field')
   if (query) {
     const {limit=25,offset=0,history=false}=input
     requireThat(typeof history==='boolean' && Number.isSafeInteger(limit) && limit>0 && limit<=100

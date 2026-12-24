@@ -1,3 +1,6 @@
+import {projectScope} from './project-policy.mjs'
+import {privateSettings,recoveryRequest} from './private-settings.mjs'
+import {privateTools} from './private-tools.mjs'
 import {preflight,requirementsStatus} from './requirements.mjs'
 import {hub} from './hub.mjs'
 import {exchange} from './exchange.mjs'
@@ -57,10 +60,13 @@ function snapshot(file) {
     throw e
   }
 }
-const VERSION='0.5.1'
+const VERSION='0.5.2'
 export function run(op,o={}) {
   if(op==='requirements_status')return requirementsStatus('turing-sync',VERSION)
   const gitPath=preflight('turing-sync',VERSION,op)
+  if(op.startsWith('private_'))return privateSettings(op,o)
+  if(op.startsWith('recovery_') || op.startsWith('contribution_'))return recoveryRequest(op,o)
+  if(/^(?:git_(?:status|preview|queue|cancel|run|query)|exchange_(?:preview|apply|query))$/.test(op))projectScope(canonical(o.root),o.projectId,'knowledge',undefined,op)
   if(op.startsWith('git_'))return hub(op,o,page,gitPath)
   if(['exchange_preview','exchange_apply','exchange_query'].includes(op))return exchange(op,o,page)
   if(['roots_status','roots_preview','roots_apply'].includes(op))return roots(op,o)
@@ -68,7 +74,8 @@ export function run(op,o={}) {
   const root=canonical(o.root)
   const dir=process.env.TURING_SYNC_HOME||path.join(os.homedir(),'.turing/toolset/sync')
   check(path.isAbsolute(dir)&&!/^[\\/]{2}/.test(dir)&&!inside(root,dir),'Index must be outside project')
-  const project=hash(root)
+  const auth=projectScope(root,o.projectId,'sync',undefined,op)
+  const project=auth.indexKey
   const file=path.join(dir,project+'.json')
   const raw=snapshot(file)
   const state=raw?JSON.parse(raw):{project,revision:0,current:{rows:[],warnings:[],scope:null}}
@@ -85,6 +92,11 @@ export function run(op,o={}) {
     if(state.last===o.previewId)return {...info,result:'already_applied'}
   }
   if(!o.rollback)o=resolveScope(o)
+  if(!o.rollback)for(const candidate of o.roots||[]){
+    const extra=canonical(candidate)
+    if(auth.managed)check(auth.roots.includes(extra),'Workspace not in this project')
+    else check(!projectScope(extra,undefined,'sync',undefined,op).managed,'Select the managed project explicitly')
+  }
   const next=o.rollback?state.previous:collect(root,o)
   check(next,'No earlier revision')
   const rollback=!!o.rollback
@@ -93,7 +105,7 @@ export function run(op,o={}) {
   const changed=digest(next)!==digest(state.current)
   const now=Date.now()
   const issued=o.previewId!==undefined?Number(o.previewId.split('.')[0]):now
-  const previewId=issued+'.'+digest([issued,project,rollback,digest(state),next])
+  const previewId=issued+'.'+digest([issued,project,auth.epoch,rollback,digest(state),next])
   if(o.previewId!==undefined) {
     check(issued<=now&&issued+ttl>now,'Expired preview')
     check(previewId===o.previewId,'Preview mismatch or source changed')
@@ -108,6 +120,7 @@ export function run(op,o={}) {
   for(const p of [...(o.roots||[]),o.devRoot,o.toolsRoot].filter(Boolean))
     check(!inside(canonical(p),dir),'Index must be outside sources')
   const update={project,revision:state.revision+1,last:previewId,current:next,previous:state.current}
+  check(projectScope(root,o.projectId,'sync',undefined,op).epoch===auth.epoch,'Project authorization changed')
   commit(dir,file,raw,update)
   return {revision:update.revision,counts:summary(next.rows),result:rollback?'rolled_back':'saved'}
 }
@@ -117,12 +130,14 @@ const paging={offset:{type:'integer',minimum:0},limit:{type:'integer',minimum:1,
 const scope={roots:{type:'array',items:string},host:bool,devRoot:string,toolsRoot:string,useDevRoot:bool,useToolsRoot:bool,rollback:bool,previewId:string}
 const bindings={DEV_ROOT:string,TOOLS_ROOT:string}
 function tool(op,description,props,extra=[]) {
-  const project=op==='requirements_status'||op.startsWith('roots_')||['git_refresh','git_configure','git_profile','git_probe','git_init'].includes(op)?{}:{root:{type:'string',description:'Authorized absolute local project directory'}}
-  return {name:'sync_'+op,description,inputSchema:{type:'object',properties:{...project,...props},required:[...Object.keys(project),...extra],additionalProperties:false},annotations:{readOnlyHint:!op.endsWith('apply')&&!['git_queue','git_cancel','git_run','git_refresh','git_init','git_configure'].includes(op),openWorldHint:['git_run','git_refresh','git_probe','git_init'].includes(op)}}
+  const config=/^(private|recovery|contribution)_/.test(op)
+  const project=config||op==='requirements_status'||op.startsWith('roots_')||['git_refresh','git_configure','git_profile','git_probe','git_init'].includes(op)?{}:{root:{type:'string',description:'Authorized absolute local project directory'}}
+  return {name:'sync_'+op,description,inputSchema:{type:'object',properties:{...project,...(project.root?{projectId:string}:{}),...props},required:[...Object.keys(project),...extra],additionalProperties:false},annotations:{readOnlyHint:!op.endsWith('apply')&&!['git_queue','git_cancel','git_run','git_refresh','git_init','git_configure'].includes(op),openWorldHint:op==='private_preview'||op==='private_apply'||['git_run','git_refresh','git_probe','git_init'].includes(op)}}
 }
 const transfer={projectId:string,folder:string,includeAssets:bool,includeKnowledge:bool,previewId:string}
 const ids={type:'array',items:string,minItems:1,maxItems:100,uniqueItems:true}
 const tools=[
+  ...privateTools(tool),
   tool('requirements_status','Check local Node and Git versions. No network access or installation.',{}),
   tool('git_profile','Read current GitHub target and local mirror path. Never include secrets.'),
   tool('git_configure','Save a GitHub repository URL and optional local SSH key file path after confirmation. Never accept tokens or key contents.',{url:string,keyPath:string,confirm:bool},['url','confirm']),
@@ -160,7 +175,7 @@ async function mcp() {
       try {
         const name=req.params?.name
         check(tools.some(t=>t.name===name),'Unknown tool')
-        reply.result=textResult(run(name.slice(5),req.params.arguments||{}))
+        reply.result=textResult(await run(name.slice(5),req.params.arguments||{}))
       }catch(e){reply.result=textResult({error:message(e)},true)}
     } else reply.error={code:-32601,message:'Method not found'}
     console.log(JSON.stringify(reply))
@@ -170,7 +185,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url) {
   const [, ,op,input]=process.argv
   if(op==='mcp')await mcp()
   else try {
-    console.log(JSON.stringify(run(op,JSON.parse(input??(['roots_status','requirements_status'].includes(op)?'{}':fs.readFileSync(0,'utf8'))))))
+    console.log(JSON.stringify(await run(op,JSON.parse(input??(['roots_status','requirements_status','private_status'].includes(op)?'{}':fs.readFileSync(0,'utf8'))))))
   } catch(e) {
     console.error(JSON.stringify({error:message(e)}))
     process.exitCode=1

@@ -97,7 +97,7 @@ test('Keeper: standalone CLI, private read-only hooks and stdio MCP handshake', 
   const code = windows.match(/^node -e "(.+)" hook$/)[1]
   const cache = join(base, '插件 cache')
   mkdirSync(cache)
-  for (const file of ['core.mjs', 'keeper.mjs']) copyFileSync(join(plugin, file), join(cache, file))
+  for (const file of ['core.mjs', 'keeper.mjs', 'knowledge.mjs', 'knowledge-contract.mjs']) copyFileSync(join(plugin, file), join(cache, file))
   assert.equal(send(['-e', code, 'hook'], hook, { PLUGIN_ROOT: cache }), notice)
   run('pause')
   assert.equal(send([entry, 'hook'], hook), '')
@@ -112,7 +112,7 @@ test('Keeper: standalone CLI, private read-only hooks and stdio MCP handshake', 
   const replies = send([entry, 'mcp'], lines + '\n').split('\n').map(line => JSON.parse(line))
   assert.equal(replies.length, 4)
   assert.equal(replies[0].result.protocolVersion, '2025-06-18')
-  assert.equal(replies[1].result.tools.length, 7)
+  assert.equal(replies[1].result.tools.length, 11)
   assert.equal(JSON.parse(replies[2].result.content[0].text).paused, true)
   assert.equal(replies[3].result.isError, true)
   for (const file of readdirSync(base).filter(x => x.endsWith('.json'))) {
@@ -146,7 +146,7 @@ test('Keeper hooks: only verified successful local binding, no writes or chat di
   const before = snapshot()
   const cache = join(other, '插件 cache')
   mkdirSync(cache)
-  for (const file of ['core.mjs', 'keeper.mjs']) copyFileSync(join(plugin, file), join(cache, file))
+  for (const file of ['core.mjs', 'keeper.mjs', 'knowledge.mjs', 'knowledge-contract.mjs']) copyFileSync(join(plugin, file), join(cache, file))
   const notices = [prompt, post, stop].map(payload => {
     const name = payload.hook_event_name
     const command = hooks[name][0].hooks[0]
@@ -175,4 +175,55 @@ test('Keeper hooks: only verified successful local binding, no writes or chat di
   assert.ok(invoke({ ...stop, turn_id: 'next' }))
   run('pause')
   for (const payload of [prompt, post, { ...stop, turn_id: 'next' }]) assert.equal(invoke(payload), '')
+})
+
+test('knowledge uses an identical portable contract, private defaults and explicit version approval',t=>{
+  const {run,root,other,send}=fixture(t)
+  assert.equal(readFileSync(join(plugin,'knowledge-contract.mjs'),'utf8'),readFileSync(join(plugin,'../turing-sync/knowledge-contract.mjs'),'utf8'))
+  const catalog=JSON.parse(send([entry,'knowledge_catalog'],''))
+  assert.deepEqual([catalog.sections.length,catalog.scenarios.length,catalog.assetTypes.length],[10,8,7])
+  const idea={knowledgeId:'demo',version:1,section:'灵感库',scenario:'设计与创作',assetType:'知识与规范',
+    title:'交互草图',summary:'手绘地图',body:'试一次手绘导览。\n第二行。',related:['one'],capabilities:['brush']}
+  assert.throws(()=>run('knowledge_preview',idea))
+  run('bind',{projectId:'demo'})
+  run('bind',{projectId:'demo',root:other})
+  const plan=run('knowledge_preview',idea)
+  assert.equal(plan.record.visibility,'private')
+  assert.equal(plan.record.level,'draft')
+  const approve=(record,p)=>({...record,previewId:p.previewId,expiresAt:p.expiresAt,confirm:true})
+  const save=approve(idea,plan)
+  assert.equal(run('knowledge_query').total,0)
+  for(const patch of [{root:other},{confirm:false},{body:'edited'},{expiresAt:1},{visibility:'public'}]) {
+    assert.throws(()=>run('knowledge_apply',{...save,...patch}))
+  }
+  assert.equal(run('knowledge_apply',save).contentId,plan.contentId)
+  assert.equal(run('knowledge_apply',save).status,'unchanged')
+  assert.equal(run('knowledge_query',{query:'第二行',scenario:'设计与创作'}).total,1)
+  assert.equal(run('knowledge_query',{root:other}).total,0)
+  assert.equal(run('query').total,undefined)
+  assert.equal(run('query').count,0)
+  const revision={...idea,version:2,supersedes:plan.contentId,body:'',source:'https://example.org/guide',validation:'obsolete'}
+  assert.throws(()=>run('knowledge_preview',{...revision,supersedes:'a'.repeat(64)}))
+  const v2=run('knowledge_preview',revision)
+  run('pause')
+  assert.throws(()=>run('knowledge_query'))
+  assert.throws(()=>run('knowledge_apply',approve(revision,v2)))
+  run('resume')
+  assert.throws(()=>run('knowledge_apply',approve(revision,v2)))
+  run('knowledge_apply',approve(revision,run('knowledge_preview',revision)))
+  assert.equal(run('knowledge_query').total,0)
+  assert.equal(run('knowledge_query',{history:true,limit:1}).next,1)
+  assert.equal(run('knowledge_query',{history:true,offset:1}).items[0].id,plan.contentId)
+  for(const patch of [{body:''},{source:'https://user@example.org/secret'},{source:'file:///secret'},
+    {source:'https://example.org/path?auth=test'},{body:'token=hidden'},{related:['demo']},{body:'路径为/home/user'},
+    {visibility:'public',level:'reviewed'},{level:'reusable'},{section:'unknown'},{related:['..']},{body:'x'.repeat(6001)}]) {
+    assert.throws(()=>run('knowledge_preview',{...idea,...patch,knowledgeId:'sample',...(patch.related?.[0]==='demo'?{related:['sample']}:{})}))
+  }
+  const cli=(op,input)=>JSON.parse(send([entry,'knowledge_'+op],JSON.stringify({root,...input})))
+  const extra={...idea,knowledgeId:'idea-2'}
+  const p=cli('preview',extra)
+  const rpc=(name,args)=>JSON.parse(send([entry,'mcp'],JSON.stringify({jsonrpc:'2.0',method:'tools/call',id:1,params:{name:'keeper_knowledge_'+name,arguments:args}})+'\n')).result
+  assert.equal(JSON.parse(rpc('apply',{...approve(extra,p),root}).content[0].text).status,'saved')
+  assert.equal(JSON.parse(rpc('query',{root}).content[0].text).total,1)
+  assert.equal(cli('query',{history:true}).total,3)
 })

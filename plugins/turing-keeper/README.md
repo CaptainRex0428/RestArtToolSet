@@ -1,10 +1,45 @@
-# Turing Keeper 0.2.0
+# Turing Keeper 0.3.0
 
 Keeper 按项目的真实目录保存简短记录，每条记录都附有文件依据。两份同名工程各有自己的记录，移动目录后也需要重新绑定，历史不会自动迁移。
 
 ## 在 Codex 里使用
 
 安装后打开新任务，明确提出「把当前项目绑定到 Turing Keeper，项目编号为 demo」。需要回顾时，可以问「用 Turing Keeper 找出提到 README.md 的测试记录」。保存时，请先检查预览中的项目、摘要和文件，再确认这一次写入。
+
+## 保存没有附件的灵感
+
+先绑定当前项目。你可以说「把这个展览导览的想法存进灵感库，只放本机」。助手会整理标题、摘要和正文，给你看预览。你也可以只填资料出处。已有文件的测试记录仍可用原来的 `preview` 和 `apply`。
+
+在本插件目录里，先运行下方命令行示例中定义函数及绑定项目的部分，再试以下操作。PowerShell 需使用 UTF-8 标准输入。
+
+```powershell
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+node ./keeper.mjs knowledge_catalog
+$idea = @{
+  root=$project; knowledgeId='map-idea'; version=1
+  title='手绘导览'; summary='用观众的路线讲故事'; body='先画一张草图，标出观众停留的位置。'
+  section='灵感库'; scenario='设计与创作'; assetType='知识与规范'
+  validation='inspiration'
+}
+$draft = Invoke-TuringKeeperLocal knowledge_preview $idea | ConvertFrom-Json
+$draft | ConvertTo-Json -Depth 8
+```
+
+检查项目、内容和可见范围。仅在确认本次本机保存后执行以下命令。
+
+```powershell
+$save = $idea + @{previewId=$draft.previewId; expiresAt=$draft.expiresAt; confirm=$true}
+Invoke-TuringKeeperLocal knowledge_apply $save
+Invoke-TuringKeeperLocal knowledge_query @{root=$project; section='灵感库'; query='路线'}
+```
+
+- `knowledge_catalog` 列出分类和状态。标题最多 120 字符，摘要 500，正文 6000，来源 1024。正文和来源至少填一项。需要链接时请在来源里填写不含登录信息、参数或锚点的 HTTPS 地址。引用不会触发下载。
+- 稳定编号 `knowledgeId` 限 1–80 个英文字母、数字、点、下划线或连字符，以字母或数字开头。`related` 填同项目知识编号，`capabilities` 填能力编号，每组最多 16 项。
+- `level` 可选草稿 `draft`、已审阅 `reviewed`、可复用 `reusable`。`visibility` 可选私有 `private`、共享 `shared`、公开候选 `public`。默认使用私有草稿。草稿仅限私有。
+- `validation` 可选灵感 `inspiration`、待验证 `unverified`、已验证 `verified`、采用中 `adopted`、已过时 `obsolete` 或存在争议 `disputed`。默认待验证。可复用或公开候选条目须为已验证或采用中。
+- 保存新版时递增 `version`，把上一版的 `contentId` 或查询结果的外层 `id` 填入 `supersedes`。在另一台电脑接续时，先核对 Sync 收到的项目、内容和版本。可把原条目的 `entry` 作为 `baseEntry`，用它的外层 `id` 和下一版号创建独立预览。接收的原文不会自动变成本机证据。
+- `knowledge_query` 支持按内容、编号、三项分类和三个状态筛选。默认只查当前有效版。加 `history=true` 可查所有版本，包括已过时条目。每页默认 25 条，`limit` 取 1–100，按返回的 `next` 设置 `offset`。
+- 私有内容也以明文保存在本机。预览 15 分钟后失效。检查正文、出处与相关编号，别把敏感信息写入记录。保存不授权分享。已发出的内容无法通过本机改版撤回。
 
 ## 自动提醒
 
@@ -46,12 +81,12 @@ Invoke-TuringKeeperLocal query @{root=$project; query='demo-01'}
 Invoke-TuringKeeperLocal status $base
 ```
 
-用 `Invoke-TuringKeeperLocal pause $base` 暂停，用 `Invoke-TuringKeeperLocal resume $base` 恢复。暂停期间可查状态，不能查记录或新增内容。MCP 的七个工具分别在命令名前加 `keeper_`，参数与命令行 JSON 一致。
+用 `Invoke-TuringKeeperLocal pause $base` 暂停，用 `Invoke-TuringKeeperLocal resume $base` 恢复。暂停期间可查状态，不能查记录或新增内容。MCP 的 11 个工具分别在命令名前加 `keeper_`，参数与命令行 JSON 一致。
 
 ## 写入边界
 
 - 记录类型可选 `progress`、`decision`、`test`、`fix` 和 `blocker`。重复提交同一个事件时沿用 `eventId`。内容相同会返回 `unchanged`，同号不同内容会报错。
-- 每次预览有效期 15 分钟。证据限项目内 1 至 8 个现有文件，使用正斜杠相对路径。Keeper 只核对文件大小和修改时间，不读取正文或计算内容哈希。大小和修改时间都相同的改动无法识别。项目修订或证据信息变化后需重新预览。
+- 每次预览有效期 15 分钟。旧式项目记录的证据限项目内 1 至 8 个现有文件，使用正斜杠相对路径。Keeper 只核对文件大小和修改时间，不读取正文或计算内容哈希。大小和修改时间都相同的改动无法识别。项目修订或证据信息变化后需重新预览。
 - 命令行允许使用者自行传入确认参数，无法独立验证是谁批准了预览。请只在可信的本机环境中使用。
 - 记录以明文 JSON 保存在 `~/.turing/toolset/keeper/`，可通过 `TURING_KEEPER_HOME` 指定本机绝对目录。不要选择仓库或同步目录。程序不保存对话，不访问网络，不修改项目文件。摘要限制为 500 个字符，内置筛查只覆盖部分常见敏感格式。提交前请自行去除身份信息、机密和凭据，包括文件名中的敏感内容。
 - 查询返回最近 20 条匹配结果。若写入中断，先检查 `status` 和事件编号。出现锁提示时先核实有无进程正在写入，避免重复操作。

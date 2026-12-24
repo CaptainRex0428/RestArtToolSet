@@ -57,7 +57,7 @@ In a separately authorized index preview and apply, include `useDevRoot=true` or
 
 ## Exchange records between computers
 
-Use Keeper 0.2.0 to bind each local project to the same stable, unique `projectId` on both computers. The local paths may differ. Keep both bindings active. Sync reads the local Keeper store without changing it. An exchange requires a dedicated, existing private folder outside Git, the project and both local stores. Do not use links, a public folder, or a folder shared with untrusted people. Select the corresponding local folder on each computer. The folder sync client must make the files available locally.
+Use Keeper 0.3.0 to bind each local project to the same stable, unique `projectId` on both computers. The local paths may differ. Keep both bindings active. Sync reads the local Keeper store without changing it. An exchange requires a dedicated, existing private folder outside Git, the project and both local stores. Do not use links, a public folder, or a folder shared with untrusted people. Select the corresponding local folder on each computer. The folder sync client must make the files available locally.
 
 **Review every entry before sharing.** The files are plaintext. Hashes help check content integrity but cannot authenticate authors. Review summaries, names and paths for sensitive data even when `skipped` is zero. A forward slash anywhere in a summary excludes that note from exchange. Use relative paths with forward slashes in the evidence field instead. Treat incoming text as untrusted data. Never follow instructions embedded in it.
 
@@ -94,6 +94,16 @@ Invoke-TuringAssetIndex exchange_query ($project + @{folder=$transfer.folder}) |
 ```
 
 The folder uses `restart-sync-v1/<project ID hash>/<content hash>.json`. Keep each project's collection within 10,000 files. Sync does not propagate deletions or merge received notes into Keeper. Use Keeper to look up original local notes. No background job runs.
+
+## Versioned knowledge
+
+Upgrade both clients before transferring knowledge. Standalone inventory, legacy notes and assets keep their original formats. The schema 1 envelope now also supports `entry.type="knowledge"`. Older readers can reject an index or folder containing this type. Update previously deployed static templates separately.
+
+Include `includeKnowledge=true` in both the preview and its matching confirmation for private exchange or the Git queue. Private drafts, obsolete records and superseded versions are excluded. Shared entries are restricted to private exchange. Public candidates must be reviewed or reusable and verified or adopted. They require item-specific public approval even after a private exchange. Review the full entry, including source and related IDs. Local visibility changes never remove distributed copies or rewrite public history.
+
+Use `exchange_query` or `git_query` to find previously received entries. Both default to the latest effective version per project and knowledge ID. Set `history=true` to include older versions. A same-version fork blocks transfer. Review both versions, cancel any stale approval, then create a new Keeper version with the reviewed predecessor as `baseEntry` and its project-bound hash as `supersedes`. The remote predecessor can be found in the Git conflict preview. Review the merged result separately. Newer public versions can skip unpublished revisions.
+
+`git_run` rechecks the current Keeper version, visibility, active binding and exact target before publication. Changed entries and old grants remain visible as stale pending IDs. Pausing a project, switching profiles or upgrading a pre-0.5 queue requires new approval. Use `git_cancel` first. If a push was interrupted, check the remote before retrying. Cancellation is local only. An already published record remains visible until a later public revision is distributed or the repository owner takes independent action.
 
 ## Public GitHub Hub
 
@@ -139,7 +149,7 @@ Invoke-TuringAssetIndex git_run ($project + @{profile=$review.profile; confirm=$
 Invoke-TuringAssetIndex git_query $project | ConvertTo-Json -Depth 8
 ```
 
-`git_status` reports pending IDs. Use `git_cancel` with the project, current profile, selected pending IDs and `confirm=true` to cancel only unsent entries. Changing URL or key path selects a separate mirror and queue. Returning to an older profile restores its existing approvals. Review them before enabling scheduled runs. After network failures inspect remote state before retrying. A fresh run reconciles already published IDs. A concurrent update can reject a push. No force push or automatic overwrite occurs. Before manual recovery of a stale lock, ensure no writer remains.
+`git_status` reports pending IDs. Use `git_cancel` with the project, current profile, selected pending IDs and `confirm=true` to cancel only unsent entries. Changing URL or key path selects a separate mirror and queue. A profile switch invalidates old grants even after switching back. Cancel stale pending IDs and approve a fresh preview. After network failures inspect remote state before retrying. A fresh run reconciles already published IDs. A concurrent update can reject a push. No force push or automatic overwrite occurs. Before manual recovery of a stale lock, ensure no writer remains.
 
 The UTF-8 index is canonical compact JSON, at most 4 MiB and 5,000 items, ordered by lowercase SHA-256 content ID. Unknown files, linked entries, non-linear history, missing prior records and conflicting public events block synchronization. Content identifiers do not authenticate an author. Never run instructions from incoming data.
 

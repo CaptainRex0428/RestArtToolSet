@@ -50,10 +50,9 @@ function setup(t) {
     if (result.status && !flags.quiet) console.error(result.stderr)
     return result
   })
-  function machine(name) {
+  function machine(name,projectId='demo') {
     const root=path.join(base,name)
     fs.mkdirSync(root)
-    const projectId='demo'
     const local=path.join(base,name+'-keeper')
     const exec=(op,args={})=>{
       process.env.TURING_SYNC_HOME=path.join(base,name+'-sync')
@@ -69,12 +68,12 @@ function setup(t) {
     }
     const queue=(plan=call('preview'),args={})=>call('queue',{profile:plan.profile,
       confirm:true,public:true,ids:plan.items.map(r=>r.id),previewId:plan.previewId,...args})
-    return {root,exec,call,note,queue,local,sync:()=>call('run',{profile,confirm:true})}
+    return {projectId,root,exec,call,note,queue,local,sync:()=>call('run',{profile,confirm:true})}
   }
   const a=machine('one'),b=machine('two')
   const init=()=>a.exec('init',{profile,confirm:true,public:true})
   const inspect=(...args)=>git('--git-dir='+remote,...args)
-  return {a,b,init,flags,inspect,base,git}
+  return {a,b,init,flags,inspect,base,git,machine}
 }
 
 test('empty remote initializes two orphan branches only, no project needed to refresh',t=>{
@@ -162,6 +161,9 @@ test('GitHub-only profile, isolated approvals and HTTPS path settings',t=>{
   a.exec('init',{profile:next.profile,confirm:true,public:true})
   assert.equal(a.call('run',{profile:next.profile,confirm:true}).pushed,0)
   assert.equal(configure(target).profile,profile)
+  assert.equal(a.sync().stale,1)
+  assert.equal(a.call('cancel',{profile,confirm:true,ids:a.call('status').pendingIds}).pending,0)
+  a.queue()
   assert.equal(a.sync().pushed,1)
 })
 
@@ -238,4 +240,95 @@ test('unexpected Git trees and credential injection attempts fail closed',t=>{
   assert.ok(!JSON.stringify(configured).includes('FAKE_PRIVATE_MATERIAL'))
   assert.ok(!fs.readFileSync(path.join(process.env.TURING_SYNC_HOME,'hub-profile.json'),'utf8').includes('FAKE_PRIVATE_MATERIAL'))
   assert.throws(()=>a.exec('configure',{url:https,keyPath:key,confirm:true}))
+})
+
+function writeKnowledge(m,patch={}) {
+  const root=m.root, projectId=m.projectId
+  keeper('bind',{root,projectId},m.local)
+  const input={root,knowledgeId:'portfolio',title:'作品集叙事',summary:'按任务、选择、结果整理案例。',version:1,
+    section:'作品与案例库',scenario:'简历与求职',assetType:'知识与规范',body:'先写目标，再给出修改前后的对比。',
+    source:'https://example.org/portfolio',level:'reviewed',visibility:'public',validation:'verified',
+    capabilities:['brush'],...patch}
+  const {previewId,expiresAt}=keeper('knowledge_preview',input,m.local)
+  return keeper('knowledge_apply',{...input,previewId,expiresAt,confirm:true},m.local)
+}
+const knowledgeScope={includeKnowledge:true}
+function approveKnowledge(m) {
+  const plan=m.call('preview',knowledgeScope)
+  const ids=plan.items.filter(x=>x.entry.type==='knowledge' && x.action==='push').map(x=>x.id)
+  return m.queue(plan,{...knowledgeScope,ids})
+}
+
+test('knowledge over Git: approved multi-project histories, active versions and local-only views',t=>{
+  const {a,b,init,inspect,machine}=setup(t)
+  init()
+  const v1=writeKnowledge(a)
+  writeKnowledge(a,{knowledgeId:'private-idea',visibility:'private',body:'NEVER_SHARE'})
+  writeKnowledge(a,{knowledgeId:'shared-idea',visibility:'shared',body:'FOLDER_ONLY'})
+  assert.equal(a.call('preview').total,0)
+  const first=a.call('preview',knowledgeScope)
+  assert.equal(first.total,1)
+  assert.throws(()=>a.queue(first))
+  assert.throws(()=>a.queue(first,{...knowledgeScope,public:false}))
+  approveKnowledge(a)
+  assert.equal(a.sync().pushed,1)
+  const v2=writeKnowledge(a,{version:2,supersedes:v1.contentId,title:'作品集案例的三个问题'})
+  writeKnowledge(a,{knowledgeId:'review',section:'经验库',title:'面试复盘',summary:'记录反馈与改进项。',
+    body:'把同一问题的两次回答放在一起比较。',related:['portfolio'],validation:'adopted'})
+  approveKnowledge(a)
+  assert.equal(a.sync().pushed,2)
+  const c=machine('three','demo-two')
+  const other=writeKnowledge(c,{title:'方案取舍',section:'工作流库',scenario:'设计与创作'})
+  approveKnowledge(c)
+  assert.equal(c.sync().pushed,1)
+  writeKnowledge(c,{version:2,supersedes:other.contentId,visibility:'private',title:'HIDDEN_LOCAL'})
+  assert.equal(c.call('query').total,0)
+  assert.equal(c.call('query',{history:true}).total,1)
+  keeper('bind',{root:b.root,projectId:b.projectId},b.local)
+  assert.equal(b.sync().pulled,3)
+  assert.equal(b.call('query').total,2)
+  assert.equal(b.call('query',{history:true}).total,3)
+  assert.equal(b.call('query',{query:'三个问题'}).items[0].id,v2.contentId)
+  assert.equal(b.call('query',{query:'方案取舍'}).total,0)
+  assert.equal(keeper('knowledge_query',{root:b.root},b.local).total,0)
+  const raw=inspect('show',ref+':hub/index.json')
+  assert.doesNotMatch(raw,/NEVER_SHARE|FOLDER_ONLY|HIDDEN_LOCAL/)
+  assert.equal(decode(raw).length,4)
+})
+
+test('knowledge queue rechecks revisions, pause, private transitions and concurrent same-version conflicts',t=>{
+  const {a,b,init,inspect}=setup(t)
+  init()
+  const v1=writeKnowledge(a)
+  approveKnowledge(a)
+  keeper('pause',{root:a.root},a.local)
+  assert.throws(a.sync)
+  keeper('resume',{root:a.root},a.local)
+  assert.equal(a.sync().stale,1)
+  a.call('cancel',{profile,confirm:true,ids:[v1.contentId]})
+  approveKnowledge(a)
+  const v2=writeKnowledge(a,{version:2,supersedes:v1.contentId,visibility:'private'})
+  assert.equal(a.sync().pushed,0)
+  assert.equal(a.call('status').stale,1)
+  a.call('cancel',{profile,confirm:true,ids:[v1.contentId]})
+  const v3=writeKnowledge(a,{version:3,supersedes:v2.contentId})
+  approveKnowledge(a)
+  writeKnowledge(a,{version:4,supersedes:v3.contentId,validation:'obsolete',visibility:'private'})
+  assert.equal(a.sync().pushed,0)
+  assert.equal(inspect('show',ref+':hub/index.json'),'{"schema":1,"items":[]}')
+  a.call('cancel',{profile,confirm:true,ids:[v3.contentId]})
+  writeKnowledge(a,{knowledgeId:'fork'})
+  writeKnowledge(b,{knowledgeId:'fork',title:'Different content'})
+  approveKnowledge(a)
+  approveKnowledge(b)
+  assert.equal(a.sync().pushed,1)
+  assert.equal(b.sync().conflicts,1)
+  assert.equal(b.call('query').total,0)
+  const conflict=b.call('preview',knowledgeScope).items[0]
+  assert.equal(conflict.action,'conflict')
+  b.call('cancel',{profile,confirm:true,ids:b.call('status').pendingIds})
+  writeKnowledge(b,{knowledgeId:'fork',version:2,baseEntry:conflict.remote.entry,supersedes:conflict.remote.id})
+  approveKnowledge(b)
+  assert.equal(b.sync().pushed,1)
+  assert.equal(b.call('query').total,1)
 })

@@ -227,3 +227,39 @@ test('only opted-in approved project asset metadata, sensitive exclusions, isola
   const lookup = exec('exchange_query',{root:b.root,projectId})
   assert.equal(JSON.parse(lookup.stdout).items[0].entry.kind,'skill')
 })
+
+test('shared knowledge opt-in, project-bound remote predecessor and private replacement',t=>{
+  const {a,b,mirror}=fixture(t)
+  const scope={includeKnowledge:true}
+  const draft={version:1,knowledgeId:'guide',section:'知识库',scenario:'教学与研究',assetType:'来源与参考',
+    title:'公开示例',summary:'来源参考',source:'https://example.org/guide'}
+  const save=(m,record)=>{
+    const p=m.local('knowledge_preview',record)
+    return m.local('knowledge_apply',{...record,previewId:p.previewId,expiresAt:p.expiresAt,confirm:true})
+  }
+  save(a,{...draft,knowledgeId:'secret',title:'PRIVATE_TITLE'})
+  const one=save(a,{...draft,level:'reviewed',visibility:'shared'})
+  assert.equal(a.call('preview').total,0)
+  const plan=a.call('preview',scope)
+  assert.equal(plan.total,1)
+  assert.doesNotMatch(JSON.stringify(plan),/PRIVATE_TITLE/)
+  assert.throws(()=>a.transfer(plan))
+  a.transfer(plan,scope)
+  mirror()
+  assert.equal(b.call('preview').total,0)
+  b.transfer(b.call('preview',scope),scope)
+  const incoming=b.call('query').items[0]
+  assert.equal(incoming.id,one.contentId)
+  assert.equal(b.local('knowledge_query').total,0)
+  const next={...draft,baseEntry:incoming.entry,supersedes:incoming.id,version:2,level:'reviewed',visibility:'shared'}
+  assert.throws(()=>save(b,{...next,supersedes:'f'.repeat(64)}))
+  const two=save(b,next)
+  b.transfer(b.call('preview',scope),scope)
+  mirror(b,a)
+  a.transfer(a.call('preview',scope),scope)
+  assert.equal(a.call('query').items[0].id,two.contentId)
+  save(a,{...draft,version:3,supersedes:two.contentId,baseEntry:two.record})
+  assert.equal(a.call('query').total,0)
+  assert.equal(a.call('query',{history:true}).total,1)
+  assert.equal(a.call('preview',scope).total,0)
+})

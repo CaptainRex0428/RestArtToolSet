@@ -29,5 +29,5 @@ export function currentProfile() {
   const base=directory(process.env.TURING_SYNC_HOME || path.join(os.homedir(),'.turing/toolset/sync'))
   const file=path.join(base,'hub-profile.json')
   const obj=stat(file)?JSON.parse(read(file,16384)):{url:target}
-  return {base,file,config:profileFor(base,obj.url,obj.keyPath)}
+  return {base,file,epoch:obj.epoch??'',config:profileFor(base,obj.url,obj.keyPath)}
 }

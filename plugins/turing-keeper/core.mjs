@@ -1,3 +1,5 @@
+import {catalog} from './knowledge-contract.mjs'
+import {knowledge} from './knowledge.mjs'
 import { createHash, randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { isAbsolute, join, relative, resolve } from 'node:path'
@@ -82,11 +84,12 @@ function inspect(root, refs) {
 
 function describe(state) {
   return state
-    ? { bound: true, projectId: state.projectId, paused: state.paused, revision: state.revision, count: state.records.length }
+    ? { bound: true, projectId: state.projectId, paused: state.paused, revision: state.revision, count: state.records.length, knowledgeCount: state.knowledge?.length ?? 0 }
     : { bound: false }
 }
 
 export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || join(homedir(), '.turing', 'toolset', 'keeper')) {
+  if (action === 'knowledge_catalog') return catalog
   const root = resolveProject(input.root)
   requireThat(local(base), 'Keeper storage must be an absolute local directory.')
   const project = digest(root)
@@ -102,9 +105,10 @@ export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || j
     requireThat(state, 'Bind the exact project directory first.')
     if (action === 'pause' || action === 'resume') {
       const paused = action === 'pause'
-      return describe(paused === state.paused ? state : save({ ...state, paused, revision: state.revision + 1 }))
+      return describe(paused === state.paused ? state : save({ ...state, paused, approvalEpoch: randomUUID(), revision: state.revision + 1 }))
     }
     requireThat(!state.paused, 'Keeper is paused for this project.')
+    if (action.startsWith('knowledge_')) return knowledge(action,input,state,project,save)
     if (action === 'query') {
       const q = String(input.query || '').trim().toLowerCase()
       const matches = state.records.filter(row => [row.eventId, row.kind, row.summary, ...row.evidence]
@@ -131,6 +135,6 @@ export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || j
     const next = save({ ...state, revision: state.revision + 1, records: [...state.records, { ...record, savedAt }] })
     return { ...describe(next), status: 'saved', eventId: record.eventId, savedAt }
   }
-  return ['bind', 'pause', 'resume', 'apply'].includes(action)
+  return ['bind', 'pause', 'resume', 'apply', 'knowledge_apply'].includes(action)
     ? exclusive(base, file, execute) : execute(readState(file))
 }

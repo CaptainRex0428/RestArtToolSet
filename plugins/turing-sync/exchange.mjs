@@ -1,3 +1,4 @@
+import {canonicalKnowledge,validKnowledge,latestKnowledge,contentId} from './knowledge-contract.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
@@ -13,6 +14,7 @@ const identifier = s => valid(s) && /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(s)
 const assetId = s => valid(s) && /^[\p{L}\p{N}_][\p{L}\p{N}_.+ -]{0,179}$/u.test(s)
 const kinds = ['skill','agent','plugin']
 function safe(entry) {
+  if (entry.type==='knowledge') return validKnowledge(entry) && entry.visibility!=='private' && entry.validation!=='obsolete'
   if (entry.type === 'asset') return kinds.includes(entry.kind) && assetId(entry.id)
     && (entry.version === null || (valid(entry.version) && /^[\w.+-]{1,64}$/.test(entry.version)))
     && typeof entry.digest === 'string' && hex.test(entry.digest)
@@ -25,6 +27,7 @@ function safe(entry) {
       && ref.split('/').every(p => p && !p.startsWith('.') && !/[. ]$/.test(p)))
 }
 function projectEntry(row) {
+  if (row.type==='knowledge') return canonicalKnowledge(row,row.createdAt)
   return row.type === 'asset'
     ? {type:'asset',kind:row.kind,id:row.id,version:row.version,digest:row.digest}
     : {type:'note',eventId:row.eventId,kind:row.kind,summary:row.summary,evidence:row.evidence}
@@ -80,7 +83,7 @@ function append(dir, projectId, id, entry) {
   }
   check(read(file)===raw,'Exchange verification failed')
 }
-export function approvedSource(o) {
+export function approvedSource(o,publicOnly=true) {
   const {projectId} = o
   check(identifier(projectId),'Invalid project ID')
   const root = canonical(o.root)
@@ -102,6 +105,15 @@ export function approvedSource(o) {
     local.set(digest(envelope(projectId,entry)),entry)
   }
   for (const row of binding.records) add(projectEntry({...row,type:'note'}))
+  const records=binding.knowledge??[]
+  check(Array.isArray(records) && records.every(validKnowledge),'Invalid Keeper knowledge records')
+  const knowledge=latestKnowledge(records.map(entry=>({id:contentId(projectId,entry),entry})))
+  if (o.includeKnowledge===true) {
+    for (const {entry} of knowledge.values()) {
+      if (entry.visibility==='private' || entry.validation==='obsolete' || (publicOnly && entry.visibility!=='public')) continue
+      add(entry)
+    }
+  }
   let revision = null
   if (o.includeAssets===true && stat(path.join(sync,hash(root)+'.json'))) {
     const index = JSON.parse(read(path.join(sync,hash(root)+'.json')))
@@ -113,14 +125,39 @@ export function approvedSource(o) {
         && !row.source.slice(prefix.length).startsWith('projects/')) add(projectEntry({...row,type:'asset'}))
     }
   }
-  return {root,sync,local,excludedEvents,skipped,revision,bindingRevision:binding.revision}
+  return {root,sync,local,excludedEvents,skipped,revision,bindingRevision:binding.revision,knowledge,epoch:binding.approvalEpoch??''}
 }
 
 export {directory,read,stat,safe,identifier,projectEntry,envelope,digest}
 
+// Call only after selecting a single project. Never include local private rows in transfer output.
+export function knowledgeView(local,rows) {
+  const top=new Map(local)
+  const conflicts=new Set()
+  for (const row of rows) {
+    const e=row.entry
+    if (e.type!=='knowledge') continue
+    const k=e.knowledgeId
+    const old=top.get(k)
+    if (!old || old.entry.version<e.version) {
+      top.set(k,row)
+      conflicts.delete(k)
+    } else if (old.entry.version===e.version && old.id!==row.id) conflicts.add(k)
+  }
+  function verdict(id,entry) {
+    if (entry.type!=='knowledge') return 'active'
+    const latest=top.get(entry.knowledgeId)
+    if (latest.entry.version>entry.version) return 'superseded'
+    if (conflicts.has(entry.knowledgeId)) return 'conflict'
+    if (entry.validation==='obsolete' || entry.visibility==='private') return 'superseded'
+    return latest.id===id?'active':'conflict'
+  }
+  return {verdict,conflicts}
+}
+
 function inspect(o,query) {
   const {projectId} = o
-  const {root,sync,local,excludedEvents,skipped,revision,bindingRevision} = approvedSource(o)
+  const {root,sync,local,excludedEvents,skipped,revision,bindingRevision,knowledge} = approvedSource(o,false)
   const keeper = directory(process.env.TURING_KEEPER_HOME || path.join(os.homedir(),'.turing/toolset/keeper'))
   const inbox = path.join(sync,namespace,hash(root),hash(projectId))
   const received = readEntries(inbox,projectId)
@@ -138,6 +175,7 @@ function inspect(o,query) {
   }
   const shared = outbox ? readEntries(outbox,projectId) : new Map()
   const all = new Map([...local,...received,...shared])
+  const view = knowledgeView(knowledge,Array.from(all,([id,entry])=>({id,entry})))
   const events = new Map()
   for (const [id,entry] of all) {
     if (entry.type!=='note') continue
@@ -147,7 +185,10 @@ function inspect(o,query) {
   const items = []
   for (const [id,entry] of all) {
     if (!query && entry.type==='asset' && !o.includeAssets) continue
-    const conflict = entry.type==='note' && !events.get(entry.eventId)
+    if (!query && entry.type==='knowledge' && !o.includeKnowledge) continue
+    const verdict=view.verdict(id,entry)
+    if (verdict==='superseded' && !(query && o.history)) continue
+    const conflict = verdict==='conflict' || (entry.type==='note' && !events.get(entry.eventId))
     if (query) {
       if (received.has(id) && !conflict && (!folder || shared.has(id))
         && JSON.stringify(entry).toLowerCase().includes((o.query??'').toLowerCase())) items.push({id,entry})
@@ -157,18 +198,20 @@ function inspect(o,query) {
     else if (local.has(id) && !shared.has(id)) items.push({id,entry,action:'push'})
     else if (shared.has(id) && !local.has(id) && !received.has(id)) items.push({id,entry,action:'pull'})
   }
-  const stamp = digest([root,projectId,inbox,outbox,!!o.includeAssets,bindingRevision,revision,
+  const stamp = digest([root,projectId,inbox,outbox,!!o.includeAssets,!!o.includeKnowledge,bindingRevision,revision,
     [...local.keys()],[...received.keys()],[...shared.keys()],[...excludedEvents],skipped])
-  return {stamp,items,skipped,inbox,outbox,received:received.size,shared:shared.size,conflicts:[...events.values()].filter(id=>!id).length}
+  return {stamp,items,skipped,inbox,outbox,received:received.size,shared:shared.size,conflicts:view.conflicts.size+[...events.values()].filter(id=>!id).length}
 }
 
 export function exchange(op,o,page) {
   const query = op==='exchange_query'
   const apply = op==='exchange_apply'
-  const allowed = ['root','projectId','folder',...(query?['query']:['includeAssets','previewId']),
+  const allowed = ['root','projectId','folder',...(query?['query','history']:['includeAssets','includeKnowledge','previewId']),
     ...(apply?['ids','confirm']:['offset','limit'])]
   check(Object.keys(o).every(k=>allowed.includes(k)),'Unexpected exchange field')
   check(o.includeAssets===undefined || typeof o.includeAssets==='boolean','Expected includeAssets boolean')
+  check(o.includeKnowledge===undefined || typeof o.includeKnowledge==='boolean','Expected includeKnowledge boolean')
+  check(o.history===undefined || typeof o.history==='boolean','Expected history boolean')
   check(o.query===undefined || typeof o.query==='string','Expected query string')
   const {projectId} = o
   const plan = inspect(o,query)

@@ -39,6 +39,10 @@ article{padding:36px var(--gutter);max-width:1330px;margin:auto}
 #state.warn{color:var(--accent)}
 label{position:relative;min-width:0;flex:1}label svg{position:absolute;top:13px;left:13px;color:var(--muted)}
 input{width:100%;padding-left:42px}select{min-width:112px;height:43px}
+#filters{flex-wrap:wrap}
+#filters label{flex:1 0 100%}
+#filters select{min-width:0;flex:1 1 140px}
+dl dd{min-width:0}
 #matches{margin:24px 0 10px;justify-content:space-between}
 #clear{background:none;color:var(--accent);border:none;padding:3px}
 #items{border-top:1px solid var(--line)}
@@ -88,6 +92,9 @@ footer{margin-top:22px;justify-content:flex-end}
     <p role="status" id="state">正在读取公开条目…</p>
     <div class="row" id="filters" hidden>
       <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="search" aria-label="搜索项目、条目或文件" type="search" placeholder="搜索项目、条目或文件"></label>
+      <select id="section" aria-label="内容板块"><option value="">全部板块</option></select>
+      <select id="scenario" aria-label="用途场景"><option value="">全部场景</option></select>
+      <select id="assetType" aria-label="资产主类"><option value="">全部资产主类</option></select>
       <select id="kind" aria-label="条目类型"><option value="">全部类型</option></select>
     </div>
     <div class="row" id="matches" hidden><small id="count" aria-live="polite"></small><button id="clear">清空筛选</button></div>
@@ -119,7 +126,22 @@ const assetKinds = { skill:'Skill', agent:'Agent', plugin:'插件' }
 const hex = (s) => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s)
 const identifier = (s) => typeof s === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(s)
 const clean = (s, n) => typeof s === 'string' && s.length <= n && s.trim() !== '' && !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(s)
+const catalog={"sections":["灵感库","项目库","知识库","经验库","工作流库","AI 能力库","工具库","参考资源库","作品与案例库","管理方法库"],"scenarios":["基础能力","设计与创作","数字艺术与技术","工程与开发","影音与自媒体","教学与研究","机构与管理","简历与求职"],"assetTypes":["项目与组合","知识与规范","AI 能力","工程实现","工具与模型","来源与参考","待核实来源"],"levels":["draft","reviewed","reusable"],"validations":["inspiration","unverified","verified","adopted","obsolete","disputed"],"visibilities":["private","shared","public"]}
+
+const groupFilters={section:catalog.sections,scenario:catalog.scenarios,assetType:catalog.assetTypes}
+for (const [key,values] of Object.entries(groupFilters)) {
+  for (const value of values) $(key).add(new Option(value,value))
+  $(key).onchange=()=>{page=0;render()}
+}
+const references=values=>Array.isArray(values)&&values.length<=16&&values.every(identifier)
 function validEntry(e) {
+  if (e?.type==='knowledge') return identifier(e.knowledgeId) && Number.isSafeInteger(e.version) && e.version>0 &&
+    (e.version===1?e.supersedes==='':hex(e.supersedes)) &&
+    e.visibility==='public' && ['verified','adopted'].includes(e.validation) && ['reviewed','reusable'].includes(e.level) &&
+    Object.entries(groupFilters).every(([key,values])=>values.includes(e[key])) &&
+    clean(e.title,120)&&clean(e.summary,500)&&typeof e.body==='string'&&e.body.length<=6000&&
+    (!e.body||clean(e.body.replaceAll('\n',' '),6000)) && (e.source===''||clean(e.source,1024)) && !!(e.source||e.body) &&
+    references(e.related)&&references(e.capabilities)&&clean(e.createdAt,32)&&Number.isFinite(Date.parse(e.createdAt))
   if (!e || typeof e.kind !== 'string') return false
   if (e.type === 'asset') return Object.hasOwn(assetKinds,e.kind) && clean(e.id,180) && hex(e.digest)
     && (e.version === null || clean(e.version,64))
@@ -144,19 +166,26 @@ async function loadIndex(url) {
   const data=JSON.parse(raw+decoder.decode())
   if(data?.schema!==1 || !Array.isArray(data.items) || data.items.length>5000) throw Error('invalid')
   let previous=''
-  const events=new Set()
+  const events=new Set(),latest=new Map()
   for (const row of data.items) {
     if (!hex(row?.id) || row.id<=previous || !identifier(row.projectId) || !validEntry(row.entry)) throw Error('invalid')
     previous=row.id
+    if(row.entry.type==='knowledge'){
+      const key=row.projectId+'/'+row.entry.knowledgeId
+      const revision=key+'/'+row.entry.version
+      if(events.has(revision))throw Error('conflict')
+      events.add(revision)
+      if((latest.get(key)?.entry.version??0)<row.entry.version) latest.set(key,row)
+    }
     if(row.entry.type==='note') {
       const key=row.projectId+'/'+row.entry.eventId
       if(events.has(key)) throw Error('invalid')
       events.add(key)
     }
   }
-  return data.items
+  return data.items.filter(row=>row.entry.type!=='knowledge'||latest.get(row.projectId+'/'+row.entry.knowledgeId)===row)
 }
-const kinds={...noteKinds,...assetKinds}
+const kinds={knowledge:'知识条目',...noteKinds,...assetKinds}
 for(const [id,title] of Object.entries(kinds)) $('kind').add(new Option(title,id))
 let rows=[],project='',page=0,failed=false
 const limit=25
@@ -186,9 +215,9 @@ function detail({projectId,entry:e}){
   const row=node('details','')
   const summary=node('summary','')
   const group=node('div','')
-  const tag=node('span',kinds[e.kind])
+  const tag=node('span',e.type==='knowledge'?e.section:kinds[e.kind])
   tag.className='tag'
-  const title=node('span',e.type==='note'?e.summary:e.id)
+  const title=node('span',e.type==='knowledge'?e.title:e.type==='note'?e.summary:e.id)
   title.className='title'
   group.append(tag,node('small',projectId),title)
   const arrow=node('span','')
@@ -196,7 +225,11 @@ function detail({projectId,entry:e}){
   arrow.innerHTML='<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>'
   summary.append(group,arrow)
   const list=node('dl','')
-  const props=e.type==='note'?[['记录编号',e.eventId],['相关文件',e.evidence.join('\n')]]:[['版本',e.version??'未注明'],['SHA-256',e.digest]]
+  const props=e.type==='knowledge'?[
+    ['摘要',e.summary],['正文',e.body],['来源',e.source],['用途场景',e.scenario],['资产主类',e.assetType],
+    ['编号',e.knowledgeId],['版本','v'+e.version],['状态',e.validation==='adopted'?'采用中':'已验证'],
+    ['记录时间',e.createdAt],['相关知识',e.related.join('、')],['关联能力',e.capabilities.join('、')]
+  ].filter(([,v])=>v):e.type==='note'?[['记录编号',e.eventId],['相关文件',e.evidence.join('\n')]]:[['版本',e.version??'未注明'],['SHA-256',e.digest]]
   for(const [label,value] of props) list.append(node('dt',label),node('dd',value))
   row.append(summary,list)
   return row
@@ -204,11 +237,13 @@ function detail({projectId,entry:e}){
 function render(){
   const keyword=$('search').value.trim().toLowerCase()
   const kind=$('kind').value
-  const list=rows.filter(({projectId,entry:e})=>(!project||project===projectId)&&(!kind||kind===e.kind)&&(!keyword||
-    [projectId,kinds[e.kind],...(e.type==='note'?[e.eventId,e.summary,...e.evidence]:[e.id,e.version])].join(' ').toLowerCase().includes(keyword)))
+  const active=Object.keys(groupFilters).filter(k=>$(k).value)
+  const list=rows.filter(({projectId,entry:e})=>(!project||project===projectId)&&
+    (!kind||kind===(e.type==='knowledge'?'knowledge':e.kind))&&active.every(k=>$(k).value===e[k])&&
+    (!keyword||[projectId,kinds[e.kind],...Object.values(e)].flat().join(' ').toLowerCase().includes(keyword)))
   const n=list.length
   $('filters').hidden=$('matches').hidden=rows.length===0
-  $('clear').hidden=!keyword&&!kind
+  $('clear').hidden=!keyword&&!kind&&!active.length
   $('count').textContent=n+' 条公开记录'
   $('items').replaceChildren(...list.slice(page*limit,(page+1)*limit).map(detail))
   $('notice').hidden=n>0
@@ -241,7 +276,7 @@ async function reload(){
 }
 $('refresh').onclick=reload
 $('search').oninput=$('kind').onchange=()=>{page=0;render()}
-$('clear').onclick=()=>{$('search').value=$('kind').value='';page=0;render();$('search').focus()}
+$('clear').onclick=()=>{for(const key of Object.keys(groupFilters))$(key).value='';$('search').value=$('kind').value='';page=0;render();$('search').focus()}
 function move(d){page+=d;render();$('matches').scrollIntoView({block:'start'})}
 $('back').onclick=()=>move(-1)
 $('next').onclick=()=>move(1)

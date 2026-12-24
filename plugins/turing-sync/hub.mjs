@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {randomUUID} from 'node:crypto'
 import {hash,check} from './scan.mjs'
-import {directory,stat,read,approvedSource,digest} from './exchange.mjs'
+import {directory,stat,read,approvedSource,digest,knowledgeView} from './exchange.mjs'
 import {branch,profileFor,currentProfile,checkKey} from './hub-profile.mjs'
 import {withHub,decode,oid,probe,bootstrap} from './hub-git.mjs'
 
@@ -11,11 +11,11 @@ const validatedId=id=>typeof id==='string' && idPattern.test(id)
 const fields={
   git_profile:[],git_configure:['url','keyPath','confirm'],git_probe:[],git_init:['profile','confirm','public'],
   git_status:[],
-  git_preview:['includeAssets','previewId','offset','limit'],
-  git_queue:['profile','includeAssets','previewId','ids','confirm','public'],
+  git_preview:['includeAssets','includeKnowledge','previewId','offset','limit'],
+  git_queue:['profile','includeAssets','includeKnowledge','previewId','ids','confirm','public'],
   git_cancel:['profile','ids','confirm'],
   git_run:['profile','confirm'],
-  git_query:['query','offset','limit'],
+  git_query:['query','history','offset','limit'],
   git_refresh:['profile','confirm']
 }
 function exclusive(file,fn) {
@@ -59,8 +59,9 @@ function conflicts(source,rows) {
 function info(state,source) {
   const {projectId,head,pending,items}=state
   const blocked=conflicts(source,items)
-  return {projectId,branch,head,pending:pending.length,received:items.length,conflicts:blocked.size,
-    stale:pending.filter(id=>!source.local.has(id)).length}
+  const view=knowledgeView(source.knowledge,items)
+  return {projectId,branch,head,pending:pending.length,received:items.length,conflicts:blocked.size+view.conflicts.size,
+    stale:pending.filter(id=>state.grant!==source.grant || !source.local.has(id) || view.verdict(id,source.local.get(id))!=='active').length}
 }
 function refresh(file,config) {
   const state=load(file)
@@ -77,24 +78,26 @@ function sync(file,state,source,o,config) {
     const pulled=additions(state.items,items)
     const blocked=conflicts(source,items)
     const published=new Set(items.map(x=>x.id))
+    const view=knowledgeView(source.knowledge,items)
     const batch=[]
     for (const id of state.pending) {
       const entry=source.local.get(id)
-      if (!entry || published.has(id) || blocked.has(entry.eventId)) continue
+      if (state.grant!==source.grant || !entry || published.has(id) || blocked.has(entry.eventId) || view.verdict(id,entry)!=='active') continue
       batch.push({id,projectId,entry})
     }
     const sort=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0
     if (batch.length) {
       head=push([...remote,...batch].sort(sort),()=>{
         check(currentProfile().config.profile===config.profile,'Hub profile changed')
-        const current=approvedSource({...o,includeAssets:true})
+        const current=approvedSource({...o,includeAssets:true,includeKnowledge:true})
+        check(digest([currentProfile().epoch,current.epoch,config.profile])===source.grant,'Publication approval changed')
         check(digest(load(file,projectId))===digest(state) && current.root===source.root &&
           current.bindingRevision===source.bindingRevision && current.revision===source.revision &&
           batch.every(row=>current.local.has(row.id)),'Changed Hub publication scope')
       })
       for (const row of batch) published.add(row.id)
     }
-    const updated={projectId,head,items:[...items,...batch].sort(sort),pending:state.pending.filter(id=>!published.has(id))}
+    const updated={projectId,head,grant:state.grant,items:[...items,...batch].sort(sort),pending:state.pending.filter(id=>!published.has(id))}
     if (digest(updated)!==digest(state)) save(file,updated)
     return {...info(updated,source),pushed:batch.length,pulled}
   })
@@ -105,9 +108,11 @@ function review(file,state,source,op,o,page,config) {
   const status=info(state,source)
   if (op==='git_status') return {...status,pendingIds:state.pending}
   const blocked=conflicts(source,state.items)
+  const view=knowledgeView(source.knowledge,state.items)
   if (op==='git_query') {
     check(o.query===undefined || typeof o.query==='string','Invalid query')
     const items=state.items.filter(row=>!blocked.has(row.entry.eventId)
+      && (view.verdict(row.id,row.entry)==='active'||(o.history && view.verdict(row.id,row.entry)==='superseded'))
       && JSON.stringify(row.entry).toLowerCase().includes((o.query||'').toLowerCase()))
     return {...status,verified:false,...page(items,o)}
   }
@@ -121,19 +126,26 @@ function review(file,state,source,op,o,page,config) {
     const items=[]
     for (const [id,entry] of source.local) {
       if (published.has(id) || (entry.type==='asset' && !o.includeAssets)) continue
-      const action=blocked.has(entry.eventId)?'conflict':state.pending.includes(id)?'pending':'push'
-      items.push({id,entry,action})
+      if (entry.type==='knowledge' && !o.includeKnowledge) continue
+      const action=blocked.has(entry.eventId)||view.verdict(id,entry)!=='active'?'conflict':state.pending.includes(id)?'pending':'push'
+      const remote=action==='conflict' && entry.type==='knowledge'
+        ? state.items.filter(x=>x.entry.type==='knowledge' && x.entry.knowledgeId===entry.knowledgeId)
+          .sort((a,b)=>b.entry.version-a.entry.version)[0]
+        : undefined
+      items.push({id,entry,action,...(remote?{remote}:{})})
     }
     const now=Date.now()
     const issued=o.previewId===undefined?now:Number(String(o.previewId).split('.')[0])
     check(Number.isSafeInteger(issued) && issued<=now && issued+900000>now,'Expired public preview')
     const previewId=issued+'.'+digest([target,branch,file,source.root,projectId,state,source.bindingRevision,
-      !!o.includeAssets,o.includeAssets?source.revision:null,items,issued])
+      source.grant,!!o.includeKnowledge,!!o.includeAssets,o.includeAssets?source.revision:null,items,issued])
     if (o.previewId!==undefined || op==='git_queue') check(o.previewId===previewId,'Changed public preview')
     if (op==='git_preview') return {...status,target,public:true,previewId,skipped:source.skipped,
       expires:new Date(issued+900000).toISOString(),...page(items,o)}
     check(o.public===true && o.ids.every(id=>items.some(item=>item.id===id && item.action==='push')),
       'Explicit public approval of each available ID required')
+    check(!state.pending.length || state.grant===source.grant,'Cancel previous pending IDs and obtain new public approval')
+    state.grant=source.grant
     state.pending.push(...o.ids)
   }
   save(file,state)
@@ -146,15 +158,17 @@ export function hub(op,o,page) {
   const allowed=[...fields[op],...(global?[]:['root','projectId'])]
   check(Object.keys(o).every(k=>allowed.includes(k)),'Unexpected Hub parameter')
   check(o.includeAssets===undefined || typeof o.includeAssets==='boolean','Expected includeAssets boolean')
+  check(o.includeKnowledge===undefined || typeof o.includeKnowledge==='boolean','Expected includeKnowledge boolean')
+  check(o.history===undefined || typeof o.history==='boolean','Expected history boolean')
   const write=fields[op].includes('confirm')
   if (write) check(o.confirm===true,'Explicit Hub confirmation required')
-  const {base,file:profileFile,config}=currentProfile()
+  const {base,file:profileFile,config,epoch}=currentProfile()
   if (op==='git_profile') return config
   if (op==='git_configure') {
     const next=profileFor(base,o.url,o.keyPath)
     checkKey(next.keyPath)
     return exclusive(profileFile,()=>{
-      save(profileFile,{url:next.url,keyPath:next.keyPath})
+      save(profileFile,{url:next.url,keyPath:next.keyPath,epoch:next.profile===config.profile?epoch:randomUUID()})
       return next
     })
   }
@@ -170,7 +184,9 @@ export function hub(op,o,page) {
   const file=path.join(dir,hash(root)+'.json')
   const task=()=>{
     const state=load(file,o.projectId)
-    const source=approvedSource({...o,includeAssets:!!o.includeAssets || !!state.pending.length})
+    const source=approvedSource({...o,includeAssets:!!o.includeAssets || !!state.pending.length,
+      includeKnowledge:!!o.includeKnowledge || !!state.pending.length})
+    source.grant=digest([epoch,source.epoch,config.profile])
     check(source.root===root,'Project moved during review')
     const result=op==='git_run'?sync(file,state,source,o,config):review(file,state,source,op,o,page,config)
     return {...result,profile:config.profile}

@@ -19,6 +19,12 @@ export function decode(raw) {
   const items = data.items.map(row=>{
     const {id,projectId,entry} = row
     check(identifier(projectId) && safe(entry) && id===digest(envelope(projectId,entry)) && id>previous,invalid)
+    if (entry.type==='knowledge') {
+      check(entry.visibility==='public',invalid)
+      const key='knowledge/'+projectId+'/'+entry.knowledgeId+'/'+entry.version
+      check(!events.has(key),'Conflicting public knowledge versions')
+      events.add(key)
+    }
     if (entry.type==='note') {
       const event = projectId+'/'+entry.eventId
       check(!events.has(event),'Conflicting public Hub events')

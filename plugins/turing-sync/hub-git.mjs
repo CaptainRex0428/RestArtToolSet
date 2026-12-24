@@ -72,9 +72,17 @@ function runner(cwd,config) {
     })
   }
   return (args,input)=>{
-    const result=child.spawnSync('git',args,{cwd,env,input,encoding:'utf8',windowsHide:true,
+    const result=child.spawnSync(config.gitPath,args,{cwd,env,input,encoding:'utf8',windowsHide:true,
       timeout:30000,maxBuffer:limit+65536})
-    check(result.status===0 && !result.error,'Git '+args[0]+' failed. Check Git, SSH access and the fixed Hub branch. Recheck before retrying.')
+    if (result.status!==0 || result.error) {
+      const stderr=String(result.stderr||'')
+      const issue=/authentication failed|permission denied \(publickey|could not read username|access denied|HTTP (?:401|403)|returned error: (?:401|403)/i.test(stderr)
+        ? 'GIT_AUTH: 请检查仓库权限和本机凭据。'
+        : result.error?.code==='ETIMEDOUT'||/could not resolve|network is unreachable|connection timed out|failed to connect/i.test(stderr)
+          ? 'GIT_NETWORK: 请检查网络和主机连接。'
+          : 'GIT_FAILED: 请检查仓库、主机信任和分支状态。'
+      throw Error(issue+' Git '+args[0]+' failed. 重试写入前先核对远端结果。')
+    }
     return result.stdout
   }
 }

@@ -13,3 +13,10 @@
 - Cause. Node's Windows null device name failed Git's configuration path handling.
 - Fix. Set GIT_CONFIG_GLOBAL to a nonexistent file under the fresh temporary bare repository and disable system configuration in the child process. Run the isolated Git suite.
 - Scope. Keep the local Git process settings unchanged. The child process explicitly selects SSH or the credential helper for its GitHub profile.
+
+## Sync 0.5.1 · Git preflight and dependency messages
+
+- Symptom. A missing Git executable produced the same failure message as network or authorization problems, sometimes after creating local lock directories.
+- Cause. Git subprocess failures were reported only at the operation level.
+- Fix. Check a supported executable before entering the Git workflow. Distinguish missing, outdated, uncertain, authentication and network results without returning stderr. Test CLI, MCP and the four Git operations in isolation.
+- Scope. The local version check cannot validate credentials. No external check is needed for offline actions. Node itself must start before a JavaScript plugin can issue a reminder.

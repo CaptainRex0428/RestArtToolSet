@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "plugin": "turing-sync",
+  "version": "0.5.1",
+  "category": "基础能力",
+  "requirements": [
+    {
+      "id": "node",
+      "kind": "runtime",
+      "minVersion": "22.13.0",
+      "when": [
+        "startup"
+      ]
+    },
+    {
+      "id": "git",
+      "kind": "runtime",
+      "minVersion": "2.29.0",
+      "when": [
+        "git_probe",
+        "git_init",
+        "git_refresh",
+        "git_run"
+      ]
+    }
+  ]
+}

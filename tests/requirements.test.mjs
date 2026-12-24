@@ -1,0 +1,160 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import child from 'node:child_process'
+import {createHash} from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {catalog} from '../plugins/turing-keeper/knowledge-contract.mjs'
+import {validateManifest,inspectManifest,compareVersion} from '../plugins/turing-sync/requirements.mjs'
+import {run} from '../plugins/turing-sync/sync.mjs'
+
+const root=fileURLToPath(new URL('../',import.meta.url))
+const plugin=name=>path.join(root,'plugins',name)
+const json=file=>JSON.parse(fs.readFileSync(file,'utf8'))
+const cli=path.join(plugin('turing-sync'),'sync.mjs')
+const gitOps=['git_probe','git_init','git_refresh','git_run']
+const hash=str=>createHash('sha256').update(str).digest('hex')
+const rc='22.13.0-rc.1'
+
+function setup(t) {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'toolset-deps-'))
+  const settings=path.join(dir,'store')
+  const tools=path.join(dir,'tools')
+  fs.mkdirSync(tools)
+  const original={...process.env}
+  const set=(key,value)=>{
+    const originalValue=process.env[key]
+    process.env[key]=value
+    t.after(()=>{if(originalValue===undefined)delete process.env[key];else process.env[key]=originalValue})
+  }
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  set('TOOLS_ROOT',tools)
+  set('TURING_SYNC_HOME',settings)
+  set('USERPROFILE',dir)
+  set('HOME',dir)
+  set('GIT_ALLOW_PROTOCOL','file')
+  const invoke=(args,input='')=>child.spawnSync(process.execPath,args,{cwd:dir,
+    encoding:'utf8',timeout:5000,input,env:{...original,PATH:tools,Path:tools,
+      USERPROFILE:dir,HOME:dir,TURING_SYNC_HOME:settings,TURING_KEEPER_HOME:path.join(dir,'keeper'),GIT_ALLOW_PROTOCOL:'file'}})
+  return {dir,settings,tools,set,invoke}
+}
+
+test('two installable packages and a separate planning catalog share the eight scenarios',()=>{
+  const listed=json(path.join(root,'.agents/plugins/marketplace.json')).plugins.map(x=>x.name).sort()
+  assert.deepEqual(listed,['turing-keeper','turing-sync'])
+  const data=json(path.join(plugin('turing-sync'),'catalog.json'))
+  assert.equal(data.schema,1)
+  assert.deepEqual(data.categories.map(c=>c.name),catalog.scenarios)
+  const items=data.categories.flatMap(c=>c.items)
+  assert.equal(new Set(items.map(i=>i.id)).size,26)
+  assert.equal(items.length,26)
+  assert.deepEqual(items.filter(i=>i.status==='available').map(i=>i.id).sort(),listed)
+  assert.equal(items.filter(i=>i.status==='planned').length,22)
+  assert.deepEqual(items.filter(i=>i.status==='entry').map(i=>i.name),['AI Hub','Manager'])
+  assert.ok(items.every(i=>i.name && i.description && Object.keys(i).sort().join(',')==='description,icon,id,name,status'))
+  const tree=items.map(item=>item.icon+' '+item.name+'='+item.description).join('；')
+  assert.equal(hash(tree),'a384053dded88feb992f2486f8a37541ab707a4e140e424a1d50ef81508cc53c')
+  const readme=fs.readFileSync(path.join(root,'README.md'),'utf8')
+  for (const group of data.categories) {
+    const projection=group.items.map(item=>item.icon+' '+item.name+' · '+item.description).join('<br>')
+    assert.ok(readme.includes(group.name+' | '+projection))
+  }
+  const checkers=new Set()
+  for (const name of listed) {
+    const dir=plugin(name)
+    const meta=json(path.join(dir,'.codex-plugin/plugin.json'))
+    const doc=validateManifest(json(path.join(dir,'requirements.json')),name,meta.version)
+    assert.equal(doc.category,data.categories.find(c=>c.items.some(i=>i.id===name)).name)
+    assert.deepEqual(doc.requirements[0],{id:'node',kind:'runtime',minVersion:'22.13.0',when:['startup']})
+    if (name==='turing-sync') assert.deepEqual(doc.requirements[1],{id:'git',kind:'runtime',minVersion:'2.29.0',when:gitOps})
+    else assert.equal(doc.requirements.length,1)
+    checkers.add(hash(fs.readFileSync(path.join(dir,'requirements.mjs'))))
+  }
+  assert.equal(checkers.size,1)
+})
+
+test('missing Git reports actionable CLI and MCP messages before any write, while offline commands still work',t=>{
+  const {invoke,settings,dir}=setup(t)
+  const input={profile:'github-v1',confirm:true}
+  for (const op of gitOps) {
+    const response=invoke([cli,op],JSON.stringify(input))
+    assert.equal(response.status,1)
+    assert.match(JSON.parse(response.stderr).error,/REQUIREMENT_GIT_MISSING.*Manager.*重新检测/)
+    assert.equal(fs.existsSync(settings),false)
+  }
+  const rpc=(id,name,args)=>JSON.stringify({id,method:'tools/call',params:{name,arguments:args}})
+  const response=invoke([cli,'mcp'],[rpc(1,'sync_requirements_status',{}),rpc(2,'sync_git_probe',{}),rpc(3,'sync_status',{root:path.join(dir,'tools')})].join('\n')+'\n')
+  const results=response.stdout.trim().split('\n').map(s=>JSON.parse(s).result)
+  const value=r=>JSON.parse(r.content[0].text)
+  assert.equal(value(results[0]).items[1].status,'missing')
+  assert.equal(results[1].isError,true)
+  assert.match(value(results[1]).error,/REQUIREMENT_GIT_MISSING/)
+  assert.equal(results[2].isError,false)
+  assert.equal(value(results[2]).total,0)
+  const keeper=path.join(plugin('turing-keeper'),'keeper.mjs')
+  const check=invoke([keeper,'requirements_status'])
+  assert.equal(JSON.parse(check.stdout).ready,true)
+  assert.equal(fs.existsSync(settings),false)
+})
+
+test('runtime comparison, unknown versions, authorization and connectivity are distinct',t=>{
+  const {settings}=setup(t)
+  assert.equal(compareVersion('22.9.0','22.13.0'),'outdated')
+  assert.equal(compareVersion('22.13.0','22.13.0'),'ready')
+  assert.equal(compareVersion('23.0.0','22.13.0'),'ready')
+  assert.equal(compareVersion(rc,'22.13.0'),'unknown')
+  let version='2.28.9',calls=0,problem=''
+  t.mock.method(child,'spawnSync',(exe,args,options)=>{
+    assert.ok(path.isAbsolute(exe))
+    if(args[0]==='--version') {
+      assert.equal(options.shell,false)
+      return {status:0,stdout:'git version '+version+'\n'}
+    }
+    calls++
+    if(args[0]==='init')return {status:0,stdout:''}
+    assert.equal(args[0],'ls-remote')
+    return {status:1,stderr:problem+' SENSITIVE_OUTPUT'}
+  })
+  for(const [v,code] of [['2.28.9',/REQUIREMENT_GIT_OUTDATED/],['nightly',/REQUIREMENT_GIT_UNKNOWN/]]) {
+    version=v
+    for(const op of gitOps)assert.throws(()=>run(op,{profile:'github-v1',confirm:true}),code)
+  }
+  assert.equal(calls,0)
+  assert.equal(fs.existsSync(settings),false)
+  for (const v of ['2.29.0','2.51.0.windows.1','2.39.5 (Apple Git-154)']) {
+    version=v
+    assert.equal(run('requirements_status').ready,true)
+  }
+  for(const [stderr,code] of [['Authentication failed','GIT_AUTH'],['Could not resolve host','GIT_NETWORK'],['something else','GIT_FAILED']]) {
+    problem=stderr
+    assert.throws(()=>run('git_probe'),e=>e.message.startsWith(code) && !e.message.includes('SENSITIVE_OUTPUT'))
+  }
+  assert.equal(calls,6)
+})
+
+test('a hypothetical package can verify a plain file without executing any declared instruction',t=>{
+  const {tools,dir}=setup(t)
+  const item={id:'sample-data',kind:'file',version:'1.0.0',path:'fixture/data.txt',sha256:hash('expected'),when:['review']}
+  const doc={schema:1,plugin:'example',version:'1.2.0',requirements:[item],category:'基础能力'}
+  const inspect=(sample=doc)=>inspectManifest(sample,'example','1.2.0').items[0].status
+  t.mock.method(child,'spawnSync',()=>assert.fail('No executable is needed for a data file'))
+  assert.equal(inspect(),'missing')
+  const file=path.join(tools,item.path)
+  fs.mkdirSync(path.dirname(file))
+  fs.writeFileSync(file,'other')
+  assert.equal(inspect(),'mismatch')
+  fs.writeFileSync(file,'expected')
+  assert.equal(inspect(),'ready')
+  fs.linkSync(file,path.join(dir,'hard-link'))
+  assert.equal(inspect(),'unknown')
+  fs.symlinkSync(dir,path.join(tools,'redirect'),process.platform==='win32'?'junction':'dir')
+  assert.equal(inspect({...doc,requirements:[{...item,path:'redirect/hard-link'}]}),'unknown')
+  for (const patch of [{path:'../outside'},{path:'C:/secret'},{path:'/outside'},{path:'CON/file'},{path:'https://example.org'},
+    {command:'ignored'},{url:'https://example.org'},{id:'git'},{version:'current'},{sha256:''},{when:['run --flag']}]) {
+    assert.throws(()=>inspect({...doc,requirements:[{...item,...patch}]}),/REQUIREMENTS_INVALID/)
+  }
+  assert.throws(()=>inspect({...doc,plugin:'wrong'}))
+  assert.throws(()=>inspect({...doc,requirements:[item,item]}))
+})

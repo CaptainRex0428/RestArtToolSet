@@ -152,7 +152,7 @@ function review(file,state,source,op,o,page,config) {
   return info(state,source)
 }
 
-export function hub(op,o,page) {
+export function hub(op,o,page,gitPath) {
   check(Object.hasOwn(fields,op),'Unknown Hub command')
   const global=['git_refresh','git_profile','git_configure','git_probe','git_init'].includes(op)
   const allowed=[...fields[op],...(global?[]:['root','projectId'])]
@@ -172,6 +172,7 @@ export function hub(op,o,page) {
       return next
     })
   }
+  if (gitPath) config.gitPath=gitPath
   if (op==='git_probe') return probe(config)
   if (fields[op].includes('profile')) check(o.profile===config.profile,'Hub profile changed')
   if (op==='git_init') {

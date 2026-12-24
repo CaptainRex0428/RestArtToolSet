@@ -1,0 +1,227 @@
+{
+  "schema": 1,
+  "categories": [
+    {
+      "name": "基础能力",
+      "items": [
+        {
+          "id": "ai-hub",
+          "name": "AI Hub",
+          "status": "entry",
+          "description": "知识检索、项目资料、关联查询",
+          "icon": "📚"
+        },
+        {
+          "id": "turing-keeper",
+          "name": "Keeper",
+          "status": "available",
+          "description": "项目记忆、经验沉淀、灵感记录",
+          "icon": "🧠"
+        },
+        {
+          "id": "turing-sync",
+          "name": "Sync",
+          "status": "available",
+          "description": "资产发现、版本管理、跨设备同步",
+          "icon": "🔄"
+        },
+        {
+          "id": "manager",
+          "name": "Manager",
+          "status": "entry",
+          "description": "本地管理、安装配置、环境检测",
+          "icon": "⚙️"
+        }
+      ]
+    },
+    {
+      "name": "设计与创作",
+      "items": [
+        {
+          "id": "design",
+          "name": "Design",
+          "status": "planned",
+          "description": "视觉设计、UI、排版、设计规范",
+          "icon": "🎨"
+        },
+        {
+          "id": "writing",
+          "name": "Writing",
+          "status": "planned",
+          "description": "文本创作、中文润色、标题、文案",
+          "icon": "✍️"
+        },
+        {
+          "id": "image",
+          "name": "Image",
+          "status": "planned",
+          "description": "AI 绘图、ComfyUI、图像处理",
+          "icon": "🖼️"
+        },
+        {
+          "id": "presentation",
+          "name": "Presentation",
+          "status": "planned",
+          "description": "PPT、信息图、数据可视化",
+          "icon": "📊"
+        }
+      ]
+    },
+    {
+      "name": "数字艺术与技术",
+      "items": [
+        {
+          "id": "three-d",
+          "name": "3D",
+          "status": "planned",
+          "description": "Blender、建模、材质、资产流程",
+          "icon": "🧊"
+        },
+        {
+          "id": "garment",
+          "name": "Garment",
+          "status": "planned",
+          "description": "服装设计、版型、Marvelous Designer",
+          "icon": "🧵"
+        },
+        {
+          "id": "unreal",
+          "name": "Unreal",
+          "status": "planned",
+          "description": "UE、Shader、技术美术",
+          "icon": "🎮"
+        },
+        {
+          "id": "game-dev",
+          "name": "GameDev",
+          "status": "planned",
+          "description": "Godot、游戏设计、玩法与开发",
+          "icon": "🕹️"
+        }
+      ]
+    },
+    {
+      "name": "工程与开发",
+      "items": [
+        {
+          "id": "development",
+          "name": "Development",
+          "status": "planned",
+          "description": "编程规范、Git、测试、工程治理",
+          "icon": "💻"
+        },
+        {
+          "id": "web",
+          "name": "Web",
+          "status": "planned",
+          "description": "网站、前端、交互、浏览器测试",
+          "icon": "🌐"
+        },
+        {
+          "id": "ai-engineering",
+          "name": "AI Engineering",
+          "status": "planned",
+          "description": "Agent、Skill、MCP、Hooks 开发",
+          "icon": "🤖"
+        },
+        {
+          "id": "automation",
+          "name": "Automation",
+          "status": "planned",
+          "description": "自动化、脚本与工作流",
+          "icon": "🔧"
+        }
+      ]
+    },
+    {
+      "name": "影音与自媒体",
+      "items": [
+        {
+          "id": "video",
+          "name": "Video",
+          "status": "planned",
+          "description": "视频制作、剪辑、口播、动画",
+          "icon": "🎬"
+        },
+        {
+          "id": "audio",
+          "name": "Audio",
+          "status": "planned",
+          "description": "音乐、配音、转录、制谱",
+          "icon": "🎵"
+        },
+        {
+          "id": "media",
+          "name": "Media",
+          "status": "planned",
+          "description": "小红书、公众号、知乎、B站、抖音",
+          "icon": "📱"
+        }
+      ]
+    },
+    {
+      "name": "教学与研究",
+      "items": [
+        {
+          "id": "education",
+          "name": "Education",
+          "status": "planned",
+          "description": "教学、课程、教研、课件",
+          "icon": "🎓"
+        },
+        {
+          "id": "exam",
+          "name": "Exam",
+          "status": "planned",
+          "description": "考研、题库、组卷、答案生产",
+          "icon": "📝"
+        },
+        {
+          "id": "research",
+          "name": "Research",
+          "status": "planned",
+          "description": "论文、资料检索、研究与分析",
+          "icon": "🔬"
+        }
+      ]
+    },
+    {
+      "name": "机构与管理",
+      "items": [
+        {
+          "id": "project",
+          "name": "Project",
+          "status": "planned",
+          "description": "项目管理、里程碑、任务与交接",
+          "icon": "🗂️"
+        },
+        {
+          "id": "governance",
+          "name": "Governance",
+          "status": "planned",
+          "description": "文件治理、资产登记、权限与审核",
+          "icon": "📁"
+        },
+        {
+          "id": "operations",
+          "name": "Operations",
+          "status": "planned",
+          "description": "机构运营、业务流程、经营管理",
+          "icon": "🏢"
+        }
+      ]
+    },
+    {
+      "name": "简历与求职",
+      "items": [
+        {
+          "id": "career",
+          "name": "Career",
+          "status": "planned",
+          "description": "简历、岗位匹配、作品集、面试准备",
+          "icon": "💼"
+        }
+      ]
+    }
+  ]
+}

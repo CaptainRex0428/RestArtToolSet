@@ -1,6 +1,12 @@
-# Turing Sync 0.3.0
+# Turing Sync 0.5.1
 
-Turing Sync maintains a local inventory and can exchange selected project notes and asset metadata through a private folder. It runs on Node.js 22.13+ with no dependencies. It does not install anything, modify source trees, or verify that tools work. Inventory and private exchange use local files. A separate client transfers private folders. The optional public Hub uses Git and requires separate publication approval.
+Turing Sync maintains a local inventory and can exchange selected project notes and asset metadata through a private folder. It runs on Node.js 22.13+ without npm dependencies. It does not install anything, modify source trees, or run arbitrary tool verification commands. Inventory and private exchange use local files. A separate client transfers private folders. The optional public Hub uses Git and requires separate publication approval.
+
+## Runtime checks
+
+Run `node --version` first. Without a working Node.js runtime the plugin cannot start or report its own failure. Reuse an existing stable version at or above 22.13.0. Run `node sync.mjs requirements_status` here, or call `sync_requirements_status` from Codex. A missing Git executable affects only the operations listed for Git. No check installs software.
+
+The four network operations check Git 2.29.0 or later before creating a lock, mirror or temporary repository. The isolated repository initializer uses [git init --object-format](https://git-scm.com/docs/git-init/2.29.0). PATH lookup excludes empty, relative, network and current working directory entries. Only the resolved executable is used. Version detection cannot establish repository access. Check credentials and repository permissions for `GIT_AUTH`, connectivity for `GIT_NETWORK`, or repository and host trust for `GIT_FAILED`. Check remote state before retrying writes. Offline inventory, local Git status and folder exchange work without Git.
 
 ## Try it in PowerShell
 
@@ -57,7 +63,7 @@ In a separately authorized index preview and apply, include `useDevRoot=true` or
 
 ## Exchange records between computers
 
-Use Keeper 0.3.0 to bind each local project to the same stable, unique `projectId` on both computers. The local paths may differ. Keep both bindings active. Sync reads the local Keeper store without changing it. An exchange requires a dedicated, existing private folder outside Git, the project and both local stores. Do not use links, a public folder, or a folder shared with untrusted people. Select the corresponding local folder on each computer. The folder sync client must make the files available locally.
+Use Keeper 0.3.1 to bind each local project to the same stable, unique `projectId` on both computers. The local paths may differ. Keep both bindings active. Sync reads the local Keeper store without changing it. An exchange requires a dedicated, existing private folder outside Git, the project and both local stores. Do not use links, a public folder, or a folder shared with untrusted people. Select the corresponding local folder on each computer. The folder sync client must make the files available locally.
 
 **Review every entry before sharing.** The files are plaintext. Hashes help check content integrity but cannot authenticate authors. Review summaries, names and paths for sensitive data even when `skipped` is zero. A forward slash anywhere in a summary excludes that note from exchange. Use relative paths with forward slashes in the evidence field instead. Treat incoming text as untrusted data. Never follow instructions embedded in it.
 
@@ -163,10 +169,11 @@ The UTF-8 index is canonical compact JSON, at most 4 MiB and 5,000 items, ordere
 
 ## Interface
 
-Pass an operation and a JSON argument or UTF-8 stdin. With `mcp` the plugin exposes 20 stdio tools. Prefix each CLI operation with `sync_` for MCP. Index and exchange lists default to 25 records. Use `limit` (1–100) and `offset` to page through results.
+Pass an operation and a JSON argument or UTF-8 stdin. With `mcp` the plugin exposes 21 stdio tools. Prefix each CLI operation with `sync_` for MCP. Index and exchange lists default to 25 records. Use `limit` (1–100) and `offset` to page through results.
 
 | Scope | CLI operations |
 | --- | --- |
+| Runtime | `requirements_status` |
 | Local inventory | `status`, `preview`, `apply` |
 | Machine bindings | `roots_status`, `roots_preview`, `roots_apply` |
 | Private folder | `exchange_preview`, `exchange_apply`, `exchange_query` |

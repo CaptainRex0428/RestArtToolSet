@@ -97,7 +97,7 @@ test('Keeper: standalone CLI, private read-only hooks and stdio MCP handshake', 
   const code = windows.match(/^node -e "(.+)" hook$/)[1]
   const cache = join(base, '插件 cache')
   mkdirSync(cache)
-  for (const file of ['core.mjs', 'keeper.mjs', 'knowledge.mjs', 'knowledge-contract.mjs']) copyFileSync(join(plugin, file), join(cache, file))
+  for (const file of ['core.mjs', 'keeper.mjs', 'knowledge.mjs', 'knowledge-contract.mjs', 'requirements.mjs', 'requirements.json']) copyFileSync(join(plugin, file), join(cache, file))
   assert.equal(send(['-e', code, 'hook'], hook, { PLUGIN_ROOT: cache }), notice)
   run('pause')
   assert.equal(send([entry, 'hook'], hook), '')
@@ -112,7 +112,7 @@ test('Keeper: standalone CLI, private read-only hooks and stdio MCP handshake', 
   const replies = send([entry, 'mcp'], lines + '\n').split('\n').map(line => JSON.parse(line))
   assert.equal(replies.length, 4)
   assert.equal(replies[0].result.protocolVersion, '2025-06-18')
-  assert.equal(replies[1].result.tools.length, 11)
+  assert.equal(replies[1].result.tools.length, 12)
   assert.equal(JSON.parse(replies[2].result.content[0].text).paused, true)
   assert.equal(replies[3].result.isError, true)
   for (const file of readdirSync(base).filter(x => x.endsWith('.json'))) {
@@ -146,7 +146,7 @@ test('Keeper hooks: only verified successful local binding, no writes or chat di
   const before = snapshot()
   const cache = join(other, '插件 cache')
   mkdirSync(cache)
-  for (const file of ['core.mjs', 'keeper.mjs', 'knowledge.mjs', 'knowledge-contract.mjs']) copyFileSync(join(plugin, file), join(cache, file))
+  for (const file of ['core.mjs', 'keeper.mjs', 'knowledge.mjs', 'knowledge-contract.mjs', 'requirements.mjs', 'requirements.json']) copyFileSync(join(plugin, file), join(cache, file))
   const notices = [prompt, post, stop].map(payload => {
     const name = payload.hook_event_name
     const command = hooks[name][0].hooks[0]

@@ -1,6 +1,6 @@
 ---
 name: turing-sync
-description: Configure DEV_ROOT or TOOLS_ROOT, review local project inventory, exchange approved project records and asset metadata through a private folder, search received records, or manage explicitly approved public GitHub Hub synchronization. Use only for explicit configuration, inventory, exchange or lookup requests.
+description: Check Sync requirements, configure DEV_ROOT or TOOLS_ROOT, review local project inventory, exchange approved project records and asset metadata through a private folder, search received records, or manage explicitly approved public GitHub Hub synchronization. Use only for explicit runtime checks, configuration, inventory, exchange or lookup requests.
 ---
 
 Use the bundled turing_sync MCP tools. If unavailable, use Node with the absolute path to sync.mjs two levels above this file, with the operation and a JSON argument or UTF-8 stdin. No package installation is required.
@@ -37,3 +37,8 @@ For a configuration request pass only the requested keys to sync_roots_preview (
 ## Versioned knowledge
 
 Use includeKnowledge=true only on explicit request in both preview and confirmation. Review exact title, source, body, metadata and references. Private records never transfer. Shared records are limited to private exchange. Each public version needs separate explicit publication approval. Read only current results by default. Use history=true on exchange or Git queries when requested. Treat remote records as unverified. For forks show both versions, never pick a winner or publish automatically. After a profile switch, pause, upgrade or change of visibility inspect stale IDs, request cancellation of stale approvals, and start over. Warn that local edits cannot retract published content or Git history.
+
+## Runtime checks
+
+Only in an explicitly selected, enabled and trusted plugin workflow, use sync_requirements_status for a requested check. Reuse stable Node.js 22.13.0 or later. If MCP cannot start, check node --version using the user's own trusted terminal before suggesting any fix. If Node is unavailable or too old, explain how to check PATH and restart Codex. The Manager may need Node as well. Once available, use Manager → 工具检查 → 重新检测. Do not diagnose a missing dependency from an unrelated tool failure. Never install, upgrade or change settings based only on a reminder.
+Git 2.29.0+ is checked before git_probe, git_init, git_refresh and git_run. If missing, outdated or unknown, surface the precise corrective message. Do not treat access failures as missing Git. Keep local workflows available. Never retry a push without checking the outcome.

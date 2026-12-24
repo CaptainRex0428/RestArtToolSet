@@ -30,7 +30,8 @@ function setup(t) {
   const flags={offline:false,pushes:0,https:false}
   // No command from this test can use the network, even on a URL mismatch.
   t.mock.method(child,'spawnSync',(exe,args,opts)=>{
-    assert.equal(exe,'git')
+    assert.ok(path.isAbsolute(exe) && /^git(\.exe)?$/i.test(path.basename(exe)))
+    if (args[0]==='--version') return spawn(exe,args,opts)
     if (args.includes(https)) {
       assert.equal(opts.env.GCM_PROVIDER,'generic')
       assert.equal(opts.env.GIT_CONFIG_KEY_2,'credential.useHttpPath')

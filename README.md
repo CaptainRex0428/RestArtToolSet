@@ -4,8 +4,8 @@ Codex 插件市场 · Node.js 22.13+ · 无需安装 npm 依赖
 
 | 插件 | 用途 | 使用说明 |
 | --- | --- | --- |
-| Turing Keeper 0.3.0 | 绑定项目，随手记灵感，按版本整理知识，也能保存带文件依据的项目记录 | [命令与示例](plugins/turing-keeper/README.md) |
-| Turing Sync 0.5.0 | 配置开发与工具目录，更新本机资源索引，通过私有目录交换记录，按条目授权发布到 GitHub | [命令与示例](plugins/turing-sync/README.md) |
+| Turing Keeper 0.3.1 | 绑定项目，随手记灵感，按版本整理知识，也能保存带文件依据的项目记录 | [命令与示例](plugins/turing-keeper/README.md) |
+| Turing Sync 0.5.1 | 配置开发与工具目录，更新本机资源索引，通过私有目录交换记录，按条目授权发布到 GitHub | [命令与示例](plugins/turing-sync/README.md) |
 
 两个插件可单独安装。Keeper 和 Sync 默认把数据分别保存在本机 `~/.turing/toolset/keeper/` 和 `~/.turing/toolset/sync/`，按项目实际目录隔离。换目录后需重新绑定或建索引。同步项目记录需要本机已有且未暂停的 Keeper 绑定。只查看公开知识库时，无需绑定项目。
 
@@ -48,24 +48,34 @@ codex plugin marketplace upgrade restart-toolset
 codex plugin list --marketplace restart-toolset --json
 ```
 
-升级后请新开任务。当前版本的 Keeper 提供 11 个 MCP 工具，Sync 提供 20 个。请先在每台电脑升级，再开始分享结构化知识。旧记录和资源清单仍然可用。旧版 Sync 遇到新版知识条目时可能拒绝读取，需升级后重试。已经部署的独立空库网页需要另行更新模板。
+升级后请新开任务。当前版本的 Keeper 提供 12 个 MCP 工具，Sync 提供 21 个。请先在每台电脑升级，再开始分享结构化知识。旧记录和资源清单仍然可用。旧版 Sync 遇到新版知识条目时可能拒绝读取，需升级后重试。已经部署的独立空库网页需要另行更新模板。
 
 如果添加的是本地目录，请先更新该目录中的源码，再核对插件版本。
 
+## 插件需要哪些工具
+
+Keeper 和 Sync 共用已有的 Node.js 22.13.0 或更高正式版，无需各装一份。第一次使用时，在 PowerShell 运行 `node --version`。如果命令无法运行，两款插件的 MCP、Keeper 提醒和本地 Manager 都可能无法启动。请先核对 Node.js 的安装位置和 PATH，重新打开 PowerShell 与 Codex 后再试。
+
+在 Codex 中可以说「检查 Keeper 和 Sync 需要的工具」。对应的只读自检是 `keeper_requirements_status` 和 `sync_requirements_status`。Manager 可用时，也可以打开「工具检查」，处理提示后点「重新检测」。检查不会下载或安装软件。
+
+- **Git**。使用 Git 来源添加或更新市场时需要 Git。Sync 在探测仓库、初始化空库、刷新公开索引和运行项目同步前，也会检查 Git 是否达到 2.29.0。这个门槛来自隔离仓库用到的 [git init --object-format](https://git-scm.com/docs/git-init/2.29.0)。日常记灵感、查询本机索引和私有目录交换不要求 Git。
+- **异常提示**。未找到 Git 时先检查 PATH。无法确认版本时运行 `git --version`，核对输出和执行权限。若提示仓库认证或网络异常，请分别检查访问权限、凭据或连接。操作中断后先看远端状态再决定是否重试。
+- **后续插件**。开发者随包附上 [工具清单](docs/REQUIREMENTS.md)，Manager 就能按同一规则显示现有检测类型。新增工具类别或检测方式需要更新检测器。是否安装、启用、信任插件或执行外部操作，由你另行决定。
+
 ## 按用途找插件
 
-以下八类是市场规划。目前可安装的只有基础能力里的 **Keeper** 和 **Sync**。
+打开 Manager 的「功能包」可按用途查看[分类清单](plugins/turing-sync/catalog.json)。**Keeper 和 Sync 可单独安装**。AI Hub 是浏览知识的网页入口，Manager 是本机管理入口。其余七类共 22 项仍在规划中，清单本身不表示本机已安装。
 
-| 分类 | 插件 |
+| 分类 | 功能包与入口 |
 | --- | --- |
-| 基础能力 | AI Hub、Keeper、Sync、Manager |
-| 设计与创作 | Design、Writing、Image、Presentation |
-| 数字艺术与技术 | 3D、Garment、Unreal、GameDev |
-| 工程与开发 | Development、Web、AI Engineering、Automation |
-| 影音与自媒体 | Video、Audio、Media |
-| 教学与研究 | Education、Exam、Research |
-| 机构与管理 | Project、Governance、Operations |
-| 简历与求职 | Career |
+| 01 基础能力 | 📚 AI Hub · 知识检索、项目资料、关联查询<br>🧠 Keeper · 项目记忆、经验沉淀、灵感记录<br>🔄 Sync · 资产发现、版本管理、跨设备同步<br>⚙️ Manager · 本地管理、安装配置、环境检测 |
+| 02 设计与创作 | 🎨 Design · 视觉设计、UI、排版、设计规范<br>✍️ Writing · 文本创作、中文润色、标题、文案<br>🖼️ Image · AI 绘图、ComfyUI、图像处理<br>📊 Presentation · PPT、信息图、数据可视化 |
+| 03 数字艺术与技术 | 🧊 3D · Blender、建模、材质、资产流程<br>🧵 Garment · 服装设计、版型、Marvelous Designer<br>🎮 Unreal · UE、Shader、技术美术<br>🕹️ GameDev · Godot、游戏设计、玩法与开发 |
+| 04 工程与开发 | 💻 Development · 编程规范、Git、测试、工程治理<br>🌐 Web · 网站、前端、交互、浏览器测试<br>🤖 AI Engineering · Agent、Skill、MCP、Hooks 开发<br>🔧 Automation · 自动化、脚本与工作流 |
+| 05 影音与自媒体 | 🎬 Video · 视频制作、剪辑、口播、动画<br>🎵 Audio · 音乐、配音、转录、制谱<br>📱 Media · 小红书、公众号、知乎、B站、抖音 |
+| 06 教学与研究 | 🎓 Education · 教学、课程、教研、课件<br>📝 Exam · 考研、题库、组卷、答案生产<br>🔬 Research · 论文、资料检索、研究与分析 |
+| 07 机构与管理 | 🗂️ Project · 项目管理、里程碑、任务与交接<br>📁 Governance · 文件治理、资产登记、权限与审核<br>🏢 Operations · 机构运营、业务流程、经营管理 |
+| 08 简历与求职 | 💼 Career · 简历、岗位匹配、作品集、面试准备 |
 
 Career 计划按求职过程组织材料，从分析岗位要求、针对岗位调整简历、挑选作品集案例，到准备面试和复盘投递。可复用的检查表和模板可以单独整理。个人简历、联系方式、面试记录与投递明细应留在本机，避免进入公开仓库。
 

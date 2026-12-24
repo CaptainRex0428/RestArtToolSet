@@ -1,8 +1,16 @@
+import {preflight,requirementsStatus} from './requirements.mjs'
 import {knowledgeFields,knowledgeTools} from './knowledge.mjs'
 import { createHash } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import { readFileSync } from 'node:fs'
 import { keeper } from './core.mjs'
+
+const VERSION='0.3.1'
+function call(action,fields) {
+  if(action==='requirements_status') return requirementsStatus('turing-keeper',VERSION)
+  preflight('turing-keeper',VERSION,action)
+  return keeper(action,fields)
+}
 
 const properties = { ...knowledgeFields,
   root: { type: 'string', description: 'Exact absolute project directory.' },
@@ -27,6 +35,7 @@ function tool(action, description, keys = [], readOnlyHint = true, optional = []
   }
 }
 const tools = [
+  tool('requirements_status','Check this plugin runtime locally. No install or network access.',[],true,[],false),
   ...knowledgeTools(tool),
   tool('status', 'Check local project binding, revision and pause status.'),
   tool('bind', 'Bind a directory locally only at user request.', ['projectId'], false),
@@ -53,7 +62,7 @@ function dispatch(msg) {
       const supported = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25']
       response.result = {
         protocolVersion: supported.includes(version) ? version : supported.at(-1),
-        serverInfo: { name: 'turing-keeper', version: '0.3.0' }, capabilities: { tools: {} }
+        serverInfo: { name: 'turing-keeper', version: VERSION }, capabilities: { tools: {} }
       }
       break
     }
@@ -63,7 +72,7 @@ function dispatch(msg) {
       const entry = tools.find(t => t.name === msg.params?.name)
       if (!entry) return { ...response, error: { code: -32602, message: 'Unknown tool.' } }
       try {
-        const value = keeper(entry.name.slice('keeper_'.length), msg.params.arguments)
+        const value = call(entry.name.slice('keeper_'.length), msg.params.arguments)
         response.result = { content: [{ type: 'text', text: JSON.stringify(value) }] }
       } catch (err) {
         response.result = { isError: true, content: [{ type: 'text', text: message(err) }] }
@@ -80,6 +89,10 @@ function hook(payload) {
   if (!['UserPromptSubmit', 'PostToolUse', 'Stop'].includes(name)) return
   const status = keeper('status', { root })
   if (!status.bound || status.paused !== false) return
+  try {preflight('turing-keeper',VERSION,'hook')} catch (error) {
+    if (name==='UserPromptSubmit') return {systemMessage:error.message}
+    return
+  }
   const context = additionalContext => ({ hookSpecificOutput: { hookEventName: name, additionalContext } })
   // Correlate a reviewed entry without retaining host identifiers or conversation text.
   const eventId = [session_id, turn_id].every(id => typeof id === 'string' && id)
@@ -127,11 +140,11 @@ if (action === 'mcp') {
     if (output) console.log(JSON.stringify(output))
   } catch { /* Missing or inaccessible binding must not interrupt a turn. */ }
 } else if (!action || action === '--help') {
-  console.log('node keeper.mjs status|bind|query|preview|apply|pause|resume|knowledge_catalog|knowledge_preview|knowledge_apply|knowledge_query [JSON]\nPass a JSON object via argument or stdin. See README.md.')
+  console.log('node keeper.mjs requirements_status|status|bind|query|preview|apply|pause|resume|knowledge_catalog|knowledge_preview|knowledge_apply|knowledge_query [JSON]\nPass a JSON object via argument or stdin. See README.md.')
 } else {
   try {
-    const input = JSON.parse((process.argv[3] || (action==='knowledge_catalog' ? '{}' : readFileSync(0, 'utf8'))).replace(/^\uFEFF/, ''))
-    console.log(JSON.stringify(keeper(action, input)))
+    const input = JSON.parse((process.argv[3] || (['knowledge_catalog','requirements_status'].includes(action) ? '{}' : readFileSync(0, 'utf8'))).replace(/^\uFEFF/, ''))
+    console.log(JSON.stringify(call(action, input)))
   } catch (err) {
     console.error(JSON.stringify({ error: message(err) }))
     process.exitCode = 1

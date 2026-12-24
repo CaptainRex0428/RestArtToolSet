@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "plugin": "turing-keeper",
+  "version": "0.3.1",
+  "category": "基础能力",
+  "requirements": [
+    {
+      "id": "node",
+      "kind": "runtime",
+      "minVersion": "22.13.0",
+      "when": [
+        "startup"
+      ]
+    }
+  ]
+}

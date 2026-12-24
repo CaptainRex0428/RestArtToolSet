@@ -1,6 +1,12 @@
-# Turing Keeper 0.3.0
+# Turing Keeper 0.3.1
 
-Keeper 按项目的真实目录保存简短记录，每条记录都附有文件依据。两份同名工程各有自己的记录，移动目录后也需要重新绑定，历史不会自动迁移。
+Keeper 按项目的真实目录保存记录。项目进度可以附上文件依据，灵感只需正文或出处。两份同名工程各有自己的记录，移动目录后也需要重新绑定，历史不会自动迁移。
+
+## 工具检查
+
+运行 `node --version` 确认 Node.js 为 22.13.0 或更高正式版。在本插件目录运行 `node keeper.mjs requirements_status`，或在 Codex 中调用 `keeper_requirements_status`。Keeper 不依赖 Git 运行。两款插件可共用已有的 Node.js。
+
+如果完全找不到 Node.js，MCP 和 Hook 无法启动。先核对安装位置和 PATH，再重启 Codex。Manager 能启动时，也可以在「工具检查」点「重新检测」。Hook 需要另行审阅和信任。
 
 ## 在 Codex 里使用
 
@@ -81,7 +87,7 @@ Invoke-TuringKeeperLocal query @{root=$project; query='demo-01'}
 Invoke-TuringKeeperLocal status $base
 ```
 
-用 `Invoke-TuringKeeperLocal pause $base` 暂停，用 `Invoke-TuringKeeperLocal resume $base` 恢复。暂停期间可查状态，不能查记录或新增内容。MCP 的 11 个工具分别在命令名前加 `keeper_`，参数与命令行 JSON 一致。
+用 `Invoke-TuringKeeperLocal pause $base` 暂停，用 `Invoke-TuringKeeperLocal resume $base` 恢复。暂停期间可查状态，不能查记录或新增内容。MCP 的 12 个工具分别在命令名前加 `keeper_`，参数与命令行 JSON 一致。
 
 ## 写入边界
 

@@ -1,3 +1,4 @@
+import {preflight,requirementsStatus} from './requirements.mjs'
 import {hub} from './hub.mjs'
 import {exchange} from './exchange.mjs'
 import fs from 'node:fs'
@@ -56,8 +57,11 @@ function snapshot(file) {
     throw e
   }
 }
+const VERSION='0.5.1'
 export function run(op,o={}) {
-  if(op.startsWith('git_'))return hub(op,o,page)
+  if(op==='requirements_status')return requirementsStatus('turing-sync',VERSION)
+  const gitPath=preflight('turing-sync',VERSION,op)
+  if(op.startsWith('git_'))return hub(op,o,page,gitPath)
   if(['exchange_preview','exchange_apply','exchange_query'].includes(op))return exchange(op,o,page)
   if(['roots_status','roots_preview','roots_apply'].includes(op))return roots(op,o)
   check(['status','preview','apply'].includes(op),'Expected status, preview, apply or mcp')
@@ -113,12 +117,13 @@ const paging={offset:{type:'integer',minimum:0},limit:{type:'integer',minimum:1,
 const scope={roots:{type:'array',items:string},host:bool,devRoot:string,toolsRoot:string,useDevRoot:bool,useToolsRoot:bool,rollback:bool,previewId:string}
 const bindings={DEV_ROOT:string,TOOLS_ROOT:string}
 function tool(op,description,props,extra=[]) {
-  const project=op.startsWith('roots_')||['git_refresh','git_configure','git_profile','git_probe','git_init'].includes(op)?{}:{root:{type:'string',description:'Authorized absolute local project directory'}}
+  const project=op==='requirements_status'||op.startsWith('roots_')||['git_refresh','git_configure','git_profile','git_probe','git_init'].includes(op)?{}:{root:{type:'string',description:'Authorized absolute local project directory'}}
   return {name:'sync_'+op,description,inputSchema:{type:'object',properties:{...project,...props},required:[...Object.keys(project),...extra],additionalProperties:false},annotations:{readOnlyHint:!op.endsWith('apply')&&!['git_queue','git_cancel','git_run','git_refresh','git_init','git_configure'].includes(op),openWorldHint:['git_run','git_refresh','git_probe','git_init'].includes(op)}}
 }
 const transfer={projectId:string,folder:string,includeAssets:bool,includeKnowledge:bool,previewId:string}
 const ids={type:'array',items:string,minItems:1,maxItems:100,uniqueItems:true}
 const tools=[
+  tool('requirements_status','Check local Node and Git versions. No network access or installation.',{}),
   tool('git_profile','Read current GitHub target and local mirror path. Never include secrets.'),
   tool('git_configure','Save a GitHub repository URL and optional local SSH key file path after confirmation. Never accept tokens or key contents.',{url:string,keyPath:string,confirm:bool},['url','confirm']),
   tool('git_probe','Check refs of the configured GitHub repository without modifying it.'),
@@ -148,7 +153,7 @@ async function mcp() {
     try {req=JSON.parse(line)} catch {console.log(JSON.stringify({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}}));continue}
     if(req?.id===undefined)continue
     const reply={jsonrpc:'2.0',id:req.id}
-    if(req.method==='initialize')reply.result={protocolVersion:req.params?.protocolVersion||'2025-06-18',serverInfo:{name:'turing-sync',version:'0.5.0'},capabilities:{tools:{}}}
+    if(req.method==='initialize')reply.result={protocolVersion:req.params?.protocolVersion||'2025-06-18',serverInfo:{name:'turing-sync',version:VERSION},capabilities:{tools:{}}}
     else if(req.method==='ping')reply.result={}
     else if(req.method==='tools/list')reply.result={tools}
     else if(req.method==='tools/call'){
@@ -165,7 +170,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url) {
   const [, ,op,input]=process.argv
   if(op==='mcp')await mcp()
   else try {
-    console.log(JSON.stringify(run(op,JSON.parse(input??(op==='roots_status'?'{}':fs.readFileSync(0,'utf8'))))))
+    console.log(JSON.stringify(run(op,JSON.parse(input??(['roots_status','requirements_status'].includes(op)?'{}':fs.readFileSync(0,'utf8'))))))
   } catch(e) {
     console.error(JSON.stringify({error:message(e)}))
     process.exitCode=1

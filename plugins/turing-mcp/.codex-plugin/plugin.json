@@ -1,6 +1,6 @@
 {
   "name": "turing-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Find authorized Keeper and Sync capabilities, search one project's local memory and prepare changes for review.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

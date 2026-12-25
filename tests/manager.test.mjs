@@ -41,9 +41,13 @@ function isolate(t,install=true){
  }
  return {dir,codex,cache,home}
 }
-async function fixture(t,input={}){
+function offlineUpdates(){
+ const status=()=>({busy:null,lastChecked:null,intervalHours:0,autoUpdate:false,updates:[],newPlugins:[],restart:false,revision:null})
+ return {start(){},close(){},status}
+}
+async function fixture(t,input={},updaterFactory=offlineUpdates){
  let time=Date.now(),entry
- const d=dashboard({now:()=>time,openBrowser:async url=>{entry=url;return true}})
+ const d=dashboard({now:()=>time,updaterFactory,openBrowser:async url=>{entry=url;return true}})
  t.after(()=>d.close())
  const result=await d.open(input)
  assert.equal(result.opened,true)
@@ -79,7 +83,7 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.1.0')
+ assert.equal(rows[0].serverInfo.version,'0.1.1')
  assert.equal(rows[1].tools.length,4)
  assert.deepEqual(JSON.parse(rows[2].content[0].text),{running:false,sessions:0})
  assert.ok(rows[3].isError)
@@ -215,4 +219,68 @@ test('local registration and per-project references remain separate from install
  await change('detach',link)
  assert.deepEqual((await list()).references,[{id:asset.id,projectIds:[]}])
  assert.deepEqual(fs.readdirSync(folder),[])
+})
+
+test('one updater per dashboard, reviewed settings, exact update set, stale isolation and polling expiry',async t=>{
+ isolate(t,false)
+ const calls=[]
+ const revision='b'.repeat(64)
+ const state={
+  busy:null,revision,intervalHours:6,autoUpdate:false,lastChecked:1500,lastError:null,
+  updates:[{id:'turing-manager',installed:'0.1.1',version:'0.1.2'},{id:'turing-mcp',installed:'0.1.1',version:'0.1.2'}],
+  newPlugins:[{id:'turing-sample',version:'0.1.0'}]
+ }
+ const create=({isBusy})=>{
+  const status=()=>state
+  return {status,start(){calls.push('start')},close(){calls.push('close')},check(){calls.push('check');return state},
+   configure(args){assert.equal(isBusy(),false);calls.push('policy');return Object.assign(state,args)},
+   update(ids,sha){assert.equal(isBusy(),false);assert.equal(sha,revision);calls.push(ids);return state},
+   install(ids,sha){assert.equal(sha,revision);calls.push(ids);return state}}
+ }
+ const {post,d,advance}=await fixture(t,{page:'plugins'},create)
+ await d.open({page:'matrix'})
+ assert.deepEqual(calls,['start'])
+ const status=()=>post('updates',{action:'status'})
+ const preview=(args,ok=true)=>post('preview',{type:'updates',args},ok)
+ const apply=(ticket,ok=true)=>post('confirm',{ticket,confirm:true},ok)
+ const policy={action:'policy',intervalHours:12,autoUpdate:true}
+ await post('updates',policy,false)
+ await post('updates',{action:'check',remote:'other'},false)
+ await post('preview',{type:'market',args:{action:'upgrade'}},false)
+ await post('updates',{action:'check'})
+ await preview({...policy,intervalHours:0},false)
+ await preview({...policy,intervalHours:13},false)
+ await preview({...policy,other:true},false)
+ const proposal=await preview(policy)
+ assert.equal((await status()).autoUpdate,false)
+ await apply(proposal.ticket)
+ await apply(proposal.ticket,false)
+ assert.equal((await status()).autoUpdate,true)
+ const stale=await preview({...policy,autoUpdate:false})
+ state.intervalHours=1
+ await apply(stale.ticket,false)
+ const ids=state.updates.map(x=>x.id)
+ const up={action:'updateAll',ids,revision}
+ await preview({...up,ids:[ids[0]]},false)
+ await preview({...up,ids:[ids[0],ids[0]]},false)
+ await preview({...up,revision:'a'.repeat(64)},false)
+ const previous=await preview(up)
+ state.updates[0].version='0.1.3'
+ await apply(previous.ticket,false)
+ state.blocked='PINNED'
+ await preview(up,false)
+ state.blocked=null
+ await apply((await preview(up)).ticket)
+ state.updates=[]
+ await preview({action:'newPlugin',ids:['unknown'],revision},false)
+ await apply((await preview({action:'newPlugin',ids:['turing-sample'],revision})).ticket)
+ assert.deepEqual(calls,['start','check','policy',ids,['turing-sample']])
+ advance(3599000)
+ await status()
+ advance(1100)
+ assert.equal(d.status().sessions,0)
+ await d.open({page:'plugins'})
+ assert.deepEqual(calls.slice(-2),['close','start'])
+ d.close()
+ assert.equal(calls.at(-1),'close')
 })

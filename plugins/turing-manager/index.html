@@ -5,11 +5,25 @@
 <link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="app.css">
 <script src="workspace.js" defer></script><script src="moves.js" defer></script><script src="app.js" defer></script>
 </head><body>
-<header><div class="wrap mast"><div class="line"><span class="brand" aria-hidden="true">T</span><strong>Turing Manager</strong><span class="tag">市场版 0.1.0</span></div><span class="sub">RestArtToolSet　/　本机</span></div></header>
+<header><div class="wrap mast"><div class="line"><span class="brand" aria-hidden="true">T</span><strong>Turing Manager</strong><span class="tag">市场版 0.1.1</span></div><span class="sub">RestArtToolSet　/　本机</span></div></header>
 <main class="wrap">
-<nav id="tabs" aria-label="管理面板"><button data-page="projects">工程配置</button><button data-page="matrix">授权矩阵</button><button data-page="plugins">插件管理</button><button data-page="assets">资产登记</button><button data-page="roots">工具与开发目录</button><button data-page="settings">私有设置</button></nav>
+<nav id="tabs" aria-label="管理面板"><button data-page="projects">工程配置</button><button data-page="matrix">授权矩阵</button><button data-page="plugins">插件管理<span id="updateCount" hidden></span></button><button data-page="assets">资产登记</button><button data-page="roots">工具与开发目录</button><button data-page="settings">私有设置</button></nav>
 <div id="guide" class="line" hidden><p>请先核对工具目录和开发目录，确保两个目录都可用。</p><button id="firstRoots">设置目录</button></div>
 <div id="notice" role="status" hidden></div>
+<aside id="updateNotice" class="between" hidden><span id="updateBrief"></span><button id="openUpdates">查看更新</button></aside>
+<section class="panel" id="updates" hidden aria-labelledby="updateHeading">
+ <div class="between"><h2 id="updateHeading">市场更新</h2><div class="line"><span id="updateState" role="status"></span><button id="checkUpdates">立即检查</button></div></div>
+ <small id="checkedAt">正在读取本机记录…</small>
+ <div id="updateReport"></div>
+ <div class="updateOptions">
+  <label>检查频率<select id="updateInterval">
+   <option value="6">每 6 小时（默认）</option><option value="1">每小时</option><option value="12">每 12 小时</option><option value="24">每天</option><option value="0">关闭，只手动检查</option>
+  </select></label>
+  <label class="line"><input id="autoUpdate" type="checkbox">自动更新已安装的插件</label>
+  <button id="saveUpdates" disabled>保存更新设置</button>
+ </div>
+ <small id="updateHint">Manager 启动时和运行期间按设置检查 GitHub。新插件需要你手动选择。关闭 Manager 服务后停止检查。</small>
+</section>
 <section id="overview"></section>
 <section id="wsAutoStatus" class="ws-panel" hidden><div id="wsAutoNote" role="status" class="ws-note"></div><button id="wsAutoStop" class="accent">停止自动同步</button></section>
  <section id="workspace" hidden>

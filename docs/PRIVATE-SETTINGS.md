@@ -1,6 +1,6 @@
 # Private settings and sidebar project protocol
 
-Use Keeper 0.3.3 and Sync 0.5.3 with Manager 0.1.0 and optional Turing MCP 0.1.0. Sync exposes 36 tools. Open a new task after upgrading. This protocol controls operations inside these versions. Host visibility depends on trusted local configuration and a new task. These controls cannot disable old executables or revoke another plugin's access. A person with write access to local settings or the plugin code can change the policy. Protect the user profile.
+Use Keeper 0.3.3 and Sync 0.5.3 with Manager 0.1.1 and optional Turing MCP 0.1.1. Sync exposes 36 tools. Open a new task after upgrading. This protocol controls operations inside these versions. Host visibility depends on trusted local configuration and a new task. These controls cannot disable old executables or revoke another plugin's access. A person with write access to local settings or the plugin code can change the policy. Protect the user profile.
 
 ## Review a change
 

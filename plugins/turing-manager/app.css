@@ -44,3 +44,17 @@ dialog{width:min(620px,95vw);max-height:90vh;color:inherit}dialog::backdrop{back
 main{padding-bottom:70px}
 summary{cursor:pointer;color:#ffb987}
 @media(max-width:720px){.scope{grid-template-columns:1fr 1fr;align-items:start}.scope>div:first-child,.scope>button{grid-column:1/-1}.mast .sub{display:none}nav{display:grid;grid-template-columns:1fr 1fr}.mast{font-size:16px}.tag{font-size:11px}.line{gap:6px}button{padding:8px 10px}}
+
+#updateCount{display:inline-block;margin-left:6px;padding:0 6px;background:#ffb577;color:#21160c;border-radius:10px;font-size:12px}
+#updateNotice{border-radius:12px;padding:12px 16px;margin-bottom:14px;background:#33261d;color:#ffd8b8}
+#updates{margin-bottom:14px}
+#updateReport,.updateGroup{display:grid;gap:10px}
+#updateReport:empty{display:none}
+#updateReport .warn{padding:10px 14px;border-radius:10px}
+.updateOptions{display:flex;gap:14px 22px;align-items:center;flex-wrap:wrap;padding-top:14px;border-top:1px solid #373842}
+.updateOptions select{background:#111217;padding:8px;color:inherit;margin-left:10px;border:1px solid #42434c;border-radius:9px}
+.updateOptions input{width:17px;height:17px;margin:0}
+.updateOptions button{margin-left:auto}
+#updateReport .root{align-content:start}
+#updateReport code{padding:5px}
+@media(max-width:560px){.updateOptions{align-items:stretch;flex-direction:column}.updateOptions button{margin:0}.updateOptions select{display:block;width:100%;margin:5px 0 0}}

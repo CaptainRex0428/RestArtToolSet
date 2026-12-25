@@ -34,3 +34,17 @@
 - Cause. A separate development dashboard is unavailable from an installed plugin cache. The browser also retained a completed status while the next job was submitted.
 - Fix. Package Manager with its own MCP and local assets. Open the dashboard on demand. Clear the previous result at confirmation and follow the Sync journal. Test a fresh installation, an initial binding and a second move in the same isolated session.
 - Boundary. A successful browser launch does not grant project access. Verify companion versions, scope and effective roots separately. A completed move verifies the transferred tree and managed references only. Check external applications separately.
+
+## Manager 0.1.1 / Turing MCP 0.1.1 · marketplace changes
+
+- Symptom. The local plugin inventory could not report new marketplace versions or distinguish new offerings from upgrades.
+- Cause. Installed metadata described the local checkout only. Reusing an unconditional marketplace upgrade would bypass version review.
+- Fix. Share one updater per Manager service. Separate manual checks, reviewed settings, upgrades for already installed packages and explicit installation of a single new package. Revalidate the displayed versions and revision at confirmation. Publish the same installation verifier in Manager and Turing MCP.
+- Boundary. Update preferences stay on this machine. A status poll cannot keep an idle page alive. Keep the previous cache and any unresolved recovery directory until the installed versions and the local configuration have been verified.
+
+## Manager 0.1.1 · Windows catalog contention
+
+- Symptom. Parallel tests intermittently reported a failed update with the old version still installed.
+- Cause. Filesystem instrumentation showed EPERM when renaming the original marketplace to its recovery location.
+- Fix. On Windows, wait 250 ms after a sharing error and retry that rename once only after rechecking directory identity, policy, cancellation, the installed and staged content and the absent destination. Keep modified cache data for review during rollback.
+- Boundary. Never repeat a plugin installation, cleanup or an ambiguous switch. Persistent contention leaves the original market in place. Changed data, a revoked approval or a recovery journal must stop the operation.

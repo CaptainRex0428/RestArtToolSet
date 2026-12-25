@@ -9,7 +9,7 @@ const join=path.join
 const plugins=['turing-keeper','turing-sync','turing-mcp']
 const origin='CaptainRex0428/RestArtToolSet'
 const exact=p=>path.isAbsolute(p)&&fold(fs.realpathSync.native(p))===fold(path.resolve(p))
-function executable(){
+export function executable(){
  const dirs=(process.env.PATH||'').split(path.delimiter)
  if(win&&process.env.LOCALAPPDATA)dirs.unshift(join(process.env.LOCALAPPDATA,'Programs/OpenAI/Codex/bin'))
  for(const d of dirs)try{
@@ -17,7 +17,7 @@ function executable(){
   if(exact(d)&&fold(path.resolve(d))!==fold(process.cwd())&&fs.statSync(file).isFile())return fs.realpathSync.native(file)
  }catch{}
 }
-function stateFile(){
+export function stateFile(){
  return join(process.env.TURING_SYNC_HOME||join(os.homedir(),'.turing/toolset/sync'),'private/state.json')
 }
 export function inventory(){
@@ -76,9 +76,8 @@ export function installPlan(op,ids=[]){
  if(!exe)throw Error('CLI')
  if(!Array.isArray(ids)||new Set(ids).size!==ids.length)throw Error('INPUT')
  if(op==='add'&&info.market==='absent'&&!ids.length)return {exe,info,args:[['plugin','marketplace','add',origin,'--ref','main']]}
- if(info.market!=='verified'||info.managed)throw Error('SOURCE')
- if(op==='upgrade'&&!ids.length)return {exe,info,args:[['plugin','marketplace','upgrade','restart-toolset']]}
- if(op!=='install'||!ids.length||!ids.every(id=>plugins.includes(id)&&info.rows.some(r=>r.id===id&&r.status==='missing')))throw Error('SOURCE')
+ if(info.market!=='verified'||info.managed||info.rows.some(r=>r.marked||r.status==='unverified'))throw Error('SOURCE')
+ if(op!=='install'||!ids.length||!ids.every(id=>plugins.includes(id)&&info.rows.some(r=>r.id===id&&r.hash&&r.status==='missing')))throw Error('SOURCE')
  return {exe,info,args:ids.map(id=>['plugin','add',id+'@restart-toolset'])}
 }
 export async function install(op,ids,before){

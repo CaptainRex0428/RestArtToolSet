@@ -1,3 +1,4 @@
+import {createUpdater} from './updates.mjs'
 import {inspectManifest,requirementsStatus} from './requirements.mjs'
 import {text} from './installed.mjs'
 import {moveController} from './moves.mjs'
@@ -15,7 +16,7 @@ const only=(v,keys)=>check(v&&typeof v==='object'&&!Array.isArray(v)&&Object.key
 const pages=['projects','matrix','plugins','settings','assets','roots']
 const host='127.0.0.1'
 const idle=60*60*1000
-const safeErrors=['MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
+const safeErrors=['PINNED','RECOVERY','NETWORK','MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
 function launch(url){
  const [exe,args]=process.platform==='win32'?[path.join(process.env.SystemRoot||'C:\\Windows','explorer.exe'),[url]]:process.platform==='darwin'?['/usr/bin/open',[url]]:['/usr/bin/xdg-open',[url]]
  return new Promise(resolve=>{
@@ -25,7 +26,33 @@ function launch(url){
  })
 }
 
-function controller(input,now){
+function updateView(updater,args){
+ const state=updater.status()
+ check(!state.busy,'BUSY')
+ if(args?.action==='policy'){
+  only(args,['action','intervalHours','autoUpdate'])
+  check([0,1,6,12,24].includes(args.intervalHours)&&typeof args.autoUpdate==='boolean')
+  check(args.intervalHours!==0||!args.autoUpdate)
+  return {action:'policy',before:{intervalHours:state.intervalHours,autoUpdate:state.autoUpdate},
+   after:{intervalHours:args.intervalHours,autoUpdate:args.autoUpdate}}
+ }
+ only(args,['action','ids','revision'])
+ const {action,ids,revision}=args
+ check(action==='updateAll'||action==='newPlugin')
+ check(typeof revision==='string'&&revision&&revision===state.revision,'STALE')
+ check(!state.lastError&&!state.blocked&&!state.restart,state.blocked||'STALE')
+ const available=action==='updateAll'?state.updates:state.newPlugins
+ check(Array.isArray(ids)&&ids.length>0&&ids.length===new Set(ids).size)
+ check(action==='updateAll'?ids.length===available.length:ids.length===1&&!state.updates.length)
+ const targets=ids.map(id=>{
+  const row=available.find(x=>x.id===id)
+  check(typeof id==='string'&&row,'STALE')
+  return {id,installed:row.installed||null,version:row.version}
+ })
+ return {action,revision,targets}
+}
+
+function controller(input,now,updater){
  const moves=moveController({now})
  const ws=workspaceManager({runtime,cli,now})
  if(input.snapshot)ws.receive(input.snapshot)
@@ -54,11 +81,17 @@ function controller(input,now){
  async function request(body){
   only(body,['op','data'])
   const {op,data={}}=body
+  if(op==='updates'){
+   only(data,['action'])
+   check(data.action==='status'||data.action==='check')
+   if(data.action==='check')return updater.check()
+   return updater.status()
+  }
   if(op==='summary')return summarize()
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.1.0')]
+   const reports=[requirementsStatus('turing-manager','0.1.1')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -104,7 +137,11 @@ function controller(input,now){
    only(data,['type','args'])
    const {type,args}=data
    let view,plan,approval
-   if(type==='market'){
+   if(type==='updates'){
+    view=updateView(updater,args)
+    plan=JSON.stringify(view)
+   }else if(type==='market'){
+    check(['add','install'].includes(args?.action))
     only(args,['action','ids'])
     plan=installPlan(args.action,args.ids)
     view={action:args.action,commands:plan.args.map(a=>'codex '+a.join(' ')),source:'CaptainRex0428/RestArtToolSet · main',versions:safeInfo(plan.info).rows}
@@ -134,18 +171,25 @@ function controller(input,now){
   review=null
   check(held&&held.until>now()&&data.confirm===true&&held.ticket===data.ticket,'STALE')
   ws.invalidate()
+  if(held.type==='updates'){
+   const view=updateView(updater,held.args)
+   check(JSON.stringify(view)===held.plan,'STALE')
+   const {ids,revision}=held.args
+   if(view.action==='policy')return {updates:updater.configure(view.after)}
+   return {updates:view.action==='updateAll'?updater.update(ids,revision):updater.install(ids,revision)}
+  }
   if(held.type==='market')return install(held.args.action,held.args.ids||[],held.plan)
   if(held.type==='scope'&&held.args.action==='project')check(!await overlap(held.args.projectId,held.args.root),'ACCESS')
   await sync(held.type==='asset'?'asset_apply':'scope_apply',{...held.args,...held.approval,confirm:true})
   return {saved:true}
  }
- return {request,expire(){ws.invalidate();moves.expire();review=null}}
+ return {request,isUpdate:()=>review?.type==='updates',expire(){ws.invalidate();moves.expire();review=null}}
 }
 
-export function dashboard({openBrowser=launch,now=Date.now}={}){
+export function dashboard({openBrowser=launch,now=Date.now,updaterFactory=createUpdater}={}){
  const assets=new Map(['index.html','app.js','workspace.js','moves.js','app.css','workspace.css'].map(n=>[n,readFileSync(new URL(n,import.meta.url))]))
  const pagesById=new Map(),invites=new Map()
- let server,origin,timer,busy=false,opening
+ let server,origin,timer,busy=false,opening,updater,usingPackages=false
  function prune(){
   for(const [k,c] of invites)if(c.until<=now())invites.delete(k)
   for(const [k,c] of pagesById)if(c.until<=now()){c.app.expire();pagesById.delete(k)}
@@ -168,7 +212,7 @@ export function dashboard({openBrowser=launch,now=Date.now}={}){
    invites.delete(entry[1])
    const id=nonce().slice(0,24),key=nonce()
    const base='/panel/'+id+'/'
-   pagesById.set(id,{app:controller(invite.input,now),until:now()+idle,key})
+   pagesById.set(id,{app:controller(invite.input,now,updater),until:now()+idle,key})
    res.writeHead(303,{Location:base,'Set-Cookie':'tm_'+id+'='+key+'; HttpOnly; SameSite=Strict; Path='+base})
    return res.end()
   }
@@ -193,15 +237,22 @@ export function dashboard({openBrowser=launch,now=Date.now}={}){
    }
    const body=JSON.parse(Buffer.concat(chunks).toString('utf8'))
    check(pagesById.get(id)===entryData&&entryData.until>now(),'STALE')
-   entryData.until=now()+idle
+   if(!(body?.op==='updates'&&body.data?.action==='status'))entryData.until=now()+idle
    if(body?.op==='workspace'&&body.data?.op==='autoStop')return json(await entryData.app.request(body))
+   if(body?.op==='updates'&&body.data?.action==='status')return json(await entryData.app.request(body))
    check(!busy,'BUSY')
+   const updateOperation=body?.op==='updates'||body?.op==='confirm'&&entryData.app.isUpdate()
+   const changing=body?.op==='confirm'||body?.op==='workspace'&&['apply','autoStart','autoCommit'].includes(body.data?.op)||body?.op==='roots'&&['apply','resume'].includes(body.data?.action)
+   if(changing&&!updateOperation)check(!['install','update'].includes(updater.status().busy),'BUSY')
    busy=true
-   try{return json(await entryData.app.request(body))}finally{busy=false}
+   usingPackages=changing&&!updateOperation
+   try{return json(await entryData.app.request(body))}finally{busy=false;usingPackages=false}
   }catch(e){return json({error:safeErrors.includes(e.message)?e.message:'FAILED'},422)}
  }
  function close(){
   clearInterval(timer)
+  updater?.close()
+  updater=null
   for(const row of pagesById.values())row.app.expire()
   pagesById.clear();invites.clear()
   server?.close();server?.closeAllConnections()
@@ -230,8 +281,13 @@ export function dashboard({openBrowser=launch,now=Date.now}={}){
   const snapshot=input.snapshot===undefined?undefined:projectSnapshot(input.snapshot)
   if(input.currentId!==undefined)check(snapshot?.projects.some(p=>p.projectId===input.currentId),'SIDEBAR')
   prune()
+  if(!busy&&!pagesById.size&&!invites.size&&updater){updater.close();updater=null}
   check(pagesById.size+invites.size<12,'BUSY')
   await start()
+  if(!updater){
+   updater=updaterFactory({now,isBusy:()=>usingPackages})
+   updater.start()
+  }
   const ticket=nonce()
   invites.set(ticket,{input:{page,snapshot,currentId:input.currentId},until:now()+30000})
   let opened=false

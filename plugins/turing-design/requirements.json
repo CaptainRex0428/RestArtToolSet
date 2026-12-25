@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "plugin": "turing-design",
+  "version": "0.1.0",
+  "category": "设计与创作",
+  "requirements": [
+    {
+      "id": "node",
+      "kind": "runtime",
+      "minVersion": "22.13.0",
+      "when": [
+        "startup"
+      ]
+    }
+  ]
+}

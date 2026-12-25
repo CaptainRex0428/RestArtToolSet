@@ -64,7 +64,7 @@ function snapshot(file) {
     throw e
   }
 }
-const VERSION='0.6.0'
+const VERSION='0.6.1'
 export function run(op,o={}) {
   if(op==='requirements_status')return requirementsStatus('turing-sync',VERSION)
   const gitPath=preflight('turing-sync',VERSION,op)

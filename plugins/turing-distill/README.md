@@ -1,4 +1,4 @@
-# Turing Distill 0.1.0
+# Turing Distill 0.1.1
 
 想从现有项目提炼可复用的方法，先在 Manager 的「工程配置」里选中 Codex 侧边栏项目，关联本机目录，分配 Distill 并授予本机权限。插件使用 Node.js 22.13.0 或更高版本。检查文件不会改动项目。
 
@@ -84,6 +84,6 @@ MCP 使用 `distill_preview` 和 `distill_apply`，参数相同。可选 `citati
 ## 共用、覆盖与回滚
 
 - 本项目共用方法时，`action=adapt` 的 `paths` 只填明确选定的重复入口，例如两个 `skills/<名称>/SKILL.md` 或两个 `agents/<名称>.toml`。适配保留原触发名、描述和入口，正文引用 `.restart/distill/masters/` 中的项目母版。请在每个原入口检查实际调用结果。脚本、Hook 和 MCP 仅参与检查，不自动改写。
-- 跨项目复用已安装功能包时，每个项目独立授权。`action=adapt` 用 `pack` 里的 `pluginId` 和 `skillId` 指定获准的技能，省略 `paths`。可附上 `overlay`，分开保存组织规则和项目差异。项目更新不能删改已确认的组织规则。只有组织规则允许覆盖，且原文指纹一致，项目同名规则才能替换它。包内文件有变动时请重新核对。使用前通过 Sync 的 `sync_pack_resolve` 检查当前有效规则。
+- 跨项目复用已安装功能包时，每个项目独立授权。待蒸馏的方向无法改编，技能发布后需要重新授权。`action=adapt` 用 `pack` 里的 `pluginId` 和 `skillId` 指定获准的技能，省略 `paths`。可附上 `overlay`，分开保存组织规则和项目差异。项目更新不能删改已确认的组织规则。只有组织规则允许覆盖，且原文指纹一致，项目同名规则才能替换它。包内文件有变动时请重新核对。使用前通过 Sync 的 `sync_pack_resolve` 检查当前有效规则。
 - 用 `action=update` 和原 `id` 预览新的项目母版 `body`、规则 `overlay` 或已更新的包。若来源已改变，先核对差异。分享改动必须另走贡献流程。索引位于 `.restart/distill/index.json`。清单只保留格式版本、项目编号和适配所需的能力信息。提交前请核对母版、入口、依赖路径与规则是否可以分享。
 - `action=rollback` 配上最近一次变更的 `id`，单独预览和批准后还原文件。仅支持同一台机器、同一项目目录的最后一次变更。手工改过的目标文件不会被覆盖。异常中断后如提示 `RECOVERY_REQUIRED`，先保留现场并核对已写入文件和本地恢复记录。

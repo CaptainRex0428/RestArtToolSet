@@ -1,16 +1,17 @@
 # RestArtToolSet
 
-在 Codex 里管理插件、配置工程权限，按需同步项目记录。市场里有七个可单独安装的插件。请先准备 Node.js 22.13.0 或更高正式版和 Git，无需安装 npm 依赖。
+在 Codex 里管理插件、配置工程权限，按需同步项目记录。市场里的 6 个基础插件和 8 个业务功能包都可以单独安装。请先准备 Node.js 22.13.0 或更高正式版和 Git，无需安装 npm 依赖。
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.5.0](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
+| [Turing Manager 0.5.1](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
 | [Turing Keeper 0.4.0](plugins/turing-keeper/README.md) | 记灵感，整理项目经验，提炼和查找有文件依据的设计决定 |
-| [Turing Sync 0.6.0](plugins/turing-sync/README.md) | 管理工程分配、资产引用和本机目录，跨设备交换设置与记录 |
-| [Turing MCP 0.2.0](plugins/turing-mcp/README.md) | 统一查询已授权的项目记录和资源，预览通用能力的修改建议 |
-| [Turing Distill 0.1.0](plugins/turing-distill/README.md) | 从选定的项目文件中提炼方法，检查依赖，保留项目自己的规则 |
+| [Turing Sync 0.6.1](plugins/turing-sync/README.md) | 管理工程分配、资产引用和本机目录，跨设备交换设置与记录 |
+| [Turing MCP 0.2.1](plugins/turing-mcp/README.md) | 统一查询已授权的项目记录和资源，预览通用能力的修改建议 |
+| [Turing Distill 0.1.1](plugins/turing-distill/README.md) | 从选定的项目文件中提炼方法，检查依赖，保留项目自己的规则 |
 | [Turing Catalog 0.1.0](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [3D 0.1.0](plugins/turing-three-d/README.md) | 三维建模、服装、虚幻引擎和游戏开发，还可以核对网格、材质和导出结果 |
+| [Design](plugins/turing-design/README.md)、[Development](plugins/turing-development/README.md)、[Media](plugins/turing-media/README.md)、[Education](plugins/turing-education/README.md)、[Operations](plugins/turing-operations/README.md)、[Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 这 7 个包均可安装、分配给项目。19 个方向待蒸馏，暂时没有可调用的技能。 |
 
 ## 第一次安装
 
@@ -29,7 +30,7 @@ codex plugin add turing-manager@restart-toolset
 
 已安装 Manager 的用户可以在 Codex 里说「管理我的插件」。进入 **插件管理 → 市场更新 → 立即检查**。看到「可更新」后，核对版本，点「更新全部已装插件」并确认。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.5.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.5.1** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 
@@ -105,6 +106,12 @@ Keeper 和 Sync 默认分别在本机 `~/.turing/toolset/keeper/` 和 `~/.turing
 
 Distill 只有在确认执行后，才会在临时目录里按项目写入一份操作清单。清单只含指纹，操作结束后清理。正式经验、候选、历史和回退资料另存在本机私有目录。项目里只保留你确认适配的入口、母版、规则和必要索引。提交 Git 前请核对这些文件和它们引用的资料。
 
+## 先给项目选方向
+
+安装 Design 后，可以在「工程配置」里选中一个项目，只勾选写作。Manager 会记住这个选择。写作目前标着「待蒸馏」，还没有可调用的技能，也不会安装配套软件。将来写作技能发布后，先更新插件，再到工程配置核对该项目的新技能，重新授权并新开任务。其他项目仍保留各自的选择和权限。私有同步可以带走分配清单，本机授权需要在每台设备上单独确认。
+
+维护者可在[本地提案说明](docs/PRIVATE-ADAPTERS.md#promote-one-reviewed-skill)中查看如何把蒸馏后的技能加入功能包。
+
 ## 给一个项目配上 3D
 
 1. 安装 Manager 和 Sync，先关联项目并配置两个本机目录。要让 Manager 安装或补齐配套软件，在「工程配置」给该项目授予本机安装权限。
@@ -129,7 +136,7 @@ Distill 只有在确认执行后，才会在临时目录里按项目写入一份
 
 ## 插件需要哪些工具
 
-七个插件共用已有的 Node.js 22.13.0 或更高正式版，无需各装一份。第一次使用时，在 PowerShell 运行 `node --version`。如果命令无法运行，MCP、Keeper 提醒和 Manager 都可能无法启动。请先核对 Node.js 的安装位置和 PATH，重新打开 PowerShell 与 Codex 后再试。
+所有插件共用已有的 Node.js 22.13.0 或更高正式版，无需各装一份。第一次使用时，在 PowerShell 运行 `node --version`。如果命令无法运行，MCP、Keeper 提醒和 Manager 都可能无法启动。请先核对 Node.js 的安装位置和 PATH，重新打开 PowerShell 与 Codex 后再试。
 
 在 Codex 中可以说「检查 Keeper 和 Sync 需要的工具」。对应的只读自检是 `keeper_requirements_status` 和 `sync_requirements_status`。Manager 可用时，也可以在「插件管理」找到「工具检查」，处理提示后点「重新检测」。检查不会下载或安装软件。
 
@@ -139,7 +146,7 @@ Distill 只有在确认执行后，才会在临时目录里按项目写入一份
 
 ## 按用途找插件
 
-[分类清单](plugins/turing-sync/catalog.json)按用途分为八类。AI Hub 是浏览知识的网页入口，Manager 是本机管理入口。其余七类共 23 个方向，按 8 个功能包组织。目前 3D 包涵盖三维、服装、虚幻引擎和游戏开发，另外 7 个包仍在规划。销售在「机构与管理」下单列。请以市场实际显示的安装入口为准。
+[分类清单](plugins/turing-sync/catalog.json)按用途分为八类。AI Hub 是浏览知识的网页入口，Manager 是本机管理入口。其余七类共 23 个方向，按 8 个功能包组织。目前 3D 包涵盖三维、服装、虚幻引擎和游戏开发，另外 7 个包可预选方向。销售在「机构与管理」下单列。请以市场实际显示的安装入口为准。
 
 | 分类 | 功能包与入口 |
 | --- | --- |
@@ -206,7 +213,7 @@ Career 计划按求职过程组织材料，从分析岗位要求、针对岗位�
 
 在 Codex 里说「配置知识库地址」，或打开 **Manager → 知识库**。每个人都可以在自己的电脑上选择仓库。使用同一份 Sync 配置的工程共用这个地址。知识库、插件市场和私有备份各自独立。
 
-1. 请先启用 Sync 0.6.0 或更高版本。首次使用没有默认地址。升级后会保留曾经明确保存的有效地址。之前沿用旧版默认仓库的用户，请手动填入地址并确认。
+1. 请先启用 Sync 0.6.1 或更高版本。首次使用没有默认地址。升级后会保留曾经明确保存的有效地址。之前沿用旧版默认仓库的用户，请手动填入地址并确认。
 2. 填写 `https://github.com/owner/repo.git` 或 `git@github.com:owner/repo.git`，将 owner 和 repo 换成自己的账号或组织名、仓库名。SSH 可以指定本机密钥文件路径。请勿输入令牌、密码或密钥内容。
 3. 点「预览更改」，核对新旧地址和认证方式，再点「确认执行」。保存只改本机设置。切换地址或密钥后，待发布内容留在原配置下，切回后要重新审核。
 4. 需要验证时，点「测试连接」。这一步只读取已保存仓库的分支和标签，不建库、不推送。公开索引位于 `codex/knowledge` 分支的 `hub/index.json`。空仓库初始化和内容发布都要单独确认。

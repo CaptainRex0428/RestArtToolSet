@@ -1,3 +1,4 @@
+import {approvalSnapshot} from './pack-state.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
@@ -77,6 +78,7 @@ function status(s){
     remoteVersion:s.base.version,history:s.history.map(({snapshot,...h})=>h)}
 }
 function invalidate(p){
+  delete p.approvedSkills
   p.grants=[]
   p.epoch=randomUUID()
 }
@@ -147,7 +149,7 @@ async function local(s,o,newId){
       for(const r of roots)if(s.projects.some(x=>x!==p && x.roots.includes(r)) && !s.ambiguousRoots.includes(r))s.ambiguousRoots.push(r)
       s.skipped=s.skipped.filter(k=>k!==projectId)
       if(p && (p.sidebarId!==row.sidebarId || !same(p.roots,roots)))clearReferences(s,p.projectId)
-      if(p)Object.assign(p,row)
+      if(p){delete p.approvedSkills;Object.assign(p,row)}
       else s.projects.push(row)
       if(!s.protectedRoots.length)s.strict=true
       s.protectedRoots=[...new Set([...s.protectedRoots,...roots])]
@@ -167,6 +169,7 @@ async function local(s,o,newId){
       for(const grant of p.grants.filter(g=>['keeper','sync','mcp','distill','catalog'].includes(g)))
         valid(assigned(p,grant),'PACKAGE_NOT_ASSIGNED')
       valid(!p.grants.includes('packs')||featurePackages.some(k=>packSelection(p,k).items.length),'PACKAGE_NOT_ASSIGNED')
+      if(p.grants.includes('packs'))p.approvedSkills=approvalSnapshot(p)
       valid(!p.grants.includes('knowledge') || (s.switches.knowledge && ['keeper','sync'].every(g=>p.grants.includes(g))),'KNOWLEDGE_NOT_AUTHORIZED')
       break
     case 'remove':

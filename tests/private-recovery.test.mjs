@@ -70,14 +70,14 @@ test('Recovery through Sync: compare device inventory, stage locally only, remap
   await grant('b')
   assert.equal((await run('recovery_status',{projectId:'b'})).plan,null)
 })
-test('Recovery omits permission switches and never reports a planned package as installable',async t=>{
+test('Recovery omits permission switches and separates missing packages from pending content',async t=>{
   const {grant}=await fixture(t)
   await save({action:'assign',projectId:'a',packages:['design'],items:[
     'exclude:keeper_bind','mcp:keeper_query','mcp:sync_git_query','mcp:example','plugin:turing-sync']})
   await grant('a')
   const result=await run('recovery_status',{projectId:'a',devicePackages:['turing-sync'],deviceItems:[]})
-  assert.deepEqual(result.planned,['turing-design'])
-  assert.equal(result.packages.find(p=>p.id==='turing-design').status,'unknown')
+  assert.deepEqual(result.planned,[])
+  assert.deepEqual(result.packages.find(p=>p.id==='turing-design'),{id:'turing-design',status:'missing',content:'pending',baseline:null,installedVersion:null})
   assert.deepEqual(result.items,[{id:'mcp:example',status:'missing'},{id:'skill:one',status:'missing'}])
   assert.equal(result.packages.filter(p=>p.id==='turing-sync').length,1)
 })

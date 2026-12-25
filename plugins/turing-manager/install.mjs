@@ -3,7 +3,8 @@ import os from 'node:os'
 import path from 'node:path'
 import {randomUUID} from 'node:crypto'
 import {child,executable} from './market.mjs'
-import {inventory,fold,text} from './installed.mjs'
+import {featureInventory as inventory} from './pack-state.mjs'
+import {fold,text} from './installed.mjs'
 import {privateHome,installAccess,readRegistry} from './project-policy.mjs'
 import {folder,stat,lock,digest,fields,ticket,check,authorizedBindings} from './tool-store.mjs'
 import {artifactUrl,builtins} from './tool-recipes.mjs'
@@ -34,6 +35,9 @@ function pack(input,grant,blockers){
       .filter(x=>x.startsWith('version:'+id+'@')).map(x=>x.split('@')[1])
     if(pins.some(v=>v!=='market'&&v!==row.version))blockers.push('这台设备上另一个项目指定了不同的插件版本。')
   }
+  checked(row.features&&Array.isArray(doc.skills)&&digest([...doc.skills].sort())===digest([...row.features.active].sort()),'INSTALL_SOURCE')
+  // Even a full request with catalog bindings must not install tools for an empty package.
+  if(!row.features.active.length)return {row,deps:[],exe,home:fold(home)}
   const deps=new Map()
   for(const k of doc.tools){
     const record=builtins.get(k)
@@ -150,6 +154,11 @@ function build(o,host,apply=false){
     view.version=p.row.version
     view.pluginAction=p.row.status==='missing'?'install':'reuse'
     if(view.pluginAction==='install')view.warnings.push('将调用 Codex 安装插件，可能在本机全局可见。请另行确认项目分配与权限。')
+    view.features=p.row.features
+    if(!view.features.active.length){
+      view.mode='light'
+      view.warnings.push('包内技能待蒸馏。所有模式都只处理插件，不下载工具。预选不会授予权限。')
+    }
     planTools(env,p.deps)
     // A mode never silently removes a previous opt-in. Replace a selected
     // dependency's version only in this project's references.

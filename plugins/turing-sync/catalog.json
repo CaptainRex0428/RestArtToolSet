@@ -61,7 +61,7 @@
         {
           "id": "design",
           "name": "Design",
-          "status": "planned",
+          "status": "pending",
           "description": "视觉设计、UI、排版、设计规范",
           "icon": "🎨",
           "pluginId": "turing-design"
@@ -69,7 +69,7 @@
         {
           "id": "writing",
           "name": "Writing",
-          "status": "planned",
+          "status": "pending",
           "description": "文本创作、中文润色、标题、文案",
           "icon": "✍️",
           "pluginId": "turing-design"
@@ -77,7 +77,7 @@
         {
           "id": "image",
           "name": "Image",
-          "status": "planned",
+          "status": "pending",
           "description": "AI 绘图、ComfyUI、图像处理",
           "icon": "🖼️",
           "pluginId": "turing-design"
@@ -85,7 +85,7 @@
         {
           "id": "presentation",
           "name": "Presentation",
-          "status": "planned",
+          "status": "pending",
           "description": "PPT、信息图、数据可视化",
           "icon": "📊",
           "pluginId": "turing-design"
@@ -135,7 +135,7 @@
         {
           "id": "development",
           "name": "Development",
-          "status": "planned",
+          "status": "pending",
           "description": "编程规范、Git、测试、工程治理",
           "icon": "💻",
           "pluginId": "turing-development"
@@ -143,7 +143,7 @@
         {
           "id": "web",
           "name": "Web",
-          "status": "planned",
+          "status": "pending",
           "description": "网站、前端、交互、浏览器测试",
           "icon": "🌐",
           "pluginId": "turing-development"
@@ -151,7 +151,7 @@
         {
           "id": "ai-engineering",
           "name": "AI Engineering",
-          "status": "planned",
+          "status": "pending",
           "description": "Agent、Skill、MCP、Hooks 开发",
           "icon": "🤖",
           "pluginId": "turing-development"
@@ -159,7 +159,7 @@
         {
           "id": "automation",
           "name": "Automation",
-          "status": "planned",
+          "status": "pending",
           "description": "自动化、脚本与工作流",
           "icon": "🔧",
           "pluginId": "turing-development"
@@ -172,7 +172,7 @@
         {
           "id": "video",
           "name": "Video",
-          "status": "planned",
+          "status": "pending",
           "description": "视频制作、剪辑、口播、动画",
           "icon": "🎬",
           "pluginId": "turing-media"
@@ -180,7 +180,7 @@
         {
           "id": "audio",
           "name": "Audio",
-          "status": "planned",
+          "status": "pending",
           "description": "音乐、配音、转录、制谱",
           "icon": "🎵",
           "pluginId": "turing-media"
@@ -188,7 +188,7 @@
         {
           "id": "media",
           "name": "Media",
-          "status": "planned",
+          "status": "pending",
           "description": "小红书、公众号、知乎、B站、抖音",
           "icon": "📱",
           "pluginId": "turing-media"
@@ -201,7 +201,7 @@
         {
           "id": "education",
           "name": "Education",
-          "status": "planned",
+          "status": "pending",
           "description": "教学、课程、教研、课件",
           "icon": "🎓",
           "pluginId": "turing-education"
@@ -209,7 +209,7 @@
         {
           "id": "exam",
           "name": "Exam",
-          "status": "planned",
+          "status": "pending",
           "description": "考研、题库、组卷、答案生产",
           "icon": "📝",
           "pluginId": "turing-education"
@@ -217,7 +217,7 @@
         {
           "id": "research",
           "name": "Research",
-          "status": "planned",
+          "status": "pending",
           "description": "论文、资料检索、研究与分析",
           "icon": "🔬",
           "pluginId": "turing-education"
@@ -230,7 +230,7 @@
         {
           "id": "project",
           "name": "Project",
-          "status": "planned",
+          "status": "pending",
           "description": "项目管理、里程碑、任务与交接",
           "icon": "🗂️",
           "pluginId": "turing-operations"
@@ -238,7 +238,7 @@
         {
           "id": "governance",
           "name": "Governance",
-          "status": "planned",
+          "status": "pending",
           "description": "文件治理、资产登记、权限与审核",
           "icon": "📁",
           "pluginId": "turing-operations"
@@ -246,7 +246,7 @@
         {
           "id": "operations",
           "name": "Operations",
-          "status": "planned",
+          "status": "pending",
           "description": "机构运营、业务流程、经营管理",
           "icon": "🏢",
           "pluginId": "turing-operations"
@@ -254,7 +254,7 @@
         {
           "id": "sales",
           "name": "Sales",
-          "status": "planned",
+          "status": "pending",
           "description": "需求访谈、客户跟进、方案沟通和成交复盘",
           "icon": "🤝",
           "pluginId": "turing-sales"
@@ -267,7 +267,7 @@
         {
           "id": "career",
           "name": "Career",
-          "status": "planned",
+          "status": "pending",
           "description": "简历、岗位匹配、作品集、面试准备",
           "icon": "💼",
           "pluginId": "turing-career"

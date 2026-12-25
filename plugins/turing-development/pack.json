@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "turing-development",
+  "version": "0.1.0",
+  "index": "skill-index.json",
+  "skills": [],
+  "slots": [
+    {
+      "id": "development",
+      "skillId": "turing-development",
+      "status": "pending"
+    },
+    {
+      "id": "web",
+      "skillId": "turing-web",
+      "status": "pending"
+    },
+    {
+      "id": "ai-engineering",
+      "skillId": "turing-ai-engineering",
+      "status": "pending"
+    },
+    {
+      "id": "automation",
+      "skillId": "turing-automation",
+      "status": "pending"
+    }
+  ],
+  "tools": [],
+  "extends": []
+}

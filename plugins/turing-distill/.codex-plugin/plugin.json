@@ -1,6 +1,6 @@
 {
   "name": "turing-distill",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Inspect approved files, trace dependencies, prepare reusable methods and review reversible project adaptations.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

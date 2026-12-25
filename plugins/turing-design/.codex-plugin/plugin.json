@@ -1,0 +1,11 @@
+{
+  "name": "turing-design",
+  "version": "0.1.0",
+  "description": "视觉设计、写作、图像与演示文稿。当前版本只提供目录，技能待蒸馏。",
+  "interface": {
+    "displayName": "Turing Design",
+    "shortDescription": "视觉设计、写作、图像与演示文稿 · 待蒸馏",
+    "developerName": "RestArtToolSet",
+    "category": "Productivity"
+  }
+}

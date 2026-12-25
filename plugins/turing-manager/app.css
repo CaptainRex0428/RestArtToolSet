@@ -65,6 +65,7 @@ main.wrap{padding-top:clamp(16px,2vw,26px)}
 #overview:empty,#workspaceExtras:empty{display:none}
 .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr))}
 .grid .card{align-content:start}
+.grid .card>details>small{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--bg-border-light)}
 h1{font-size:clamp(26px,2.2vw,34px);line-height:1.4;letter-spacing:-.035em}
 h2{font-size:18px;letter-spacing:-.02em}h3{font-size:17px}
 .panel h2{color:var(--text-primary)}

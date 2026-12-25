@@ -1,0 +1,11 @@
+{
+  "name": "turing-sales",
+  "version": "0.1.0",
+  "description": "销售访谈、方案沟通与客户跟进。当前版本只提供目录，技能待蒸馏。",
+  "interface": {
+    "displayName": "Turing Sales",
+    "shortDescription": "销售访谈、方案沟通与客户跟进 · 待蒸馏",
+    "developerName": "RestArtToolSet",
+    "category": "Productivity"
+  }
+}

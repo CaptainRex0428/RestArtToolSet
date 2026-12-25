@@ -90,7 +90,7 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.5.0')
+ assert.equal(rows[0].serverInfo.version,'0.5.1')
  assert.equal(rows[1].tools.length,6)
  assert.deepEqual(rows[1].tools.slice(-2).map(t=>t.name),['manager_install_preview','manager_install_apply'])
  assert.deepEqual(JSON.parse(rows[2].content[0].text),{running:false,sessions:0})
@@ -651,9 +651,11 @@ test('sidebar-only projects remain independent with 24 cached plugins and 49 con
 
 test('Distill lineage is opt-in for one authorized directory and keeps only bounded metadata',async t=>{
  const {dir}=isolate(t,false)
- const p={projectId:'alpha',name:'Alpha',roots:[dir,path.join(dir,'other')],linked:true,grants:['distill','packs'],packages:['turing-distill','web'],items:['exclude:turing-image']}
+ const p={projectId:'alpha',name:'Alpha',roots:[dir,path.join(dir,'other')],linked:true,grants:['distill','packs'],packages:['turing-distill','web','garment'],items:['exclude:turing-image','exclude:turing-unreal']}
  const q={...p,name:'Beta',projectId:'beta',grants:[]}
- const verified=[{id:'turing-distill',status:'ready',version:'0.1.0'}]
+ const verified=[{id:'turing-distill',status:'ready',version:'0.1.0'},
+  {id:'turing-development',status:'ready',features:{status:'pending',active:[],pending:['turing-web']}},
+  {id:'turing-three-d',status:'ready',version:'0.1.0',features:{status:'active',active:['turing-garment','turing-unreal'],pending:[]}}]
  let reads=0,revision=1,calls=0,changed=false
  const sync=async op=>{
   if(op==='private_status')return {projects:[p,q],revision:changed?++revision:revision}
@@ -674,7 +676,8 @@ test('Distill lineage is opt-in for one authorized directory and keeps only boun
  const alpha=initial.nodes.find(n=>n.label==='Alpha'),beta=initial.nodes.find(n=>n.label==='Beta')
  assert.equal(alpha.sourceRoots,2)
  assert.equal(beta.sourceRoots,0)
- assert(initial.nodes.some(n=>n.kind==='skill'&&n.label==='turing-web'))
+ assert(!initial.nodes.some(n=>n.kind==='skill'&&['turing-web','turing-image'].includes(n.label)))
+ assert(initial.nodes.some(n=>n.kind==='skill'&&n.label==='turing-garment'))
  assert(!initial.nodes.some(n=>n.kind==='plugin'&&n.label==='turing-development'))
  assert(initial.edges.some(e=>e.label==='排除技能'))
  await show(beta.id);await show(alpha.id,2)
@@ -771,6 +774,45 @@ function managedPackageFixture(t){
  const scope={projectId,root:project}
  return {...base,projectId,pluginId,project,extra,scope,sideId,state,call,save,grants,packages}
 }
+test('pending packs are installable without tools and never create skills in the project graph',async t=>{
+ const {projectId,scope,save,call,grants,codex}=managedPackageFixture(t)
+ const pluginId='turing-design'
+ const assigned=save({action:'assign',projectId,packages:['turing-sync',pluginId],items:['exclude:turing-writing']})
+ assert.deepEqual(assigned.projects[0].grants,[])
+ const state=save({action:'authorize',projectId,grants:grants.filter(x=>['sync','install'].includes(x))})
+ const {post}=await fixture(t,{page:'projects'})
+ const {packs}=await post('summary')
+ const features=packs.filter(p=>p.feature)
+ assert.equal(features.length,8)
+ assert.equal(features.filter(p=>p.features.status==='pending').length,7)
+ assert.equal(features.flatMap(p=>p.features.pending).length,19)
+ assert.equal(features.flatMap(p=>p.features.active).length,8)
+ const design=features.find(p=>p.id===pluginId)
+ assert.equal(design.status,'ready')
+ assert.deepEqual(design.features.active,[])
+ const scopeView={projectId,index:0,revision:state.revision}
+ const preview=await post('packages',{...scopeView,op:'preview',kind:'install',input:{pluginId,mode:'full'}})
+ assert.equal(preview.mode,'light')
+ assert.equal(preview.pluginAction,'reuse')
+ assert.match(preview.warnings.join(' '),/待蒸馏/)
+ assert.deepEqual(preview.tools,[])
+ assert.equal((await post('packages',{op:'confirm',ticket:preview.ticket,confirm:true})).status,'unchanged')
+ assert.deepEqual(call('sync','private_status',{}).projects[0].grants,state.projects[0].grants)
+ const graph=await post('local',{})
+ const slots=features.flatMap(p=>p.features.pending)
+ assert(!graph.nodes.some(n=>n.kind==='skill'&&slots.includes(n.label)))
+ assert.equal((await post('workspace',{op:'resolvePack',...scopeView,pluginId},false)).error,'ACCESS')
+ const file=path.join(codex,'config.toml')
+ fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('[plugins."turing-design@restart-toolset"]\nenabled = true',''))
+ const missing=(await post('summary')).packs.find(p=>p.id===pluginId)
+ assert.equal(missing.status,'missing')
+ assert.deepEqual(missing.features,design.features)
+ const plan=call('manager','install_preview',{...scope,pluginId,mode:'standard'})
+ assert.equal(plan.pluginAction,'install')
+ assert.equal(plan.mode,'light')
+ assert.deepEqual(plan.tools,[])
+})
+
 function recordSample({scope,call,project}){
  fs.writeFileSync(path.join(project,'notes.md'),'Method: compare before and after.\n')
  const draft={...scope,action:'candidate',id:'map-check',paths:['notes.md'],candidate:{kind:'skill',description:'检查地图筛选后是否丢失有向边',body:'对照筛选前后的节点清单，检查每条保留边的起点、终点和方向。列出缺失的边。'}}

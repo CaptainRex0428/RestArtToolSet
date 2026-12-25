@@ -1,3 +1,4 @@
+import {approvedItems} from './pack-state.mjs'
 // Read only conventional project definitions. Plans and proposals stay under local Sync storage.
 import fs from 'node:fs'
 import os from 'node:os'
@@ -99,6 +100,7 @@ function plan(input,c,{home,p}){
   const items=[...(c.items||[]),...(p.items||[])]
   const catalog=JSON.parse(fs.readFileSync(new URL('./catalog.json',import.meta.url),'utf8'))
   const planned=new Set(catalog.categories.flatMap(g=>g.items).filter(row=>row.status==='planned').map(row=>packageName(row.id)))
+  const directions=catalog.categories.flatMap(g=>g.items).filter(row=>row.pluginId)
   const pins=new Map(items.filter(x=>x.startsWith('version:')).map(x=>x.slice(8).split('@')))
   const operation=x=>/^mcp:(keeper|sync|distill|catalog)_/.test(x) || (x.startsWith('mcp:turing_') && knownTool(x.slice(4)))
   const operations=items.filter(operation).map(x=>x.startsWith('mcp:turing_')?'turing-mcp':'turing-'+x.slice(4).split('_')[0])
@@ -106,6 +108,8 @@ function plan(input,c,{home,p}){
   const packages=desired([...operations,...selected,...(c.packages||[]),...(p.packages||[]),
     ...items.filter(id=>id.startsWith('plugin:')).map(id=>id.slice(7))].map(packageName),input.devicePackages)
   for(const row of packages){
+    const members=directions.filter(item=>item.pluginId===row.id)
+    if(members.some(item=>item.status==='pending'))row.content=members.every(item=>item.status==='pending')?'pending':'partial'
     if(planned.has(row.id) && row.status==='missing')row.status='unknown'
     row.baseline=pins.get(row.id)==='market'?null:pins.get(row.id)??null
     row.installedVersion=Object.hasOwn(input.deviceVersions??{},row.id)?input.deviceVersions[row.id]:null
@@ -173,7 +177,7 @@ function scan(p){
       let layers=[]
       try{layers=adaptations(root,p.projectId)}catch{omit('.restart/distill')}
       for(const layer of layers){
-        if(layer.source==='pack'&&(!p.grants.includes('packs')||!packSelection(p,layer.pluginId).items.includes(layer.skillId))){
+        if(layer.source==='pack'&&(!p.grants.includes('packs')||!approvedItems(p,layer.pluginId).includes(layer.skillId))){
           omit('.restart/distill/overlays/'+layer.id+'.json')
           continue
         }
@@ -236,18 +240,23 @@ function changes(state,snapshot){
   return rows
 }
 function contribution(input,s,state){
+  if(s.action==='status'&&input.proposalId){
+    const found=state.proposals.find(x=>x.id===input.proposalId)
+    check(found?.review,'PRIVATE_INVALID_INPUT')
+    authorizeRows(s.p,found.items,'contribution_status')
+    if(found.candidate){
+      const {body,row}=candidate(s.p,found.candidate)
+      const file=found.review.files?.[0]
+      check(found.items.length===1&&found.review.files?.length===1&&file?.id===row.id&&file.content===body&&
+        Object.entries(row).every(([key,value])=>Object.hasOwn(found.items[0],key)&&digest(found.items[0][key])===digest(value)),'PRIVATE_STORAGE')
+    }
+    return {projectId:s.p.projectId,proposal:found,localOnly:true}
+  }
   const draft=input.review?.candidate?candidate(s.p,input.review.candidate):null
   const snapshot=draft?{entries:new Map([[draft.row.id,draft.row]]),omitted:0,blocked:()=>true}:scan(s.p)
   const rows=changes({...state,baseline:state.baseline.filter(row=>!!draft===(row.origin?.source==='distill'))},snapshot)
   const common={projectId:s.p.projectId,initialized:state.proposals.length>0,omitted:snapshot.omitted}
   if(s.action==='status'){
-    if(input.proposalId){
-      const found=state.proposals.find(x=>x.id===input.proposalId)
-      check(found?.review,'PRIVATE_INVALID_INPUT')
-      authorizeRows(s.p,found.items,'contribution_status')
-      if(found.candidate)candidate(s.p,found.candidate)
-      return {projectId:s.p.projectId,proposal:found,localOnly:true}
-    }
     const proposals=state.proposals.filter(v=>!v.candidate).slice(-20).reverse().map(({review,...proposal})=>({...proposal,hasReview:!!review,
       items:proposal.items.map(row=>({...row,current:!snapshot.blocked(row) &&
         (snapshot.entries.get(row.id)?.after??null)===row.after&&(!row.after||digest(snapshot.entries.get(row.id)?.origin??null)===digest(row.origin??null))}))}))

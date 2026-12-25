@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "turing-sales",
+  "version": "0.1.0",
+  "index": "skill-index.json",
+  "skills": [],
+  "slots": [
+    {
+      "id": "sales",
+      "skillId": "turing-sales",
+      "status": "pending"
+    }
+  ],
+  "tools": [],
+  "extends": []
+}

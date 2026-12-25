@@ -28,7 +28,7 @@ The adapters cannot verify the sharing policy of a local directory, DAV server o
 
 For the following CLI names, prefix `sync_` when invoking MCP. Start with a linked project and explicitly grant the relevant local operation. An unlinked record stays pending until mapped to the correct sidebar project.
 
-1. `recovery_status` accepts `projectId` and optional `devicePackages`, `deviceItems`, `deviceVersions`, `candidateRoot`. The lists are inventory evidence from the caller, never an execution grant. Without evidence, status is unknown. Exclusion rules and individual Keeper or Sync MCP permissions are not software requirements. Group legacy directions by physical package ID. Check planned components against the actual market before offering installation.
+1. `recovery_status` accepts `projectId` and optional `devicePackages`, `deviceItems`, `deviceVersions`, `candidateRoot`. The lists are inventory evidence from the caller, never an execution grant. Without evidence, status is unknown. Exclusion rules and individual Keeper or Sync MCP permissions are not software requirements. Group legacy directions by physical package ID. A package marked `content: pending` can be installed and assigned before any skills are available. Check planned components against the actual market before offering installation.
 2. `recovery_preview` shows the local roots, missing entries and target directory. `recovery_apply` stores the reviewed plan locally. Rebinding requires its own approved link operation. The plan never clones, installs or runs anything.
 3. `contribution_preview` accepts `projectId`, `destination` (`project`, `company` or `generic`) and optional selected `ids`. The first scan shows candidate baseline fingerprints as additions. An approved selection updates only those baseline entries. After selecting a subset, preview again with those IDs before applying.
 4. `contribution_apply` saves a **local proposal** with its destination, relative paths, root indices and before/after digests. By default no document bodies enter the proposal. No publishing, remote writes or source edits take place. Any later sharing requires a separate review of the source and permissions.
@@ -57,3 +57,15 @@ Select up to eight exact change IDs from discovery and supply `review` with a sh
 ```
 
 Review the proposed text, origin, hashes and the replacement hunk. A new entry shows its additions. A reviewed baseline permits a line comparison. A digest-only baseline cannot recover previous text and returns no diff. Test notes are supplied evidence and never executed. Items are limited to 32 KiB each and the review to 256 KiB. An approved review stores the selected content in plain text in this local Sync profile. Protect that directory. Use the returned proposalId with projectId in contribution_status to reopen an exact review. General status omits candidate proposals and all review bodies. This is independent of publication, installation and transfer.
+
+## Promote one reviewed skill
+
+Maintainers can run `node promote-pack-slot.mjs` from the source checkout. Send one JSON object on standard input. Use a saved generic contribution containing one new reviewed Distill skill with current source evidence.
+
+```json
+{"action":"preview","projectId":"example","proposalId":"<64 hex digits>","pluginId":"turing-design","skillId":"turing-writing"}
+```
+
+Read the proposed entry and `references/method.md` in full. Check rights, privacy, reusable scope and test results. The tool records user-supplied notes and cannot establish those facts. After explicit approval, submit the same selection with action set to `apply`, the returned previewId, expiresAt and confirm set to true. This updates the local package, patch version and index. It performs no Git operation, installation, grant or knowledge write.
+
+Before release, update the package README and Sync's catalog.json. Set only the released direction to available. Leave unfilled siblings pending so recovery reports partial coverage. Bump Sync and regenerate its index too. Update the relevant tests, run `node build-skill-index.mjs` and `node --test`, then follow the normal publication review. Each consumer updates the installed package and reviews the newly available skill before granting access per project.

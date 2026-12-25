@@ -1,0 +1,11 @@
+{
+  "name": "turing-education",
+  "version": "0.1.0",
+  "description": "教学、考试与研究。当前版本只提供目录，技能待蒸馏。",
+  "interface": {
+    "displayName": "Turing Education",
+    "shortDescription": "教学、考试与研究 · 待蒸馏",
+    "developerName": "RestArtToolSet",
+    "category": "Productivity"
+  }
+}

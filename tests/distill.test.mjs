@@ -246,7 +246,11 @@ function install(name,version,source){
   else{
     write(path.join(target,'.codex-plugin/plugin.json'),{name,version})
     write(path.join(target,'requirements.json'),{schema:1,plugin:name,version})
-    write(path.join(target,'pack.json'),{schema:1,id:name,version,skills:['turing-design','turing-writing','turing-image','turing-presentation']})
+    const skills=['turing-design','turing-writing','turing-image','turing-presentation']
+    write(path.join(target,'.codex-plugin/plugin.json'),{name,version,skills:'./skills/'})
+    write(path.join(target,'pack.json'),{schema:1,id:name,version,index:'skill-index.json',skills,
+      slots:skills.map(skillId=>({id:skillId.slice(7),skillId,status:'active'}))})
+    write(path.join(target,'skill-index.json'),{schema:1,pluginId:name,version,skills:skills.map(skillId=>({skillId}))})
     for(const id of ['turing-design','turing-writing','turing-image','turing-presentation'])write(path.join(target,'skills',id,'SKILL.md'),skill(id))
   }
   fs.cpSync(target,cache,{recursive:true})
@@ -256,6 +260,7 @@ test('pack overlays resolve in Sync with explicit overrides, stay isolated and r
   const pluginId='turing-design',skillId='turing-writing'
   const {scope,apply,preview,call,file,authorize}=await setup(t,['turing-distill','turing-sync',pluginId],['sync','distill','packs'])
   const {target,cache}=install(pluginId,'0.1.0')
+  await authorize(['sync','distill','packs'])
   const organization=[{id:'tone',text:'Use neutral text',overridable:true},{id:'safety',text:'Never include sensitive data'}]
   const project=[{id:'tone',text:'Use clear documentation',replaces:hash(organization[0].text)}]
   const binding={action:'adapt',id:'writing',pack:{pluginId,skillId},overlay:{schema:1,organization,project}}
@@ -302,7 +307,7 @@ test('installed standalone CLI and MCP enforce the same scope and replay checks'
   const invoke=(name,args)=>({method:'tools/call',params:{name:'distill_'+name,arguments:args}})
   const batch=[{method:'initialize'},{method:'tools/list'},invoke('apply',approval),invoke('apply',approval),invoke('status',{...scope,projectId:'other'})]
   const replies=launch('mcp',batch.map((request,id)=>JSON.stringify({jsonrpc:'2.0',id,...request})).join('\n')+'\n')
-  assert.equal(replies[0].result.serverInfo.version,'0.1.0')
+  assert.equal(replies[0].result.serverInfo.version,'0.1.1')
   assert.equal(replies[1].result.tools.length,5)
   assert.equal(JSON.parse(replies[2].result.content[0].text).status,'applied')
   assert.equal(replies[3].result.isError,true)

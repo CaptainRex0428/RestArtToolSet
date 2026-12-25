@@ -2,9 +2,10 @@
 // project rule into the upstream package, or use text as an access decision.
 import fs from 'node:fs'
 import path from 'node:path'
-import {projectEnabled,packAccess,projectScope,withinProject,skillIds} from './project-policy.mjs'
+import {readRegistry,projectEnabled,packAccess,projectScope,withinProject,skillIds} from './project-policy.mjs'
 import {canonical,hash,check} from './scan.mjs'
-import {inventory,text} from './installed.mjs'
+import {text} from './installed.mjs'
+import {approvedItems,featureInventory as inventory} from './pack-state.mjs'
 
 const id=s=>typeof s==='string'&&/^[a-z0-9][a-z0-9._-]{0,79}$/.test(s)
 const digest=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s)
@@ -77,16 +78,22 @@ export function resolvePack(input){
   const row=inventory().rows.find(x=>x.id===pluginId)
   safe(projectEnabled(row,root,projectId),'PACK_UNAVAILABLE')
   safe(access.version==='market'||access.version===row.version,'PACK_VERSION_MISMATCH')
+  const project=readRegistry().projects.find(p=>p.projectId===projectId)
+  const granted=approvedItems(project,pluginId)
+  const assigned=access.items
+  const pending=assigned.filter(k=>row.features.pending.includes(k))
+  const needsApproval=assigned.filter(k=>row.features.active.includes(k)&&!granted.includes(k))
+  const items=assigned.filter(k=>row.features.active.includes(k)&&granted.includes(k))
   const dir=path.dirname(row.file)
   const manifest=decode(text(path.join(dir,'pack.json'),65536))
   safe(manifest.schema===1&&manifest.id===pluginId&&manifest.version===row.version&&
-    Array.isArray(manifest.skills)&&access.items.every(id=>manifest.skills.includes(id)))
-  const skills=access.items.map(skillId=>({
+    Array.isArray(manifest.skills)&&items.every(id=>manifest.skills.includes(id)))
+  const skills=items.map(skillId=>({
     skillId,fingerprint:hash(text(path.join(dir,'skills',skillId,'SKILL.md'),1048576))
   }))
   const overlays=[],conflicts=[]
   for(const entry of adaptations(root,projectId)){
-    if(entry.source!=='pack'||entry.pluginId!==pluginId||!access.items.includes(entry.skillId))continue
+    if(entry.source!=='pack'||entry.pluginId!==pluginId||!items.includes(entry.skillId))continue
     const capabilityId=entry.id
     try{
       const current=skills.find(s=>s.skillId===entry.skillId)
@@ -110,6 +117,6 @@ export function resolvePack(input){
   }
   safe(packAccess(root,projectId,pluginId).epoch===access.epoch&&
     projectScope(root,projectId,'sync',undefined,'pack_resolve').epoch===auth.epoch,'PACK_STALE')
-  return {...access,installedVersion:row.version,skills,
-    status:conflicts.length?'conflict':'ready',overlays:conflicts.length?[]:overlays,conflicts}
+  return {...access,assigned,items,pending,needsApproval,installedVersion:row.version,skills,
+    status:conflicts.length?'conflict':items.length?'ready':needsApproval.length?'approval_required':'pending',overlays:conflicts.length?[]:overlays,conflicts}
 }

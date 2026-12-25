@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "turing-media",
+  "version": "0.1.0",
+  "index": "skill-index.json",
+  "skills": [],
+  "slots": [
+    {
+      "id": "media",
+      "skillId": "turing-media",
+      "status": "pending"
+    },
+    {
+      "id": "video",
+      "skillId": "turing-video",
+      "status": "pending"
+    },
+    {
+      "id": "audio",
+      "skillId": "turing-audio",
+      "status": "pending"
+    }
+  ],
+  "tools": [],
+  "extends": []
+}

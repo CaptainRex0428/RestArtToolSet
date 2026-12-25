@@ -23,7 +23,7 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
  const chooseRoot=(p,id)=>select(id,'项目目录',p.roots.map((r,i)=>[String(i),r]),'0')
  const granted=(p,role,op)=>p.grants.includes(role)&&!p.items.includes('exclude:'+role+'_'+op)&&
   (p.packages.includes('turing-'+role)||p.items.includes('plugin:turing-'+role)||p.items.includes('mcp:'+role+'_'+op))
- const choices=packs=>packs.map(k=>[k.id,k.name+' · '+({ready:'本机已启用',missing:'未安装',disabled:'本机已关闭'})[k.status]])
+ const choices=packs=>packs.map(k=>[k.id,k.name+' · '+({ready:'本机已启用',missing:'未安装',disabled:'本机已关闭'})[k.status]+(k.features.status==='pending'?' · 待蒸馏':'')])
  let preferred='',catalogList=[],next=null
  function render(p,packs){
   catalogList=[];next=null
@@ -36,6 +36,7 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
    select('wsInstallPack','功能包',[['','请选择功能包'],...choices(features)],pack?.id||'')+
    select('wsInstallAction','操作',Object.entries(jobs),'install')+
    select('wsInstallMode','安装范围',Object.entries(tools),'standard')+
+   '<small id="wsPendingPack" role="status" hidden>技能待蒸馏。这里只装插件，不下载工具。</small>'+
    caption('只检查所选目录。装好后，其他项目可能看得到插件。使用哪些技能仍由各项目单独授权。')+
    button('planInstall','预览变更',true)+output('wsInstallResult')
   let html=wrap('功能包与配套工具',installBody,!!pack)
@@ -61,11 +62,17 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
   }
   return html
  }
+ function updateMode(){
+  const mode=$('wsInstallMode')
+  if(!mode)return
+  const install=value('wsInstallAction')==='install'
+  const pending=context().packs.find(k=>k.id===value('wsInstallPack'))?.features?.status==='pending'
+  mode.closest('label').hidden=!install||pending
+  $('wsPendingPack').hidden=!install||!pending
+  if(pending)mode.value='light'
+ }
  function change(el){
-  if(el.id==='wsInstallAction'){
-   const install=el.value==='install'
-   $('wsInstallMode').closest('label').hidden=!install
-  }
+  if(['wsInstallPack','wsInstallAction'].includes(el.id))updateMode()
   if(el.id.startsWith('wsInstall')&&$('wsInstallResult'))$('wsInstallResult').replaceChildren()
   if(['wsCatalogRoot','wsCatalogText'].includes(el.id)){
    catalogList=[];next=null;$('wsCatalogResult').replaceChildren()
@@ -109,7 +116,7 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
   if(!pack){out.textContent='请先选择一个功能包。';return}
   if(input.action==='install'){
    if(!['ready','missing'].includes(pack.status)){out.textContent='插件已关闭，请先核对 Codex 的插件开关。';return}
-   input.mode=value('wsInstallMode')
+   input.mode=pack.features.status==='pending'?'light':value('wsInstallMode')
   }
   out.textContent='正在核对版本与工具引用…'
   await preview('install',index,input)
@@ -167,6 +174,7 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
   const opts=choices(context().packs.filter(k=>k.feature))
   $('wsInstallPack').replaceChildren(new Option('请选择功能包',''),...opts.map(([id,name])=>new Option(name,id)))
   $('wsInstallPack').value=old
+  updateMode()
  }
  function recordAction(key,title,index){
   return '<button type="button" data-ws="'+key+'" data-record="'+index+'">'+esc(title)+'</button>'
@@ -178,7 +186,7 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
    if(row.builtin)edit=recordAction('catalogCollect','预览收录',i)
    else if(!row.reviewed)edit=tick('wsVerified'+i,'yes','我已核对作者、许可、版本和文件摘要')+recordAction('catalogVerify','预览核验',i)
    else{
-    const choices=features.map(k=>[k.id,k.name])
+    const choices=features.map(k=>[k.id,k.name+(k.features.status==='pending'?' · 待蒸馏':'')])
     const ids=new Set(choices.map(([id])=>id))
     for(const b of row.bindings)if(!ids.has(b.pluginId))choices.push([b.pluginId,pluginLabel(b.pluginId)+' · 仅可解除'])
     if(choices.length)edit=select('wsBind'+i,'关联的功能包',[['','请选择'],...choices],'')+
@@ -232,6 +240,6 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
   catalogVerify:b=>changeCatalog('review',b),catalogAttach:b=>changeCatalog('attach',b),catalogDetach:b=>changeCatalog('detach',b),
   collectOwn:()=>changeCatalog('collect'),catalogCollect:b=>changeCatalog('collect',b),catalogUndo:()=>changeCatalog('rollback'),
   goInstallGrant:()=>document.querySelector('[name=wsGrant][value=install]')?.focus()}
- return {render,change,actions,apply,prefer:id=>{preferred=id},
+ return {render,change,actions,apply,updateMode,prefer:id=>{preferred=id},
   cancel:ticket=>post('packages',{op:'cancel',ticket}).catch(()=>{})}
 }

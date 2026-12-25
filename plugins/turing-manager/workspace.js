@@ -114,6 +114,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   $('wsSummary').textContent=current.projects.filter(p=>p.linked).length+' 个已关联 · '+current.projects.filter(p=>!p.linked).length+' 个待关联 · '+(current.target?label(providers,current.target.type):'未设私有位置')+(current.pending?' · 有待同步的配置':'')
   $('wsBody').innerHTML=({projects,settings,restore})[page]()
   if(page==='settings')restoreDrafts()
+  packagesPanel.updateMode()
   for(const group of $('wsBody').querySelectorAll('[data-pack]'))updateGroup(group)
   $('workspaceExtras').hidden=page!=='projects'||!selected()
   alertProject()
@@ -201,14 +202,29 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  const business=()=>packs.filter(k=>k.feature)
  const featureItems=(p,pack)=>pack.skills.filter(id=>skillOn(p,pack,id))
  const skillLabel=(pack,id)=>skillTitles[id]||pack.labels?.[id]?.name||id
+ function approved(p,pack,id){
+  return p.grants?.includes('packs')&&skillOn(p,pack,id)&&pack.features.active.includes(id)&&
+   (pack.id==='turing-three-d'||p.approvedSkills?.[pack.id]?.includes(id))
+ }
+ function itemStatus(p,pack,id){
+  if(pack.features.pending.includes(id))return '待蒸馏'
+  if(!p.projectId||!skillOn(p,pack,id))return ''
+  if(pack.status!=='ready')return pack.status==='missing'?'未安装':'已关闭'
+  const prefix='version:'+pack.id+'@'
+  const pin=[...(current.preferences?.items||[]),...p.items].filter(x=>x.startsWith(prefix)).at(-1)?.slice(prefix.length)
+  if(pin&&pin!=='market'&&pin!==pack.version)return '版本不符'
+  return approved(p,pack,id)?'已授权':'待授权'
+ }
  function packEditor(p,pack){
   const count=featureItems(p,pack).length
   const title=[pack.category,pack.name].filter(Boolean).join(' · ')
+  const pending=pack.features.status==='pending'
   const members=pack.skills.map(id=>'<label class="ws-tick" title="'+esc([pack.labels?.[id]?.name,id].filter(Boolean).join(' · '))+'">'+
-   '<input type="checkbox" name="wsSkill" value="'+esc(id)+'" '+(skillOn(p,pack,id)?'checked':'')+'>'+esc(skillLabel(pack,id))+'</label>').join('')
+   '<input type="checkbox" name="wsSkill" value="'+esc(id)+'" '+(skillOn(p,pack,id)?'checked':'')+'>'+esc(skillLabel(pack,id))+'<small>'+esc(itemStatus(p,pack,id))+'</small></label>').join('')
   return '<div class="ws-bundle" data-pack="'+esc(pack.id)+'" data-whole="'+packOn(p,pack)+'">'+
-   '<details><summary title="'+esc(pack.id)+'">'+esc(title)+' · <span data-count>'+count+'/'+pack.skills.length+'</span></summary>'+
-   (pack.status==='ready'?'':caption(pack.status==='disabled'?'插件已关闭，分配不会启用插件。':'本机未安装。可以先分配，安装和授权后才能使用。'))+'<div class="ws-checks">'+members+'</div></details>'+
+   '<details><summary title="'+esc(pack.id)+'">'+esc(pending?pack.name+' · 待蒸馏':title)+' · <span data-count>'+count+'/'+pack.skills.length+'</span></summary>'+
+   (pack.status==='ready'?'':caption(pack.status==='disabled'?'插件已关闭，分配不会启用插件。':'本机未安装。可以先分配，安装和授权后才能使用。'))+
+   '<div class="ws-checks">'+members+'</div></details>'+
    '<label class="ws-tick ws-all" title="全选或全部取消"><input type="checkbox" name="wsWhole" aria-label="'+esc(title)+' 全选" value="'+esc(pack.id)+'" '+(count===pack.skills.length?'checked':'')+'>All</label></div>'
  }
  function updateGroup(group,changed){
@@ -239,7 +255,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    const note=entry?.status==='missing'?' · 未安装':entry?.status==='disabled'?' · 本机已关闭':!entry?' · 旧记录，未核验':''
    return tick('wsPack',id,(entry?.name||id)+note,p.packages.includes(id))
   }).join('')
-  const features=business().length?'<h4>业务功能包</h4>'+caption('点击标题计数后的 All 全选或取消，也可以展开后只勾选需要的技能。横杠表示已选部分。')+business().map(k=>packEditor(p,k)).join(''):''
+  const features=business().length?'<h4>业务功能包</h4>'+caption('点 All 全选或取消，横杠表示只选了部分。待蒸馏的方向可以预选，装好新技能后请重新授权。下方显示已保存的授权状态。')+business().map(k=>packEditor(p,k)).join(''):''
   const ops=Object.keys(operationLabels)
   const featureManaged=new Set(business().flatMap(k=>['plugin:'+k.id,...k.skills.flatMap(s=>['skill:'+s,'exclude:'+s])]))
   const local=packs.filter(p=>!p.feature).map(p=>'plugin:'+p.id)
@@ -279,7 +295,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  const destinations={project:'当前项目',company:'机构共享',generic:'通用技能'}
  function reviewControls(p){
   let html=''
-  const available=business().filter(pack=>featureItems(p,pack).length)
+  const available=business().filter(pack=>pack.status==='ready'&&pack.features.active.some(id=>approved(p,pack,id)))
   if(p.grants.includes('packs')&&p.grants.includes('sync')&&available.length&&!p.items.includes('exclude:sync_pack_resolve')&&
      (p.packages.includes('turing-sync')||p.items.includes('plugin:turing-sync')||p.items.includes('mcp:sync_pack_resolve'))){
    html+=block('核对技能与继承规则',
@@ -576,6 +592,16 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
     if(!a||assigned(a)!==assigned(b))lines.push(dt('分配',(a?assigned(a)+' → ':'')+assigned(b)))
     else if(r.changes.includes('upload:'+id))lines.push(dt('分配',assigned(b)))
     if(!a||grants(a)!==grants(b))lines.push(dt('授权',(a?grants(a)+' → ':'')+grants(b)))
+    if(body.action==='authorize'&&b.grants.includes('packs')){
+     const pending=business().flatMap(pack=>featureItems(b,pack).filter(id=>pack.features.pending.includes(id)))
+     const now=Object.values(b.approvedSkills||{}).flat()
+     const old=Object.values(a?.approvedSkills||{}).flat()
+     const show=ids=>ids.map(id=>skillTitles[id]||id).join('、')
+     const added=now.filter(id=>!old.includes(id)),removed=old.filter(id=>!now.includes(id))
+     if(added.length)lines.push(dt('新增本机授权',show(added)))
+     if(removed.length)lines.push(dt('撤销本机授权',show(removed)))
+     if(pending.length)lines.push(dt('待蒸馏，仅预选',show(pending)))
+    }
     if(a?.grants.some(k=>!b.grants.includes(k)))revoked++
     if(!b.linked)lines.push(dt('状态','待关联'))
    }else{if(a.grants.length)revoked++;lines.push(dt('处理',label(modeLabels,body.mode||'移除本机关联')))}
@@ -754,7 +780,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   authorize(){
    const grants=values('wsGrant'),p=selected()
    for(const k of ['keeper','sync','distill','catalog'])if(grants.includes(k)&&!p.packages.includes('turing-'+k)&&!p.items.includes('plugin:turing-'+k)&&!p.items.some(item=>item.startsWith('mcp:'+k+'_')&&!p.items.includes(item.replace('mcp:','exclude:'))))return alert('请先分配 '+k[0].toUpperCase()+k.slice(1)+' 整包或可用单项，再授权。',true)
-   if(grants.includes('packs')&&!business().some(k=>featureItems(p,k).length)&&!p.grants.includes('packs'))return alert('请先分配一个业务功能包，或展开它勾选至少一项技能。',true)
+   if(grants.includes('packs')&&!business().some(k=>featureItems(p,k).some(id=>k.features.active.includes(id)))&&!p.grants.includes('packs'))return alert('请先分配已发布的技能。待蒸馏的方向只能预选。',true)
    if(grants.includes('mcp')&&!p.packages.includes('turing-mcp')&&!p.items.includes('plugin:turing-mcp')&&!p.items.some(i=>i.startsWith('mcp:turing_')&&!p.items.includes(i.replace('mcp:','exclude:'))))return alert('请先分配 Turing MCP。',true)
    if(grants.includes('knowledge')&&(!current.switches.knowledge||!['sync','keeper'].every(k=>grants.includes(k))))return alert('请先到「私有设置」的「私有同步」开启知识开关，并同时授权 Keeper 和 Sync。',true)
    return preview({action:'authorize',projectId:chosen,grants})

@@ -47,7 +47,7 @@ test('installed packages and stable direction IDs share eight scenarios without 
   const listed=json(path.join(root,'.agents/plugins/marketplace.json')).plugins.map(x=>x.name).sort()
   assert.equal(packageIds.length,14)
   assert.equal(new Set(listed).size,listed.length)
-  assert.ok(listed.every(id=>packageIds.includes(id)))
+  assert.deepEqual(listed,[...packageIds].sort())
   for(const id of ['turing-keeper','turing-manager','turing-mcp','turing-sync'])assert.ok(listed.includes(id))
   const data=json(path.join(plugin('turing-sync'),'catalog.json'))
   assert.equal(data.schema,1)
@@ -55,10 +55,11 @@ test('installed packages and stable direction IDs share eight scenarios without 
   const items=data.categories.flatMap(c=>c.items)
   assert.equal(new Set(items.map(i=>i.id)).size,30)
   assert.equal(items.length,30)
-  assert.deepEqual([...new Set(items.filter(i=>i.status==='available').map(i=>i.pluginId||i.id))].sort(),listed)
+  assert.deepEqual([...new Set(items.filter(i=>i.status!=='entry').map(i=>i.pluginId||i.id))].sort(),listed)
   for(const row of items.filter(i=>i.status!=='entry')){
     assert.equal(row.pluginId??row.id,packageName(row.id))
-    assert.equal(row.status,listed.includes(packageName(row.id))?'available':'planned')
+    const slot=row.pluginId&&json(path.join(plugin(row.pluginId),'pack.json')).slots?.find(x=>x.id===row.id)
+    assert.equal(row.status,slot?.status==='pending'?'pending':'available')
   }
   assert.deepEqual(items.filter(i=>i.status==='entry').map(i=>i.name),['AI Hub'])
   assert.ok(items.every(i=>i.name && i.description && Object.keys(i).sort().join(',')===(i.pluginId?'description,icon,id,name,pluginId,status':'description,icon,id,name,status')))
@@ -85,7 +86,12 @@ test('installed packages and stable direction IDs share eight scenarios without 
       const pack=json(path.join(dir,'pack.json'))
       assert.equal(pack.id,name)
       assert.equal(pack.index,'skill-index.json')
-      assert.deepEqual(pack.skills,skillIds(name))
+      if(name==='turing-three-d')assert.deepEqual(pack.skills,skillIds(name))
+      else {
+        assert.deepEqual(pack.slots.map(x=>x.skillId).sort(),[...skillIds(name)].sort())
+        assert.deepEqual([...pack.skills].sort(),pack.slots.filter(x=>x.status==='active').map(x=>x.skillId).sort())
+        if(!pack.skills.length)assert.ok(!meta.skills&&!fs.existsSync(path.join(dir,'skills')))
+      }
       assert.deepEqual(index.skills.map(s=>s.skillId).sort(),[...pack.skills].sort())
     }else checkers.add(hash(fs.readFileSync(path.join(dir,'requirements.mjs'))))
   }

@@ -49,7 +49,15 @@ function inventory(){
   (r.status==='missing'&&localInstall(r.id)?'<label><input type="checkbox" name="install" value="'+r.id+'"> 选装 '+pluginNames[r.id]+'</label>':'')+'</article>').join('')
  const bundles=features.length?'<details open class="panel"><summary>业务功能包 · '+features.length+'</summary><p>先选择项目，再查看插件版本、配套工具和安装范围。已安装的功能包也可以补齐工具或回退引用。</p><div class="grid">'+features.map(r=>{
   const pack=featurePack(r.id)
-  return '<article class="card"><div class="between"><h2>'+esc(pluginLabel(r.id))+'</h2>'+chip(status[r.status],r.status==='ready'?'good':'warn')+'</div><small>'+esc([pack.category,pack.id,'v'+r.version].filter(Boolean).join(' · '))+'</small>'+(info.available?btn('setupPack',r.status==='missing'?'选择项目并预览安装':'管理项目工具','data-id="'+esc(r.id)+'"'): '<small>请先启用 Sync，再选择项目。</small>')+'<details><summary>包内技能 · '+pack.skills.length+'</summary>'+pack.skills.map(id=>'<small>'+esc([pack.labels?.[id]?.name,pack.labels?.[id]?.description,id].filter(Boolean).join(' · '))+'</small>').join('')+'</details></article>'
+  const {active,pending}=pack.features
+  const list=(title,ids)=>ids.length?'<details><summary>'+title+' · '+ids.length+'</summary>'+ids.map(id=>'<small>'+esc([pack.labels?.[id]?.name,pack.labels?.[id]?.description,id].filter(Boolean).join(' · '))+'</small>').join('')+'</details>':''
+  const state=r.status==='missing'?'可安装':status[r.status]
+  const action=r.status==='missing'?'选择项目并预览安装':active.length?'管理项目工具':'查看项目预选'
+  return '<article class="card"><div class="between"><h2>'+esc(pluginLabel(r.id))+'</h2>'+chip(state,r.status==='ready'?'good':'warn')+'</div>'+
+   '<small>'+esc([pack.category,pack.id,'v'+r.version].filter(Boolean).join(' · '))+'</small>'+
+   (!active.length?'<p>可以先装框架。包内技能待蒸馏，暂时无法调用。</p>':'')+
+   (info.available?btn('setupPack',action,'data-id="'+esc(r.id)+'"'): '<small>请先启用 Sync，再选择项目。</small>')+
+   list('包内技能',active)+list('待蒸馏方向',pending)+'</article>'
  }).join('')+'</div></details>':''
  const installable=info.rows.some(r=>r.status==='missing'&&localInstall(r.id))
  return '<section class="panel"><div class="between"><h1>本机插件</h1>'+chip(text[info.market])+'</div><small>仅信任 CaptainRex0428/RestArtToolSet 的 Git 市场。缓存与市场不一致时，请核对版本，更新后新开任务。</small></section><div class="grid">'+cards+'</div>'+bundles+'<section class="panel"><div class="line">'+

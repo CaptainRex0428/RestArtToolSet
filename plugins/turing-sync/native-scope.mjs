@@ -1,3 +1,4 @@
+import {approvedItems} from './pack-state.mjs'
 // Codex reads a trusted project's flags on top of user defaults. These flags
 // are deliberately separate from Keeper/Sync operation grants and never sync.
 import {roots} from './bindings.mjs'
@@ -5,7 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import {randomUUID} from 'node:crypto'
-import {parseNative as parse,assigned,featurePackages,packSelection,isStrict,privateHome,readRegistry} from './project-policy.mjs'
+import {parseNative as parse,assigned,featurePackages,isStrict,privateHome,readRegistry} from './project-policy.mjs'
 import {withRegistryLock,saveScope} from './private-settings.mjs'
 import {inside,hash,canonical} from './scan.mjs'
 
@@ -89,7 +90,7 @@ function matches(record,flags){
 function projectFlags(p){
   const linked=p.linked && p.roots.length>0 && p.roots.every(r=>{try{return canonical(r)===r}catch{return false}})
   const on=k=>Boolean(linked && p.grants.includes(k) && assigned(p,k))
-  const features=Object.fromEntries(extras.map(k=>[k,featureIds.includes(k)?Boolean(linked&&p.grants.includes('packs')&&packSelection(p,'turing-'+k).items.length):on(k)]))
+  const features=Object.fromEntries(extras.map(k=>[k,featureIds.includes(k)?Boolean(linked&&p.grants.includes('packs')&&approvedItems(p,'turing-'+k).length):on(k)]))
   return {projectId:p.projectId,roots:p.roots,linked:Boolean(linked),keeper:on('keeper'),sync:on('sync'),mcp:on('mcp'),...features}
 }
 function owned(state,root){

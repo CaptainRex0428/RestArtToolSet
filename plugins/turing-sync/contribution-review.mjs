@@ -1,3 +1,4 @@
+import {approvedItems} from './pack-state.mjs'
 // Never include file contents during discovery. Only a selected, reviewed
 // change may bring bounded text into the per-project local proposal store.
 import fs from 'node:fs'
@@ -84,7 +85,7 @@ export function authorizeRows(p,rows,operation){
     const root=p.roots[row.rootIndex]
     safe(root,'PROJECT_NOT_AUTHORIZED')
     projectScope(root,p.projectId,'sync',undefined,operation)
-    if(row.origin?.pluginId)safe(packAccess(root,p.projectId,row.origin.pluginId).items.includes(row.origin.skillId),'PACKAGE_NOT_ASSIGNED')
+    if(row.origin?.pluginId)safe(approvedItems(p,row.origin.pluginId).includes(row.origin.skillId)&&packAccess(root,p.projectId,row.origin.pluginId).items.includes(row.origin.skillId),'PACKAGE_NOT_ASSIGNED')
     if(row.origin?.source==='distill')projectScope(root,p.projectId,'distill',undefined,'search')
   }
 }

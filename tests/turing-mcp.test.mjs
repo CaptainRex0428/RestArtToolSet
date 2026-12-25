@@ -89,7 +89,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.2.0')
+  assert.equal(rpc[0].result.serverInfo.version,'0.2.1')
   assert.equal(rpc[1].result.tools.length,11)
   assert.ok(rpc[1].result.tools.every(t=>/[\p{Script=Han}]/u.test(t.description)))
   assert.ok(rpc[1].result.tools.every(t=>t.annotations.readOnlyHint&&!t.annotations.openWorldHint))
@@ -368,4 +368,61 @@ nativeTest('authoring previews are bound to their original plugin and project, w
   grant(projectId,['keeper','sync','mcp','contribution'])
   assert.equal(read().error,'PROJECT_NOT_AUTHORIZED')
   assert.equal(call('knowledge_preview',knowledge).error,'GRANT_REQUIRED')
+})
+
+nativeTest('pending packages never pre-authorize a future skill on this or a sibling project',async t=>{
+  const {buildIndex}=await import('../plugins/turing-sync/skill-index.mjs')
+  const pluginId='turing-design',skill='turing-writing',grants=['mcp','sync','packs']
+  const {scope,second,call,sync,codex,link,grant,configure,packages}=fixture(t,[...all,pluginId,'turing-three-d'])
+  const source=path.join(codex,'.tmp/marketplaces/restart-toolset/plugins',pluginId)
+  const read=name=>JSON.parse(fs.readFileSync(path.join(source,name),'utf8'))
+  const write=(name,v)=>fs.writeFileSync(path.join(source,name),JSON.stringify(v,null,2)+'\n')
+  const meta=read('.codex-plugin/plugin.json'),pack=read('pack.json'),requirements=read('requirements.json')
+  const assign=id=>configure({action:'assign',projectId:id,packages:[...packages,pluginId,'turing-three-d'],items:[]})
+  const find=()=>call('skill_find',{...scope,pluginId,query:skill})
+  const resolve=(s=scope)=>call('pack_resolve',{...s,pluginId})
+  const features=()=>call('capabilities',{}).packages.find(p=>p.id===pluginId).features
+  link()
+  link('other',[second])
+  for(const id of [projectId,'other']){assign(id);grant(id,grants)}
+  const before=resolve()
+  assert.equal(before.status,'pending',JSON.stringify(before))
+  assert.deepEqual(before.items,[])
+  assert.deepEqual(before.skills,[])
+  assert.deepEqual(before.pending,pack.slots.map(s=>s.skillId))
+  assert.deepEqual(features(),{status:'pending',active:[],pending:before.pending})
+  assert.deepEqual(find().items,[])
+  assert.ok(sync('private_status',{}).projects.every(p=>p.approvedSkills[pluginId].length===0))
+  const request={action:'authorize',projectId,grants}
+  const ticket=sync('private_preview',request)
+  assert.ok(ticket.previewId)
+
+  // Simulate a reviewed market upgrade, only in the isolated fixture.
+  const version='0.1.1'
+  write('.codex-plugin/plugin.json',{...meta,version,skills:'./skills/'})
+  write('requirements.json',{...requirements,version})
+  pack.slots.find(s=>s.skillId===skill).status='active'
+  write('pack.json',{...pack,version,skills:[skill]})
+  const dir=path.join(source,'skills',skill)
+  fs.mkdirSync(dir,{recursive:true})
+  fs.writeFileSync(path.join(dir,'SKILL.md'),'---\nname: '+skill+'\ndescription: Check a sample\n---\nRead the selected sample.\n')
+  write('skill-index.json',buildIndex(source))
+  fs.cpSync(source,path.join(codex,'plugins/cache/restart-toolset',pluginId,version),{recursive:true})
+  assert.equal(features().status,'partial')
+  assert.equal(sync('private_apply',{...request,previewId:ticket.previewId,confirm:true}).error,'PRIVATE_STALE_PREVIEW')
+  const changed=resolve()
+  assert.equal(changed.status,'approval_required',JSON.stringify(changed))
+  assert.deepEqual(changed.needsApproval,[skill])
+  assert.deepEqual(changed.items,[])
+  assert.deepEqual(find().items,[])
+  grant(projectId,grants)
+  const ready=resolve()
+  assert.deepEqual(ready.items,[skill])
+  assert.equal(ready.pending.length,3)
+  assert.deepEqual(find().items.map(s=>s.skillId),[skill])
+  assert.equal(resolve({root:second,projectId:'other'}).status,'approval_required')
+  assert.equal(call('pack_resolve',{...scope,pluginId:'turing-three-d'}).skills.length,8)
+  grant(projectId,['mcp','sync'])
+  assert.equal(resolve().error,'GRANT_REQUIRED')
+  assert.deepEqual(find().items,[])
 })

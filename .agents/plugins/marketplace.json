@@ -43,6 +43,48 @@
       "source": { "source": "local", "path": "./plugins/turing-three-d" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Developer Tools"
+    },
+    {
+      "name": "turing-design",
+      "source": { "source": "local", "path": "./plugins/turing-design" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "turing-development",
+      "source": { "source": "local", "path": "./plugins/turing-development" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "turing-media",
+      "source": { "source": "local", "path": "./plugins/turing-media" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "turing-education",
+      "source": { "source": "local", "path": "./plugins/turing-education" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "turing-operations",
+      "source": { "source": "local", "path": "./plugins/turing-operations" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "turing-sales",
+      "source": { "source": "local", "path": "./plugins/turing-sales" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "turing-career",
+      "source": { "source": "local", "path": "./plugins/turing-career" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
     }
   ]
 }

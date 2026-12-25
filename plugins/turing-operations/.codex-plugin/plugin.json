@@ -1,0 +1,11 @@
+{
+  "name": "turing-operations",
+  "version": "0.1.0",
+  "description": "机构运营、项目管理与文件治理。当前版本只提供目录，技能待蒸馏。",
+  "interface": {
+    "displayName": "Turing Operations",
+    "shortDescription": "机构运营、项目管理与文件治理 · 待蒸馏",
+    "developerName": "RestArtToolSet",
+    "category": "Productivity"
+  }
+}

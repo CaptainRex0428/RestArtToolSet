@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "turing-design",
+  "version": "0.1.0",
+  "index": "skill-index.json",
+  "skills": [],
+  "slots": [
+    {
+      "id": "design",
+      "skillId": "turing-design",
+      "status": "pending"
+    },
+    {
+      "id": "writing",
+      "skillId": "turing-writing",
+      "status": "pending"
+    },
+    {
+      "id": "image",
+      "skillId": "turing-image",
+      "status": "pending"
+    },
+    {
+      "id": "presentation",
+      "skillId": "turing-presentation",
+      "status": "pending"
+    }
+  ],
+  "tools": [],
+  "extends": []
+}

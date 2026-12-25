@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "turing-operations",
+  "version": "0.1.0",
+  "index": "skill-index.json",
+  "skills": [],
+  "slots": [
+    {
+      "id": "operations",
+      "skillId": "turing-operations",
+      "status": "pending"
+    },
+    {
+      "id": "project",
+      "skillId": "turing-project",
+      "status": "pending"
+    },
+    {
+      "id": "governance",
+      "skillId": "turing-governance",
+      "status": "pending"
+    }
+  ],
+  "tools": [],
+  "extends": []
+}

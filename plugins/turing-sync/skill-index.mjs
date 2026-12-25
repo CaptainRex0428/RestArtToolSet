@@ -3,8 +3,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {hash,canonical,check} from './scan.mjs'
-import {text,inventory} from './installed.mjs'
-import {projectEnabled,packageIds,featurePackages,packSelection,projectScope,readRegistry,assigned} from './project-policy.mjs'
+import {text} from './installed.mjs'
+import {approvedItems,describeFeatures,featureInventory as inventory} from './pack-state.mjs'
+import {projectEnabled,packageIds,featurePackages,projectScope,readRegistry,assigned} from './project-policy.mjs'
 
 const requireIndex=v=>check(v,'SKILL_INDEX_INVALID')
 const id=v=>typeof v==='string'&&/^[a-z][a-z0-9_-]{0,79}$/.test(v)
@@ -46,6 +47,10 @@ function references(file,body){
 export function buildIndex(dir){
   const plugin=JSON.parse(text(path.join(dir,'.codex-plugin/plugin.json'),65536))
   requireIndex(id(plugin.name)&&typeof plugin.version==='string')
+  if(featurePackages.includes(plugin.name)&&plugin.name!=='turing-three-d'){
+    const features=describeFeatures(dir,plugin.name,plugin.version,true)
+    if(!features.active.length)return {schema:1,pluginId:plugin.name,version:plugin.version,skills:[]}
+  }
   const root=path.join(dir,'skills')
   requireIndex(fs.lstatSync(root).isDirectory())
   const entries=fs.readdirSync(root).sort()
@@ -128,7 +133,7 @@ export function findSkills(o){
   for(const row of inventory().rows){
     if((pluginId&&row.id!==pluginId)||!packageIds.includes(row.id))continue
     const role=row.id.slice(7)
-    const names=featurePackages.includes(row.id)&&project.grants.includes('packs')?packSelection(project,row.id).items:[]
+    const names=featurePackages.includes(row.id)&&project.grants.includes('packs')?approvedItems(project,row.id).filter(k=>row.features?.active.includes(k)):[]
     const base=['sync','keeper','mcp','distill','catalog'].includes(role)&&project.grants.includes(role)&&assigned(project,role)
     if((!base&&!names.length)||!projectEnabled(row,root,projectId,state))continue
     const pin=[...state.preferences.items,...project.items].filter(x=>x.startsWith('version:'+row.id+'@')).at(-1)?.split('@')[1]

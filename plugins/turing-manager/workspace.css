@@ -76,6 +76,7 @@
 #workspace :is(.ws-project, .ws-tick, button, summary, input,select){scroll-margin-block:85px}
 #workspace .ws-plugins,#workspace .ws-grants,#workspace .ws-bundle .ws-checks{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;text-align:left}
 #workspace .ws-bundle{position:relative;min-width:0;width:fit-content;max-width:100%}
+#workspace .ws-bundle .ws-checks small{white-space:nowrap}
 #workspace .ws-bundle .ws-checks{padding-inline-start:25px;margin-top:4px}
 #workspace .ws-bundle summary{margin-right:58px;line-height:22px;padding-block:7px}
 #workspace .ws-bundle [data-count]{white-space:nowrap;font-variant-numeric:tabular-nums}

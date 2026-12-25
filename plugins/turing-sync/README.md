@@ -1,4 +1,4 @@
-# Turing Sync 0.6.0
+# Turing Sync 0.6.1
 
 Turing Sync maintains a local inventory and can exchange selected project notes and asset metadata through a private folder. It runs on Node.js 22.13+ without npm dependencies. It never installs software or executes inventory instructions. A separately approved scope change can edit a project's `.codex/config.toml`. A reviewed Manager migration can relocate an entire development or tools directory. Inventory and private exchange use local files. A separate client transfers private folders. The optional public Hub uses Git and requires separate publication approval.
 
@@ -200,6 +200,6 @@ Pass an operation and a JSON argument or UTF-8 stdin. With `mcp` the plugin expo
 ## Feature access and progressive reading
 
 - `sync_skill_find` accepts projectId, root, query and optional pluginId and limit (1–12). It returns matching authorized metadata only. Relative paths identify files in a verified package. Do not run or load unrelated material.
-- `sync_pack_resolve` takes projectId, root and a complete pluginId. It checks current assignments and grants, excludes explicitly denied members and reports changed baselines, edited overlays and protected organization rules. Resolve conflicts before using local rules.
+- `sync_pack_resolve` takes projectId, root and a complete pluginId. It checks current assignments and grants, excludes explicitly denied members and reports changed baselines, edited overlays and protected organization rules. Resolve conflicts before using local rules. Only use `items` when status is `ready`. The `assigned` list can also include `pending` directions awaiting content or `needsApproval` members awaiting a local grant. Preselection never grants access to a future skill.
 - A short direction such as `web` in an older assignment selects only `turing-web`. Selecting `turing-development` as a package grants no execution by itself. Choose local permissions separately, and review the native project switches on this device.
 - Installation, proposal records and underlying tool files remain separate. No configuration, index or document grants permission to publish, install a dependency or claim that an installed tool is in actual use.

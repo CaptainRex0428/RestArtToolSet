@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto'
 import path from 'node:path'
 import {hostResources} from './resources.mjs'
+import {approvedItems} from './pack-state.mjs'
 import {assigned,packageName,skillIds,featurePackages,packSelection} from './project-policy.mjs'
 
 const idFor=key=>createHash('sha256').update(key).digest('hex').slice(0,24)
@@ -168,14 +169,18 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
   for(const pack of featurePackages){
    const selected=packSelection(p,pack)
    if(!selected.items.length)continue
-   if(selected.mode==='package'&&!selected.excluded.length){
+   const features=verified.find(r=>r.id===pack)?.features
+   const active=selected.items.filter(item=>features?.active.includes(item))
+   if(!active.length)continue
+   if(selected.mode==='package'&&!selected.excluded.length&&features.status==='active'){
     assignedResource(id,'plugin',pack,'整包分配')
     continue
    }
    const pin=[...(state.preferences?.items||[]),...p.items].filter(x=>x.startsWith('version:'+pack+'@')).at(-1)?.split('@')[1]
    const row=verified.find(r=>r.id===pack&&r.status==='ready'&&(!pin||pin==='market'||r.version===pin))
-   for(const skill of selected.items){
-    const key=row&&p.grants.includes('packs')&&idFor('file:'+pack+'@restart-toolset · '+row.version+':skill:'+skill)
+   const approved=approvedItems(p,pack)
+   for(const skill of active){
+    const key=row&&p.grants.includes('packs')&&approved.includes(skill)&&idFor('file:'+pack+'@restart-toolset · '+row.version+':skill:'+skill)
     if(key&&nodes.has(key))edge(id,key,'单项分配')
     else assignedResource(id,'skill',skill,'单项分配')
    }
@@ -185,7 +190,7 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
    if(kind==='plugin'&&featurePackages.includes(name)||kind==='skill'&&featurePackages.some(k=>skillIds(k).includes(name)))continue
    if(kind==='exclude'){
     const skill=featurePackages.some(k=>skillIds(k).includes(name))
-    assignedResource(id,skill?'skill':'mcp',name,skill?'排除技能':'排除操作')
+    if(!skill||verified.some(r=>r.features?.active.includes(name)))assignedResource(id,skill?'skill':'mcp',name,skill?'排除技能':'排除操作')
    }
    else if(kind==='version')assignedResource(id,'plugin',name,'版本要求')
    else if(types.includes(kind))assignedResource(id,kind,name,'单项分配')

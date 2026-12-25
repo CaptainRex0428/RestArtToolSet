@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "turing-education",
+  "version": "0.1.0",
+  "index": "skill-index.json",
+  "skills": [],
+  "slots": [
+    {
+      "id": "education",
+      "skillId": "turing-education",
+      "status": "pending"
+    },
+    {
+      "id": "exam",
+      "skillId": "turing-exam",
+      "status": "pending"
+    },
+    {
+      "id": "research",
+      "skillId": "turing-research",
+      "status": "pending"
+    }
+  ],
+  "tools": [],
+  "extends": []
+}

@@ -5,7 +5,8 @@ import fs from 'node:fs'
 import {packErrors} from './pack-service.mjs'
 import {workspaceErrors} from './workspace.mjs'
 import {packageIds,packageName,featurePackages,skillIds} from './project-policy.mjs'
-import {inventory as inspect,fold,text} from './installed.mjs'
+import {featureInventory as inspect} from './pack-state.mjs'
+import {fold,text} from './installed.mjs'
 const win=process.platform==='win32'
 const join=path.join
 const plugins=packageIds.filter(id=>id!=='turing-manager')
@@ -48,8 +49,8 @@ export function packageMenu({rows}){
    if(featurePackages.includes(id))labels.set('turing-'+entry.id,{name,description})
   }
  }catch{}
- return rows.filter(row=>plugins.includes(row.id)&&row.version&&row.hash&&row.status!=='unverified').map(({id,version,status})=>({
-  id,version,status,feature:featurePackages.includes(id),skills:skillIds(id),...byId.get(id),
+ return rows.filter(row=>plugins.includes(row.id)&&row.version&&row.hash&&row.status!=='unverified'&&(!featurePackages.includes(row.id)||row.features)).map(({id,version,status,features})=>({
+  id,version,status,feature:featurePackages.includes(id),skills:skillIds(id),features,...byId.get(id),
   labels:Object.fromEntries(skillIds(id).filter(k=>labels.has(k)).map(k=>[k,labels.get(k)]))
  }))
 }

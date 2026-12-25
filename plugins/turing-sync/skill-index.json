@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "skills": [
     {
       "skillId": "turing-sync",
       "entry": "SKILL.md",
       "description": "Check Sync requirements, manage private sidebar project settings, review recovery or contribution plans, configure DEV_ROOT, TOOLS_ROOT or TURING_TEMP_ROOT, review local project inventory, exchange approved project records and asset metadata through a private folder, search received records, or manage explicitly approved public GitHub Hub synchronization. Use only for explicit runtime checks, configuration, inventory, exchange or lookup requests.",
-      "fingerprint": "83ff41bea81628f3889edef534ff8a338fa256a81f2ba5451f9addade6f77ac1",
+      "fingerprint": "f0eb163ddcdb07845fa200df61bc074cb84d36b339b257a2f2587dde8af22b2e",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 13183,
-          "sha256": "0bb7b9993ef1345dcec2501f8908d1fd16b6d42b8640e3193490922578a36867",
+          "bytes": 13320,
+          "sha256": "583f7191a67b4e7efd465b1c2c7230277e25c48c728ada7bc07d9714c0357306",
           "links": []
         }
       ]

@@ -3,7 +3,8 @@ import path from 'node:path'
 import os from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {spawnSync} from 'node:child_process'
-import {fold,inventory} from './installed.mjs'
+import {fold} from './installed.mjs'
+import {featureInventory as inventory} from './pack-state.mjs'
 import {readRegistry,projectScope,assigned} from './project-policy.mjs'
 
 const win=process.platform==='win32'
@@ -118,12 +119,13 @@ function projectFor(root,projectId,action){
 
 export function overview(){
   const {market,rows}=inventory()
-  return {market,packages:rows.map(({id,version,status})=>({
+  return {market,packages:rows.map(({id,version,status,features})=>({
+    ...(features?{features}:{}),
     id,version:version??null,userStatus:market==='absent'?'missing':status,
-    next:market==='absent'?'Add CaptainRex0428/RestArtToolSet on main.':
-      status==='missing'?'Install this plugin in RestArtToolSet.':
-      status==='unverified'?'Verify the market source, version and cache.':
-      'Check the selected project in Manager.'
+    next:features?.status==='pending'?(status==='missing'?'可先安装并选择方向，技能待蒸馏。':'已安装，可先选择方向，技能待蒸馏。'):market==='absent'?'请添加 CaptainRex0428/RestArtToolSet 市场，选择 main 分支。':
+      status==='missing'?'请在 RestArtToolSet 市场安装这个插件。':
+      status==='unverified'?'请核对市场来源、版本和缓存。':
+      '请在 Manager 中核对所选项目。'
   })),scope:'Installation only. A project needs separate access checks.',writes:false}
 }
 

@@ -1,0 +1,11 @@
+{
+  "name": "turing-career",
+  "version": "0.1.0",
+  "description": "简历、作品集与面试准备。当前版本只提供目录，技能待蒸馏。",
+  "interface": {
+    "displayName": "Turing Career",
+    "shortDescription": "简历、作品集与面试准备 · 待蒸馏",
+    "developerName": "RestArtToolSet",
+    "category": "Productivity"
+  }
+}

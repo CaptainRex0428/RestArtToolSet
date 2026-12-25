@@ -1,7 +1,8 @@
 import path from 'node:path'
 import {base,check,clean,hash,json,keys,parse,slug} from './scope.mjs'
-import {projectEnabled,packAccess} from './project-policy.mjs'
-import {inventory,text} from './installed.mjs'
+import {readRegistry,projectEnabled,packAccess} from './project-policy.mjs'
+import {text} from './installed.mjs'
+import {approvedItems,featureInventory as inventory} from './pack-state.mjs'
 import {entry,references} from './inspect.mjs'
 
 function rules(doc){
@@ -32,6 +33,8 @@ function ready(ctx,pack){
   check(access.items.includes(skillId)&&!access.excluded.includes(skillId),'PACK_NOT_ASSIGNED')
   const installed=inventory().rows.find(r=>r.id===pluginId)
   check(projectEnabled(installed,ctx.root,ctx.projectId),'PACK_NOT_INSTALLED')
+  const project=readRegistry().projects.find(p=>p.projectId===ctx.projectId)
+  check(installed.features.active.includes(skillId)&&approvedItems(project,pluginId).includes(skillId),'PACK_NOT_ASSIGNED')
   check(access.version==='market'||access.version===installed.version,'PACK_VERSION_MISMATCH')
   const master='skills/'+skillId+'/SKILL.md'
   const dir=path.dirname(installed.file)

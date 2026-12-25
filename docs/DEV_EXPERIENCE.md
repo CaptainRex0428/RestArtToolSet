@@ -167,3 +167,17 @@
 - Cause — A settings override and physical directory state can change independently while the page stays open.
 - Fix — Recheck the approved source and physical path before opening. Protect Git worktrees, cloud folders, active projects, durable records and machine roots from overlap.
 - Boundary — A pending directory may be selected but cannot open until it exists. No host environment variable changes.
+
+## 2026-12-26 · Preselection and newly activated skills
+
+- Symptom — Installed packages without skills could be mistaken for usable tools, and an existing whole-package assignment could include a future capability.
+- Cause — The list of stable direction IDs was also used as a list of executable skills.
+- Fix — Verify active entries against package metadata and the shipped index. Capture active members on local authorization and intersect that snapshot with the current selection on every lookup or adaptation.
+- Boundary — Empty packages expose no skill entry. Project assignments can travel between devices. Approval stays local. The original 3D pilot keeps its existing member mapping.
+
+## 2026-12-26 · Reopening a selected contribution
+
+- Symptom — A saved candidate could appear absent during a promotion preview.
+- Cause — Sync resolves private operations asynchronously, while some registry operations return directly.
+- Fix — Await the exact proposal read, verify the selected candidate and its current content again before applying, and test using the actual Distill and Sync commands.
+- Boundary — A reviewed proposal is local evidence. It confers no authorization to publish or change project grants.

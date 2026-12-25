@@ -19,7 +19,7 @@ For the optional plugin temporary directory use sync_temp_status, sync_temp_prev
 
 For a requested topic lookup use `sync_skill_find` with a short query and optional pluginId and limit. Return selected relative reference paths only. Never load every linked document into the conversation.
 
-Before applying a feature pack, read `sync_pack_resolve` with the authorized root, projectId and exact installed pluginId. Only effective items are available. Do not infer grants from the pack, its dependency graph, project overlap or user preferences. Check installation and native enablement separately. If a changed base, organization lock or modified overlay conflicts, leave all files intact and ask for a targeted adaptation review. For reverse contributions identify the precise package, capability, baseline and local changes. A local proposal does not authorize moving code to a market or a knowledge base.
+Before applying a feature pack, read `sync_pack_resolve` with the authorized root, projectId and exact installed pluginId. Only effective items are available. Do not infer grants from the pack, its dependency graph, project overlap or user preferences. Check installation and native enablement separately. If a changed base, organization lock or modified overlay conflicts, leave all files intact and ask for a targeted adaptation review. For reverse contributions identify the precise package, capability, baseline and local changes. A local proposal does not authorize moving code to a market or a knowledge base. Use only items with ready status. Pending directions have no content. A new skill in needsApproval requires a fresh local project grant.
 
 ## Project visibility and asset references
 

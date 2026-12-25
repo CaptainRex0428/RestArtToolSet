@@ -74,6 +74,14 @@ async function setup(t,options={}){
     write(join(folder,'.codex-plugin/plugin.json'),{name:id,version})
     write(join(folder,'requirements.json'),{plugin:id,schema:1,version})
     write(join(folder,'pack.json'),{schema:1,id,version,skills:skillIds(id),tools:id===pluginId?(options.tools??[]):[]})
+    if(id===otherPack){
+      const skills=skillIds(id)
+      write(join(folder,'.codex-plugin/plugin.json'),{name:id,version,skills:'./skills/'})
+      write(join(folder,'pack.json'),{schema:1,id,version,skills,tools:[],index:'skill-index.json',
+        slots:skills.map(skillId=>({id:skillId.slice(7),skillId,status:'active'}))})
+      write(join(folder,'skill-index.json'),{schema:1,pluginId:id,version,skills:skills.map(skillId=>({skillId}))})
+      for(const skillId of skills)write(join(folder,'skills',skillId,'SKILL.md'),'isolated fixture')
+    }
     if(!options.missing)add(null,id)
   }
   const bind=(project,record=demo(),packs=[pluginId])=>{

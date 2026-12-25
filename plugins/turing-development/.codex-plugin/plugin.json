@@ -1,0 +1,11 @@
+{
+  "name": "turing-development",
+  "version": "0.1.0",
+  "description": "工程开发、网站、AI 工程与自动化。当前版本只提供目录，技能待蒸馏。",
+  "interface": {
+    "displayName": "Turing Development",
+    "shortDescription": "工程开发、网站、AI 工程与自动化 · 待蒸馏",
+    "developerName": "RestArtToolSet",
+    "category": "Productivity"
+  }
+}

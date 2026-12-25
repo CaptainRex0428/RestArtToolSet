@@ -1,3 +1,5 @@
+import {moveRoots,validRoots} from './root-migration.mjs'
+import {readRegistry} from './project-policy.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -7,9 +9,9 @@ import {canonical, check, hash, inside} from './scan.mjs'
 const keys=['DEV_ROOT','TOOLS_ROOT']
 const ttl=15*60000
 const synced=/(^|[\\/])(BaiduSync(disk)?|OneDrive( - [^\\/]*)?|Dropbox|Google Drive|iCloudDrive)([\\/]|$)/i
-function validate(value) {
+function validate(value,newLeaf=false) {
   check(typeof value==='string' && (process.platform!=='win32'||/^[a-z]:[\\/]/i.test(value)), 'Absolute local directory required')
-  const dir=canonical(value)
+  const dir=newLeaf ? value : canonical(value)
   const home=os.homedir()
   const excluded=[os.tmpdir(),process.cwd(),process.env.OneDrive,process.env.OneDriveCommercial,
     process.env.OneDriveConsumer,process.env.ProgramFiles,process.env['ProgramFiles(x86)'],
@@ -51,7 +53,8 @@ function describe(data) {
     return [key,{stored,source,effective,overridden:!!env && !!stored && env!==stored}]
   }))
 }
-function save(file,raw,data) {
+// Both kinds of approved roots_apply share one atomic settings writer.
+function applyBindings(file,raw,data) {
   fs.mkdirSync(path.dirname(file),{recursive:true,mode:0o700})
   check(snapshot(file)===raw,'Bindings changed, preview again')
   const lock=file+'.lock', tmp=file+'.'+randomUUID()
@@ -68,17 +71,31 @@ function save(file,raw,data) {
   }
 }
 export function roots(op,options) {
+  if(op.startsWith('roots_move_'))return moveRoots(op,options,{load,describe,validate,separate,applyBindings})
   const apply=op==='roots_apply'
   const allowed=op==='roots_status'?[]:apply?[...keys,'previewId','confirm']:keys
   check(Object.keys(options).every(k=>allowed.includes(k)),'Unexpected binding parameter')
   const {file,raw,data}=load()
   const before=describe(data)
+  before.valid=validRoots(before,validate,separate)
   if(op==='roots_status')return before
   const patch={}
   for(const key of keys)if(Object.hasOwn(options,key))patch[key]=validate(options[key])
   check(Object.keys(patch).length,'Specify DEV_ROOT or TOOLS_ROOT')
+  for(const [k,next] of Object.entries(patch)){
+    const prior=data[k]
+    if(prior && path.relative(prior,next)!==''){
+      const state=readRegistry()
+      check(path.isAbsolute(prior) && !/^[\\/]{2}/.test(prior) &&
+        !state?.projects.some(p=>p.roots.some(r=>inside(prior,r)||inside(r,prior))) &&
+        stat(prior)?.isDirectory() &&
+        path.relative(fs.realpathSync.native(prior),prior)==='' && !fs.readdirSync(prior).length,
+        'Existing root requires roots_move_preview')
+    }
+  }
   const updated={...data,...patch}
   const after=describe(updated)
+  after.valid=validRoots(after,validate,separate)
   separate(updated.DEV_ROOT,updated.TOOLS_ROOT)
   separate(after.DEV_ROOT.effective,after.TOOLS_ROOT.effective)
   const now=Date.now()
@@ -89,7 +106,7 @@ export function roots(op,options) {
   const changed=keys.some(k=>updated[k]!==data[k])
   if(!apply)return {before,after,changed,previewId,expires:new Date(issued+ttl).toISOString()}
   check(options.previewId===previewId,'Bindings or environment changed, preview again')
-  if(changed)save(file,raw,updated)
+  if(changed)applyBindings(file,raw,updated)
   return {result:changed?'saved':'unchanged',after}
 }
 

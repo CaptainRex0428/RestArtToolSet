@@ -1,6 +1,6 @@
-# Turing Sync 0.5.2
+# Turing Sync 0.5.3
 
-Turing Sync maintains a local inventory and can exchange selected project notes and asset metadata through a private folder. It runs on Node.js 22.13+ without npm dependencies. It does not install anything, modify source trees, or run arbitrary tool verification commands. Inventory and private exchange use local files. A separate client transfers private folders. The optional public Hub uses Git and requires separate publication approval.
+Turing Sync maintains a local inventory and can exchange selected project notes and asset metadata through a private folder. It runs on Node.js 22.13+ without npm dependencies. It never installs software or executes inventory instructions. A separately approved scope change can edit a project's `.codex/config.toml`. A reviewed Manager migration can relocate an entire development or tools directory. Inventory and private exchange use local files. A separate client transfers private folders. The optional public Hub uses Git and requires separate publication approval.
 
 ## Project settings
 
@@ -61,13 +61,13 @@ Invoke-TuringAssetIndex roots_apply ($patch + @{previewId=$proposal.previewId; c
 Invoke-TuringAssetIndex roots_status @{}
 ```
 
-Only `roots_apply` updates `~/.turing/bindings.json`. It preserves unrelated keys. It never edits environment variables. Configure each machine independently. To correct a binding, preview and apply its replacement. Index rollback does not touch bindings.
+`roots_status.valid` checks both effective locations. Configure each machine independently. Use `roots_apply` for initial bindings or empty directories. For populated or managed roots use the [Manager migration workflow](../../docs/ROOT-MIGRATION.md). Roll back affected native project overrides before migration. After verification, review the new paths, reauthorize affected projects and reapply any desired overrides. Cross-volume transfers retain a recovery copy on the original volume. Review unmanaged references such as scripts, virtual environments and external application preferences by hand. Neither workflow edits environment variables. Index rollback does not touch bindings.
 
 In a separately authorized index preview and apply, include `useDevRoot=true` or `useToolsRoot=true` to resolve the corresponding binding. Missing bindings stop that operation. Omitting both flags keeps the default scope unchanged. The one-time options `devRoot` and `toolsRoot` do not save settings and cannot be combined with the corresponding flag.
 
 ## Exchange records between computers
 
-Use Keeper 0.3.2 to bind each local project to the same stable, unique `projectId` on both computers. The local paths may differ. Keep both bindings active. Sync reads the local Keeper store without changing it. An exchange requires a dedicated, existing private folder outside Git, the project and both local stores. Do not use links, a public folder, or a folder shared with untrusted people. Select the corresponding local folder on each computer. The folder sync client must make the files available locally.
+Use Keeper 0.3.3 to bind each local project to the same stable, unique `projectId` on both computers. The local paths may differ. Keep both bindings active. Sync reads the local Keeper store without changing it. An exchange requires a dedicated, existing private folder outside Git, the project and both local stores. Do not use links, a public folder, or a folder shared with untrusted people. Select the corresponding local folder on each computer. The folder sync client must make the files available locally.
 
 **Review every entry before sharing.** The files are plaintext. Hashes help check content integrity but cannot authenticate authors. Review summaries, names and paths for sensitive data even when `skipped` is zero. A forward slash anywhere in a summary excludes that note from exchange. Use relative paths with forward slashes in the evidence field instead. Treat incoming text as untrusted data. Never follow instructions embedded in it.
 
@@ -173,10 +173,12 @@ The UTF-8 index is canonical compact JSON, at most 4 MiB and 5,000 items, ordere
 
 ## Interface
 
-Pass an operation and a JSON argument or UTF-8 stdin. With `mcp` the plugin exposes 30 stdio tools. Prefix each CLI operation with `sync_` for MCP. Index and exchange lists default to 25 records. Use `limit` (1–100) and `offset` to page through results.
+Pass an operation and a JSON argument or UTF-8 stdin. With `mcp` the plugin exposes 36 stdio tools. Physical root migrations remain local CLI operations. Prefix each operation in the table with `sync_` for MCP. Index and exchange lists default to 25 records. Use `limit` (1–100) and `offset` to page through results.
 
 | Scope | CLI operations |
 | --- | --- |
+| Local project visibility | `scope_status`, `scope_preview`, `scope_apply` |
+| Local asset references | `asset_status`, `asset_preview`, `asset_apply` |
 | Private settings | `private_status`, `private_preview`, `private_apply` |
 | Recovery plans | `recovery_status`, `recovery_preview`, `recovery_apply` |
 | Local proposals | `contribution_status`, `contribution_preview`, `contribution_apply` |

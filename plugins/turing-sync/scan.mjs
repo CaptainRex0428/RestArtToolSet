@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import {createHash} from 'node:crypto'
+import {withinProject,readRegistry} from './project-policy.mjs'
 
 export const hash = input => createHash('sha256').update(input).digest('hex')
 export const inside = (dir, file) => {
@@ -29,16 +30,24 @@ export function collect(root, options) {
   const tools = options.toolsRoot && canonical(options.toolsRoot)
   const host = options.host ? canonical(process.env.CODEX_HOME || path.join(os.homedir(),'.codex')) : null
   const allowed = [...workspaces, dev, tools, host].filter(Boolean)
+  const policy=readRegistry()
+  const permitted=file=>{
+    if(!policy)return true
+    const owner=workspaces.filter(w=>inside(w,file)).sort((a,b)=>b.length-a.length)[0]
+    if(owner)return withinProject(owner,options.projectId,file,policy)
+    // Explicit host/tool inventory is never a path into another project.
+    return !policy.protectedRoots.some(r=>inside(r,file))
+  }
   const readable = (p, type) => {
     try {
       const base = allowed.find(d=>inside(d,p))
-      if (!base) return false
+      if (!base || !permitted(p)) return false
       let file = base
       for (const part of path.relative(base,p).split(path.sep)) {
         file = path.join(file,part)
         if(fs.lstatSync(file).isSymbolicLink()) {
           const real = fs.realpathSync.native(file)
-          if(!allowed.some(d=>inside(d,real))) {
+          if(!allowed.some(d=>inside(d,real)) || !permitted(real)) {
             issues.add('Skipped link outside selected roots')
             return false
           }

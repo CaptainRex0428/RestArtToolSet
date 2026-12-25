@@ -27,3 +27,10 @@
 - Cause. The hand-built cache omitted a shared module. A remote version alone cannot track which channels have reconciled.
 - Fix. Ship identical policy modules in both packages, exercise the standalone cache and preserve a separate last-merged value for each channel. Bind grants to a local epoch, including prior knowledge approvals.
 - Boundary. Older binaries have no assignment enforcement. Keep legacy evidence per directory and combine only explicitly authorized reads. Keep permissions and recovery plans off the wire.
+
+## Manager 0.1.0 · independent installation and folder changes
+
+- Symptom. An installation with only Keeper and Sync had no browser entry. A subsequent folder move could initially display the previous job's completion.
+- Cause. A separate development dashboard is unavailable from an installed plugin cache. The browser also retained a completed status while the next job was submitted.
+- Fix. Package Manager with its own MCP and local assets. Open the dashboard on demand. Clear the previous result at confirmation and follow the Sync journal. Test a fresh installation, an initial binding and a second move in the same isolated session.
+- Boundary. A successful browser launch does not grant project access. Verify companion versions, scope and effective roots separately. A completed move verifies the transferred tree and managed references only. Check external applications separately.

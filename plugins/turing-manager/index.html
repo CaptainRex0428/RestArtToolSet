@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turing Manager · RestArtToolSet</title>
+<link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="app.css">
+<script src="workspace.js" defer></script><script src="moves.js" defer></script><script src="app.js" defer></script>
+</head><body>
+<header><div class="wrap mast"><div class="line"><span class="brand" aria-hidden="true">T</span><strong>Turing Manager</strong><span class="tag">市场版 0.1.0</span></div><span class="sub">RestArtToolSet　/　本机</span></div></header>
+<main class="wrap">
+<nav id="tabs" aria-label="管理面板"><button data-page="projects">工程配置</button><button data-page="matrix">授权矩阵</button><button data-page="plugins">插件管理</button><button data-page="assets">资产登记</button><button data-page="roots">工具与开发目录</button><button data-page="settings">私有设置</button></nav>
+<div id="guide" class="line" hidden><p>请先核对工具目录和开发目录，确保两个目录都可用。</p><button id="firstRoots">设置目录</button></div>
+<div id="notice" role="status" hidden></div>
+<section id="overview"></section>
+<section id="wsAutoStatus" class="ws-panel" hidden><div id="wsAutoNote" role="status" class="ws-note"></div><button id="wsAutoStop" class="accent">停止自动同步</button></section>
+ <section id="workspace" hidden>
+  <div class="ws-panel ws-summary"><div><h2 id="wsTitle">管理本机项目</h2><p id="wsSummary" class="ws-note"></p></div><button id="wsReload">重新读取</button></div>
+  <div id="wsNav" class="ws-row" aria-label="私有设置">
+   <button data-page="projects" aria-pressed="true">项目与授权</button>
+   <button data-page="settings">同步范围</button>
+   <button data-page="exchange">私有同步</button>
+   <button data-page="restore">换机与回退</button>
+  </div>
+  <div id="wsCheckNote" class="ws-note" hidden role="status"></div>
+  <div id="wsAlert" role="status" hidden></div>
+  <div id="wsBody"></div>
+  <div id="workspaceExtras" hidden></div>
+  <dialog id="wsDialog" aria-labelledby="wsReviewHeading">
+   <div class="ws-row"><h2 id="wsReviewHeading">核对本次变更</h2><button id="wsDismiss">关闭</button></div>
+   <div id="wsReview"></div>
+   <p class="ws-error" role="alert" id="wsReviewError" hidden></p>
+   <div class="ws-row ws-footer"><button id="wsBack">返回修改</button><button class="ws-primary" id="wsAccept">确认应用</button></div>
+  </dialog>
+ </section>
+
+<dialog id="review" aria-labelledby="prompt"><h2 id="prompt">核对本次操作</h2><div id="change"></div>
+<div class="line"><button id="cancel">返回</button><button id="approve" class="accent">确认执行</button></div></dialog>
+</main></body></html>

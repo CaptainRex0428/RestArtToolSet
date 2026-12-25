@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "plugin": "turing-mcp",
+  "version": "0.1.0",
+  "category": "基础能力",
+  "requirements": [
+    {
+      "id": "node",
+      "kind": "runtime",
+      "minVersion": "22.13.0",
+      "when": ["startup"]
+    }
+  ]
+}

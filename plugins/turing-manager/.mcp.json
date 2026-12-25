@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "turing_manager": {
+      "command": "node",
+      "cwd": ".",
+      "args": ["./manager.mjs", "mcp"]
+    }
+  }
+}

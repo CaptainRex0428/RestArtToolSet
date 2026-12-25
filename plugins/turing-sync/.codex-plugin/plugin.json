@@ -1,6 +1,6 @@
 {
   "name": "turing-sync",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Configure roots, review local indexes and exchange approved project notes and asset metadata through a private folder or the separately approved public GitHub Hub.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

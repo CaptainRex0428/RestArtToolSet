@@ -26,11 +26,18 @@
           "icon": "🔄"
         },
         {
-          "id": "manager",
+          "id": "turing-manager",
           "name": "Manager",
-          "status": "entry",
+          "status": "available",
           "description": "本地管理、安装配置、环境检测",
           "icon": "⚙️"
+        },
+        {
+          "id": "turing-mcp",
+          "name": "Turing MCP",
+          "status": "available",
+          "description": "统一调用已授权的项目能力",
+          "icon": "🔌"
         }
       ]
     },

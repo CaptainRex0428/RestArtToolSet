@@ -1,19 +1,21 @@
 {
   "name": "turing-keeper",
-  "version": "0.3.2",
-  "description": "Save project notes and versioned knowledge, including private ideas without files, after explicit local approval.",
+  "version": "0.3.3",
+  "description": "Review private project memory, distill design decisions from selected evidence and check relevant context before changing a feature.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "hooks": "./hooks/hooks.json",
   "interface": {
     "displayName": "Turing Keeper",
-    "shortDescription": "Review local ideas, knowledge and project notes.",
-    "longDescription": "Bind a project folder and search evidence-backed notes. Preview each entry before saving it locally.",
+    "shortDescription": "Check project decisions, evidence and private notes.",
+    "longDescription": "Look up design choices by module or task. Check whether the files behind a choice changed. Review a private draft before saving a decision or a project milestone.",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools",
     "brandColor": "#E96836",
     "defaultPrompt": [
-      "Review local project memory."
+      "Review local project memory.",
+      "Check the design decisions relevant to this task.",
+      "Distill the design of this feature for review."
     ]
   }
 }

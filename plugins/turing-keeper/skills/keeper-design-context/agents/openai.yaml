@@ -1,0 +1,4 @@
+interface:
+  display_name: "Keeper Design Context"
+  short_description: "Check relevant decisions and flag changed evidence."
+  default_prompt: "Use $keeper-design-context. Check relevant design decisions before this change."

@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {createHash,randomUUID} from 'node:crypto'
+import {withinProject,readRegistry,knownTool} from './project-policy.mjs'
 
 const hash=v=>createHash('sha256').update(v).digest('hex')
 const digest=v=>hash(JSON.stringify(v))
@@ -51,7 +52,7 @@ function validate(op,input,c){
   if(input.deviceVersions!==undefined){
     const v=input.deviceVersions
     check(v && typeof v==='object' && !Array.isArray(v) && Object.entries(v).every(([k,n])=>
-      ['turing-keeper','turing-sync'].includes(k) && typeof n==='string' && /^(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}$/.test(n)))
+      ['turing-keeper','turing-sync','turing-manager','turing-mcp'].includes(k) && typeof n==='string' && /^(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}$/.test(n)))
   }
   const home=literalPath(c.home)
   for(const root of p.roots){
@@ -92,7 +93,8 @@ function plan(input,c,{home,p}){
   const catalog=JSON.parse(fs.readFileSync(new URL('./catalog.json',import.meta.url),'utf8'))
   const planned=new Set(catalog.categories.flatMap(g=>g.items).filter(row=>row.status==='planned').map(row=>row.id))
   const pins=new Map(items.filter(x=>x.startsWith('version:')).map(x=>x.slice(8).split('@')))
-  const operations=items.filter(x=>/^mcp:(keeper|sync)_/.test(x)).map(x=>'turing-'+x.slice(4).split('_')[0])
+  const operation=x=>/^mcp:(keeper|sync)_/.test(x) || (x.startsWith('mcp:turing_') && knownTool(x.slice(4)))
+  const operations=items.filter(operation).map(x=>x.startsWith('mcp:turing_')?'turing-mcp':'turing-'+x.slice(4).split('_')[0])
   const packages=desired([...operations,...(c.packages||[]),...(p.packages||[]),
     ...items.filter(id=>id.startsWith('plugin:')).map(id=>id.slice(7))],input.devicePackages)
   for(const row of packages){
@@ -107,12 +109,13 @@ function plan(input,c,{home,p}){
   return {
     projectId:p.projectId,roots:p.roots.map(root=>({path:root,exists:!!literalPath(root,true)})),candidateRoot,
     packages,planned:packages.filter(row=>planned.has(row.id)).map(row=>row.id),
-    items:desired(items.filter(id=>!/^(?:version:|exclude:|plugin:|mcp:(?:keeper|sync)_)/.test(id)),input.deviceItems)
+    items:desired(items.filter(id=>!/^(?:version:|exclude:|plugin:)/.test(id)&&!operation(id)),input.deviceItems)
   }
 }
 const safeName=s=>typeof s==='string' && /^[\p{L}\p{N}][\p{L}\p{N}_ +@.()-]{0,119}$/u.test(s) &&
   !/(?:^|[-. ])(?:secret|password|private[-_]?key|token|credentials|cache|node_modules|vendor)(?:$|[-. ])|冲突文件|[. ]$|^(?:sk-|gh[pousr]_|github_pat_|AKIA|ASIA)/i.test(s)
 function scan(p){
+  const registry=readRegistry()
   const entries=new Map(), skipped=[]
   let bytesRead=0
   p.roots.forEach((value,rootIndex)=>{
@@ -124,6 +127,7 @@ function scan(p){
       const parts=relative.split('/')
       for(let i=0;i<parts.length;i++){
         absolute=path.join(absolute,parts[i])
+        if(!withinProject(root,p.projectId,absolute,registry)){omit(relative);return null}
         const info=stat(absolute)
         if(!info)return null
         const valid=(i<parts.length-1||isDir)?info.isDirectory():info.isFile()&&info.nlink===1&&info.size<=2*1024*1024

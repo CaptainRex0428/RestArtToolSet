@@ -1,6 +1,7 @@
-import {projectScope} from './project-policy.mjs'
+import {projectScope,withinProject} from './project-policy.mjs'
 import {catalog} from './knowledge-contract.mjs'
 import {knowledge} from './knowledge.mjs'
+import {design} from './design.mjs'
 import { createHash, randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { isAbsolute, join, relative, resolve } from 'node:path'
@@ -17,6 +18,11 @@ function resolveProject(root) {
   const path = realpathSync.native(root)
   requireThat(local(path) && statSync(path).isDirectory(), 'Expected a project directory.')
   return process.platform === 'win32' ? path.toLowerCase() : path
+}
+
+export function designAvailable(root,projectId){
+  const dir=resolveProject(root)
+  return ['design_context','knowledge_query'].every(op=>projectScope(dir,projectId,'keeper',undefined,op).managed)
 }
 
 function readState(file) {
@@ -71,11 +77,12 @@ function recordInput(input) {
   return { eventId, kind, summary: summary.trim(), evidence: [...new Set(refs)].sort() }
 }
 
-function inspect(root, refs) {
+function inspect(root, projectId, refs) {
   return refs.map(ref => {
     const file = realpathSync.native(resolve(root, ref))
     const rel = relative(root, file)
-    requireThat(!isAbsolute(rel) && !rel.split(/[/\\]/).some(p => p.startsWith('.')), 'Evidence outside scope.')
+    requireThat(!isAbsolute(rel) && !rel.split(/[/\\]/).some(p => p.startsWith('.')) &&
+      withinProject(root,projectId,file), 'Evidence outside scope.')
     const info = statSync(file)
     requireThat(info.isFile(), 'Evidence must be a regular file.')
     // Do not read the evidence contents.
@@ -118,6 +125,19 @@ export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || j
   }
   const root = resolveProject(input.root)
   const scope=projectScope(root,input.projectId,'keeper',base,action)
+  const isDesign=action.startsWith('design_')
+  function checkDesignScope(){
+    requireThat(scope.managed && scope.projectId===input.projectId,'Select one authorized sidebar project and its ID.')
+    const ops=['design_context','knowledge_query']
+    if(action!=='design_context')ops.push('design_preview','knowledge_preview')
+    if(action==='design_apply')ops.push('design_apply','knowledge_apply')
+    for(const op of ops){
+      const grant=projectScope(root,input.projectId,'keeper',base,op)
+      requireThat(grant.managed && grant.epoch===scope.epoch && grant.keeperKey===scope.keeperKey,
+        'Project authorization changed.')
+    }
+  }
+  if(isDesign)checkDesignScope()
   const project=scope.managed?digest([scope.keeperKey,scope.epoch]):digest(root)
   const file=join(base,scope.keeperKey+'.json')
   const verify=state=>{
@@ -142,6 +162,14 @@ export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || j
       return describe(paused === state.paused ? state : save({ ...state, paused, approvalEpoch: randomUUID(), revision: state.revision + 1 }))
     }
     requireThat(!state.paused, 'Keeper is paused for this project.')
+    if(isDesign){
+      const result=design(action,input,state,project,root,next=>{
+        checkDesignScope()
+        return save(next)
+      })
+      checkDesignScope()
+      return result
+    }
     if (action.startsWith('knowledge_')) return knowledge(action,input,state,project,save)
     if (action === 'query') {
       const q = String(input.query || '').trim().toLowerCase()
@@ -161,7 +189,7 @@ export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || j
 
     const now = Date.now()
     const expiresAt = action === 'preview' ? now + 15 * 60_000 : input.expiresAt
-    const previewId = digest([project, state.projectId, state.revision, record, inspect(root, record.evidence), expiresAt])
+    const previewId = digest([project, state.projectId, state.revision, record, inspect(root, state.projectId, record.evidence), expiresAt])
     if (action === 'preview') return { ...describe(state), status: 'preview', record, previewId, expiresAt }
     requireThat(input.confirm === true && Number.isSafeInteger(expiresAt) && expiresAt > now
       && input.previewId === previewId, 'Missing, stale or changed confirmation. Run preview again.')
@@ -169,6 +197,6 @@ export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || j
     const next = save({ ...state, revision: state.revision + 1, records: [...state.records, { ...record, savedAt }] })
     return { ...describe(next), status: 'saved', eventId: record.eventId, savedAt }
   }
-  return ['bind', 'pause', 'resume', 'apply', 'knowledge_apply'].includes(action)
+  return ['bind', 'pause', 'resume', 'apply', 'knowledge_apply', 'design_apply'].includes(action)
     ? exclusive(base, file, execute) : execute(readState(file))
 }

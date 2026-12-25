@@ -1,0 +1,20 @@
+{
+  "name": "turing-mcp",
+  "version": "0.1.0",
+  "description": "Find authorized Keeper and Sync capabilities, search one project's local memory and prepare changes for review.",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Turing MCP",
+    "shortDescription": "Search project memory and review proposed changes.",
+    "longDescription": "Check access to installed local tools. Search project evidence, review a private knowledge draft, or propose a reusable asset. Saving stays with the original plugin.",
+    "developerName": "RestArtToolSet",
+    "category": "Developer Tools",
+    "brandColor": "#157B78",
+    "defaultPrompt": [
+      "Which Turing tools can I use here?",
+      "Search this project's local notes and design choices.",
+      "Review proposed skill, agent and hook changes."
+    ]
+  }
+}

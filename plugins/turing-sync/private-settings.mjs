@@ -4,10 +4,10 @@ import os from 'node:os'
 import {randomUUID} from 'node:crypto'
 import {directory,stat,digest,identifier} from './exchange.mjs'
 import {canonical,check,inside} from './scan.mjs'
-import {privateHome,readRegistry,assigned,knownTool} from './project-policy.mjs'
+import {privateHome,readRegistry,assigned,knownTool,isStrict} from './project-policy.mjs'
 
 const packages=new Set(JSON.parse(fs.readFileSync(new URL('./catalog.json',import.meta.url),'utf8')).categories.flatMap(c=>c.items).filter(i=>i.status!=='entry').map(i=>i.id))
-const grants=['keeper','sync','knowledge','recovery','contribution']
+const grants=['keeper','sync','knowledge','recovery','contribution','mcp','assets']
 const empty=()=>({schema:1,revision:0,generation:0,switches:{preferences:true,projects:false,knowledge:false},
   preferences:{theme:'system',language:'zh',packages:[],items:[]},target:null,projects:[],
   protectedRoots:[],ambiguousRoots:[],hidden:[],skipped:[],unmanaged:[],retired:[],tombstones:[],base:{schema:1,version:0,preferences:null,projects:[],tombstones:[]},
@@ -73,7 +73,14 @@ function invalidate(p){
   p.grants=[]
   p.epoch=randomUUID()
 }
+function clearReferences(s,key){
+  for(const row of s.localAssets??[]){
+    if(row.owner===key)row.owner=null
+    row.links=row.links.filter(id=>id!==key)
+  }
+}
 function detach(s,key){
+  clearReferences(s,key)
   s.projects=s.projects.filter(p=>p.projectId!==key)
   if(!s.retired.includes(key))s.retired.push(key)
 }
@@ -132,8 +139,10 @@ async function local(s,o,newId){
         sidebarId:o.sidebarId,roots,linked:true,grants:[],epoch:randomUUID()}
       for(const r of roots)if(s.projects.some(x=>x!==p && x.roots.includes(r)) && !s.ambiguousRoots.includes(r))s.ambiguousRoots.push(r)
       s.skipped=s.skipped.filter(k=>k!==projectId)
+      if(p && (p.sidebarId!==row.sidebarId || !same(p.roots,roots)))clearReferences(s,p.projectId)
       if(p)Object.assign(p,row)
       else s.projects.push(row)
+      if(!s.protectedRoots.length)s.strict=true
       s.protectedRoots=[...new Set([...s.protectedRoots,...roots])]
       s.hidden=s.hidden.filter(x=>x!==projectId)
       s.unmanaged=s.unmanaged.filter(x=>x!==projectId)
@@ -148,7 +157,7 @@ async function local(s,o,newId){
       valid(p?.linked && p.roots.every(r=>canonical(r)===r),'PROJECT_LINK_REQUIRED')
       invalidate(p)
       p.grants=list(o.grants,g=>grants.includes(g))
-      for(const grant of p.grants.filter(g=>['keeper','sync'].includes(g)))
+      for(const grant of p.grants.filter(g=>['keeper','sync','mcp'].includes(g)))
         valid(assigned(p,grant),'PACKAGE_NOT_ASSIGNED')
       valid(!p.grants.includes('knowledge') || (s.switches.knowledge && ['keeper','sync'].every(g=>p.grants.includes(g))),'KNOWLEDGE_NOT_AUTHORIZED')
       break
@@ -304,6 +313,8 @@ async function evaluate(op,input){
   const [issued,nonce]=apply?String(previewId).split('.'):[String(now),randomUUID()]
   valid(!apply || (confirm===true && Number(issued)<=now && Number(issued)>now-900000 && /^[a-f0-9-]{36}$/.test(nonce)),'PRIVATE_CONFIRM_REQUIRED')
   const s=structuredClone(previous)
+  // Retirements and fresh installs cannot relax an existing device policy.
+  if(isStrict(previous))s.strict=true
   const view={action:o.action,changes:[],conflicts:[],remoteProjects:[],remoteVersion:s.base.version,remoteChanged:false}
   let etag=null,data=null
   // Validate the local command scope before any remote read (including retries).
@@ -341,6 +352,7 @@ async function evaluate(op,input){
     await local(s,o,nonce)
     view.changes.push(o.action+(o.projectId?':'+o.projectId:''))
   }
+  if(isStrict(s) && !isStrict(previous))view.changes.push('strict:on')
   valid(s.projects.length<=512 && Buffer.byteLength(JSON.stringify(s))<14_000_000,'PRIVATE_SIZE_LIMIT')
   s.pending=pending(s)
   const ticket=issued+'.'+nonce+'.'+scope+'.'+digest([scope,etag,view,status(s),data])
@@ -358,18 +370,30 @@ async function evaluate(op,input){
   return {...status(s),result:'saved'}
 }
 
-export async function privateSettings(op,input){
-  valid(['private_status','private_preview','private_apply'].includes(op))
-  if(op!=='private_apply')return evaluate(op,input)
+export async function withRegistryLock(callback){
   const dir=directory(privateHome(),true)
   const file=path.join(dir,'state.lock')
   const fd=fs.openSync(file,'wx',0o600)
-  try{
-    const prior=readRegistry()
+  try{return await callback(readRegistry()??empty())}
+  finally{fs.closeSync(fd);fs.unlinkSync(file)}
+}
+export function saveScope(s){
+  // A new revision invalidates private previews, contribution plans and tab leases.
+  // No native configuration is copied into private rollback history.
+  delete s.last
+  delete s.request
+  s.revision++
+  valid(Buffer.byteLength(JSON.stringify(s))<14_000_000,'PRIVATE_SIZE_LIMIT')
+  save(s)
+}
+export async function privateSettings(op,input){
+  valid(['private_status','private_preview','private_apply'].includes(op))
+  if(op!=='private_apply')return evaluate(op,input)
+  return withRegistryLock(async prior=>{
     if(input.confirm===true && prior?.last && prior.last===input.previewId && prior.history.at(-1)?.action===input.action &&
       digest(input)===prior.request)return {...status(prior),result:'already_applied'}
     return await evaluate(op,input)
-  }finally{fs.closeSync(fd);fs.unlinkSync(file)}
+  })
 }
 
 export async function recoveryRequest(op,o){
@@ -377,6 +401,7 @@ export async function recoveryRequest(op,o){
   const p=s.projects.find(x=>x.projectId===o.projectId)
   const grant=op.startsWith('recovery_')?'recovery':'contribution'
   valid(p?.linked && p.grants.includes(grant),'PROJECT_NOT_AUTHORIZED')
+  valid(!p.items.includes('exclude:sync_'+op),'PACKAGE_NOT_ASSIGNED')
   const {recovery}=await import('./private-recovery.mjs')
   return recovery(op,o,{revision:s.revision,generation:s.generation??0,home:privateHome(),projects:[p],packages:s.preferences.packages,items:s.preferences.items})
 }

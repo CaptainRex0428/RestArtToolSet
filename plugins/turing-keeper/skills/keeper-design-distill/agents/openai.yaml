@@ -1,0 +1,4 @@
+interface:
+  display_name: "Keeper Design Distill"
+  short_description: "Review selected evidence and draft a private design finding."
+  default_prompt: "Use $keeper-design-distill. Review the selected files and prepare a private design draft."

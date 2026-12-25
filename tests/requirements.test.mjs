@@ -41,21 +41,21 @@ function setup(t) {
   return {dir,settings,tools,set,invoke}
 }
 
-test('two installable packages and a separate planning catalog share the eight scenarios',()=>{
+test('four installable packages and a separate planning catalog share the eight scenarios',()=>{
   const listed=json(path.join(root,'.agents/plugins/marketplace.json')).plugins.map(x=>x.name).sort()
-  assert.deepEqual(listed,['turing-keeper','turing-sync'])
+  assert.deepEqual(listed,['turing-keeper','turing-manager','turing-mcp','turing-sync'])
   const data=json(path.join(plugin('turing-sync'),'catalog.json'))
   assert.equal(data.schema,1)
   assert.deepEqual(data.categories.map(c=>c.name),catalog.scenarios)
   const items=data.categories.flatMap(c=>c.items)
-  assert.equal(new Set(items.map(i=>i.id)).size,26)
-  assert.equal(items.length,26)
+  assert.equal(new Set(items.map(i=>i.id)).size,27)
+  assert.equal(items.length,27)
   assert.deepEqual(items.filter(i=>i.status==='available').map(i=>i.id).sort(),listed)
   assert.equal(items.filter(i=>i.status==='planned').length,22)
-  assert.deepEqual(items.filter(i=>i.status==='entry').map(i=>i.name),['AI Hub','Manager'])
+  assert.deepEqual(items.filter(i=>i.status==='entry').map(i=>i.name),['AI Hub'])
   assert.ok(items.every(i=>i.name && i.description && Object.keys(i).sort().join(',')==='description,icon,id,name,status'))
   const tree=items.map(item=>item.icon+' '+item.name+'='+item.description).join('；')
-  assert.equal(hash(tree),'a384053dded88feb992f2486f8a37541ab707a4e140e424a1d50ef81508cc53c')
+  assert.equal(hash(tree),'8af2f4a622dc81b4ccfa679917217b2eb96bd39d4de5381bb4fbe6be0905a9af')
   const readme=fs.readFileSync(path.join(root,'README.md'),'utf8')
   for (const group of data.categories) {
     const projection=group.items.map(item=>item.icon+' '+item.name+' · '+item.description).join('<br>')

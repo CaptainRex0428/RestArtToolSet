@@ -1,0 +1,14 @@
+{
+  "name": "turing-manager",
+  "version": "0.1.0",
+  "description": "Launch a local RestArtToolSet dashboard. Review project mappings, grants, plugin installation and opt-in private settings.",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Turing Manager",
+    "shortDescription": "查看项目授权，管理本机插件，按需同步私有设置。",
+    "developerName": "RestArtToolSet",
+    "category": "Developer Tools",
+    "defaultPrompt": ["打开管理器", "配置当前工程", "查看已授权工程"]
+  }
+}

@@ -1,12 +1,12 @@
-# Turing Keeper 0.3.2
+# Turing Keeper 0.3.3
 
-项目进度可以附上文件依据，灵感只需正文或出处。没有接入项目管理时，Keeper 仍按真实目录保存记录。接入后，项目编号和证据所在目录共同决定读取哪份记录。只有编号、目录都相同，才能沿用旧绑定。移动目录后请重新关联，历史不会自动迁移。
+项目进度可以附上文件依据，灵感只需正文或出处。首次关联侧边栏项目后，默认只允许已授权项目使用 Keeper。尚未接入管理的旧环境仍可按目录记事。只有编号、目录都相同，才能沿用旧绑定。移动目录后请重新关联，历史不会自动迁移。
 
 ## 查询一个侧栏项目
 
 调用 `keeper_query` 或 `keeper_knowledge_query` 时传入 `projectId` 和 `root`，默认只查选定目录。加上 `allRoots: true` 可以查这个项目的全部授权目录。结果按目录分组，同名条目分开显示。某个目录丢失、暂停或尚未绑定时，其他目录的记录仍可查看。写入时一次只选一个目录。
 
-同一路径被多个项目使用过时，须指明项目编号。只读 Hook 无法判断你选的是哪一个项目时，会保持静默。项目暂停管理、取消授权或被移除后，旧目录不能绕过项目授权。请先升级两款插件，并让它们读取同一份本机 Sync 设置。
+同一路径被多个项目使用过时，须指明项目编号。只读 Hook 无法判断你选的是哪一个项目时，会保持静默。项目暂停管理、取消授权或被移除后，旧目录不能绕过项目授权。请先升级 Keeper 和 Sync，让它们读取同一份本机 Sync 设置。
 
 ## 工具检查
 
@@ -17,6 +17,25 @@
 ## 在 Codex 里使用
 
 安装后打开新任务，明确提出「把当前项目绑定到 Turing Keeper，项目编号为 demo」。需要回顾时，可以问「用 Turing Keeper 找出提到 README.md 的测试记录」。保存时，请先检查预览中的项目、摘要和文件，再确认这一次写入。
+
+## 记录和查阅设计决定
+
+先在 Manager 里关联侧边栏项目，分配 Keeper 并授予本机权限，再绑定要使用的目录。设计记录只存在本机，无需开启知识同步。每次操作都要指定一个项目编号 `projectId` 和一个已授权目录 `root`，不支持跨目录查询。
+
+| 想做什么 | 可以这样说 | 使用的技能 |
+| --- | --- | --- |
+| 留下设计依据 | 「提炼地图模块的标签设计，只看 src/map.js 和 docs/map.md，先给我看草稿。」 | Keeper Design Distill |
+| 接着做上次的功能 | 「改地图前，查一下当时为什么保留文字标签，核对这两个文件有没有变化。」 | Keeper Design Context |
+
+**提炼设计。** 用 `keeper_design_preview` 预览一条结论。指定文件 `files`、功能 `feature` 或项目 `project` 时，都只检查你选的样本。每次选 1 至 8 个 UTF-8 文本文件，每个最多 1 MiB。每个文件引用一个非空行，例如 `{"path":"src/map.js","line":12}`。Keeper 检查行号，并计算整个文件的指纹。记录保留相对路径、行号和指纹，不附上源文件正文。
+
+代码能说明现在怎么做，不能证明你当初为什么这样选。现有行为记为 `observation`，证据有矛盾时记为 `conflict`。只有你明确作过决定，才能使用 `decision` 和 `decisionConfirmed=true`。核对预览里的新旧内容，再单独确认是否保存。助手须在 15 分钟内用原参数、`previewId`、`expiresAt` 和 `confirm=true` 调用 `keeper_design_apply`。审批后文件有变化时，需重新预览。
+
+**查阅设计。** 用 `keeper_design_context` 按 `designId`、`module`、关键词 `query` 或文件列表 `paths` 筛选。默认返回 4 条，每页最多 8 条。只复查 `paths` 中命中的证据。未查全时标为 `unchecked`，文件已改或无法读取时标为 `stale`，没有匹配记录时返回 `gap`。只有当前版本为已确认的决定、且所有文件指纹都匹配时，才会返回 `usableDecision=true`。仍需结合任务核对原意。
+
+**修订和停用。** 保留 `designId`，将版本号加一，在 `supersedes` 填上一版的 `contentId`。停用时选 `retired`，提交空的 `citations`。所有修订都要预览和确认。指定 `designId` 并加上 `history=true` 可回看旧版。普通知识查询、私有交换和公开发布不会带出这组设计记录。
+
+只分配单项权限时，查询需同时允许 `keeper_design_context` 和 `keeper_knowledge_query`。预览还需两项 `preview` 权限，写入再加两项 `apply` 权限，分别对应 `keeper_design_` 和 `keeper_knowledge_`。排除任一必需操作都会阻止相应请求。
 
 ## 保存没有附件的灵感
 
@@ -55,7 +74,7 @@ Invoke-TuringKeeperLocal knowledge_query @{root=$project; section='灵感库'; q
 
 ## 自动提醒
 
-先在 Codex 中审阅并信任 Hook。你随时可以绑定项目，未绑定、当前目录与绑定目录不符或暂停时，三个 Hook 都保持静默。不开启 Hook 也能用 MCP 或命令行。
+先在 Codex 中审阅并信任 Hook。未绑定、当前目录与绑定目录不符或暂停时，三个 Hook 都保持静默。不开启 Hook 也能用 MCP 或命令行。
 
 | 触发时机 | Keeper 的操作 |
 | --- | --- |
@@ -93,7 +112,7 @@ Invoke-TuringKeeperLocal query @{root=$project; query='demo-01'}
 Invoke-TuringKeeperLocal status $base
 ```
 
-用 `Invoke-TuringKeeperLocal pause $base` 暂停，用 `Invoke-TuringKeeperLocal resume $base` 恢复。暂停期间可查状态，不能查记录或新增内容。MCP 的 12 个工具分别在命令名前加 `keeper_`，参数与命令行 JSON 一致。
+用 `Invoke-TuringKeeperLocal pause $base` 暂停，用 `Invoke-TuringKeeperLocal resume $base` 恢复。暂停期间可查状态，不能查记录或新增内容。MCP 的 15 个工具分别在命令名前加 `keeper_`，参数与命令行 JSON 一致。
 
 ## 写入边界
 
@@ -103,4 +122,4 @@ Invoke-TuringKeeperLocal status $base
 - 记录以明文 JSON 保存在 `~/.turing/toolset/keeper/`，可通过 `TURING_KEEPER_HOME` 指定本机绝对目录。不要选择仓库或同步目录。程序不保存对话，不访问网络，不修改项目文件。摘要限制为 500 个字符，内置筛查只覆盖部分常见敏感格式。提交前请自行去除身份信息、机密和凭据，包括文件名中的敏感内容。
 - 查询返回最近 20 条匹配结果。若写入中断，先检查 `status` 和事件编号。出现锁提示时先核实有无进程正在写入，避免重复操作。
 
-在市场源码根目录可运行 `node --test tests/keeper.test.mjs`。测试仅使用系统临时目录。
+在市场源码根目录可运行 `node --test tests/keeper.test.mjs tests/keeper-design.test.mjs`。测试仅使用系统临时目录。

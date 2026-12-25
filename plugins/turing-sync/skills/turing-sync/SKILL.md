@@ -11,11 +11,21 @@ Read sync_private_status. Identify the requested sidebar project using its stabl
 
 Pass projectId and one authorized root to project operations. Respect exclusions, scope denials and absent mappings. Never fall back to a legacy executable. For authorized recovery or contribution use the corresponding sync_recovery_* or sync_contribution_* tools. Show the plan and submit the exact approved preview including expiresAt. This only saves local plans or proposals. It grants no installation or publication rights.
 
+## Project visibility and asset references
+
+For local Codex plugin visibility use sync_scope_status, then sync_scope_preview for one project root. Read sync_roots_status first and require valid=true for project configuration. Explain the file, affected packages and whether a change affects every project on this device. Keep project grants and user defaults separate. Use rollback or restoreDefaults for managed changes only.
+
+For registry requests use sync_asset_status and sync_asset_preview with an explicit authorized projectId. Registration, attachment and detachment require separate decisions. Treat source, install and verify as inert descriptions. Never execute them. Manager handles device-wide administration.
+
+After approval of one exact preview, use the matching sync_scope_apply or sync_asset_apply with the unchanged request, previewId, expiresAt and confirm=true. Recheck status. Never submit machine paths or private catalog records to another device or the public Hub.
+
 ## Machine bindings
 
 Use sync_roots_status (CLI roots_status) to report stored and effective DEV_ROOT (Git worktrees) and TOOLS_ROOT (installed tools). Environment variables take priority. Never invent a path or copy another machine's binding. Ask for the missing absolute path. Keep these directories separate and outside synced storage.
 
 For a configuration request pass only the requested keys to sync_roots_preview (CLI roots_preview). Explain the proposed before and after values, including any environment override. After explicit approval repeat the same keys with previewId and confirm=true via sync_roots_apply (CLI roots_apply). Recheck status. This changes only ~/.turing/bindings.json. Never edit environment variables. Setting a binding grants no scan, installation or network permissions.
+
+For a populated or managed root use Manager to review the move, affected references, progress and recovery paths. Roll back managed native settings first. Reauthorize moved projects only after verifying the new paths. Never change the binding alone or attempt a physical move through MCP.
 
 ## Project inventory
 

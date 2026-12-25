@@ -1,0 +1,53 @@
+#wsAutoStatus{overflow-wrap:anywhere;line-height:1.6;margin:12px 0;min-width:0}
+#wsAutoStatus[hidden]{display:none}
+#workspace{display:grid;gap:16px;line-height:1.65;min-width:0;overflow-wrap:anywhere}
+#workspace :is(h2,h3,h4,p,dl){margin:0;white-space:normal}
+#workspace h2{font-size:20px}
+#workspace h3{font-size:17px;color:#f6f7fb}
+#workspace h4{font-size:14px;color:#c7ccd8}
+.ws-panel,#wsAlert,#wsCheckNote{background:#191b1f;border:1px solid #30333b;border-radius:14px;padding:19px}
+.ws-panel,.ws-project,.ws-checks,#wsBody,#wsFields,#wsReview,#wsRemote,.ws-columns>div{display:grid;gap:12px;align-content:start;min-width:0}
+#workspace .ws-summary{background:linear-gradient(120deg,#30251e,#1a1c21 69%);border-color:#4b362a;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.ws-note,#workspace small,#workspace label,.ws-diff dt{font-size:13px;font-weight:400;color:#b6becb}
+.ws-row,.ws-root{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ws-row>*,.ws-columns>*,#workspace label,#workspace details{min-width:0}
+.ws-row>label:not(.ws-tick),.ws-row>input{flex:1 1 210px}
+#workspace :is(button,select,input,textarea){color:#f1f3f6;background:#23272e;border:1px solid #3e4350;border-radius:8px;font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;min-height:40px;padding:9px 12px;max-width:100%;min-width:0}
+#workspace :is(select,input:not([type=checkbox]),textarea){display:block;background:#111317;width:100%}
+#workspace textarea{resize:vertical;min-height:80px}
+#workspace label:not(.ws-tick){display:grid;gap:5px}
+#workspace button{justify-self:start}
+#workspace button.ws-primary{background:#ff9756;color:#1e1712;font-weight:650;border-color:transparent}
+#workspace button[aria-pressed=true]{color:#ffb384;background:#36271e;border-color:#b16c44}
+#workspace button:hover:not(:disabled){border-color:#ffa364}
+#workspace :focus-visible{outline:2px solid #ff9c62!important;outline-offset:2px}
+#workspace button.ws-project{width:100%;text-align:left;gap:4px}
+#workspace .ws-tick{display:flex;align-items:start;gap:8px;cursor:pointer;padding:4px 0;color:#e7ebf3}
+#workspace input[type=checkbox]{width:17px;height:17px;min-height:0;flex:none;margin:2px 0 0;accent-color:#ff964e}
+.ws-checks{grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr))}
+.ws-root{padding:10px 0;border-top:1px solid #363a40;font-size:13px}
+.ws-root span{flex:1 1 180px;user-select:text}
+.ws-anchor{padding:10px 14px;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#202126;border:1px solid #454149;border-radius:10px;color:#f4f4f5;font-size:14px;min-width:0}
+.ws-anchor b{overflow-wrap:anywhere}
+#workspace .ws-anchor button{flex:none;padding:7px 10px;font-size:12px}
+.ws-columns{display:grid;grid-template-columns:minmax(220px,33%) minmax(0,1fr);gap:15px}
+#workspace summary{color:#f8ae7c;font-size:14px;cursor:pointer}
+#workspace details[open]>*+*{margin-top:10px}
+#wsAlert,#wsCheckNote{padding:12px 16px;color:#b2e9cf;background:#1a3129;font-size:14px}
+#workspace .ws-error{color:#ffb98d;background:#38271e;padding:12px;border-radius:9px;font-size:14px}
+#wsDialog{width:min(680px,100vw);max-width:100vw;max-height:90vh;padding:22px 22px 0}
+#wsDialog::backdrop{background:#000a}
+#wsDialog>.ws-row:first-child{justify-content:space-between}
+#wsReview{margin:18px 0}
+.ws-diff{display:grid;gap:13px;grid-template-columns:100px minmax(0,1fr);font-size:14px}
+.ws-diff dd{margin:0;white-space:pre-wrap;user-select:text}
+.ws-footer{position:sticky;bottom:0;background:#191b1f;padding:15px 0;border-top:1px solid #393d45;justify-content:flex-end}
+@media(min-width:981px){
+ .ws-columns>div:first-child{align-self:start;position:sticky;top:18px;max-height:calc(100vh - 36px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ .ws-anchor{position:sticky;top:10px;z-index:1}
+ #workspace .ws-anchor button{display:none}
+}
+@media(max-width:980px){.ws-columns{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ws-panel,#wsDialog{padding:13px}#wsDialog{padding-bottom:0}#wsNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#wsNav button{width:100%}.ws-diff{grid-template-columns:1fr;gap:3px}.ws-diff dt{margin-top:7px}#workspace .ws-row{gap:8px}#workspace button{padding:8px 10px}}
+
+@media(min-width:981px){.ws-anchor.ws-last{display:none}}

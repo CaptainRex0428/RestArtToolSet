@@ -1,0 +1,601 @@
+'use strict'
+function workspaceUI({post,refresh,focus}){
+ const api=(op,data={})=>post('workspace',{op,...data})
+ const operationLabels={
+  turing_capabilities:'MCP · 查看授权能力',turing_search:'MCP · 查询项目资料',turing_knowledge_preview:'MCP · 预览知识',turing_contribution_preview:'MCP · 预览项目改动',turing_asset_check:'MCP · 核对引用资产',turing_asset_preview:'MCP · 预览登记',sync_asset_status:'Sync · 查看资产',sync_asset_preview:'Sync · 预览资产',sync_contribution_preview:'Sync · 预览项目改动',
+  keeper_design_preview:'Keeper · 预览设计记录',keeper_design_apply:'Keeper · 保存设计记录',keeper_design_context:'Keeper · 查询设计依据',
+  keeper_status:'Keeper · 查看状态',keeper_bind:'Keeper · 绑定项目',keeper_query:'Keeper · 查询项目记录',keeper_preview:'Keeper · 预览记录',keeper_apply:'Keeper · 保存项目记录',keeper_pause:'Keeper · 暂停',keeper_resume:'Keeper · 恢复',keeper_knowledge_query:'Keeper · 查询知识',keeper_knowledge_preview:'Keeper · 预览知识',keeper_knowledge_apply:'Keeper · 保存知识',
+  sync_status:'Sync · 查看状态',sync_preview:'Sync · 预览索引',sync_apply:'Sync · 保存索引',sync_exchange_preview:'Sync · 预览交换',sync_exchange_apply:'Sync · 执行交换',sync_exchange_query:'Sync · 查询交换记录',sync_git_status:'Sync · 查看 Git 状态',sync_git_preview:'Sync · 预览发布',sync_git_queue:'Sync · 加入发布队列',sync_git_cancel:'Sync · 取消待发',sync_git_run:'Sync · 执行 Git 同步',sync_git_query:'Sync · 查询已接收记录'
+ }
+ const names={settings:'保存设置',link:'关联本机项目',assign:'分配功能',authorize:'更改授权',remove:'移除管理关系',sync:'交换私有设置',restore:'恢复设置',rollback:'回退本机版本'}
+ const modeLabels={local:'本机不再自动恢复',unmanage:'取消管理并解除分配',everywhere:'移除所有设备的配置',fresh:'全新开始',preferences:'仅恢复偏好',selective:'自选项目',full:'全量恢复'}
+ const grantLabels={assets:'登记资产的引用与解绑',mcp:'统一调用已授权的项目能力',keeper:'Keeper 记录',sync:'Sync 项目同步',knowledge:'允许审阅可公开知识',recovery:'恢复与补装检查',contribution:'审查本机改动'}
+ const scopes={preferences:'偏好与常用功能包',projects:'项目与分配清单',knowledge:'允许按项目授权知识同步'}
+ const providers={folder:'私有目录',git:'GitHub 私有仓库',webdav:'WebDAV',s3:'S3 兼容存储'}
+ const actionNames={upload:'上传配置',download:'下载配置',deleted:'取消本机关联',tombstone:'同步移除标记',fresh:'初始化本机偏好'}
+ const messages={
+  AUTO_ACTIVE:'另一个标签正在同步，请先在原标签页停止。',AUTO_STOP:'本次授权或预览已失效。请手动核对两端设置。',
+  AUTO_SCOPE:'变更超出允许范围，或两端状态不一致。请手动预览差异。',AUTO_BASE:'请先手动同步一次，确保两端一致。',
+  REF_ROOT:'请核对 DEV_ROOT。只支持其下已存在的实体目录，不能经过链接。',
+  SIDEBAR:'列表格式无法识别。请重新导入 Codex 返回的版本 2 项目列表。原列表不变。',
+  SYNC:'未找到可用的 Sync。请到「插件管理」核对安装和启用状态。',COMPAT:'侧边栏管理需要 与市场匹配的 Sync。请在「插件管理」核对版本。',
+  INPUT:'请检查项目编号、作用范围和输入格式。',PROJECT:'项目未绑定，或该项目的授权已变化。请重新读取。',
+  ACCESS:'项目已关联，或当前操作缺少授权。请核对所选项目、功能包与权限。',STALE:'预览已过期或配置有变化。请重新读取并预览。',
+  PRIVATE:'未能完成操作。请检查名称、编号、目录和同步范围。首次使用请先保存私有位置。',BUSY:'另一个操作正在进行，请稍后再试。',
+  PRIVATE_CREDENTIALS:'缺少本机凭据，或预设地址不匹配。请核对本机环境变量，勿把密钥填进地址。',
+  PRIVATE_AUTH:'目标拒绝访问。请核对账号权限和凭据有效期。',PRIVATE_CONFLICT:'远端已经变化。请重新预览，逐条解决冲突。',
+  PRIVATE_UNSAFE:'请使用独立的目录或不含账号、密钥和参数的 HTTPS 地址。',PRIVATE_NOT_PRIVATE:'仅支持已初始化的私有仓库。请勿使用公开主页或插件市场。',
+  PRIVATE_TRANSPORT:'未能连接私有位置。请检查网络和地址，恢复连接后重新预览。',PRIVATE_SIZE:'配置超出大小限制。请先核对项目和分配数量。',
+  PRIVATE_ETAG:'远端缺少可靠的版本标识。请核对存储服务的并发写入保护。',PRIVATE_INVALID:'配置格式不受支持。请先核实来源和版本。',
+  PRIVATE_TIMEOUT:'连接超时。请先检查远端状态，再重新预览。',PRIVATE_STORAGE:'无法访问目录。请选择已经存在、与项目和工具目录分开的私有目录。',
+  PRIVATE_DRIVER:'连接组件不可用。S3 需要 curl 8.4 或更高版本。',PRIVATE_OFFLINE:'当前离线。恢复连接后可重新预览。'
+ }
+ const fmt=t=>new Date(t).toLocaleString('zh-CN',{hour12:false})
+ const label=(map,k)=>Object.hasOwn(map,k)?map[k]:k
+ const button=(action,name,primary=false)=>'<button type="button" data-ws="'+action+'" class="'+(primary?'ws-primary':'')+'">'+esc(name)+'</button>'
+ const caption=s=>'<p class="ws-note">'+esc(s)+'</p>'
+ const block=(title,content)=>'<section class="ws-panel"><h3>'+esc(title)+'</h3>'+content+'</section>'
+ const option=(id,name,value)=>'<option value="'+esc(id)+'" '+(value===id?'selected':'')+'>'+esc(name)+'</option>'
+ const select=(id,title,pairs,value)=>'<label>'+esc(title)+'<select id="'+id+'">'+pairs.map(([k,v])=>option(k,v,value)).join('')+'</select></label>'
+ const input=(id,title,value='',hint='')=>'<label>'+esc(title)+'<input id="'+id+'" value="'+esc(value)+'" placeholder="'+esc(hint)+'" autocomplete="off"></label>'
+ const tick=(group,val,title,on=false)=>'<label class="ws-tick"><input type="checkbox" name="'+group+'" value="'+esc(val)+'" '+(on?'checked':'')+'>'+esc(title)+'</label>'
+ const values=group=>[...$('wsBody').querySelectorAll('input[name="'+group+'"]:checked')].map(c=>c.value)
+ const value=id=>$(id)?.value.trim()
+ const show=(id,msg,bad=false)=>{const el=$(id);el.textContent=msg;el.hidden=!msg;el.classList.toggle('ws-error',bad)}
+ const error=e=>messages[e.message]||'操作未完成。请核对本机的插件版本和连接状态，再试一次。'
+ const alert=(msg,bad=false)=>show($('wsDialog').open?'wsReviewError':'wsAlert',msg,bad)
+ const alertProject=()=>document.dispatchEvent(new CustomEvent('workspaceproject',{detail:page==='projects'&&selected()?structuredClone(selected()):null}))
+ let current,sidebar,packs=[],page='projects',chosen='',candidate='',linking=false,manual=false,mode='preferences',remote=[],reading=false,lastReview,checkTimer,checkRevision,checkMinutes=0
+ const selected=()=>current?.projects.find(p=>p.projectId===chosen)
+ const available=()=>sidebar?.projects.filter(s=>!current.projects.some(p=>p.sidebarId===s.projectId&&p.projectId!==chosen))||[]
+ function lock(on){
+  reading=on
+  for(const el of $('workspace').querySelectorAll('button,select,input,textarea')){
+   if(el.closest('#workspaceExtras'))continue
+   if(on&&!el.disabled){el.dataset.wsLock='1';el.disabled=true}
+   else if(!on&&el.dataset.wsLock){el.disabled=false;delete el.dataset.wsLock}
+  }
+ }
+ async function task(fn){
+  if(reading)return
+  lock(true);alert('')
+  try{await fn()}catch(e){alert(error(e),true)}
+  finally{lock(false)}
+ }
+ function stopTimer(message=''){
+  clearInterval(checkTimer);checkTimer=null;checkMinutes=0
+  if($('wsInterval'))$('wsInterval').value='0'
+  textBadge(message)
+ }
+ function textBadge(msg,bad=false){
+  show('wsCheckNote',msg,bad)
+ }
+ function jump(next){
+  page=next
+  alert('');render()
+ }
+ function render(){
+  if(!current)return
+  for(const b of $('wsNav').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.page===page))
+  $('wsTitle').textContent='本机配置 · v'+current.revision
+  $('wsSummary').textContent=current.projects.filter(p=>p.linked).length+' 个已关联 · '+current.projects.filter(p=>!p.linked).length+' 个待关联 · '+(current.target?label(providers,current.target.type):'未设私有位置')+(current.pending?' · 有待同步的配置':'')
+  $('wsBody').innerHTML=({projects,settings,exchange,restore})[page]()
+  $('workspaceExtras').hidden=page!=='projects'||!selected()
+  alertProject()
+ }
+ async function reload(opening=false){
+  let result
+  try{result=await api('status')}catch(e){
+   if(!opening||e.message!=='BUSY')throw e
+   await new Promise(resolve=>setTimeout(resolve,400))
+   result=await api('status')
+  }
+  const {state:s,sidebar:source}=result
+  if(checkMinutes&&checkRevision!==s.revision)stopTimer('本机配置有变化，已停止定时检查。')
+  if(s.revision!==current?.revision){remote=[];lastReview=null}
+  current=s;sidebar=source
+  if(!selected())chosen=''
+  if(!sidebar?.projects.some(p=>p.projectId===candidate))candidate=''
+  packs=[{id:'turing-keeper',name:'Keeper',sources:[{version:'0.3.3'}]},{id:'turing-sync',name:'Sync',sources:[{version:'0.5.3'}]},{id:'turing-mcp',name:'Turing MCP',sources:[{version:'0.1.0'}]}]
+  if(focus){
+   chosen=s.projects.find(p=>p.projectId===focus||p.sidebarId===focus)?.projectId||''
+   candidate=!chosen&&sidebar?.projects.some(p=>p.projectId===focus)?focus:''
+   linking=!!candidate
+   focus=''
+  }
+  render()
+ }
+ function projectName(p){return p.name+' · '+p.projectId}
+ const refItem=/^project:ref1([dg])-[a-f0-9]{64}$/
+ const refKinds={d:'相对开发目录',g:'GitHub 来源'}
+ const refLabel=i=>refKinds[refItem.exec(i)[1]]+'指纹 · '+i.slice(-12)
+ function refControls(p,s){
+  const refs=p.items.filter(i=>refItem.test(i))
+  if(s&&!refs.length)return caption('没有源电脑的匹配指纹，仍可手动核对并关联。')
+  const roots=s?s.rootPaths:p.roots
+  const available=s?[...new Set(refs.map(i=>refItem.exec(i)[1]))]:['d','g']
+  const saved=s?'':'<div id="wsRefItems">'+refs.map(i=>tick('wsRef',i,'保留 '+refLabel(i),true)).join('')+'</div>'
+  const allow=s||p.grants.includes('recovery')
+  const form=allow?select('wsRefRoot','仅检查这个目录',roots.map((r,i)=>[String(i),r]),'0')+
+   available.map(k=>tick('wsRefKind',k,refKinds[k])).join('')+
+   caption('只检查 DEV_ROOT 下的实体目录。Git 只读取所选目录的 .git/config，核对 GitHub origin，不连接网络。')+
+   button(s?'checkref':'makeref',s?'核对所选候选':'生成可选指纹')+'<p class="ws-note" id="wsRefResult" role="status"></p>':caption('生成指纹需要先授权「恢复与补装检查」。')
+  return '<details><summary>换机匹配 · 可选</summary>'+caption(s?'仅供人工判断。即使匹配也请核对目录，关联后另行授权。':'勾选要保留的指纹，再预览分配。取消勾选可移除。指纹可能被猜出，请只同步到可信私有位置。')+form+saved+'</details>'
+ }
+ async function inspectRef(compare){
+  const p=selected(),s=compare&&available().find(s=>s.projectId===candidate)
+  const kinds=values('wsRefKind'),index=Number(value('wsRefRoot')),result=$('wsRefResult')
+  result.textContent=''
+  if(!kinds.length){result.textContent='请先选择匹配依据。';return}
+  const data={projectId:p.projectId,revision:current.revision,index,kinds,confirm:true,root:(s?s.rootPaths:p.roots)[index]}
+  if(s)data.sidebarId=s.projectId
+  const r=await api('fingerprint',data)
+  if(s){
+   result.textContent=r.results.map(t=>refKinds[t.kind]+' · '+label({same:'匹配',different:'不同',missing:'无法核对'},t.status)).join('。')+'。请核对项目后手动关联。'
+   return
+  }
+  const prior=[...$('wsRefItems').querySelectorAll('input')].map(x=>x.value)
+  for(const i of r.items)if(!prior.includes(i))$('wsRefItems').insertAdjacentHTML('beforeend',tick('wsRef',i,'加入 '+refLabel(i)))
+  result.textContent=(r.items.length<kinds.length?'未找到可核对的 GitHub 来源。':'')+(r.items.length?'请勾选要保留的指纹，再预览分配。同步时只带指纹，原目录和 Git 地址留在本机。':'')
+ }
+ function assigned(p){
+  const items=p.items.map(i=>{
+   if(refItem.test(i))return refLabel(i)
+   const [kind,id]=i.split(':')
+   if(kind==='version')return id.endsWith('@market')?id.split('@')[0]+' 跟随市场':'指定版本 '+id
+   if((kind==='mcp'||kind==='exclude')&&Object.hasOwn(operationLabels,id))return (kind==='exclude'?'排除 ':'允许 ')+operationLabels[id]
+   return i
+  })
+  return [...p.packages.map(id=>packs.find(x=>x.id===id)?.name||id),...items].join('、')||'未分配'
+ }
+ function grants(p){return p.grants.map(k=>label(grantLabels,k)).join('、')||'未授权'}
+ function assignment(p){
+  const versions=['turing-keeper','turing-sync'].map(id=>{
+   const prefix='version:'+id+'@'
+   const pinned=p.items.find(x=>x.startsWith(prefix))?.slice(prefix.length)||''
+   const pack=packs.find(x=>x.id===id)
+   const versions=[...new Set([pinned,...(pack?.sources.map(s=>s.version)||[])].filter(s=>s&&s!=='market'))]
+   return select('wsVersion-'+id,(pack?.name||id)+' 版本',[['',p.projectId?'沿用个人偏好':'默认跟随市场'],['market','跟随市场'],...versions.map(v=>[v,'指定 '+v])],pinned)
+  }).join('')
+  const options=[...new Set([...packs.map(x=>x.id),...p.packages])]
+  const choices=options.map(id=>tick('wsPack',id,packs.find(x=>x.id===id)?.name||id,p.packages.includes(id))).join('')
+  const ops=['turing_capabilities','turing_search','turing_knowledge_preview','turing_contribution_preview','turing_asset_check','turing_asset_preview','sync_asset_status','sync_asset_preview','sync_contribution_preview','keeper_design_preview','keeper_design_apply','keeper_design_context','keeper_status','keeper_bind','keeper_query','keeper_preview','keeper_apply','keeper_pause','keeper_resume','keeper_knowledge_query','keeper_knowledge_preview','keeper_knowledge_apply','sync_status','sync_preview','sync_apply','sync_exchange_preview','sync_exchange_apply','sync_exchange_query','sync_git_status','sync_git_preview','sync_git_queue','sync_git_cancel','sync_git_run','sync_git_query']
+  const local=packs.map(p=>'plugin:'+p.id)
+  return '<h4>整包</h4><div class="ws-row">'+(choices||caption('没有可核实的功能包。请在「功能包」核对来源。'))+'</div><details><summary>版本偏好</summary>'+caption('项目默认沿用个人偏好。要指定版本或跟随市场，请先选对应整包或单项。这里只记录版本要求，不会切换插件，也不保证 Codex 能为不同项目同时运行不同版本。')+'<div class="ws-row">'+versions+'</div></details><h4>单项</h4><div class="ws-row">'+
+   '<input id="wsItem" list="wsLocalList" placeholder="搜索本机清单或输入 skill:编号" aria-label="选择单项"><datalist id="wsLocalList">'+local.map(x=>option(x,x,'')).join('')+'</datalist>'+button('additem','加入列表')+'</div>'+
+   '<div class="ws-row">'+button('keeperread','Keeper 只读查询')+button('syncread','Sync 只读查询')+'</div>'+caption('只读选项会替换对应插件的整包和单项，只保留状态和查询。预览后才会应用。')+
+   '<details><summary>单独允许或排除插件操作</summary>'+caption('排除优先于整包和单项。比如授权 Sync 后排除 sync_git_run，就不能从这个项目执行 Git 同步。')+
+   select('wsOperation','操作',ops.map(k=>[k,operationLabels[k]]),'keeper_query')+'<div class="ws-row">'+button('includeop','加入单项')+button('excludeop','排除此操作')+'</div></details>'+
+   '<label>已选单项，每行一项<textarea id="wsItems" rows="3" placeholder="skill:layout-guide&#10;agent:art-lead">'+esc(p.items.filter(i=>!i.startsWith('version:')&&!refItem.test(i)).join('\n'))+'</textarea></label>'+caption('这里只记录编号，不安装插件或执行工具。')
+ }
+ function readAssignment(){
+  const items=[...new Set(value('wsItems').split(/[\s,，]+/).filter(Boolean))]
+  if(items.some(i=>!/^(skill|agent|tool|plugin|hook|mcp|exclude|project|template|script):[a-z0-9][a-z0-9._-]{0,79}$/i.test(i)))throw Error('INPUT')
+  for(const id of ['turing-keeper','turing-sync']){
+   const v=value('wsVersion-'+id)
+   if(v){
+    if(!values('wsPack').includes(id)&&!items.includes('plugin:'+id)&&!items.some(i=>i.startsWith('mcp:'+id.slice(7)+'_')))throw Error('INPUT')
+    items.push('version:'+id+'@'+v)
+   }
+  }
+  if(items.some(i=>refItem.test(i)))throw Error('INPUT')
+  return {packages:values('wsPack'),items:items.concat(values('wsRef'))}
+ }
+ function projects(){
+  const list=sidebar?.projects||[]
+  const importNote=sidebar?'来源 · '+(sidebar.source==='codex'?'Codex 本机直连':'手动导入')+' · '+fmt(sidebar.at)+' · '+list.length+' 个本机项目'+(sidebar.skipped?'，已跳过 '+sidebar.skipped+' 个其他项目':''):'在 Codex 中说「配置当前工程」，让管理器读取本机侧边栏项目。也可以在下方手动导入列表。'
+  const top=block('从 Codex 读取项目',caption(importNote)+'<div class="ws-row">'+button('candidates','刷新候选')+(sidebar?button('forget','清空暂存'):'')+'</div>'+
+   caption('列表暂存在本机内存里。选中项目并确认后才保存关联，Codex 侧边栏保持原样。')+
+   '<details '+(manual?'open':'')+'><summary>手动导入项目列表</summary><label>粘贴 list_projects 返回的 JSON<textarea id="wsPaste" rows="4" placeholder="schemaVersion 2 · projects"></textarea></label>'+button('import','读取列表')+'</details>')
+  const unbound=list.filter(s=>!current.projects.some(p=>p.sidebarId===s.projectId))
+  const p=selected()
+  const entries=current.projects.map(r=>'<button class="ws-project" data-id="'+esc(r.projectId)+'" aria-pressed="'+(r===p)+'"><b>'+esc(r.name)+'</b><small>'+esc(r.linked?(r.grants.length?'已关联':'未授权')+' · '+r.roots.length+' 个目录':'待关联')+'</small><small>'+esc(r.projectId)+'</small></button>').join('')
+  const candidates=unbound.map(r=>'<button class="ws-project" data-side="'+esc(r.projectId)+'" aria-pressed="'+(!p&&candidate===r.projectId)+'"><b>'+esc(r.label)+'</b><small>'+r.rootPaths.length+' 个目录 · 未管理</small><small>'+esc(r.path)+'</small></button>').join('')
+  const left=block('已管理 · '+current.projects.length,(entries||caption('还没有已管理的项目。'))+'<h4>本机候选 · '+unbound.length+'</h4>'+(candidates||caption('列表中暂无未关联项目。')))
+  let right=''
+  if(p){
+   const roots=p.roots.map(root=>'<div class="ws-root">'+esc(root)+'</div>').join('')
+   right=block(p.name,caption('稳定编号 · '+p.projectId)+caption('本机侧边栏编号 · '+(p.sidebarId||'待关联'))+roots+
+    caption('功能 · '+assigned(p))+caption('授权 · '+grants(p))+
+    '<div class="ws-row">'+button('relink',p.linked?'更换关联':'选择本机项目',!p.linked)+(p.grants.length?button('pause','暂停全部授权'):'')+'</div>')
+   if(!linking&&p.grants.includes('keeper')&&p.roots.length){
+    right+=block('查找项目知识',select('wsSearchRoot','查询范围',[['-1','全部目录'],...p.roots.map((r,i)=>[String(i),r])],'-1')+
+     '<div class="ws-row"><input id="wsQuery" maxlength="200" placeholder="输入关键词，留空看最新记录" aria-label="查找项目知识">'+button('search','查找')+'</div>'+
+     caption('每个目录分别列出结果。跨目录每页各显示一条，同编号不合并。写入时请在上方选择具体目录。')+'<div id="wsResult"></div>')
+   }
+   if(!linking&&p.linked){
+    right+=block('分配功能',assignment(p)+refControls(p)+caption('改动分配后要重新授权。本机原有记录保留。')+button('assign','预览分配'))
+    right+=block('本机授权','<div class="ws-checks">'+Object.entries(grantLabels).map(([k,v])=>tick('wsGrant',k,v,p.grants.includes(k))).join('')+'</div>'+
+     caption('先分配要用的功能包或单项，再单独授权。Turing MCP 需要同时授权目标插件。公开知识还需要开启知识开关、授予两项插件权限，并逐条批准。')+button('authorize','预览授权'))
+   }
+   if(!linking)right+=block('移除方式',select('wsRemoval','范围',Object.entries(modeLabels).slice(0,3),'local')+
+    caption('前两项只影响本机。不再自动恢复的项目仍可在自选恢复时找回。取消管理会解除分配。第三项会记录删除标记，其他设备在同步后才受影响。三种方式都保留源码、知识和原侧边栏。')+button('remove','预览移除'))
+  }
+  if(linking||!p&&candidate){
+   const options=available(),chosenSide=options.find(r=>r.projectId===candidate)
+   const matches=p?options.filter(s=>s.label.toLowerCase()===p.name.toLowerCase()||s.rootPaths.some(r=>p.roots.includes(r))):[]
+   const matchesText=!options.length?'暂无可选候选。可先导入本机项目或稍后关联。':matches.length>1?'找到多个相似项目。请逐一核对目录，手动选择。':matches.length?'建议核对 '+matches[0].label+' · '+matches[0].path+'（'+(matches[0].label.toLowerCase()===p.name.toLowerCase()?'同名':'同一目录')+'）':'请核对名称和目录。没有找到时可以稍后关联。'
+   const form=select('wsLocal','本机侧边栏项目',[['','请选择项目'],...options.map(s=>[s.projectId,s.label+' · '+s.path])],candidate)
+   const overlap=chosenSide&&chosenSide.rootPaths.some(r=>list.some(s=>s!==chosenSide&&s.rootPaths.includes(r)))
+   const fields=chosenSide?input('wsName','项目名称',p?.name||chosenSide.label)+(p?caption('将沿用稳定编号 '+p.projectId):input('wsStable','稳定编号（可留空）','','自动生成，已有项目可填原编号'))+
+    caption('选择归属目录。'+(overlap?'有目录同时属于其他项目，按稳定编号隔离记录。':''))+
+    chosenSide.rootPaths.map(r=>tick('wsRoot',r,r,true)).join('')+
+    (p?refControls(p,chosenSide):'')+caption('建立关联不会自动授权。更换目录会撤销已有授权。')+button('link','预览关联',true):''
+   right+=block('确认本机映射',caption(matchesText)+form+fields+button('skip','稍后关联'))
+  }
+  if(!right)right=block('选择一个项目',caption('可从本机候选加入管理。换机后请先选择待关联项目，再指定对应的侧边栏项目。'))
+  const active=p?.name||list.find(s=>s.projectId===candidate)?.label
+  const anchor=active?'<div class="ws-anchor"><b>当前项目 · '+esc(active)+'</b>'+button('backlist','返回项目列表')+'</div>':''
+  return top+'<div class="ws-columns"><div id="wsList">'+left+'</div><div>'+anchor+right+(active?'<div class="ws-anchor ws-last">'+button('backlist','返回项目列表')+'</div>':'')+'</div></div>'
+ }
+ function settings(){
+  const p=current.preferences
+  return block('独立选择同步范围','<div class="ws-checks">'+Object.entries(scopes).map(([k,v])=>tick('wsSwitch',k,v,current.switches[k])).join('')+'</div>'+
+   caption('偏好默认开启。项目分配只带名称、稳定编号和选项，不带目录、凭据、执行授权或计划。知识开关只控制授权资格，知识正文不进入私有配置。')+
+   button('switches','预览范围'))+
+   block('偏好与常用功能包','<div class="ws-row">'+select('wsTheme','主题偏好',[['system','跟随系统'],['dark','深色'],['light','浅色']],p.theme)+select('wsLanguage','语言偏好',[['zh','中文'],['en','English']],p.language)+'</div>'+
+    caption('偏好只供支持这些设置的客户端读取，不会改动 Codex 的界面。')+assignment(p)+button('preferences','预览偏好',true))
+ }
+ function address(t){
+  if(!t)return '未设置'
+  return label(providers,t.type)+' · '+(t.folder||t.url)+(t.region?' · '+t.region:'')
+ }
+ function providerFields(type){
+  const t=current.target?.type===type?current.target:{}
+  const hints={
+   folder:'使用已经存在的专用目录。可选自有同步盘中的独立文件夹，避开工程和插件数据目录。',
+   git:'填写已初始化的 GitHub 私有仓库。使用本机环境变量 RTA_PRIVATE_GITHUB_TOKEN。请勿填写公开主页或插件仓库。',
+   webdav:'使用专用 HTTPS 目录。本机预设 RTA_PRIVATE_DAV_URL、RTA_PRIVATE_DAV_USER、RTA_PRIVATE_DAV_PASSWORD。预设地址须匹配。',
+   s3:'使用专用 HTTPS 目录及 curl 8.4+。本机预设 RTA_PRIVATE_S3_URL、AWS_ACCESS_KEY_ID、AWS_SECRET_ACCESS_KEY，临时凭据另需 AWS_SESSION_TOKEN。预设地址须匹配。'
+  }
+  return caption(hints[type])+(type==='folder'?input('wsFolder','目录绝对路径',t.folder):input('wsUrl','HTTPS 地址',t.url,type==='git'?'https://github.com/owner/repository':'https://…'))+(type==='s3'?input('wsRegion','区域',t.region):'')
+ }
+ let autoSeed=null,auto=null,autoTimer
+ const directions={download:'只接收到本机',upload:'只从本机上传',both:'双向同步'}
+ function autoForm(){
+  if(!current.target)return ''
+  const ids=current.switches.projects?current.projects.filter(p=>p.linked&&!p.grants.length):[]
+  const fields=(current.switches.preferences?tick('wsAutoPref','yes','个人偏好与常用功能包',true):'')+
+   ids.map(p=>tick('wsAutoProject',p.projectId,projectName(p))).join('')
+  const content=auto?'本次自动同步已开启。可在页面上方随时停止。':
+   !fields?'没有可选范围。请先核对同步范围及本机授权。':
+   !autoSeed||autoSeed.expires<=Date.now()?'先点「预览同步差异」，核对并手动确认一次同步。两端一致且没有隐藏、取消管理或删除记录时，十分钟内可在这里选择范围。':''
+  return block('本标签页自动同步 · '+(auto?'运行中':'已关闭'),
+   caption('只同步所选私有设置。项目必须已在两端存在，已关联本机且没有执行授权。安装、知识、凭据、授权和定时任务都不参与。')+
+   caption('遇到冲突、增删项目，或修改版本要求、匹配指纹、MCP 单项和排除规则时，会转为手动处理。两次检查之间连续保存多次本机设置，也会停止。')+
+   (content?caption(content):
+    caption('当前私有位置 · '+address(current.target))+
+    '<div class="ws-checks">'+fields+'</div><div class="ws-row">'+
+    select('wsAutoDirection','方向',[['','请选择方向'],...Object.entries(directions)],'')+
+    select('wsAutoInterval','间隔',[1,5,15].map(n=>[String(n),'每 '+n+' 分钟']),'5')+
+    select('wsAutoLifetime','有效期',[10,30,60].map(n=>[String(n),n+' 分钟']),'30')+'</div>'+
+    caption('间隔要短于有效期。页面休眠时检查可能延迟，过期后不会补做。关闭或刷新标签页即停止，已经发出的写入可能完成。')+
+    tick('wsAutoConsent','yes','我同意在本标签页有效期内，按所选方向自动写入上述明文设置。')+
+    button('autostart','核对并开启自动同步',true)))
+ }
+ function autoMessage(text,active=false){
+  $('wsAutoStatus').hidden=false
+  $('wsAutoNote').textContent=text
+  $('wsAutoStop').hidden=!active
+ }
+ function stopAuto(reason,close=false){
+  const a=auto
+  clearTimeout(autoTimer)
+  auto=null
+  if(a||close&&autoSeed)void api('autoStop',{session:a?.session,seed:a?.seed||autoSeed?.id}).catch(()=>{})
+  if(close)autoSeed=null
+  if(!a)return
+  autoMessage(reason+' 不会再发起同步。已发出的写入可能完成，请核对两端状态。')
+  if(!close&&page==='exchange')render()
+ }
+ $('wsAutoStop').onclick=()=>stopAuto('已停止自动同步。')
+ window.addEventListener('pagehide',()=>stopAuto('已离开页面。',true))
+ function scheduleAuto(a,r){
+  if(auto!==a)return
+  const last=r.checked?fmt(r.checked)+' · '+(r.changes.length?r.changes.map(x=>x.replace('download:','接收 ').replace('upload:','上传 ').replace('$preferences','偏好')).join('、'):'没有变化'):'等待首次检查'
+  autoMessage(a.label+'。上次 · '+last+'。下次 · '+fmt(r.next)+'。到期 · '+fmt(r.until),true)
+  autoTimer=setTimeout(async()=>{
+   if(auto!==a)return
+   if(Date.now()>=r.until||reading||$('wsDialog').open)return stopAuto('已到期或面板正在操作，自动同步已停止。')
+   lock(true)
+   try{
+    let reply=await api('autoCheck',{session:a.session})
+    if(auto!==a)return
+    if(reply.ticket){
+     if(Date.now()>=r.until)return stopAuto('自动同步授权已过期。')
+     reply=await api('autoCommit',{session:a.session,ticket:reply.ticket})
+     if(auto!==a)return
+     await reload()
+    }
+    scheduleAuto(a,reply)
+   }catch(e){if(auto===a)stopAuto('自动同步已停止。'+error(e))}
+   finally{lock(false)}
+  },Math.max(1,Math.min(r.next,r.until)-Date.now()+150))
+ }
+ async function startAuto(){
+  if(auto||!autoSeed||autoSeed.expires<=Date.now())throw Error('AUTO_BASE')
+  const preferences=!!values('wsAutoPref').length,projectIds=values('wsAutoProject')
+  const direction=value('wsAutoDirection'),interval=Number(value('wsAutoInterval')),lifetime=Number(value('wsAutoLifetime'))
+  if(!Object.hasOwn(directions,direction)||(!preferences&&!projectIds.length)||interval>=lifetime||!values('wsAutoConsent').length)return alert('请核对方向、范围和时间，再勾选明文写入确认。',true)
+  const label=address(current.target)+' · '+directions[direction]+' · '+[...(preferences?['偏好']:[]),...projectIds].join('、')+' · 每 '+interval+' 分钟，共 '+lifetime+' 分钟'
+  if(!confirm('允许此标签页自动同步明文设置？\n'+label+'\n关闭或刷新后停止。已发出的写入可能完成。'))return
+  const a=auto={seed:autoSeed.id,label}
+  autoSeed=null
+  stopTimer()
+  autoMessage('正在核对两端设置 · '+label,true)
+  try{
+   const reply=await api('autoStart',{seed:a.seed,revision:current.revision,target:current.target,preferences,projectIds,direction,interval,lifetime,confirm:true})
+   if(a!==auto){void api('autoStop',{session:reply.session}).catch(()=>{});return}
+   a.session=reply.session
+   render()
+   scheduleAuto(a,reply)
+  }catch(e){if(auto===a)stopAuto('未启用自动同步。'+error(e))}
+ }
+ function exchange(){
+  const t=current.target
+  return block('私有位置',caption('当前 · '+address(t))+select('wsProvider','存储方式',Object.entries(providers),t?.type||'folder')+'<div id="wsFields">'+providerFields(t?.type||'folder')+'</div>'+
+   caption('未设置位置时，配置仅留在本机。私有配置文件为明文，请限制访问。不要粘贴口令或带参数的地址。更换位置会撤销项目授权，并重置同步基准和删除标记。')+
+   '<div class="ws-row">'+button('target','预览位置',true)+(t?button('disconnect','断开此位置'):'')+'</div>')+
+   (t?block('检查与同步',caption('测试连接只读取已保存位置的配置，不会上传。首次在新电脑上使用时，先点「换机恢复」。连接中断后，请重新预览差异。')+
+   '<div class="ws-row">'+button('probe','测试连接')+button('torestore','换机恢复')+button('sync','预览同步差异',true)+'</div>'+
+   select('wsInterval','定时检查变化',[['0','关闭'],...['5','15','30','60','120'].map(m=>[m,'每 '+m+' 分钟'])],String(checkMinutes))+
+   caption('仅当前标签打开期间生效。检查只给出提醒，不会推送、恢复或修改项目。')):caption('先保存私有位置，再测试连接或预览差异。'))+autoForm()
+ }
+ function restore(){
+  const choices=mode==='selective'?'<div id="wsRemote">'+button('remote','读取远端清单')+
+   remote.map(p=>tick('wsRemoteProject',p.projectId,projectName(p)+' · '+assigned(p))).join('')+'</div>':''
+  const why={fresh:'清空本机项目映射、偏好和授权，关闭三个开关与定时检查。保留私有位置、本机历史和已有删除标记，不读写远端。',
+   preferences:'只接收偏好，暂不恢复项目。',selective:'接收偏好和勾选的项目。本机隐藏的项目可以重新选中。',full:'接收偏好和可恢复项目。保留本机隐藏或已取消管理的选择。'}
+  const past=current.history.slice().reverse()
+  return block('换机恢复',caption('当前私有位置 · '+address(current.target))+caption(current.target?'新电脑不必先开启项目同步。自选或全量恢复会读取远端项目，确认恢复时才开启项目分配同步。':'要读取远端项目，请先到「私有同步」保存私有位置。全新开始无需连接。')+
+   select('wsRestoreMode','模式',Object.entries(modeLabels).slice(3),mode)+caption(why[mode])+choices+
+   caption('恢复不带回路径、凭据、授权或计划。未匹配项目保留为「待关联」，请到项目页核对并重新授权。')+button('restore','预览恢复',true))+
+   block('本机回退',past.length?select('wsRevision','变更前的版本',past.map(h=>[String(h.revision),'v'+h.revision+' · '+label(names,h.action)+' · '+fmt(h.at)]),String(past[0].revision))+
+    caption('只回退本机配置。不会恢复已删除的编号、原凭据或执行授权，也不会撤回已公开的知识。')+button('rollback','预览回退'):caption('保存后可在这里查看最近的本机版本。'))
+ }
+ const valueText=v=>v===null||v===undefined?'—':String(v)
+ const dt=(k,v)=>'<dt>'+esc(k)+'</dt><dd>'+esc(valueText(v))+'</dd>'
+ const describe=(s,key)=>key==='$preferences'?s.preferences:s.projects.find(p=>p.projectId===key)
+ const brief=p=>p?(p.name?projectName(p):label({system:'跟随系统',dark:'深色',light:'浅色'},p.theme)+' · '+label({zh:'中文',en:'English'},p.language))+' · '+assigned(p):'无'
+ function describeReview(next,body,r){
+  const lines=[]
+  let revoked=0
+  if(address(current.target)!==address(next.target))lines.push(dt('位置',address(current.target)+' → '+address(next.target)))
+  for(const [key,name] of Object.entries(scopes))if(current.switches[key]!==next.switches[key])lines.push(dt(name,next.switches[key]?'开启':'关闭'))
+  if(brief(current.preferences)!==brief(next.preferences))lines.push(dt('偏好',brief(current.preferences)+' → '+brief(next.preferences)))
+  else if(r.changes.includes('upload:$preferences'))lines.push(dt('偏好',brief(current.preferences)))
+  const ids=[...new Set([...current.projects,...next.projects].map(p=>p.projectId))]
+  for(const id of ids){
+   const a=describe(current,id),b=describe(next,id)
+   if(a&&b&&JSON.stringify(a)===JSON.stringify(b)&&body.projectId!==id&&!r.changes.includes('upload:'+id))continue
+   lines.push(dt('项目',projectName(b||a)))
+   if(b){
+    if(body.action==='link')lines.push(dt('本机编号',b.sidebarId),dt('本机目录',b.roots.join('\n')))
+    if(!a||assigned(a)!==assigned(b))lines.push(dt('分配',(a?assigned(a)+' → ':'')+assigned(b)))
+    else if(r.changes.includes('upload:'+id))lines.push(dt('分配',assigned(b)))
+    if(!a||grants(a)!==grants(b))lines.push(dt('授权',(a?grants(a)+' → ':'')+grants(b)))
+    if(a?.grants.some(k=>!b.grants.includes(k)))revoked++
+    if(!b.linked)lines.push(dt('状态','待关联'))
+   }else{if(a.grants.length)revoked++;lines.push(dt('处理',label(modeLabels,body.mode||'移除本机关联')))}
+  }
+  if(body.mode)lines.unshift(dt('范围',label(modeLabels,body.mode)))
+  if(body.action==='rollback')lines.unshift(dt('目标版本','v'+body.revision))
+  if(['sync','restore'].includes(body.action)&&body.mode!=='fresh')lines.unshift(dt('私有位置',address(current.target)),dt('远端版本',r.remoteVersion))
+  for(const item of r.changes){
+   const [kind,id]=item.split(':')
+   if(Object.hasOwn(actionNames,kind))lines.push(dt(actionNames[kind],id==='$preferences'?'偏好':id||'本机'))
+  }
+  const warnings=[]
+  if(r.changes.includes('strict:on'))warnings.push('确认后会在这台电脑启用严格模式。未授权的项目将无法使用受管操作。')
+  if(body.action==='sync'&&!current.projects.length&&r.remoteProjects.length)warnings.push('远端已有项目。换机时请先返回，选择「换机恢复」，核对要接收的内容。')
+  if(body.action==='restore'&&body.mode==='fresh')warnings.push('将清空本机映射、偏好与授权，停用私有定时检查。保留私有位置、已有历史和删除标记，不会删除原文件或远端内容。')
+  if(body.action==='remove')warnings.push('不会删除源码、知识或 Codex 侧边栏项目。'+(body.mode==='everywhere'?'同步移除标记后，其他设备也会在下次同步时移除这份配置。':''))
+  if(revoked)warnings.push(revoked+' 个项目会撤销部分或全部授权。请核对现有计划。')
+  else if(['assign','link','authorize','rollback','restore','remove'].includes(body.action))warnings.push('不会自动启用或恢复项目同步。重新授权后请核对原有计划。')
+  if(body.action==='sync'){
+   const unchanged=next.projects.filter(p=>!r.changes.some(k=>k.endsWith(':'+p.projectId))).length
+   lines.push(dt('未变',unchanged+' 个本机项目'))
+   if(!r.changes.length)warnings.push('没有需要上传或下载的变更。确认后仅记录本次核对。')
+   if(r.changes.some(c=>c.startsWith('download:')))warnings.push('接收的配置不含本机路径、授权和定时计划。')
+  }
+  if(body.action==='sync'&&r.changes.some(c=>/^(upload|tombstone):/.test(c)))warnings.push('确认后将把以上配置变更写入私有位置。')
+  return '<dl class="ws-diff">'+(lines.join('')||dt('结果','没有配置差异'))+'</dl>'+warnings.map(caption).join('')
+ }
+ async function preview(body){
+  const r=await api('preview',{body,revision:current.revision})
+  lastReview={body,r}
+  const conflict=r.conflicts.length>0
+  $('wsReviewHeading').textContent=conflict?'选择要保留的版本':label(names,body.action)
+  let html=describeReview(r.next,body,r)
+  if(conflict){
+   html=caption('本机和远端都改过这些配置。逐项选择后重新预览，不会自动覆盖。')+r.conflicts.map((id,i)=>{
+    const there=id==='$preferences'?r.remotePreferences:r.remoteProjects.find(p=>p.projectId===id)
+    return '<div class="ws-panel"><b>'+esc(id==='$preferences'?'偏好':id)+'</b>'+caption('本机 · '+brief(describe(current,id)))+caption('远端 · '+brief(there))+select('wsResolve'+i,'保留哪一版',[['','请选择'],['local','保留本机'],['remote','采用远端']],'')+'</div>'
+   }).join('')
+  }else html+=caption('预览有效至 '+fmt(r.until)+'。')
+  $('wsReview').innerHTML=html
+  show('wsReviewError','')
+  $('wsAccept').textContent=conflict?'重新预览':body.action==='sync'?'确认同步设置':'确认应用'
+  if(!$('wsDialog').open)$('wsDialog').showModal()
+  $('wsDialog').scrollTop=0
+ }
+ async function accept(){
+  if(!lastReview)return
+  const {body,r}=lastReview
+  if(r.conflicts.length){
+   const pairs=r.conflicts.map((id,i)=>[id,value('wsResolve'+i)])
+   if(pairs.some(([,choice])=>!choice))return alert('请先为每个冲突选择一个版本。',true)
+   return preview({...body,resolutions:Object.fromEntries(pairs)})
+  }
+  if(!r.ticket||Date.now()>r.until)throw Error('STALE')
+  if(auto&&(!['assign','settings'].includes(body.action)||body.target!==undefined||body.switches!==undefined))stopAuto('手动修改已停止自动同步。')
+  const saved=await api('apply',{ticket:r.ticket,confirm:true})
+  autoSeed=saved.autoSeed?{id:saved.autoSeed,expires:saved.seedExpires}:null
+  $('wsDialog').close()
+  lastReview=null
+  if(checkMinutes)stopTimer('配置已变更。需要继续检查时，请重新选择间隔。')
+  if(body.action==='link')chosen=saved.projects.find(p=>p.sidebarId===body.sidebarId)?.projectId||''
+  linking=false;candidate='';remote=[]
+  if(['restore','remove'].includes(body.action)){chosen='';page='projects'}
+  if(body.action==='restore'&&body.mode==='fresh'){await api('forget');sidebar=null}
+  await refresh();await reload()
+  alert('已完成「'+label(names,body.action)+'」 · 本机 v'+saved.revision+(saved.pending?'。还有待同步的配置。':'。'))
+ }
+ async function readOnly(automatic=false){
+  if(!current.target)throw Error('PRIVATE')
+  try{
+   const r=await api('preview',{body:{action:'sync'},revision:automatic?checkRevision:current.revision})
+   const message=fmt(Date.now())+' · 已连接，远端 v'+r.remoteVersion+'，'+r.remoteProjects.length+' 个项目。'+(!current.projects.length&&r.remoteProjects.length?'换机请先选「换机恢复」。':'')+(r.conflicts.length?r.conflicts.length+' 个冲突待处理。':r.changes.length?r.changes.length+' 项差异待确认。':r.remoteChanged?'有新版本，请核对差异。':'暂无差异。')+' 未写入。'
+   if(automatic&&r.conflicts.length)stopTimer(message+'已停止定时检查。')
+   else textBadge(message,!!r.conflicts.length)
+  }catch(e){
+   if(automatic)stopTimer('定时检查已停止。'+error(e))
+   else throw e
+  }
+ }
+ function interval(){
+  const n=Number(value('wsInterval'))
+  if(auto&&n)stopAuto('已切换为只读检查。')
+  stopTimer()
+  if(![5,15,30,60,120].includes(n))return
+  checkMinutes=n;checkRevision=current.revision
+  $('wsInterval').value=String(n)
+  textBadge('每 '+n+' 分钟只读检查一次。关闭当前标签后停止。')
+  checkTimer=setInterval(()=>{if(!reading&&!$('wsDialog').open)task(()=>readOnly(true))},n*60000)
+ }
+ let lastSearch
+ async function search(offset=0){
+  const query=value('wsQuery'),index=Number(value('wsSearchRoot'))
+  if(!lastSearch||lastSearch.query!==query||lastSearch.index!==index||lastSearch.id!==chosen)offset=0
+  const result=await api('search',{projectId:chosen,query,index,offset})
+  lastSearch={query,index,id:chosen,offset}
+  const statuses={missing:'目录不可用',unbound:'尚未绑定 Keeper',paused:'已暂停',unavailable:'暂时无法读取'}
+  $('wsResult').innerHTML=result.roots.map(r=>{
+   const d=r.result
+   const heading='<h4>'+esc(r.root)+'</h4>'
+   if(r.status!=='ok'||!d)return heading+caption(label(statuses,r.status))
+   return heading+caption('共 '+d.total+' 条')+d.items.map(x=>'<details><summary>'+esc(x.entry.title)+' · v'+x.entry.version+'</summary>'+caption(x.entry.summary||x.entry.body||'')+'</details>').join('')
+  }).join('')+'<div class="ws-row">'+(offset?button('prevroot','上一页'):'')+(result.roots.some(r=>Number.isInteger(r.result?.next))?button('nextroot','下一页'):'')+'</div>'
+ }
+ const actions={
+  autostart:startAuto,
+  backlist:()=>$('wsList').scrollIntoView({block:'start'}),
+  search:()=>search(),
+  prevroot:()=>search(Math.max(0,lastSearch.offset-(lastSearch.index===-1?1:8))),
+  nextroot:()=>search(lastSearch.offset+(lastSearch.index===-1?1:8)),
+  async candidates(){const s=await api('sidebar');sidebar=s.sidebar;render();alert('已重新读取本次暂存列表。')},
+  async import(){
+   let snapshot
+   try{snapshot=JSON.parse(value('wsPaste'))}catch{throw Error('SIDEBAR')}
+   sidebar=await api('import',{snapshot})
+   candidate=chosen='';linking=manual=false;render()
+   alert('已读取 '+sidebar.projects.length+' 个本机项目。尚未加入管理。')
+  },
+  async forget(){await api('forget');sidebar=null;candidate='';linking=false;render()},
+  makeref:()=>inspectRef(false),checkref:()=>inspectRef(true),
+  relink(){candidate='';linking=true;render()},
+  skip(){linking=false;candidate='';render()},
+  link(){
+   const body={action:'link',sidebarId:value('wsLocal'),name:value('wsName'),roots:values('wsRoot')}
+   const projectId=chosen||value('wsStable')
+   if(projectId)body.projectId=projectId
+   if(!body.roots.length||body.roots.length>32)return alert('请选择 1 至 32 个目录。',true)
+   if(!/^[\p{L}\p{N} _.,·（）()#+-]{1,96}$/u.test(body.name))return alert('请使用 1 至 96 个文字、数字、空格或常用符号作为项目名称。不要包含路径。',true)
+   return preview(body)
+  },
+  keeperread(){actions.readpreset('keeper',['status','query','knowledge_query'])},
+  syncread(){actions.readpreset('sync',['status','exchange_query','git_status','git_query'])},
+  readpreset(plugin,allowed){
+   const pack=$('wsBody').querySelector('[name=wsPack][value="turing-'+plugin+'"]')
+   if(pack)pack.checked=false
+   const prior=value('wsItems').split(/[\s,，]+/).filter(s=>s&&!s.startsWith('mcp:'+plugin+'_')&&!s.startsWith('exclude:'+plugin+'_')&&s!=='plugin:turing-'+plugin)
+   $('wsItems').value=[...new Set([...prior,...allowed.map(k=>'mcp:'+plugin+'_'+k)])].join('\n')
+  },
+  includeop(){actions.operation('mcp')},
+  excludeop(){actions.operation('exclude')},
+  operation(kind){
+   const op=value('wsOperation')
+   const data=value('wsItems').split(/[\s,，]+/).filter(s=>s&&s!=='mcp:'+op&&s!=='exclude:'+op)
+   $('wsItems').value=[...new Set([...data,kind+':'+op])].join('\n')
+  },
+  additem(){
+   const item=value('wsItem')
+   if(!item)return
+   $('wsItems').value=[...new Set([...value('wsItems').split(/[\s,，]+/),item].filter(Boolean))].join('\n')
+   $('wsItem').value=''
+  },
+  assign:()=>preview({action:'assign',projectId:chosen,...readAssignment()}),
+  authorize(){
+   const grants=values('wsGrant'),p=selected()
+   for(const k of ['keeper','sync'])if(grants.includes(k)&&!p.packages.includes('turing-'+k)&&!p.items.includes('plugin:turing-'+k)&&!p.items.some(item=>item.startsWith('mcp:'+k+'_')&&!p.items.includes(item.replace('mcp:','exclude:'))))return alert('请先分配 '+(k==='keeper'?'Keeper':'Sync')+' 整包或可用单项，再授权。',true)
+   if(grants.includes('mcp')&&!p.packages.includes('turing-mcp')&&!p.items.includes('plugin:turing-mcp')&&!p.items.some(i=>i.startsWith('mcp:turing_')&&!p.items.includes(i.replace('mcp:','exclude:'))))return alert('请先分配 Turing MCP。',true)
+   if(grants.includes('knowledge')&&(!current.switches.knowledge||!['sync','keeper'].every(k=>grants.includes(k))))return alert('请先在同步范围开启知识开关，并同时授权 Keeper 和 Sync。',true)
+   return preview({action:'authorize',projectId:chosen,grants})
+  },
+  pause:()=>preview({action:'authorize',projectId:chosen,grants:[]}),
+  remove(){
+   const mode=value('wsRemoval')
+   if(mode==='everywhere'&&(!current.target||!current.switches.projects))return alert('请先设置私有位置并开启项目分配同步。',true)
+   return preview({action:'remove',mode,projectId:chosen})
+  },
+  switches:()=>preview({action:'settings',switches:Object.fromEntries(Object.keys(scopes).map(k=>[k,values('wsSwitch').includes(k)]))}),
+  preferences:()=>preview({action:'settings',preferences:{theme:value('wsTheme'),language:value('wsLanguage'),...readAssignment()}}),
+  target(){
+   const type=value('wsProvider')
+   const target=type==='folder'?{type,folder:value('wsFolder')}:{type,url:value('wsUrl')}
+   if(type==='s3')target.region=value('wsRegion')
+   return preview({action:'settings',target})
+  },
+  disconnect:()=>preview({action:'settings',target:null}),
+  torestore(){mode='selective';jump('restore')},
+  probe:()=>readOnly(),
+  sync:()=>preview({action:'sync'}),
+  async remote(){
+   const result=await api('preview',{body:{action:'restore',mode:'full'},revision:current.revision})
+   remote=result.remoteProjects;render()
+   alert('已读取 '+remote.length+' 个项目。请勾选要恢复的项目。')
+  },
+  restore(){
+   const body={action:'restore',mode}
+   if(mode==='selective'){
+    body.projectIds=values('wsRemoteProject')
+    if(!body.projectIds.length)return alert('请先读取远端清单，再选择项目。',true)
+   }
+   return preview(body)
+  },
+  rollback:()=>preview({action:'rollback',revision:Number(value('wsRevision'))})
+ }
+ $('wsBody').onclick=e=>{
+  const b=e.target.closest('button')
+  if(!b||reading)return
+  if(b.dataset.id){chosen=b.dataset.id;candidate='';linking=false;render()}
+  else if(b.dataset.side){chosen='';candidate=b.dataset.side;linking=true;render()}
+  else if(Object.hasOwn(actions,b.dataset.ws))task(actions[b.dataset.ws])
+  if(b.dataset.side||b.dataset.id){
+   alert('')
+   if(innerWidth<=980)$('wsBody').querySelector('.ws-columns>div:last-child')?.scrollIntoView({block:'start'})
+  }
+ }
+ $('wsBody').onchange=e=>{
+  if(e.target.id==='wsRefRoot'||e.target.name==='wsRefKind')$('wsRefResult').replaceChildren()
+  if(e.target.id==='wsSearchRoot')$('wsResult').replaceChildren()
+  if(e.target.id==='wsLocal'){candidate=e.target.value;render()}
+  if(e.target.id==='wsProvider')$('wsFields').innerHTML=providerFields(e.target.value)
+  if(e.target.id==='wsRestoreMode'){mode=e.target.value;render()}
+  if(e.target.id==='wsInterval')interval()
+ }
+ $('wsNav').onclick=e=>{if(!reading&&current&&e.target.dataset.page)jump(e.target.dataset.page)}
+ $('wsAccept').onclick=()=>task(accept)
+ $('wsBack').onclick=$('wsDismiss').onclick=()=>$('wsDialog').close()
+ $('wsDialog').onclose=()=>{lastReview=null;$('wsReview').replaceChildren()}
+ $('wsDialog').oncancel=e=>{if(reading)e.preventDefault()}
+ $('wsReload').onclick=()=>task(reload)
+ document.addEventListener('workspaceopen',e=>task(async()=>{
+  focus=e.detail?.focus||''
+  page=e.detail?.page||'projects'
+  if(focus){chosen=candidate='';linking=false}
+  await reload(true)
+ }))
+ document.addEventListener('managementchange',()=>{stopAuto('已进入插件或原生设置操作。');autoSeed=null;stopTimer()})
+ document.addEventListener('workspacechanged',()=>task(async()=>{await refresh();await reload()}))
+}

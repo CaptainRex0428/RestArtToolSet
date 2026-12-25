@@ -1,62 +1,57 @@
 # RestArtToolSet
 
-Codex 插件市场 · Node.js 22.13+ · 无需安装 npm 依赖
+在 Codex 里管理插件、配置工程权限，按需同步项目记录。四个插件都能单独安装。请先准备 Node.js 22.13.0 或更高正式版和 Git，无需安装 npm 依赖。
 
-| 插件 | 用途 | 使用说明 |
-| --- | --- | --- |
-| Turing Keeper 0.3.2 | 绑定项目，随手记灵感，按版本整理知识，也能保存带文件依据的项目记录 | [命令与示例](plugins/turing-keeper/README.md) |
-| Turing Sync 0.5.2 | 配置开发与工具目录，给项目分配功能，同步私有设置，按条目交换知识或发布到 GitHub | [命令与示例](plugins/turing-sync/README.md) |
+| 插件 | 适合做什么 |
+| --- | --- |
+| Turing Manager 0.1.0 | 打开本机面板，批量安装插件，查看工程授权，登记资产，设置和迁移目录 |
+| [Turing Keeper 0.3.3](plugins/turing-keeper/README.md) | 记灵感，整理项目经验，提炼和查找有文件依据的设计决定 |
+| [Turing Sync 0.5.3](plugins/turing-sync/README.md) | 管理工程分配、资产引用和本机目录，跨设备交换设置与记录 |
+| [Turing MCP 0.1.0](plugins/turing-mcp/README.md) | 统一查询已授权的项目记录和资源，预览通用能力的修改建议 |
 
-两个插件可单独安装。Keeper 和 Sync 默认把数据分别保存在本机 `~/.turing/toolset/keeper/` 和 `~/.turing/toolset/sync/`。同步项目记录需要本机已有且未暂停的 Keeper 绑定。只查看公开知识库时，无需绑定项目。
+## 第一次安装
 
-## 添加市场
-
-仓库和市场显示名为 **RestArtToolSet**，市场标识为 `restart-toolset`。首次接入时，选择 Git 仓库或本地目录作为市场来源。
-
-从公开仓库添加市场时，运行以下命令。
+在 PowerShell 运行以下命令。市场显示名为 **RestArtToolSet**，命令里使用 `restart-toolset`。
 
 ```powershell
 codex plugin marketplace add CaptainRex0428/RestArtToolSet --ref main
+codex plugin add turing-manager@restart-toolset
 ```
 
-如果已在本机克隆仓库，也可直接从仓库根目录添加本地来源。添加后请保留这个目录。
+也可以只运行第一行，再到 Codex 的 RestArtToolSet 市场，点击 Turing Manager 旁的「＋」。
 
-```powershell
-codex plugin marketplace add (Get-Location).Path
-```
+**新开一个 Codex 任务，输入「打开管理器」。** Manager 会在本机浏览器打开一个临时页面。进入「插件管理」，勾选需要的插件，点「预览安装」，核对命令再确认。装好后新开任务。如果页面过期，请重新说「打开管理器」。浏览器地址只供本机临时使用，请勿分享或收藏。
 
-## 安装与试用
+## 已经装过 Keeper 和 Sync
 
-在 Codex 插件目录选择 **RestArtToolSet**，点击所需插件旁的「＋」。也可以在命令行单独执行其中一行。
-
-```powershell
-codex plugin add turing-keeper@restart-toolset
-codex plugin add turing-sync@restart-toolset
-```
-
-安装后新开任务。如需 Keeper 的只读提醒，请在 Codex 中审阅并信任其 Hook。不开启提醒也能使用 MCP 或命令行。
-
-- 试用 Keeper 时，可以说「用 Turing Keeper 查看当前项目绑定状态」。首次绑定前核对目标目录与项目编号。
-- 试用 Sync 时，可以说「用 Turing Sync 预览当前项目的资源差异，暂不写入」。检查每页变化与移除项，再决定是否保存。
-
-## 仓库更新后怎样升级
-
-如果添加的是 Git 来源，在每台电脑上刷新市场，再检查已安装插件的 `version` 和 `enabled`。
+在「插件管理」点「预览更新」，或运行下面的第一行刷新 Git 市场。升级会更新已安装的插件。下面第二、三行分别用于补装 Manager 和 Turing MCP，已安装的可以跳过。
 
 ```powershell
 codex plugin marketplace upgrade restart-toolset
+codex plugin add turing-manager@restart-toolset
+codex plugin add turing-mcp@restart-toolset
 codex plugin list --marketplace restart-toolset --json
 ```
 
-升级后请新开任务。当前版本的 Keeper 提供 12 个 MCP 工具，Sync 提供 30 个。请先在每台电脑升级，再开始分享结构化知识。旧记录和资源清单仍然可用。旧版 Sync 遇到新版知识条目时可能拒绝读取，需升级后重试。已经部署的独立空库网页需要另行更新模板。
+核对版本和 `enabled` 后新开任务。Manager 和 Turing MCP 只调用从上述 Git 市场安装、版本匹配且缓存核验通过的插件。使用本地目录开发时，请自行更新源码。升级不会替你启用 Hook、上传项目记录或重新部署已有的知识库网页。
 
-如果添加的是本地目录，请先更新该目录中的源码，再核对插件版本。
+## 配好本机和工程
+
+1. 在「工具与开发目录」填写两处独立的本机绝对路径。`DEV_ROOT` 放 Git 工程，`TOOLS_ROOT` 放共享工具。请避开同步盘。首次绑定先预览再确认。环境变量优先，面板不会改动它们。
+2. 输入「配置当前工程」。在「工程配置」核对 Codex 侧栏项目和实际目录，关联固定编号，分配功能，再单独授权。若没有侧栏清单，请在能读取本机项目的 Codex 任务中重新打开面板。工程同名时核对编号和路径。
+3. 输入「查看已授权工程」。在「授权矩阵」检查每个工程的权限。需要调整 Codex 原生开关时，先设好两处目录，再按工程预览。共用或嵌套目录不能单独写入。撤回时使用回退按钮，遇到手动改动先核对差异。
+4. 在「资产登记」填好编号、类别、逻辑路径、来源、版本、安装和验证方法。登记后选择已授权的工程，预览并确认引用。解除引用会保留原文件。登记不会下载工具或执行说明里的命令。
+5. 需要自动提醒时，在 Codex 中审阅并信任 Keeper 的 Hook。提醒只读。保存项目记录前请核对证据并确认。Turing MCP 也需要分配给项目并授权，具体查询还需要目标插件和对应权限。
+
+**更换目录会移动整个目录树，包括隐藏文件和未提交的修改。** 先备份，关闭占用目录的程序，回退受影响的工程开关，再从两个目录之外启动 Manager。核对[迁移说明](docs/ROOT-MIGRATION.md)、文件数量、目标和工程引用后再确认。面板显示进度、校验结果和保留位置。迁移后请在侧栏重新打开工程，复核权限和外部软件的路径。出现中断时，先看迁移状态和恢复提示，保留新旧两处文件。
+
+Keeper 和 Sync 默认分别在本机 `~/.turing/toolset/keeper/` 和 `~/.turing/toolset/sync/` 保存数据。只浏览公开知识库时不需要绑定工程。
 
 ## 换一台电脑继续用
 
 1. 在第一台电脑上选中 Codex 侧栏里的项目，把它关联到一个固定编号。同一个项目可以有多个目录，两个项目也能共用某个目录。选好功能包或单项，再给当前项目授权。只想查记录时，可只选 `mcp:keeper_query`。需要新建绑定时，还要授权 `keeper_bind`。功能包默认跟随市场，也能指定一个版本供换机时比对。版本不符时请先核对，不要直接升级。同一台电脑上的多个项目仍共用宿主安装的版本。
 2. 选择专用私有目录或[其他私有存储](docs/PRIVATE-ADAPTERS.md)。默认只勾选个人偏好和常用功能包。要带走项目名称和分配清单，再打开项目同步。先看预览，确认后才会写入。没有配置存储时，设置只留在本机。
-3. 在另一台电脑升级两款插件，连接同一处私有存储。可以全新开始、只恢复偏好、挑选项目或完整恢复。比如恢复了一个作品集项目，但电脑里还没有工程文件，可以先让它保持待关联。等工程到位后，再选本机侧栏项目和实际目录，重新授权。重装后若选择全新开始，即使电脑里留有旧设置，也会解除项目关联、重置偏好并关闭同步。私有存储地址和本机历史会保留，远端内容不变。
+3. 在另一台电脑升级要用的插件，连接同一处私有存储。可以全新开始、只恢复偏好、挑选项目或完整恢复。比如恢复了一个作品集项目，但电脑里还没有工程文件，可以先让它保持待关联。等工程到位后，再选本机侧栏项目和实际目录，重新授权。重装后若选择全新开始，即使电脑里留有旧设置，也会解除项目关联、重置偏好并关闭同步。私有存储地址和本机历史会保留，远端内容不变。
 4. 要带走项目知识，另行开启知识同步并授权。知识内容走下文的条目审核流程。私有设置文件里没有知识正文、机器路径、凭据、执行权限或定时任务。项目编号和名称会随项目设置传输，请使用可分享的名称。
 
 只想在这台电脑收起项目时，选「仅本机移除」。取消管理会解除本机分配和同步关系。选择所有设备移除后，还要确认一次项目同步，其他设备下次同步时才能收到删除标记。三种操作都会保留工程文件、知识记录和 Codex 原生项目。
@@ -65,9 +60,9 @@ codex plugin list --marketplace restart-toolset --json
 
 ## 插件需要哪些工具
 
-Keeper 和 Sync 共用已有的 Node.js 22.13.0 或更高正式版，无需各装一份。第一次使用时，在 PowerShell 运行 `node --version`。如果命令无法运行，两款插件的 MCP、Keeper 提醒和本地 Manager 都可能无法启动。请先核对 Node.js 的安装位置和 PATH，重新打开 PowerShell 与 Codex 后再试。
+四个插件共用已有的 Node.js 22.13.0 或更高正式版，无需各装一份。第一次使用时，在 PowerShell 运行 `node --version`。如果命令无法运行，MCP、Keeper 提醒和 Manager 都可能无法启动。请先核对 Node.js 的安装位置和 PATH，重新打开 PowerShell 与 Codex 后再试。
 
-在 Codex 中可以说「检查 Keeper 和 Sync 需要的工具」。对应的只读自检是 `keeper_requirements_status` 和 `sync_requirements_status`。Manager 可用时，也可以打开「工具检查」，处理提示后点「重新检测」。检查不会下载或安装软件。
+在 Codex 中可以说「检查 Keeper 和 Sync 需要的工具」。对应的只读自检是 `keeper_requirements_status` 和 `sync_requirements_status`。Manager 可用时，也可以在「插件管理」找到「工具检查」，处理提示后点「重新检测」。检查不会下载或安装软件。
 
 - **Git**。使用 Git 来源添加或更新市场时需要 Git。Sync 在探测仓库、初始化空库、刷新公开索引和运行项目同步前，也会检查 Git 是否达到 2.29.0。这个门槛来自隔离仓库用到的 [git init --object-format](https://git-scm.com/docs/git-init/2.29.0)。日常记灵感、查询本机索引和私有目录交换不要求 Git。
 - **异常提示**。未找到 Git 时先检查 PATH。无法确认版本时运行 `git --version`，核对输出和执行权限。若提示仓库认证或网络异常，请分别检查访问权限、凭据或连接。操作中断后先看远端状态再决定是否重试。
@@ -75,11 +70,11 @@ Keeper 和 Sync 共用已有的 Node.js 22.13.0 或更高正式版，无需各�
 
 ## 按用途找插件
 
-打开 Manager 的「功能包」可按用途查看[分类清单](plugins/turing-sync/catalog.json)。**Keeper 和 Sync 可单独安装**。AI Hub 是浏览知识的网页入口，Manager 是本机管理入口。其余七类共 22 项仍在规划中，清单本身不表示本机已安装。
+[分类清单](plugins/turing-sync/catalog.json)按用途分为八类。AI Hub 是浏览知识的网页入口，Manager 是本机管理入口。其余七类共 22 项仍在规划中，清单本身不表示本机已安装。
 
 | 分类 | 功能包与入口 |
 | --- | --- |
-| 01 基础能力 | 📚 AI Hub · 知识检索、项目资料、关联查询<br>🧠 Keeper · 项目记忆、经验沉淀、灵感记录<br>🔄 Sync · 资产发现、版本管理、跨设备同步<br>⚙️ Manager · 本地管理、安装配置、环境检测 |
+| 01 基础能力 | 📚 AI Hub · 知识检索、项目资料、关联查询<br>🧠 Keeper · 项目记忆、经验沉淀、灵感记录<br>🔄 Sync · 资产发现、版本管理、跨设备同步<br>⚙️ Manager · 本地管理、安装配置、环境检测<br>🔌 Turing MCP · 统一调用已授权的项目能力 |
 | 02 设计与创作 | 🎨 Design · 视觉设计、UI、排版、设计规范<br>✍️ Writing · 文本创作、中文润色、标题、文案<br>🖼️ Image · AI 绘图、ComfyUI、图像处理<br>📊 Presentation · PPT、信息图、数据可视化 |
 | 03 数字艺术与技术 | 🧊 3D · Blender、建模、材质、资产流程<br>🧵 Garment · 服装设计、版型、Marvelous Designer<br>🎮 Unreal · UE、Shader、技术美术<br>🕹️ GameDev · Godot、游戏设计、玩法与开发 |
 | 04 工程与开发 | 💻 Development · 编程规范、Git、测试、工程治理<br>🌐 Web · 网站、前端、交互、浏览器测试<br>🤖 AI Engineering · Agent、Skill、MCP、Hooks 开发<br>🔧 Automation · 自动化、脚本与工作流 |
@@ -172,4 +167,4 @@ node --test
 
 ## 工程经验
 
-Codex CLI 0.174.0 在 Windows 上能列出插件，却可能在 MCP 握手时关闭连接。测试发现，直接把 `${PLUGIN_ROOT}` 写入 MCP 参数时该变量未展开。两个插件均在自己的 `.mcp.json` 里指定 `"cwd": "."` 并使用相对脚本路径。0.1.0 隔离复验发现 Keeper 7 个、Sync 3 个工具。此做法适用于本工程的 stdio 启动配置，Hook 仍按独立事件配置执行。
+Codex CLI 0.174.0 在 Windows 上能列出插件，却可能在 MCP 握手时关闭连接。测试发现，直接把 `${PLUGIN_ROOT}` 写入 MCP 参数时该变量未展开。四个插件均在自己的 `.mcp.json` 里指定 `"cwd": "."` 并使用相对脚本路径。此做法适用于本工程的 stdio 启动配置，Hook 仍按独立事件配置执行。

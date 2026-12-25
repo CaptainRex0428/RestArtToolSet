@@ -1,0 +1,244 @@
+import {inspectManifest,requirementsStatus} from './requirements.mjs'
+import {text} from './installed.mjs'
+import {moveController} from './moves.mjs'
+import {createServer} from 'node:http'
+import {randomBytes} from 'node:crypto'
+import {readFileSync} from 'node:fs'
+import {spawn} from 'node:child_process'
+import path from 'node:path'
+import {workspaceManager,projectSnapshot,workspaceErrors} from './workspace.mjs'
+import {inventory,safeInfo,runtime,cli,sync,installPlan,install} from './market.mjs'
+
+const nonce=()=>randomBytes(32).toString('hex')
+const check=(ok,message='INPUT')=>{if(!ok)throw Error(message)}
+const only=(v,keys)=>check(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>keys.includes(k)))
+const pages=['projects','matrix','plugins','settings','assets','roots']
+const host='127.0.0.1'
+const idle=60*60*1000
+const safeErrors=['MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
+function launch(url){
+ const [exe,args]=process.platform==='win32'?[path.join(process.env.SystemRoot||'C:\\Windows','explorer.exe'),[url]]:process.platform==='darwin'?['/usr/bin/open',[url]]:['/usr/bin/xdg-open',[url]]
+ return new Promise(resolve=>{
+  const child=spawn(exe,args,{windowsHide:true,shell:false,stdio:'ignore'})
+  child.on('error',()=>resolve(false))
+  child.on('spawn',()=>{child.unref();resolve(true)})
+ })
+}
+
+function controller(input,now){
+ const moves=moveController({now})
+ const ws=workspaceManager({runtime,cli,now})
+ if(input.snapshot)ws.receive(input.snapshot)
+ async function overlap(projectId,root){
+  const {sidebar}=await ws.run({op:'sidebar'})
+  if(!sidebar)return false
+  const state=await sync('private_status',{})
+  const owner=state.projects.find(p=>p.projectId===projectId)
+  const norm=r=>path.resolve(r).toLowerCase()
+  const base=norm(root)
+  return sidebar.projects.some(p=>p.projectId!==owner?.sidebarId&&p.rootPaths.some(r=>norm(r)===base||norm(r).startsWith(base+path.sep)||base.startsWith(norm(r)+path.sep)))
+ }
+ let review
+ const summarize=async()=>{
+  const info=safeInfo(inventory()),available=!!runtime('sync')
+  const {sidebar}=await ws.run({op:'sidebar'})
+  let bound=available&&!info.managed?false:null
+  if(available&&!info.managed){
+   try{
+    const roots=await sync('roots_status',{})
+    bound=roots.valid===true
+   }catch{}
+  }
+  return {...info,available,sidebar,bound,page:input.page,currentId:input.currentId}
+ }
+ async function request(body){
+  only(body,['op','data'])
+  const {op,data={}}=body
+  if(op==='summary')return summarize()
+  if(op==='requirements'){
+   only(data,[])
+   const rows=inventory().rows
+   const reports=[requirementsStatus('turing-manager','0.1.0')]
+   for(const row of rows){
+    if(row.status!=='ready'||row.id==='turing-manager')continue
+    const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
+    reports.push(inspectManifest(doc,row.id,row.version))
+   }
+   return {reports}
+  }
+  if(op==='workspace')return ws.run(data)
+  if(op==='roots'){
+   if(['apply','resume'].includes(data.action))ws.invalidate()
+   return moves.request(data)
+  }
+  if(op==='assets'){
+   only(data,['projectId','management'])
+   check(data.management===true)
+   if(Object.hasOwn(data,'projectId'))check(typeof data.projectId==='string'&&data.projectId.length>0)
+   const state=await sync('private_status',{})
+   const listing=await sync('asset_status',{management:true})
+   const references=listing.references||[]
+   check(state.revision===listing.revision,'STALE')
+   return {projects:state.projects.filter(p=>p.linked&&p.grants.includes('assets')).map(({name,projectId})=>({name,projectId})),assets:listing.assets,references}
+  }
+  if(op==='matrix'){
+   only(data,['projectId','user'])
+   const state=await sync('private_status',{})
+   const scope=await sync('scope_status',data)
+   check(state.revision===scope.revision,'STALE')
+   const {sidebar}=await ws.run({op:'sidebar'})
+   if(sidebar&&data.projectId){
+    const owner=state.projects.find(p=>p.projectId===data.projectId)
+    const norm=r=>path.resolve(r).toLowerCase()
+    for(const t of scope.targets){
+     const base=norm(t.root)
+     if(sidebar.projects.some(p=>p.projectId!==owner?.sidebarId&&p.rootPaths.some(r=>norm(r)===base||norm(r).startsWith(base+path.sep)||base.startsWith(norm(r)+path.sep)))){
+      t.blocked=true;t.reason='SCOPE_OVERLAP'
+     }
+    }
+   }
+   return {state,scope,sidebar}
+  }
+  if(op==='preview'){
+   review=null
+   only(data,['type','args'])
+   const {type,args}=data
+   let view,plan,approval
+   if(type==='market'){
+    only(args,['action','ids'])
+    plan=installPlan(args.action,args.ids)
+    view={action:args.action,commands:plan.args.map(a=>'codex '+a.join(' ')),source:'CaptainRex0428/RestArtToolSet · main',versions:safeInfo(plan.info).rows}
+   }else if(type==='asset'){
+    only(args,['action','asset','projectId','id','management'])
+    check(args.management===true)
+    if(args.action!=='register')check(typeof args.projectId==='string'&&args.projectId.length>0)
+    const {previewId,expiresAt,...fields}=await sync('asset_preview',args)
+    check(typeof previewId==='string'&&Number.isFinite(expiresAt)&&fields.action===args.action,'STALE')
+    approval={previewId,expiresAt}
+    view=fields
+   }else if(type==='scope'){
+    only(args,['action','projectId','root','enabled'])
+    if(args.action==='project')check(!await overlap(args.projectId,args.root),'ACCESS')
+    const {previewId,expiresAt,...fields}=await sync('scope_preview',args)
+    check(typeof previewId==='string'&&Number.isFinite(expiresAt)&&fields.action===args.action,'STALE')
+    approval={previewId,expiresAt}
+    view=fields
+   }else throw Error('INPUT')
+   const ticket=nonce()
+   review={type,ticket,plan,approval,args:structuredClone(args),until:Math.min(approval?.expiresAt??Infinity,now()+120000)}
+   return {ticket,view}
+  }
+  check(op==='confirm')
+  only(data,['ticket','confirm'])
+  const held=review
+  review=null
+  check(held&&held.until>now()&&data.confirm===true&&held.ticket===data.ticket,'STALE')
+  ws.invalidate()
+  if(held.type==='market')return install(held.args.action,held.args.ids||[],held.plan)
+  if(held.type==='scope'&&held.args.action==='project')check(!await overlap(held.args.projectId,held.args.root),'ACCESS')
+  await sync(held.type==='asset'?'asset_apply':'scope_apply',{...held.args,...held.approval,confirm:true})
+  return {saved:true}
+ }
+ return {request,expire(){ws.invalidate();moves.expire();review=null}}
+}
+
+export function dashboard({openBrowser=launch,now=Date.now}={}){
+ const assets=new Map(['index.html','app.js','workspace.js','moves.js','app.css','workspace.css'].map(n=>[n,readFileSync(new URL(n,import.meta.url))]))
+ const pagesById=new Map(),invites=new Map()
+ let server,origin,timer,busy=false,opening
+ function prune(){
+  for(const [k,c] of invites)if(c.until<=now())invites.delete(k)
+  for(const [k,c] of pagesById)if(c.until<=now()){c.app.expire();pagesById.delete(k)}
+ }
+ async function handle(req,res){
+  const reject=n=>res.writeHead(n).end()
+  const json=(v,n=200)=>res.writeHead(n,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(v))
+  res.setHeader('Cache-Control','no-store')
+  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+  res.setHeader('X-Content-Type-Options','nosniff')
+  res.setHeader('Cross-Origin-Resource-Policy','same-origin')
+  res.setHeader('Referrer-Policy','no-referrer')
+  if(req.socket.remoteAddress!==host||req.headers.host!==origin?.slice(7)||req.headers.origin&&req.headers.origin!==origin)return reject(403)
+  prune()
+  const entry=req.url.match(/^\/open\/([a-f0-9]{64})$/)
+  if(entry&&req.method==='GET'){
+   if(![undefined,'none','same-origin'].includes(req.headers['sec-fetch-site']))return reject(403)
+   const invite=invites.get(entry[1])
+   if(!invite)return reject(404)
+   invites.delete(entry[1])
+   const id=nonce().slice(0,24),key=nonce()
+   const base='/panel/'+id+'/'
+   pagesById.set(id,{app:controller(invite.input,now),until:now()+idle,key})
+   res.writeHead(303,{Location:base,'Set-Cookie':'tm_'+id+'='+key+'; HttpOnly; SameSite=Strict; Path='+base})
+   return res.end()
+  }
+  const match=req.url.match(/^\/panel\/([a-f0-9]{24})\/([a-z.]*)$/)
+  if(!match)return reject(404)
+  const [,id,file]=match
+  const entryData=pagesById.get(id)
+  if(!entryData||!req.headers.cookie?.split(/;\s*/).includes('tm_'+id+'='+entryData.key))return reject(403)
+  if(req.method==='GET'){
+   const content=assets.get(file||'index.html')
+   if(!content||file==='index.html')return reject(404)
+   const type=!file?'text/html':file.endsWith('.js')?'text/javascript':'text/css'
+   return res.writeHead(200,{'Content-Type':type+'; charset=utf-8'}).end(content)
+  }
+  if(req.method!=='POST'||file!=='api'||req.headers.origin!==origin||req.headers['content-type']!=='application/json'||req.headers['x-manager']!=='1'||req.headers['sec-fetch-site']!=='same-origin')return reject(403)
+  try{
+   const chunks=[]
+   let size=0
+   for await(const chunk of req){
+    if((size+=chunk.length)>1048576)return reject(413)
+    chunks.push(chunk)
+   }
+   const body=JSON.parse(Buffer.concat(chunks).toString('utf8'))
+   check(pagesById.get(id)===entryData&&entryData.until>now(),'STALE')
+   entryData.until=now()+idle
+   if(body?.op==='workspace'&&body.data?.op==='autoStop')return json(await entryData.app.request(body))
+   check(!busy,'BUSY')
+   busy=true
+   try{return json(await entryData.app.request(body))}finally{busy=false}
+  }catch(e){return json({error:safeErrors.includes(e.message)?e.message:'FAILED'},422)}
+ }
+ function close(){
+  clearInterval(timer)
+  for(const row of pagesById.values())row.app.expire()
+  pagesById.clear();invites.clear()
+  server?.close();server?.closeAllConnections()
+  server=null;origin=null
+  return {running:false}
+ }
+ async function start(){
+  if(opening)return opening
+  if(server?.listening)return
+  server=createServer({requestTimeout:10000,headersTimeout:10000},(req,res)=>handle(req,res).catch(()=>res.destroy()))
+  opening=new Promise((resolve,reject)=>{
+   server.once('error',reject)
+   server.listen(0,host,()=>{
+    origin='http://'+host+':'+server.address().port
+    timer=setInterval(()=>{prune();if(!busy&&!invites.size&&!pagesById.size)close()},30000)
+    timer.unref()
+    resolve()
+   })
+  })
+  try{await opening}finally{opening=null}
+ }
+ async function open(input={}){
+  only(input,['page','snapshot','currentId'])
+  const page=input.page??'projects'
+  check(pages.includes(page))
+  const snapshot=input.snapshot===undefined?undefined:projectSnapshot(input.snapshot)
+  if(input.currentId!==undefined)check(snapshot?.projects.some(p=>p.projectId===input.currentId),'SIDEBAR')
+  prune()
+  check(pagesById.size+invites.size<12,'BUSY')
+  await start()
+  const ticket=nonce()
+  invites.set(ticket,{input:{page,snapshot,currentId:input.currentId},until:now()+30000})
+  let opened=false
+  try{opened=await openBrowser(origin+'/open/'+ticket)}catch{}
+  if(!opened)invites.delete(ticket)
+  return {opened:!!opened,page,candidates:snapshot?.projects.length||0,
+   message:opened?'Browser launch requested. If no page appears, reopen Manager in a local desktop task with a default browser.':'Check the default browser and reopen Manager in a local desktop task.'}
+ }
+ return {open,close,status(){prune();return {running:!!server?.listening,sessions:pagesById.size}}}
+}

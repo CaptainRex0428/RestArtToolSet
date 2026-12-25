@@ -98,6 +98,13 @@
 - Fix — Keep camera state independent of selection. Blend old and new direct links, use stable world-space bends and preserve the graph frame while replacing the detail panel or revealing a hidden neighbour.
 - Boundary — Zoom, explicit focus, filter and reset remain user controls. Respect manual pause and reduced motion. Check the canvas rectangle, scroll position and camera at non-default zoom in both renderers.
 
+## 2026-12-26 · Project star map hover and viewport
+
+- Symptom — Links required a click. Zooming cut off stars and links inside the window, while the dust continued to its edges.
+- Cause — Rendering depended on the inspector selection. WebGL scissored data to the stage and the 2D overlay used stage dimensions.
+- Fix — Use viewport coordinates across both renderers and hit testing, keeping the stage as the initial camera frame. Draw quiet dashed arcs between visible records. Recheck hover while the sky moves and pin the inspector independently on click.
+- Boundary — Check mouse leave, touch selection, manual pause, reduced motion and wheel zoom in both renderers. Controls and the resource list must remain interactive over the sky.
+
 ## 2026-12-25 · Project centres and stable connection tiers
 
 - Symptom — A snapshot with two sidebar projects and 49 package-component links could show bright plugin galaxies beside two bare project stars.

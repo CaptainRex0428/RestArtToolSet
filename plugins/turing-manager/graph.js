@@ -477,7 +477,6 @@ function managerGalaxyGL(sky){
   uniform mat3 camera;
   uniform vec4 frame;
   uniform vec4 region;
-  uniform vec2 origin;
   varying vec4 ray;
   void main(){
    vec2 xy;
@@ -486,7 +485,7 @@ function managerGalaxyGL(sky){
    if(color.a<-.5){
     // The CPU has already projected the two endpoints and interpolated
     // depth along each edge. The strip has a constant on-screen width.
-    xy=(origin+star.xy)*2./frame.xy-1.;
+    xy=star.xy*2./frame.xy-1.;
     depth=star.z;
    }else if(color.a>.5&&color.a<2.5){
     vec3 remote=camera*star.xyz;
@@ -514,7 +513,12 @@ function managerGalaxyGL(sky){
   varying vec4 ray;
   uniform bool solid;
   void main(){
-   if(ray.a<-.5){gl_FragColor=vec4(ray.rgb,1.);return;}
+   if(ray.a<-.5){
+    // Negative alpha below -1 carries distance along a resting arc.
+    if(ray.a<-1.5&&mod(-ray.a-2.,8.)>3.)discard;
+    gl_FragColor=vec4(ray.rgb,1.);
+    return;
+   }
    vec2 v=abs(gl_PointCoord*2.-1.);
    float d=dot(v,v);
    if(d>1.)discard;
@@ -550,7 +554,7 @@ function managerGalaxyGL(sky){
   })
  }
  const location=k=>gl.getUniformLocation(program,k)
- const camera=location('camera'),frame=location('frame'),region=location('region'),origin=location('origin')
+ const camera=location('camera'),frame=location('frame'),region=location('region')
  const phase=location('phase'),solid=location('solid')
  gl.enable(gl.BLEND)
  gl.enable(gl.DEPTH_TEST)
@@ -559,7 +563,7 @@ function managerGalaxyGL(sky){
  gl.clearColor(0,0,0,1)
  let previous,offset=0,edgeCount=0,vertices=new Float32Array(8192)
  const colors=new Map()
- function vertex(x,y,z,ink,opacity,n){
+ function vertex(x,y,z,ink,opacity,n,edge=-1){
   if(offset+15>vertices.length){
    const next=new Float32Array(vertices.length*2)
    next.set(vertices)
@@ -577,7 +581,7 @@ function managerGalaxyGL(sky){
   vertices[offset++]=rgb[0]*gain
   vertices[offset++]=rgb[1]*gain
   vertices[offset++]=rgb[2]*gain
-  vertices[offset++]=n?3+opacity:-1
+  vertices[offset++]=n?3+opacity:edge
   vertices[offset++]=g?n.orbit.u:0
   vertices[offset++]=g?n.orbit.v:0
   vertices[offset++]=g?n.orbit.w:0
@@ -590,7 +594,7 @@ function managerGalaxyGL(sky){
   release,vertex,
   finishEdges(){edgeCount=offset/15},
   start(){edgeCount=offset=0},
-  draw(particles,{w,h,dpr,matrix,x,y,kx,ky,power,clock,rect}){
+  draw(particles,{w,h,dpr,matrix,x,y,kx,ky,power,clock}){
    gl.viewport(0,0,sky.width,sky.height)
    gl.depthMask(true)
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
@@ -598,24 +602,17 @@ function managerGalaxyGL(sky){
    gl.uniformMatrix3fv(camera,false,matrix)
    gl.uniform4f(frame,w,h,dpr,power)
    gl.uniform4f(region,x,y,kx,ky)
-   gl.uniform2f(origin,rect.left,rect.top)
    bind(dynamicBuffer)
    gl.bufferData(gl.ARRAY_BUFFER,vertices.subarray(0,offset),gl.DYNAMIC_DRAW)
    const stars=offset/15-edgeCount
-   function clip(){
-    gl.enable(gl.SCISSOR_TEST)
-    gl.scissor(Math.floor(rect.left*dpr),Math.floor((h-rect.bottom)*dpr),Math.ceil(rect.width*dpr),Math.ceil(rect.height*dpr))
-   }
    // Opaque data-star cores write depth. Transparent dust and diffraction
    // are additive: order independent, depth tested but never hard-edged.
-   clip()
    gl.uniform1i(solid,1)
    gl.colorMask(false,false,false,false)
    gl.drawArrays(gl.POINTS,edgeCount,stars)
    gl.colorMask(true,true,true,true)
    gl.uniform1i(solid,0)
    gl.depthMask(false)
-   gl.disable(gl.SCISSOR_TEST)
    bind(staticBuffer)
    if(previous!==particles){gl.bufferData(gl.ARRAY_BUFFER,particles,gl.STATIC_DRAW);previous=particles}
    // Dust is transparent scenery. Reserve the crisp core of every data
@@ -624,11 +621,9 @@ function managerGalaxyGL(sky){
    gl.depthRange(.97,1)
    gl.drawArrays(gl.POINTS,0,particles.length/15)
    gl.depthRange(0,1)
-   clip()
    bind(dynamicBuffer)
    if(edgeCount)gl.drawArrays(gl.TRIANGLES,0,edgeCount)
    gl.drawArrays(gl.POINTS,edgeCount,stars)
-   gl.disable(gl.SCISSOR_TEST)
   }
  }
 }
@@ -712,8 +707,7 @@ function managerSky(stage,redraw){
   if(sky.width!==Math.round(w*dpr)||sky.height!==Math.round(h*dpr)){
    sky.width=Math.round(w*dpr);sky.height=Math.round(h*dpr)
   }
-  const rect=stage.getBoundingClientRect()
-  renderer.draw(particles,{...projection,w,h,dpr,rect,x:rect.left+projection.x,y:rect.top+projection.y})
+  renderer.draw(particles,{...projection,w,h,dpr})
  }
  return {get gpu(){return renderer?.vertex?renderer:null},update,dispose(){
   sky.removeEventListener('webglcontextlost',lost)
@@ -841,7 +835,7 @@ function managerGraph({host,data,selected='',onSelect,onView}){
  })
  motion.className='mg-motion'
  const help=make(stage,'small','mg-help','拖动旋转 · 滚轮或双指缩放 · 点空白处取消选择')
- let view,current,hover,frame=0,disposed=false,labels=[]
+ let view,current,pinned,holdLinks,hover,pointer,hoverLabel,frame=0,disposed=false,labels=[]
  const home=managerHomePitch
  let clock=0,flow=0
  let weights=new Map(),from,fadeStart=0
@@ -863,6 +857,8 @@ function managerGraph({host,data,selected='',onSelect,onView}){
  function refresh(keepCamera=false){
   labels=[]
   oldLabels=[]
+  preview()
+  pinned=undefined
   weights.clear()
   from=current=undefined
   view=managerGraphView(data,{query,kind,relation:relation.value,center,hops})
@@ -888,8 +884,7 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   selected=id
   refresh(true)
  }
- function select(id){
-  const next=view.points.find(n=>n.id===id)
+ function highlight(next){
   if(next!==current){
    from=weights
    fadeStart=performance.now()
@@ -901,12 +896,26 @@ function managerGraph({host,data,selected='',onSelect,onView}){
    labels=[]
    current=next
   }
-  hover=null
-  selected=current?.id||''
-  stage.dataset.selected=String(!!current)
   stage.dataset.lines=String(current?.links.length||0)
-  onSelect(selected)
   schedule()
+ }
+ function preview(node){
+  if(!node)pointer=undefined
+  if(hover===node)return
+  hover=node
+  hoverLabel=node&&labels.find(box=>box.node===node&&inside(box,pointer))
+  canvas.classList.toggle('mg-hit',!!hover)
+  stage.dataset.hovered=String(!!hover)
+  highlight(hover||(holdLinks?pinned:undefined))
+ }
+ function select(id,keepLinks=true){
+  // Mouse clicks pin the inspector and ring, not the hover animation.
+  pinned=view.points.find(n=>n.id===id)
+  holdLinks=keepLinks
+  selected=pinned?.id||''
+  stage.dataset.selected=String(!!selected)
+  highlight(hover||(holdLinks?pinned:undefined))
+  onSelect(selected)
  }
  function filter(term,type){
   query=term||''
@@ -947,12 +956,12 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   if(state==='running'){
    const dt=previousTime?Math.min(70,Math.max(0,now-previousTime)):0
    clock+=dt*.000013
-   flow=(flow+dt/1640)%1
+   flow=(flow+dt/(hover?1050:1640))%1
    previousTime=now
   }else previousTime=0
   let enter=1
   if(from){
-   const t=preference.matches||!ctx?1:Math.min(1,Math.max(0,(now-fadeStart)/350))
+   const t=preference.matches||!ctx?1:Math.min(1,Math.max(0,(now-fadeStart)/(hover?130:350)))
    enter=t*t*(3-2*t)
    weights=managerFadeWeights(from,current,t)
    if(t>=1){
@@ -965,6 +974,8 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   if(from)schedule()
   else if(state==='running')timer=setTimeout(schedule,16)
   const w=canvas.clientWidth,h=canvas.clientHeight
+  const rect=stage.getBoundingClientRect()
+  const ox=rect.left+rect.width/2,oy=rect.top+rect.height/2
   const gpu=sky.gpu
   const mode=ctx?gpu?'webgl':'canvas':'list'
   if(stage.dataset.renderer!==mode)stage.dataset.renderer=mode
@@ -991,10 +1002,10 @@ function managerGraph({host,data,selected='',onSelect,onView}){
    }
   }
   selection=Math.min(1,selection)
-  const spanX=Math.max(1,Math.min(w*.455,h*.54)),spanY=spanX
-  const layout=w+'/'+h
+  const spanX=Math.max(1,Math.min(rect.width*.455,rect.height*.54)),spanY=spanX
+  const layout=rect.width+'/'+rect.height
   if(view.layout!==layout){
-   managerGraphLayout(view,w*.45/spanX,h*.415/spanY)
+   managerGraphLayout(view,rect.width*.45/spanX,rect.height*.415/spanY)
    managerPrepareArcs(lines)
    view.layout=layout
   }
@@ -1014,27 +1025,27 @@ function managerGraph({host,data,selected='',onSelect,onView}){
    const x=matrix[0]*px+matrix[3]*py+matrix[6]*pz
    const y=matrix[1]*px+matrix[4]*py+matrix[7]*pz
    n.depth=matrix[2]*px+matrix[5]*py+matrix[8]*pz
-   n.px=w/2+x*spanX*zoom
-   n.py=h/2+y*spanY*zoom
+   n.px=ox+x*spanX*zoom
+   n.py=oy+y*spanY*zoom
    const weight=n.kind==='project'?(points.length===1?4:2.95):(n.kind==='plugin'?1.51:1.29)*(.92+.22*Math.sin(i*2.4))
    n.r=size*weight*(1+.9*(weights.get(n)||0)+.38*(active.get(n)||0))*Math.sqrt(zoom)
    n.visible=n.px+n.r>=0&&n.px-n.r<=w&&n.py+n.r>=0&&n.py-n.r<=h
   }
   const power=Math.min(1.13,Math.sqrt(spanX*spanY)/286)*(1-.38*selection)
-  const cameraFrame={x:w/2,y:h/2,sx,cx,sy,cy,matrix,layout,kx:spanX*zoom,ky:spanY*zoom,power,clock}
+  const cameraFrame={x:ox,y:oy,sx,cx,sy,cy,matrix,layout,kx:spanX*zoom,ky:spanY*zoom,power,clock}
   const ordered=points.slice().sort((a,b)=>a.depth-b.depth)
   let z1,z2
-  function ribbon(x1,y1,x2,y2,width,c1,c2,opacity){
+  function ribbon(x1,y1,x2,y2,width,c1,c2,opacity,start,end){
    if(gpu){
     const x=x2-x1,y=y2-y1,f=width*.5/(Math.hypot(x,y)||1),u=-y*f,v=x*f
-    gpu.vertex(x1-u,y1-v,z1,c1,opacity)
-    gpu.vertex(x1+u,y1+v,z1,c1,opacity)
-    gpu.vertex(x2+u,y2+v,z2,c2,opacity)
-    gpu.vertex(x1-u,y1-v,z1,c1,opacity)
-    gpu.vertex(x2+u,y2+v,z2,c2,opacity)
-    gpu.vertex(x2-u,y2-v,z2,c2,opacity)
+    gpu.vertex(x1-u,y1-v,z1,c1,opacity,null,start)
+    gpu.vertex(x1+u,y1+v,z1,c1,opacity,null,start)
+    gpu.vertex(x2+u,y2+v,z2,c2,opacity,null,end)
+    gpu.vertex(x1-u,y1-v,z1,c1,opacity,null,start)
+    gpu.vertex(x2+u,y2+v,z2,c2,opacity,null,end)
+    gpu.vertex(x2-u,y2-v,z2,c2,opacity,null,end)
    }else{
-    ctx.globalAlpha=opacity
+    ctx.globalAlpha=Math.min(1,opacity)
     ctx.lineWidth=width
     ctx.strokeStyle=c1
     ctx.beginPath()
@@ -1051,7 +1062,7 @@ function managerGraph({host,data,selected='',onSelect,onView}){
     gpu.vertex(c-e,d+f,z1,ink,opacity)
     gpu.vertex(c+e,d-f,z1,ink,opacity)
    }else{
-    ctx.globalAlpha=opacity
+    ctx.globalAlpha=Math.min(1,opacity)
     ctx.fillStyle=ink
     ctx.beginPath()
     ctx.moveTo(a,b)
@@ -1071,11 +1082,40 @@ function managerGraph({host,data,selected='',onSelect,onView}){
    // star cores before that singularity instead of reversing the arrow.
    const clear=Math.max(0,d-a.r-b.r)
    if(!clear)return
-   const alpha=strength*Math.min(1,clear/10)
+   const alpha=strength*Math.min(1,clear/10)*(hover?1.16:1)
    const c1=color(a),c2=color(b)
    const degree=Math.max(a.links.length,b.links.length)
+   if(!strength){
+    // Same quadratic as the flowing arc, with a screen-space dash period.
+    const depth=(a.depth+b.depth)*.5+z
+    const ink=Math.min(.44,Math.max(.18,.34+depth*.12))*Math.min(1,clear/10)
+      *Math.min(1,Math.sqrt(36/degree))
+    if(!gpu){
+     ctx.globalAlpha=ink
+     ctx.strokeStyle=c1
+     ctx.lineWidth=.68
+     ctx.beginPath()
+     ctx.moveTo(a.px,a.py)
+     ctx.quadraticCurveTo(a.px+x*.5+2*u,a.py+y*.5+2*v,b.px,b.py)
+     ctx.stroke()
+     return
+    }
+    // Interpolate distance in the shader, not one quad per dash.
+    const count=Math.min(lines.length>1200?4:10,Math.max(2,Math.ceil(Math.sqrt(Math.hypot(u,v)*2))))
+    let ax=a.px,ay=a.py,path=0
+    z1=a.depth
+    for(let i=1;i<=count;i++){
+     const t=i/count,h=4*t*(1-t)
+     const px=a.px+x*t+u*h,py=a.py+y*t+v*h
+     z2=a.depth+(b.depth-a.depth)*t+z*h
+     const next=path+Math.hypot(px-ax,py-ay)
+     ribbon(ax,ay,px,py,.78,i<=count/2?c1:c2,i<count/2?c1:c2,ink,-2-path,-2-next)
+     ax=px;ay=py;z1=z2;path=next
+    }
+    return
+   }
    const steps=degree<90?28:degree<400?12:6
-   const width=w<420?1.55:1.9
+   const width=(w<420?1.55:1.9)+(hover ? .24 : 0)
    let ax=a.px,ay=a.py
    z1=a.depth
    for(let i=1;i<=steps;i++){
@@ -1103,6 +1143,9 @@ function managerGraph({host,data,selected='',onSelect,onView}){
    }
   }
   const opacity=n=>(weights.get(n)||0)*Math.min(1,80/n.links.length)
+  if(!gpu)ctx.setLineDash([3,5])
+  for(const line of lines)if(!weights.has(line.a)&&!weights.has(line.b))edge(line,0)
+  if(!gpu)ctx.setLineDash([])
   if(weights.size)for(const line of lines){
    const strength=opacity(line.a)+(line.a===line.b?0:opacity(line.b))
    if(strength>0)edge(line,strength)
@@ -1144,6 +1187,7 @@ function managerGraph({host,data,selected='',onSelect,onView}){
    ctx.stroke()
   }
   for(const [n,weight] of weights)ring(n,true,weight)
+  ring(pinned,true,1-(weights.get(pinned)||0))
   ring(hover,false,1-(weights.get(hover)||0))
   ctx.globalAlpha=1
   ctx.textBaseline='middle'
@@ -1182,8 +1226,8 @@ function managerGraph({host,data,selected='',onSelect,onView}){
    box.alpha=box.start*(1-enter)
    paintLabel(box)
   }
-  const zones=[stats,camera,help].filter(el=>el.offsetWidth)
-  const boxes=zones.map(el=>({x:el.offsetLeft,y:el.offsetTop,right:el.offsetLeft+el.offsetWidth,bottom:el.offsetTop+el.offsetHeight}))
+  const zones=[stats,camera,help,filters,scope,...document.querySelectorAll('header,.benchHead,#benchFloat,.benchBrowse,#benchDetail,#benchToggle')].filter(el=>el.offsetWidth)
+  const boxes=zones.map(el=>el.getBoundingClientRect())
   const limit=current?Math.max(9,Math.min(24,Math.floor(w*h/17500))):Math.max(3,Math.min(10,Math.ceil(w*h/42000)))
   const score=n=>n.links.length+(n.kind==='plugin'?2:n.kind==='project'?100:0)
   const candidates=current?new Set([current,...friends]):points.slice().sort((a,b)=>score(b)-score(a))
@@ -1199,9 +1243,18 @@ function managerGraph({host,data,selected='',onSelect,onView}){
    if(length>w-12)continue
    const prior=previous.get(n)
    const pad=n.r+(n===current?10:n.kind==='project'?Math.min(74,n.system.r*spanY*.52):8)
-   const aim=n.px>(friends.has(n)?current.px:w/2)?1:-1
+   const aim=n.px>(friends.has(n)?current.px:ox)?1:-1
    const anchor=n===current||labels.length<5
    let best=Infinity,chosen
+   // Keep a hovered label under the pointer as the highlighted star grows.
+   if(n===hoverLabel?.node){
+    const x=n.px+hoverLabel.dx,y=n.py+hoverLabel.dy
+    const box={x,y,right:x+length,bottom:y+22}
+    if(inside(box,pointer)&&x>=0&&y>=0&&box.right<=w&&box.bottom<=h){
+     chosen=box
+     best=-1
+    }
+   }
    const offsets=anchor||current?[0,10,20,29,38,50,69,94,117,150,184]:[0,10,24]
    for(const extra of offsets){
     if(extra>best)break
@@ -1238,18 +1291,21 @@ function managerGraph({host,data,selected='',onSelect,onView}){
    }
   }
   ctx.globalAlpha=1
+  // Rotation and zoom can move a star out from under a stationary pointer.
+  if(pointer)preview(hit(pointer))
+ }
+ function inside(box,p){
+  return p&&p.clientX>=box.x&&p.clientX<=box.right&&p.clientY>=box.y&&p.clientY<=box.bottom
  }
  function hit(e){
-  const bounds=canvas.getBoundingClientRect()
   let best,foreground,distance=Infinity
   for(const n of view.points){
    if(!n.visible)continue
-   const d=Math.hypot(e.clientX-bounds.left-n.px,e.clientY-bounds.top-n.py)
+   const d=Math.hypot(e.clientX-n.px,e.clientY-n.py)
    if(d<=n.r&&(!foreground||n.depth>foreground.depth))foreground=n
    if(d<=Math.max(e.pointerType==='touch'?20:12,n.r+3)&&d<distance){distance=d;best=n}
   }
-  const x=e.clientX-bounds.left,y=e.clientY-bounds.top
-  const text=labels.find(box=>x>=box.x&&x<=box.right&&y>=box.y&&y<=box.bottom)
+  const text=labels.find(box=>inside(box,e))
   return foreground||text?.node||best
  }
  const pointers=new Map()
@@ -1264,20 +1320,20 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   canvas.setPointerCapture(e.pointerId)
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
   moved=pointers.size>1
-  hover=null
-  schedule()
+  pointer=undefined
  }
  canvas.onpointermove=e=>{
   const p=pointers.get(e.pointerId)
   if(!p){
    if(pointers.size||e.pointerType==='touch')return
-   const target=hit(e)
-   if(hover!==target){hover=target;canvas.classList.toggle('mg-hit',!!target);schedule()}
+   pointer={clientX:e.clientX,clientY:e.clientY,pointerType:e.pointerType}
+   preview(hit(e))
    return
   }
   const dx=e.clientX-p.x,dy=e.clientY-p.y
   if(!moved&&Math.hypot(dx,dy)<4)return
   moved=true
+  preview()
   const before=pointers.size>=2?gap():0
   p.x=e.clientX;p.y=e.clientY
   if(before)zoomBy(gap()/before)
@@ -1288,13 +1344,18 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   if(moved)schedule()
   else{
    const n=hit(e)
-   select(n?.id||'')
+   if(e.pointerType!=='touch'){
+    pointer={clientX:e.clientX,clientY:e.clientY,pointerType:e.pointerType}
+    preview(n)
+   }
+   select(n?.id||'',e.pointerType==='touch')
   }
  }
- canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(pointers.delete(e.pointerId))schedule()}
- canvas.onpointerleave=()=>{hover=null;canvas.classList.remove('mg-hit');schedule()}
+ canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(pointers.delete(e.pointerId))preview()}
+ canvas.onpointerleave=()=>preview()
  canvas.addEventListener('wheel',e=>{
   if(e.ctrlKey||e.metaKey)return
+  if(!inside(stage.getBoundingClientRect(),e)&&!hit(e))return
   e.preventDefault()
   zoomBy(Math.exp(-Math.sign(e.deltaY)*.115))
  },{passive:false})
@@ -1310,17 +1371,19 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   if(keys.has(e.key)){e.preventDefault();keys.get(e.key)()}
  }
  function escape(e){
-  if(e.key!=='Escape'||e.defaultPrevented||!current)return
+  if(e.key!=='Escape'||e.defaultPrevented||(!selected&&!hover))return
   if(e.target.matches?.('input,select:not(#benchPick),textarea')||document.querySelector('dialog[open],#settingsToggle[aria-expanded=true],[role=menu]:not([hidden])'))return
+  preview()
   select('')
  }
  document.addEventListener('keydown',escape)
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(schedule):null
  observer?.observe(canvas)
+ observer?.observe(stage)
  window.addEventListener('resize',schedule)
  function visibility(){
   previousTime=0
-  if(document.hidden){clearTimeout(timer);cancelAnimationFrame(frame);frame=0;pointers.clear()}
+  if(document.hidden){preview();clearTimeout(timer);cancelAnimationFrame(frame);frame=0;pointers.clear()}
   else schedule()
  }
  document.addEventListener('visibilitychange',visibility)

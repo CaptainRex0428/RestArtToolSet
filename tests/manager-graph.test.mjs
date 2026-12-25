@@ -1,11 +1,12 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import {runInNewContext} from 'node:vm'
 
 const source=readFileSync(new URL('../plugins/turing-manager/graph.js',import.meta.url),'utf8')
-const api=source+'\n;({view:managerGraphView,layout:managerGraphLayout,profile:managerGalaxyProfile,color:managerStarColor,fade:managerFadeWeights,bend:managerEdgeOffset,arcs:managerPrepareArcs})'
-const {view,layout,profile,color,fade,bend,arcs}=runInNewContext(api)
+const api=source+'\n;({view:managerGraphView,layout:managerGraphLayout,profile:managerGalaxyProfile,color:managerStarColor,fade:managerFadeWeights,bend:managerEdgeOffset,arcs:managerPrepareArcs,stats:managerProjectStats})'
+const {view,layout,profile,color,fade,bend,arcs,stats}=runInNewContext(api)
 const data={
  nodes:[
   {id:'a',kind:'project',label:'Example'},
@@ -125,43 +126,76 @@ test('galaxy size follows distinct assigned resources, including shared componen
  assert.deepEqual(Array.from(view({nodes,edges},{center:'twin',hops:2}).points,n=>n.id).sort(),['component','pack','twin'])
 })
 
-test('40 deterministic galaxy profiles preserve sizing across families, reloads and filtered views',()=>{
- const ids=Array.from({length:40},(_,i)=>String(i+1))
- const projects=ids.map(id=>({kind:'project',label:'Example',id}))
- const nodes=[...projects,{kind:'plugin',label:'Shared',id:'shared'}]
- const edges=ids.map(from=>({from,to:'shared',label:'整包分配'}))
- const graph=view({nodes,edges})
- layout(graph)
+const projectId=i=>createHash('sha256').update('managed:sample-'+i).digest('hex').slice(0,24)
+
+test('all 40 styles are reachable through five bounded tiers with stable per-project variation',()=>{
  const reload=runInNewContext(api)
- const styles=new Set(),radii=new Set()
- const filters=[{kind:'project'},{query:'Example'}].map(options=>{
-  const filtered=view({nodes,edges},options)
-  layout(filtered)
-  return filtered
- })
- for(const n of graph.points.filter(n=>n.kind==='project')){
-  const {family,variant}=n.system.profile
-  styles.add(family+'-'+variant)
-  assert.ok(Number.isInteger(family)&&family>=0&&family<8)
-  assert.ok(Number.isInteger(variant)&&variant>=0&&variant<5)
-  assert.equal(n.system.weight,1)
-  radii.add(n.system.r)
-  const expected=JSON.stringify(n.system.profile)
-  assert.equal(JSON.stringify(profile(n.id)),expected)
-  assert.equal(JSON.stringify(reload.profile(n.id)),expected)
-  const focused=view({nodes,edges},{center:n.id,hops:2})
-  layout(focused)
-  for(const filtered of [focused,...filters]){
-   const current=filtered.points.find(p=>p.id===n.id)
+ const all=new Map()
+ for(const [tier,counts] of [[0],[1,2,3],[4,6,8],[9,12,19],[20,21,2400]].entries()){
+  const variants=new Set()
+  for(let i=0;i<160;i++){
+   const id=projectId(i),expected=profile(id,counts[0])
+   assert.equal(expected.tier,tier)
+   assert.ok(Number.isInteger(expected.variant)&&expected.variant>=0&&expected.variant<8)
+   assert.equal(expected.number,8*tier+expected.variant+1)
+   assert.ok(expected.name&&expected.range)
+   variants.add(expected.variant)
+   all.set(expected.number,expected.name)
+   for(const count of counts)assert.equal(JSON.stringify(reload.profile(id,count)),JSON.stringify(expected))
+  }
+  assert.equal(variants.size,8)
+ }
+ assert.equal(all.size,40)
+ assert.equal(new Set(all.values()).size,40)
+ const guide=readFileSync(new URL('../README.md',import.meta.url),'utf8')
+ for(let start=1;start<41;start+=8){
+  const sequence=Array.from({length:8},(_,i)=>all.get(start+i)).join('、')
+  assert.ok(guide.includes(sequence),sequence)
+ }
+})
+
+test('project styles and totals survive query, focus, relation and type filters, ordering and repeated layout',()=>{
+ const id=projectId(72)
+ const nodes=[{kind:'project',id,label:'Focus'},{kind:'project',id:'other',label:'Another'},
+  {kind:'plugin',id:'pack',label:'Plugin'},...Array.from({length:9},(_,i)=>({id:'s'+i,kind:'skill',label:'Example'}))]
+ const edges=[{from:id,to:'pack',label:'整包分配'},{from:id,to:'pack',label:'单项分配'},
+  ...nodes.slice(3).map(({id:to})=>({from:'pack',to,label:'包含组件'})),
+  ...nodes.slice(3,6).map(({id:to})=>({from:id,to,label:'已保存的索引'})),
+  {from:'other',to:'pack',label:'单项分配'},{from:id,to:'s8',label:'排除操作'}]
+ const data={nodes,edges}
+ const expected=JSON.stringify(profile(id,4))
+ for(const filter of [{},{kind:'project'},{query:'Focus'},{relation:'整包分配'},{center:id},{center:id,hops:2}]){
+  const graph=view(data,filter)
+  for(let i=0;i<2;i++){
+   layout(graph)
+   const current=graph.points.find(n=>n.id===id)
+   assert.equal(current.system.directCount,4)
+   assert.equal(current.system.weight,10)
    assert.equal(JSON.stringify(current.system.profile),expected)
   }
+  nodes.reverse()
+  edges.reverse()
  }
- assert.equal(radii.size,1)
- assert.equal(styles.size,40)
- const keys=Array.from({length:1024},(_,i)=>i.toString(16).padStart(24,'0'))
- const samples=keys.map(id=>profile(id))
- assert.equal(new Set(samples.map(p=>p.family+'-'+p.variant)).size,40)
- assert.equal(new Set(samples.map(p=>JSON.stringify(p))).size,keys.length)
+ assert.equal(stats(data).get('other').directCount,1)
+ assert.equal(stats(data).get('other').weight,10)
+})
+
+test('direct assignments choose complexity while distinct component totals alone determine size',()=>{
+ const nodes=[{kind:'project',id:'one'},{kind:'project',id:'many'},{kind:'plugin',id:'pack'},
+  ...Array.from({length:19},(_,i)=>({id:'skill'+i,kind:'skill'}))]
+ const edges=[{from:'one',to:'pack',label:'整包分配'},{from:'one',to:'pack',label:'整包分配'},
+  {from:'many',to:'pack',label:'单项分配'},...nodes.slice(3).flatMap(n=>[
+   {from:'pack',to:n.id,label:'包含组件'},{from:'many',to:n.id,label:'登记引用'}]),
+  {from:'one',to:'missing',label:'单项分配'},{from:'one',to:'many',label:'登记引用'},
+  {from:'one',to:'skill0',label:'版本要求'},{from:'one',to:'skill1',label:'排除操作'}]
+ const graph=view({nodes,edges})
+ layout(graph)
+ const one=graph.points.find(n=>n.id==='one').system
+ const many=graph.points.find(n=>n.id==='many').system
+ assert.deepEqual([one.directCount,one.weight,one.profile.tier],[1,20,1])
+ assert.deepEqual([many.directCount,many.weight,many.profile.tier],[20,20,4])
+ assert.equal(one.r,many.r)
+ assert.equal(graph.points.length,nodes.length)
 })
 
 test('each resource type shares its deterministic color across every galaxy',()=>{

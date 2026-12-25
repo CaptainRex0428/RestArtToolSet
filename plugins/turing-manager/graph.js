@@ -1,10 +1,39 @@
 'use strict'
 
 const managerMembership=new Set(['整包分配','单项分配','已保存的索引','登记引用'])
+const managerHomePitch=.393
+
+// Count against the full local snapshot. Multiple labels on the same target
+// contribute once. Only the first hop chooses a shape; a package's contents
+// contribute to its owner's area, never to the count of direct assignments.
+function managerProjectStats({nodes,edges}){
+ const kinds=new Map(nodes.map(n=>[n.id,n.kind]))
+ const direct=new Map(),components=new Map(),stats=new Map()
+ for(const n of nodes)if(n.kind==='project')direct.set(n.id,new Set())
+ for(const {from,to,label} of edges){
+  if(!kinds.has(to)||kinds.get(to)==='project')continue
+  if(direct.has(from)&&managerMembership.has(label))direct.get(from).add(to)
+  if(kinds.get(from)==='plugin'&&label==='包含组件'){
+   if(!components.has(from))components.set(from,new Set())
+   components.get(from).add(to)
+  }
+ }
+ for(const [id,targets] of direct){
+  const members=new Set(targets)
+  for(const target of targets)for(const child of components.get(target)||[])members.add(child)
+  stats.set(id,{directCount:targets.size,weight:members.size})
+ }
+ return stats
+}
 
 // Traverse in either direction for exploration. Keep the recorded direction and label for inspection.
 function managerGraphView({nodes,edges},{query='',kind='',relation='',center='',hops=1}={}){
  const index=new Map(nodes.map(n=>[n.id,{...n,links:[]}]))
+ let stats
+ for(const n of index.values())if(n.kind==='project'&&(!Number.isInteger(n.directCount)||!Number.isInteger(n.weight))){
+  stats??=managerProjectStats({nodes,edges})
+  Object.assign(n,stats.get(n.id))
+ }
  const links=[]
  for(const edge of edges){
   const a=index.get(edge.from),b=index.get(edge.to)
@@ -50,102 +79,132 @@ function managerGraphView({nodes,edges},{query='',kind='',relation='',center='',
  return {points,lines}
 }
 
-// Eight density models, each with five geometric presets. These are aesthetic
-// parameters, never additional assets, links or inputs into system mass.
-// columns: arms/clumps, winding, concentration, thickness, bulge, structure,
-// scatter, viewing inclination (cosine), optical depth, temperature.
+// Rows select by direct membership. Each row mixes independent geometries.
+// Columns: name, geometry, arms/lobes/clumps, winding, radial exponent,
+// thickness, nuclear fraction, shape scale, scatter, inclination cosine,
+// extinction and colour. All particles are optical, never business records.
 const managerGalaxyPresets=[
- // twin arms
- [[2,6.28,1.17,.04,.081,.14,.047,.585,.16,0],
-  [2,3.15,.91,.05,.12,.18,.09,.76,.3,1],
-  [2,9.1,.8,.03,.16,.15,.025,.81,.52,2],
-  [2,4.4,1.65,.08,.04,.12,.042,.48,.31,3],
-  [2,7.7,.64,.05,.23,.24,.071,.93,.4,4]],
- // bars with different lengths and outer ring fractions
- [[2,5.16,.91,.04,.07,.45,.05,.73,.21,1],
-  [2,3.5,1.12,.06,.17,.58,.08,.9,.36,0],
-  [2,7.9,.79,.05,.09,.27,.04,.67,.32,2],
-  [2,6.4,.88,.09,.14,.36,.042,.81,.41,4],
-  [2,2.4,1.4,.064,.1,.66,.043,.5,.2,3]],
- // multiple continuous arms
- [[3,4.6,1.12,.05,.115,.2,.046,.86,.25,2],
-  [4,3.1,.78,.04,.15,.14,.037,.66,.41,3],
-  [5,4.2,.92,.065,.08,.18,.038,.92,.36,1],
-  [6,2.5,1.59,.03,.09,.12,.033,.76,.48,4],
-  [7,5.85,.8,.052,.19,.25,.048,.63,.23,0]],
- // flocculent, discontinuous arms
- [[4,5.65,.82,.07,.095,6,.078,.77,.51,3],
-  [3,3.67,1.1,.05,.13,4,.11,.92,.25,2],
-  [5,5.5,.9,.08,.06,9,.05,.67,.62,4],
-  [6,2.5,1.39,.07,.15,3,.086,.82,.35,1],
-  [2,8.5,.59,.038,.18,11,.074,.56,.61,0]],
- // thin discs, varying dust lanes and a thick central bulge
- [[2,4,.93,.047,.26,.21,.021,.105,.96,1],
-  [4,6,.78,.081,.12,.15,.033,.24,.95,2],
-  [3,4,1.62,.026,.32,.41,.014,.085,.86,4],
-  [2,3.7,.72,.102,.15,.22,.046,.32,.7,0],
-  [2,4.5,1.3,.067,.42,.48,.041,.17,.99,3]],
- // ellipsoids with different minor axes, core radii and halos
- [[1,0,1.35,.37,.21,.72,.2,.61,.07,4],
-  [1,0,1.9,.28,.11,.36,.13,.76,.22,1],
-  [1,0,.82,.75,.24,.97,.26,.86,.1,3],
-  [1,0,.68,.16,.31,.25,.3,.81,.32,0],
-  [1,0,1.1,.56,.14,.49,.11,.41,.16,2]],
- // tidal tails with a displaced secondary condensation
- [[2,3.1,.88,.11,.125,.76,.068,.84,.33,2],
-  [1,5.45,1.34,.08,.15,.92,.053,.66,.42,4],
-  [2,1.66,.79,.13,.23,.56,.085,.77,.36,1],
-  [3,2.6,.81,.095,.14,.69,.059,.56,.19,0],
-  [1,4.8,.72,.074,.065,.49,.111,.82,.28,3]],
- // irregular associations
- [[5,2.6,1.22,.19,.105,.68,.24,.78,.12,4],
-  [3,1.8,.95,.11,.16,.86,.16,.65,.29,0],
-  [9,7.4,.82,.24,.06,.71,.121,.93,.38,2],
-  [4,3.7,.58,.13,.24,.52,.32,.58,.24,3],
-  [13,4.3,1.1,.16,.08,.93,.089,.72,.27,1]]
+ [
+  ['球状星团','globular',0,0,1.57,.93,.035,.82,.046,.9,.06,1],
+  ['疏散星团','open',7,0,.82,.31,.035,.74,.23,.81,.14,2],
+  ['椭圆星晕','ellipse',0,0,1.12,.38,.054,.61,.071,.89,.08,4],
+  ['薄透镜','lens',0,0,.93,.061,.16,.21,.035,.15,.51,1],
+  ['双极星云','bipolar',2,0,.92,.083,.042,.36,.088,.87,.31,0],
+  ['气泡星云','shell',1,0,.94,.89,.061,.74,.062,.71,.2,2],
+  ['稀疏星环','ring',1,0,.73,.064,.082,.65,.14,.75,.25,3],
+  ['碎云星协','irregular',5,0,.96,.24,.057,.84,.146,.85,.13,4]
+ ],[
+  ['致密星团','globular',0,0,2.22,.86,.051,.94,.024,.73,.14,4],
+  ['串珠星协','open',9,0,.89,.14,.051,.85,.106,.84,.25,2],
+  ['扁椭圆','ellipse',0,0,1.45,.26,.135,.35,.057,.83,.16,1],
+  ['尘带透镜','lens',0,0,.85,.091,.21,.32,.045,.35,.995,0],
+  ['沙漏星云','bipolar',2,0,1.1,.048,.071,.53,.047,.92,.41,3],
+  ['偏心星环','ring',1,0,1.16,.071,.084,.71,.063,.89,.39,1],
+  ['单臂旋涡','spiral',1,5.75,.92,.075,.075,.17,.085,.88,.32,2],
+  ['彗尾星云','tidal',1,1.63,1.39,.09,.13,.62,.138,.86,.21,4]
+ ],[
+  ['宽双臂','spiral',2,3.73,1.04,.05,.091,.21,.087,.85,.39,1],
+  ['短棒旋','bar',2,6.88,.99,.065,.065,.33,.061,.89,.21,0],
+  ['三臂旋涡','spiral',3,4.61,.91,.064,.092,.21,.059,.91,.32,2],
+  ['絮状旋涡','flocculent',4,5.52,.83,.061,.08,7,.093,.82,.45,4],
+  ['双层星环','ring',2,0,.97,.055,.064,.77,.067,.68,.25,1],
+  ['星团群','irregular',7,0,.84,.16,.099,.82,.099,.73,.19,2],
+  ['厚透镜','lens',0,0,.92,.14,.29,.51,.06,.54,.86,1],
+  ['潮汐弧','tidal',1,4.65,.79,.089,.081,.72,.082,.89,.32,3]
+ ],[
+  ['紧双臂','spiral',2,8.42,.85,.044,.083,.15,.048,.93,.32,3],
+  ['长棒旋','bar',2,6.12,1.13,.065,.073,.6,.077,.85,.32,2],
+  ['四臂旋涡','spiral',4,3.82,.87,.06,.093,.17,.049,.92,.27,4],
+  ['碎臂旋涡','flocculent',3,4.63,1.1,.097,.078,5,.074,.89,.41,1],
+  ['极环','polar',1,0,.88,.082,.085,.79,.061,.82,.34,2],
+  ['潮汐双尾','tidal',2,2.4,.93,.071,.097,.83,.087,.78,.25,0],
+  ['双壳星云','shell',2,0,.88,.76,.045,.82,.044,.76,.51,4],
+  ['不规则星群','irregular',13,0,.83,.23,.079,.92,.12,.91,.19,3]
+ ],[
+  ['巨型球状星团','globular',0,0,.89,.99,.061,.98,.081,.74,.11,1],
+  ['双环棒旋','bar',2,7.67,.83,.043,.053,.42,.036,.91,.42,2],
+  ['五臂旋涡','spiral',5,4.7,.91,.043,.095,.14,.043,.94,.34,4],
+  ['六臂旋涡','spiral',6,2.56,1.02,.052,.11,.19,.035,.86,.39,1],
+  ['密集絮旋','flocculent',6,6.52,.91,.061,.043,11,.058,.91,.59,3],
+  ['交错极环','polar',2,0,.85,.049,.072,.82,.043,.89,.31,1],
+  ['潮汐星流','tidal',3,4.2,.99,.076,.072,.75,.063,.92,.27,2],
+  ['同心星壳','shell',3,0,1.13,.64,.075,.88,.033,.69,.49,0]
+ ]
 ]
 function managerSeed(seed){
  return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 }
-function managerGalaxyProfile(id){
- const key=String(id)
+function managerGalaxyProfile(id,directCount=0){
  let seed=2166136261
- for(const c of 'galaxy/'+key)seed=Math.imul(seed^c.codePointAt(0),16777619)
+ for(const c of 'galaxy/'+id)seed=Math.imul(seed^c.codePointAt(0),16777619)
  seed=Math.imul(seed^(seed>>>16),0x45d9f3b)>>>0
- const index=/^[1-9]\d{0,8}$/.test(key)?(Number(key)-1)%40:seed%40
- const family=index%8,variant=Math.floor(index/8)
- const [arms,wind,curve,thick,core,scale,scatter,tilt,dust,tone]=managerGalaxyPresets[family][variant]
+ const tier=directCount===0?0:directCount<4?1:directCount<9?2:directCount<20?3:4
+ const variant=seed%8
+ const [name,family,parts,wind,curve,thick,core,scale,scatter,tilt,dust,tone]=managerGalaxyPresets[tier][variant]
+ const arms=['spiral','bar','flocculent'].includes(family)?parts:0
  const random=managerSeed(seed)
  const jitter=span=>1+(2*random()-1)*span
  const sign=random()<.5?1:-1
  return {
-  seed,family,variant,arms,wind:wind*jitter(.09)*sign,curve:curve*jitter(.08),
-  thick:thick*jitter(.21),core:core*jitter(.14),scale:scale*jitter(.06),
-  scatter:scatter*jitter(.17),tilt:Math.min(.98,tilt*jitter(.11)),
-  dust:dust*jitter(.07),tone,gain:jitter(.13),spin:sign*jitter(.25),
-  axis:random()*Math.PI-.18,offset:(random()-.5)*Math.PI
+  seed,family,variant,tier,name,number:tier*8+variant+1,range:['0','1–3','4–8','9–19','20+'][tier],
+  arms,knots:parts,wind:wind*jitter(.09)*sign,curve:curve*jitter(.08),
+  thick:thick*jitter(.17),core:core*jitter(.14),scale:scale*jitter(.055),
+  scatter:scatter*jitter(.14),tilt:Math.min(.985,tilt*jitter(.07)),
+  dust:dust*jitter(.07),tone,gain:jitter(.12),spin:sign*jitter(.25),
+  // Start dust-lane discs nearly edge-on to the low home camera.
+  axis:family==='lens'&&tier===1?.16+random()*.3:random()*Math.PI-.18,
+  offset:(random()-.5)*Math.PI
  }
 }
 
-// Both actual records and optical particles follow the same local orbit
-// model. Extra thickness and extinction below apply only to the dust.
+// A shared local 3D coordinate system for catalogue stars and diffuse dust.
+// The low-discrepancy sequence samples both azimuth and latitude, including
+// in sparse systems where each record must still get a distinct position.
 function managerOrbit(p,r,j){
- const {family,arms,wind,scale}=p
- const arm=j%arms
- let angle=arm*2*Math.PI/arms+wind*r
- if(family===0)angle-=Math.sign(wind)*.72
- if(family===1)angle=wind*Math.max(0,r-scale)+arm*Math.PI
- if(family===3)angle+=Math.sin(arm*5+r*13)*.22
- if(family===4||family===5)angle=j*2.39996323
- if(family===6)angle=arm*Math.PI+wind*r/(1+arm*.4)
- if(family===7){
-  angle=arm*2.39996323+wind*Math.sin(arm*1.72)
-  r=scale*(.3+.64*Math.abs(Math.cos(arm*1.87)))+r*.13
+ const {family,arms,wind,scale,knots,offset}=p
+ const azimuth=j*2.39996323+offset
+ const latitude=(j*.324717957+.5)%1*2-1
+ const a=Math.cos(azimuth),b=Math.sin(azimuth)
+ const i=j%(knots||1)
+ if(arms){
+  let angle=i*2*Math.PI/arms+wind*(family==='bar'?Math.max(0,r-scale):r)
+  if(family==='flocculent')angle+=Math.sin(i*5+r*13)*.22
+  if(family==='spiral')angle+=offset
+  return [r*Math.cos(angle),r*Math.sin(angle),0]
  }
- const u=Math.cos(angle)*r,v=Math.sin(angle)*r
- if(family===5)return [u,v*scale]
- if(family===6&&arm===1)return [u*.55,v*.68]
- return [u,v]
+ if(family==='globular'||family==='ellipse'||family==='shell'){
+  if(family==='globular')r*=scale
+  if(family==='shell')r=scale*(1-.59*i/knots)+.066*(r-.5)
+  const h=r*Math.sqrt(1-latitude*latitude)
+  return [h*a,h*b*(family==='ellipse'?scale:1),r*latitude*p.thick]
+ }
+ if(family==='lens')return [r*a,r*b,0]
+ if(family==='ring'){
+  const radius=scale*(1-i*.47)+.116*(r-.5)
+  const eccentricity=p.tier===1?.31:0
+  return [radius*(a+eccentricity),radius*b*Math.sqrt(1-eccentricity**2),0]
+ }
+ if(family==='polar'){
+  if(j%3===0)return [r*a,r*b*.46,0]
+  const radius=scale+.17*(r-.5),side=knots===2&&j%2?-1:1
+  return [radius*a*.53,radius*b,radius*a*side*.85]
+ }
+ if(family==='bipolar'){
+  const radius=scale*(p.tier===0?Math.sin(Math.PI*r):r**.74)
+  return [(i===0?1:-1)*r*.89,radius*a,radius*b]
+ }
+ if(family==='tidal'){
+  const angle=wind*r/(1+i*.46)+i*2*Math.PI/knots+offset
+  return [r*Math.cos(angle),r*Math.sin(angle)*(1-i*.18),r*r*.17*Math.sin(i*5+r*5)]
+ }
+ if(family==='open'&&p.tier===1){
+  const x=(2*i/(knots-1)-1)*scale
+  return [x+.076*r*a,.29*Math.sin(x*4+offset)+.076*r*b,.19*Math.sin(5*x)]
+ }
+ const angle=i*2.39996323+offset
+ const distance=scale*(.21+.63*Math.abs(Math.cos(i*1.87+offset)))
+ const spread=family==='open'?.4:.15
+ return [distance*Math.cos(angle)+r*a*spread,distance*Math.sin(angle)+r*b*spread,p.thick*Math.sin(i*7+offset)]
 }
 
 // Membership is deliberately bounded: one recorded project assignment,
@@ -172,7 +231,7 @@ function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
  const shared=[]
  const loose=[]
  const add=root=>{
-  const g={root,members:[],weight:0}
+  const g={root,members:[],weight:root.weight??0,directCount:root.directCount??0}
   islands.set(root,g)
   return g
  }
@@ -183,19 +242,18 @@ function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
    islands.get(n.owners.values().next().value).members.push(n)
   }else if(n.owners.size){
    shared.push(n)
-   for(const owner of n.owners)islands.get(owner).weight++
   }else if(packs.get(n)?.size===1){
    const p=packs.get(n).values().next().value
    if(!p.owners.size)(islands.get(p)||add(p)).members.push(n)
   }
  }
  const groups=[...islands.values()]
- for(const g of groups)g.weight+=g.members.length
+ for(const g of groups)if(g.root.kind!=='project')g.weight=g.members.length
  groups.sort((a,b)=>Number(b.root.kind==='project')-Number(a.root.kind==='project')||b.weight-a.weight)
  let total=0
  for(const g of groups){
-  g.mass=g.root.kind==='project'?Math.sqrt(.4+g.weight):Math.sqrt(g.weight+1)*(projects.length ? .34:.82)
-  total+=g.mass*g.mass
+  g.mass=Math.sqrt(1+g.weight**.76)
+  if(!projects.length||g.root.kind==='project')total+=g.mass*g.mass
  }
  // The same membership count always gives the same disc area. A smooth
  // upper bound leaves space for companions without clipping the main system.
@@ -203,15 +261,20 @@ function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
  const golden=2.39996323
  const occupied=[]
  const centres=[]
+ // Pack against the initial projection, then keep immutable world positions.
+ // In particular, depth must not move a loose package onto a project core.
+ const sy=Math.sin(managerHomePitch),cy=Math.cos(managerHomePitch)
+ const worldY=(y,z)=>(y+z*sy/stretchY)/cy
  function placeSystem(g,i){
-  if(groups.length===1)return [0,0]
+  if(projects.length===1)return [0,0]
+  if(projects.length===2)return i?[.46,-.165]:[-.46,.165]
   const r=g.r
   // Measure clearance against the projected ellipses, not grid cells.
   // This lets one galaxy sit behind an adjacent spiral's outer dust.
   const reach=(p,a)=>p.r/Math.hypot(Math.cos(a-p.axis),Math.sin(a-p.axis)/p.tilt)
   const rx=.965-r*.57*Math.hypot(Math.cos(g.axis),g.tilt*Math.sin(g.axis))
   const ry=.918-r*.59*Math.hypot(Math.sin(g.axis),g.tilt*Math.cos(g.axis))
-  if(i===0)return groups.length===2?[-.35,.13]:[-.085,.045]
+  if(i===0)return [-.085,.045]
   let best=-Infinity,ox=0,oy=0
   for(let j=0;j<246;j++){
    const seed=j+83*i
@@ -219,7 +282,7 @@ function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
    let gap=Infinity
    for(const p of centres){
     const dx=x-p.root.x/stretchX,dy=y-p.root.y/(stretchY*1.14),a=Math.atan2(dy,dx)
-    const d=Math.hypot(dx,dy)/Math.max(.36,reach(p,a)+reach(g,a))
+    const d=Math.hypot(dx,dy)/Math.max(.48,reach(p,a)+reach(g,a))
     gap=Math.min(gap,d)
    }
    const score=Math.min(.82,gap)-.1*Math.hypot(x,y)
@@ -229,13 +292,14 @@ function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
  }
  function place(radius,index,main){
   if(main&&groups.length===1)return [0,0]
-  const range=main?1-radius*.74:1
+  const rx=main?1-radius*.74:.975-radius/stretchX
+  const ry=main?rx:.84-radius/stretchY
   let best=-Infinity,ox=0,oy=0
   const tries=occupied.length>160?6:93
   for(let j=0;j<tries;j++){
    const seed=index*71+j+1
-   let x=((.754877666*seed)%1*2-1)*range
-   let y=((.569840291*seed)%1*2-1)*range
+   let x=((.754877666*seed)%1*2-1)*rx
+   let y=((.569840291*seed)%1*2-1)*ry
    if(index===0&&main){x=-.09;y=.045}
    let gap=2
    for(const p of occupied){
@@ -250,31 +314,37 @@ function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
  }
  function position(p,x,y,z,r){
   p.x=x*stretchX;p.y=y*stretchY;p.z=z
-  occupied.push({x,y,r})
+  occupied.push({x,y:y*cy-z*sy/stretchY,r})
  }
  groups.forEach((g,i)=>{
   const primary=g.root.kind==='project'
-  const r=radius(g.mass)
+  // Unassigned packages keep their real members but never compete with
+  // projects for the centre or the optical particle budget.
+  const companion=projects.length>0&&!primary
+  const r=companion?Math.min(.21,.069*g.mass):radius(g.mass)*(1-.34/(1+g.weight))
   g.r=r
-  g.profile=managerGalaxyProfile(g.root.id)
+  g.profile=managerGalaxyProfile(g.root.id,g.directCount)
   g.axis=g.profile.axis
   g.tilt=g.profile.tilt
   g.spin=g.profile.spin
-  const [x,y]=groups.length>120?[((i*.754877666+.5)%1-.5)*1.87,((i*.569840291+.5)%1-.5)*1.87]:
-   primary&&projects.length>1?placeSystem(g,i):place(r,i,true)
-  const z=groups.length===1?0:1.11*y+.58*Math.sin(i*golden)
-  position(g.root,x,y*1.14,z,r*.71)
+  const [x,y]=primary&&projects.length<=120?placeSystem(g,i):
+   groups.length>120?[((i*.754877666+.5)%1-.5)*1.87,((i*.569840291+.5)%1-.5)*1.87]:place(r,i,!companion)
+  const z=companion?.52*Math.sin(i*golden):primary&&projects.length<3?-y:
+   groups.length===1?0:.76*y+.49*Math.sin(i*golden)
+  const py=companion?worldY(y,z):y*1.14
+  position(g.root,x,py,z,r*.71)
   if(primary)centres.push(g)
   g.root.system=g
   const count=g.members.length
   g.members.forEach((n,j)=>{
-   const radius=r*(.12+(groups.length>=3 ? .62 : .80)*Math.sqrt((j+.67)/count))
-   const [ou,ov]=managerOrbit(g.profile,radius/r,j)
-   const u=r*ou,v=r*ov
+   const radius=.16+((projects.length||groups.length)>=3 ? .62 : .76)*Math.sqrt((j+.67)/count)
+   const [ou,ov,ow]=managerOrbit(g.profile,radius,j)
+   const u=r*ou,v=r*ov,w=r*ow
    const ca=Math.cos(g.axis),sa=Math.sin(g.axis)
+   const slope=Math.sqrt(1-g.tilt*g.tilt),qy=v*g.tilt-w*slope
    n.system=g
-   n.orbit={u,v}
-   position(n,x+(u*ca-v*g.tilt*sa)/stretchX,y+(u*sa+v*g.tilt*ca)/stretchY,z+v*Math.sqrt(1-g.tilt*g.tilt),.04)
+   n.orbit={u,v,w}
+   position(n,x+(u*ca-qy*sa)/stretchX,py+(u*sa+qy*ca)/stretchY,z+v*slope+w*g.tilt,.04)
   })
  })
  const seen=new Map()
@@ -291,7 +361,8 @@ function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
  loose.forEach((n,i)=>{
   const j=i+groups.length
   const [x,y]=points.length===1?[0,0]:points.length>320?[((i*.754877666+.5)%1-.5)*1.94,((i*.569840291+.5)%1-.5)*1.94]:place(.04,j,false)
-  position(n,x,y,.37*Math.sin(golden*j),.04)
+  const z=.37*Math.sin(golden*j)
+  position(n,x,worldY(y,z),z,.04)
  })
 }
 
@@ -304,8 +375,9 @@ function managerGalaxyParticles(points){
   stars.push(2.5*random()-1.25,2.5*random()-1.25,2.5*random()-1.25,flare?9+random()*6:1.45+bright*1.9,
     k*.95,k*.97,k,flare?2:1,0,0,0,0,1,0,1)
  }
- const systems=points.filter(n=>n.system?.root===n&&n.system.weight>0).map(n=>n.system)
- const weight=g=>g.r*g.r*(g.root.kind==='project'?1:.28)
+ const projects=points.filter(n=>n.kind==='project')
+ const systems=(projects.length?projects:points.filter(n=>n.system?.root===n&&n.system.weight>0)).map(n=>n.system)
+ const weight=g=>g.r*g.r
  const total=systems.reduce((a,g)=>a+weight(g),0)||1
  // Each system has its own repeatable stream, independent of the number
  // and order of preceding systems. Only the sample budget is shared.
@@ -316,45 +388,56 @@ function managerGalaxyParticles(points){
   const warm=g.root.kind==='project'
   const ca=Math.cos(g.axis),sa=Math.sin(g.axis)
   const p=g.profile
-  const {family,variant,scale,thick,dust}=p
+  const {family,tier,scale,thick,dust}=p
   const random=managerSeed(p.seed)
   const scatter=()=>random()+random()+random()-1.5
   const [red,green,blue]=temperatures[p.tone]
+  const volume=['globular','ellipse','shell','bipolar'].includes(family)
+  const gain=p.gain*(warm?1:.36)*(family==='flocculent'||family==='shell'?1.72:family==='lens'?1.29:1)
   for(let j=0;j<count;j++){
    let r=random()**p.curve
-   const bulge=random()<p.core
-   const haze=random()<.115
-   let width=p.scatter*(.79+random()*.49)
-   let depth=scatter()*(thick+r*.092)
+   const bulge=random()<p.core+(family==='irregular'?.026:0)
+   const haze=random()<.125
+   let width=p.scatter*(.74+random()*.58)
    let extinction=1-dust*.5*(1-Math.sin(35*r+scatter()*.3))
-   if(family===1&&variant===3&&random()<.34)r=.68+scatter()*.04
-   if(family===3){
+   const ring=family==='bar'&&tier===4&&random()<.45
+   if(ring)r=(random()<.5?.52:.86)+scatter()*.048
+   if(family==='flocculent'){
     const segment=Math.floor(r*scale)
     r=(segment+.5+scatter()*.43)/scale
-    extinction*=.6+.39*Math.cos(segment*13.61+(j%p.arms)*1.66)
+    extinction*=.64+.35*Math.cos(segment*13.61+(j%p.arms)*1.66)
    }
-   if(family===6&&random()<.19)r=scale+scatter()*.089
-   let [u,v]=managerOrbit(p,r,j)
-   if(family<3)width+=r*r*(family===0 ? .199:.083)
-   if(family===4)depth=scatter()*thick*(1.1+r)
-   if(family===5){width*=.35;depth*=.29+r}
-   if(family===7)width*=.75+random()
-   if(haze)width+=.165
+   if(family==='tidal'&&tier>1&&random()<.125)r=scale+scatter()*.089
+   let [u,v,depth]=managerOrbit(p,r,j)
+   if(ring){
+    const angle=random()*Math.PI*2
+    u=r*Math.cos(angle)
+    v=r*Math.sin(angle)
+   }else if(p.arms)width+=r*r*(p.arms<=2?.09:.051)
+   if(family==='irregular')width*=.55+random()
+   if(family==='tidal'&&tier===1)width*=1.25-r
+   if(haze)width+=.19
    u+=scatter()*width
    v+=scatter()*width
+   depth+=scatter()*(volume?width:thick*(1+r*.58))
    if(bulge){
-    const diameter=family===4?scale:family===5?p.scatter:family===1 ? .14:family===0?scale:.17
+    const diameter=family==='lens'||family==='spiral'?scale:.18
     u=scatter()*diameter
     v=scatter()*diameter
     depth=scatter()*diameter*1.12
    }
-   if(family===4){
+   if(family==='lens'){
     // Attenuate a shallow layer of the disc, including the nuclear region.
     const lane=depth/thick+.24*Math.sin(u*6+v*2)
     extinction=(1-Math.min(.99,dust)*Math.exp(-lane*lane*2.9))*(.83+.17*random())
    }
-   const white=bulge?1:Math.exp(-r*15)
-   const k=(.158+.79*random()**1.73)*extinction*p.gain*(warm?1:.36)*(haze ? .64:1)
+   const distance=Math.hypot(u,v,depth)
+   // Limit glare in the nuclear region. Sparse projects have fewer members
+   // competing with the dust, so their distant knots need much less light.
+   const nucleus=Math.min(1,(distance*g.r*11)**1.6)
+   const white=bulge?.66:Math.exp(-distance*12)
+   const contrast=tier===0?.37+.46*Math.exp(-distance*4):1
+   const k=(.158+.79*random()**1.73)*extinction*gain*(haze?.64:1)*nucleus*contrast
    const rr=white+(1-white)*red*(1-.33*r)
    const gg=white+(1-white)*(green+r*.073)
    const bb=white+(1-white)*(blue+r*(1-blue)*.87)
@@ -497,7 +580,7 @@ function managerGalaxyGL(sky){
   vertices[offset++]=n?3+opacity:-1
   vertices[offset++]=g?n.orbit.u:0
   vertices[offset++]=g?n.orbit.v:0
-  vertices[offset++]=0
+  vertices[offset++]=g?n.orbit.w:0
   vertices[offset++]=g?g.spin:0
   vertices[offset++]=g?Math.cos(g.axis):1
   vertices[offset++]=g?Math.sin(g.axis):0
@@ -535,7 +618,12 @@ function managerGalaxyGL(sky){
    gl.disable(gl.SCISSOR_TEST)
    bind(staticBuffer)
    if(previous!==particles){gl.bufferData(gl.ARRAY_BUFFER,particles,gl.STATIC_DRAW);previous=particles}
+   // Dust is transparent scenery. Reserve the crisp core of every data
+   // star even when its own cloud rotates in front of it. Data stars and
+   // ribbons keep their real relative depth.
+   gl.depthRange(.97,1)
    gl.drawArrays(gl.POINTS,0,particles.length/15)
+   gl.depthRange(0,1)
    clip()
    bind(dynamicBuffer)
    if(edgeCount)gl.drawArrays(gl.TRIANGLES,0,edgeCount)
@@ -558,8 +646,11 @@ function managerGalaxy2D(sky){
    ctx.fillStyle='#000000'
    ctx.fillRect(0,0,w,h)
    ctx.globalCompositeOperation='lighter'
-   const step=15*Math.max(1,Math.floor(particles.length/150000))
-   for(let i=0;i<particles.length;i+=step){
+   const samples=Math.max(1,Math.floor(particles.length/150000))
+   for(let base=0;base<particles.length;base+=15*samples){
+    // A fixed stride can skip entire arms or one half of a bipolar cloud.
+    const i=base+15*Math.floor((base*.618033989%1)*samples)
+    if(i>=particles.length)break
     const a=particles[i],b=particles[i+1],c=particles[i+2],far=particles[i+7]
     if(far){
      ctx.fillStyle=shades[4]
@@ -751,7 +842,7 @@ function managerGraph({host,data,selected='',onSelect,onView}){
  motion.className='mg-motion'
  const help=make(stage,'small','mg-help','拖动旋转 · 滚轮或双指缩放 · 点空白处取消选择')
  let view,current,hover,frame=0,disposed=false,labels=[]
- const home=.393
+ const home=managerHomePitch
  let clock=0,flow=0
  let weights=new Map(),from,fadeStart=0
  let oldLabels=[]
@@ -842,7 +933,8 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   if(disposed||document.hidden)return
   const {points,lines}=view
   const paused=managerOrbitPaused??preference.matches
-  const state=!ctx||points.length<2?'idle':paused?managerOrbitPaused?'paused':'reduced':'running'
+  const moving=points.length>1||points[0]?.kind==='project'
+  const state=!ctx||!moving?'idle':paused?managerOrbitPaused?'paused':'reduced':'running'
   if(stage.dataset.motion!==state){
    stage.dataset.motion=state
    const name=paused?'继续转动星系':'暂停星系转动'
@@ -914,17 +1006,18 @@ function managerGraph({host,data,selected='',onSelect,onView}){
     const {root,axis,tilt,spin}=n.system
     const a=clock*spin,c=Math.cos(a),s=Math.sin(a)
     const u=n.orbit.u*c-n.orbit.v*s,v=n.orbit.u*s+n.orbit.v*c
-    px=root.x+u*Math.cos(axis)-v*tilt*Math.sin(axis)
-    py=root.y+u*Math.sin(axis)+v*tilt*Math.cos(axis)
-    pz=root.z+v*Math.sqrt(1-tilt*tilt)
+    const slope=Math.sqrt(1-tilt*tilt),qy=v*tilt-n.orbit.w*slope
+    px=root.x+u*Math.cos(axis)-qy*Math.sin(axis)
+    py=root.y+u*Math.sin(axis)+qy*Math.cos(axis)
+    pz=root.z+v*slope+n.orbit.w*tilt
    }
    const x=matrix[0]*px+matrix[3]*py+matrix[6]*pz
    const y=matrix[1]*px+matrix[4]*py+matrix[7]*pz
    n.depth=matrix[2]*px+matrix[5]*py+matrix[8]*pz
    n.px=w/2+x*spanX*zoom
    n.py=h/2+y*spanY*zoom
-   const weight=n.kind==='project'?(points.length===1?4:2.16):n.kind==='plugin'?1.51:1.29
-   n.r=size*weight*(.92+.22*Math.sin(i*2.4))*(1+.9*(weights.get(n)||0)+.38*(active.get(n)||0))*Math.sqrt(zoom)
+   const weight=n.kind==='project'?(points.length===1?4:2.95):(n.kind==='plugin'?1.51:1.29)*(.92+.22*Math.sin(i*2.4))
+   n.r=size*weight*(1+.9*(weights.get(n)||0)+.38*(active.get(n)||0))*Math.sqrt(zoom)
    n.visible=n.px+n.r>=0&&n.px-n.r<=w&&n.py+n.r>=0&&n.py-n.r<=h
   }
   const power=Math.min(1.13,Math.sqrt(spanX*spanY)/286)*(1-.38*selection)
@@ -1105,7 +1198,7 @@ function managerGraph({host,data,selected='',onSelect,onView}){
    const length=ctx.measureText(name).width+14
    if(length>w-12)continue
    const prior=previous.get(n)
-   const pad=n.r+(n===current?10:n.kind==='project'&&n.system.weight?Math.min(74,n.system.r*spanY*.52):8)
+   const pad=n.r+(n===current?10:n.kind==='project'?Math.min(74,n.system.r*spanY*.52):8)
    const aim=n.px>(friends.has(n)?current.px:w/2)?1:-1
    const anchor=n===current||labels.length<5
    let best=Infinity,chosen

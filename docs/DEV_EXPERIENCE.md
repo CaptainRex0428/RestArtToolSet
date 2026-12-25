@@ -97,3 +97,10 @@
 - Cause — Selection drove the camera offset and motion state. Link bends depended on the current projection. Detail expansion, narrow-screen auto-scroll and clearing filters could independently move the viewport.
 - Fix — Keep camera state independent of selection. Blend old and new direct links, use stable world-space bends and preserve the graph frame while replacing the detail panel or revealing a hidden neighbour.
 - Boundary — Zoom, explicit focus, filter and reset remain user controls. Respect manual pause and reduced motion. Check the canvas rectangle, scroll position and camera at non-default zoom in both renderers.
+
+## 2026-12-25 · Project centres and stable connection tiers
+
+- Symptom — A snapshot with two sidebar projects and 49 package-component links could show bright plugin galaxies beside two bare project stars.
+- Cause — The renderer skipped empty systems and treated installed plugin containment as a separate galaxy. Filtering could also remove evidence used for sizing.
+- Fix — Reserve a distinct centre for every project, including unassigned projects. Use distinct direct targets to choose one of five tiers and the union with immediate package contents to size each system. Carry aggregate counts across filters and revalidate an explicitly requested index on refresh.
+- Boundary — A sidebar entry, a shared name or a cached plugin cannot establish a project assignment. The restricted market view exposes only permitted nodes and links. A changed grant, missing index or truncated snapshot can change the counts.

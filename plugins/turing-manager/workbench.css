@@ -139,7 +139,8 @@ main.wrap:has(#benchContent),body:has(#benchContent) header .wrap{max-width:1920
 }
 
 .benchMetrics>small{margin-right:15px}
-.benchWeight small{display:block;margin-top:4px}
+.benchWeight{display:grid;gap:4px}
+.benchWeight b{color:var(--accent-light);font-variant-numeric:tabular-nums}
 .benchLegend{font-size:12px}
 .benchColumns .benchRow{padding:8px 6px}
 @media(max-width:1110px){.benchMetrics>small{display:none}}

@@ -2,7 +2,7 @@
 
 // Only a plugin identified by its cache/config market can seed this scope.
 // Follow containment and explicit plugin assignments once, never every neighbour of a project.
-function managerLocalScope(view,marketOnly){
+function managerLocalScope(view,marketOnly,stats){
  if(!marketOnly)return view
  const byId=new Map(view.nodes.map(n=>[n.id,n]))
  const plugins=new Set(view.nodes.filter(n=>n.kind==='plugin'&&n.market==='restart-toolset').map(n=>n.id))
@@ -18,18 +18,26 @@ function managerLocalScope(view,marketOnly){
   }
   return false
  })
- const nodes=view.nodes.filter(n=>keep.has(n.id)).map(n=>n.indexable?{...n,indexable:false}:n)
+ // Preserve snapshot counts for visible projects, never hidden records or index handles.
+ stats??=managerProjectStats(view)
+ const nodes=view.nodes.filter(n=>keep.has(n.id)).map(n=>{
+  if(n.kind==='project')return {...n,...stats.get(n.id),indexable:false}
+  return n
+ })
  return {...view,nodes,edges,focus:'',index:'',indexNote:''}
 }
 
 function localWorkbench({post,act}){
  const names={project:'项目',plugin:'插件',skill:'技能',agent:'Agent',tool:'工具',mcp:'MCP',hook:'Hook',asset:'登记工程',script:'脚本',template:'模板',data:'数据'}
- const families=['双臂旋涡','棒旋','多臂旋涡','絮状旋涡','尘带薄盘','弥散椭圆','潮汐星系','不规则星团']
- function appearance(id){
-  if(!projectCounts.get(id))return '星核'
-  const {family,variant}=managerGalaxyProfile(id)
-  const number=String(variant*families.length+family+1).padStart(2,'0')
-  return families[family]+' · 样式 '+number+'/40'
+ function summary(id){
+  const {weight,directCount}=projectStats.get(id)
+  const {name,range,number}=managerGalaxyProfile(id,directCount)
+  const label=esc(name)+' · 样式 '+String(number).padStart(2,'0')+'/40'
+  const note=directCount?'分配、登记引用和已读取的项目索引中，同一资源只算一次。插件里的组件计入资源总数，单独关联到项目时才算直连。':
+   '本次没读到直连资源，项目仍有自己的小星云。可在「设置 → 工程配置」核对项目关联、分配和授权。'
+  return '<div class="benchWeight"><p>'+label+'　直连分档 '+esc(range)+'</p>'+
+   '<p>本次快照　直连资源 <b data-total="direct">'+directCount+'</b>　资源总数 <b data-total="resources">'+weight+'</b>　当前可见关系 <b data-total="visible">'+(degree.get(id)||0)+'</b></p>'+
+   '<small>'+note+' 版本要求和排除操作不计入直连或资源总数。</small></div>'
  }
  const paths={
   workbench:'M3 4h18v16H3z M3 9h18 M10 9v11',
@@ -45,7 +53,7 @@ function localWorkbench({post,act}){
  const icon=k=>'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="'+(paths[k]||paths.data)+'"/></svg>'
  const button=(key,label,cls='',pressed)=>'<button type="button" data-local="'+esc(key)+'" class="'+cls+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+(Object.hasOwn(paths,key)?icon(key):'')+esc(label)+'</button>'
  let selected='',index='',dispose,rows,edges,view,kind='',query='',marketOnly=false
- let visible=[],offset=0,collapsed,lastFilters,scopeHint,degree=new Map(),projectCounts=new Map()
+ let visible=[],offset=0,collapsed,lastFilters,scopeHint,degree=new Map(),projectStats=new Map()
  const narrow=matchMedia('(max-width:1099px)')
  const size=24
  // A shorter detail panel must not clamp scrollY when a user is at the bottom.
@@ -66,6 +74,7 @@ function localWorkbench({post,act}){
   dispose=view=rows=edges=undefined
   selected=index=kind=query=''
   visible=[]
+  projectStats.clear()
  }
  function groups(n){
   const grouped=new Map()
@@ -97,10 +106,10 @@ function localWorkbench({post,act}){
   panel.innerHTML='<div class="between"><div class="line"><span class="pill" data-kind="'+n.kind+'">'+icon(n.kind)+names[n.kind]+'</span><h2>'+esc(n.label)+'</h2></div>'+
    '<div class="line">'+button('focus','聚焦此项','accent')+button('deselect','取消选择')+'</div></div>'+
    '<small>来源 · '+esc(n.source)+(n.identifier?'　编号 · '+esc(n.identifier):'')+'</small><p>'+esc(n.detail)+'</p>'+
-   (n.kind==='project'?'<p class="benchWeight">'+appearance(n.id)+'　关联资源 <b>'+projectCounts.get(n.id)+'</b>　直接关系 <b>'+(degree.get(n.id)||0)+'</b><small>只统计当前图中的资源，包含已分配的插件及其组件。同一资源在每个所属项目只计一次。版本要求和排除操作不计入资源数。</small></p>':'')+
+   (n.kind==='project'?summary(n.id):'')+
    ((degree.get(n.id)||0)<edges.get(n.id).length?'<small>部分关联已隐藏。点「重置」恢复。</small>':'')+
-   (n.indexable?'<div class="line">'+button('index','读取已保存的索引')+'<small>不扫描项目。只读前 4 个目录的已保存索引，每个目录最多 500 条，共不超过 800 条。</small></div>':'')+
-   (links||'<small>'+(n.kind==='project'?'当前范围内没有可展示的分配或引用。可在「设置 → 工程配置」核对关联、分配和授权。':'当前范围内没有可展示的直接关联。')+'</small>')
+   (n.indexable?'<div class="line">'+button('index','读取已保存的索引')+'<small>只读前 4 个目录的已保存索引，每个目录最多 500 条，共不超过 800 条。不会扫描项目。读取后，切换范围会重新核对权限。索引条目只在「全局」显示。</small></div>':'')+
+   (links||(n.kind==='project'?'':'<small>当前范围内没有可展示的直接关联。</small>'))
  }
  function list(){
   $('benchCount').textContent=visible.length?(offset+1)+'–'+Math.min(offset+size,visible.length)+' / '+visible.length:'0 项'
@@ -144,7 +153,6 @@ function localWorkbench({post,act}){
  }
  function onView(ids,term,type,lines,relation,weights,base){
   if(!revealing)$('benchGraph').style.removeProperty('--reveal-gap')
-  projectCounts=weights||new Map()
   const subset=base&&(base.center||base.relation)?managerGraphView(view,base).points:view.nodes
   const counts=new Map()
   for(const n of subset)counts.set(n.kind,(counts.get(n.kind)||0)+1)
@@ -200,7 +208,7 @@ function localWorkbench({post,act}){
    if(marketOnly===(id==='market'))return
    return act(()=>{
     marketOnly=id==='market'
-    selected=index=''
+    selected=''
     return open()
    })
   }
@@ -239,9 +247,18 @@ function localWorkbench({post,act}){
   for(const kind of Object.keys(names))host.style.setProperty('--star-'+kind,managerStarColor(kind))
   dispose=undefined
   host.innerHTML='<section role="status">正在读取本机清单…</section>'
-  try{view=managerLocalScope(await post('local',index?{index}:{}),marketOnly)}
-  catch(e){host.innerHTML='<section class="panel">未能读取本机清单。请重新打开此页。</section>';throw e}
-  index=view.index
+  try{
+   // Each request rechecks the previous explicit index grant on the server.
+   const snapshot=await post('local',index?{index}:{})
+   index=snapshot.index||''
+   const totals=managerProjectStats(snapshot)
+   view=managerLocalScope(snapshot,marketOnly,totals)
+   projectStats=new Map(view.nodes.filter(n=>n.kind==='project').map(n=>[n.id,totals.get(n.id)]))
+  }catch(e){
+   leave()
+   host.innerHTML='<section class="panel">未能读取本机清单。请重新打开此页。</section>'
+   throw e
+  }
   rows=new Map(view.nodes.map(n=>[n.id,n]))
   edges=new Map(view.nodes.map(n=>[n.id,[]]))
   const counts=new Map()
@@ -255,7 +272,7 @@ function localWorkbench({post,act}){
   const total=counts.get('project')||0
   const assigned=view.edges.some(e=>rows.get(e.from)?.kind==='project'&&managerMembership.has(e.label))
   scopeHint='点选一颗星，可在这里查看来源与直接关联。'
-  if(total&&!assigned)scopeHint='还没找到项目与资源的关联。可在「设置 → 工程配置」核对项目关联、分配和授权。'
+  if(total&&!assigned)scopeHint='本次快照中没有项目直连。小星云以项目为中心，插件和组件单独显示。可在「设置 → 工程配置」核对关联、分配和授权。'
   else if(!total&&marketOnly&&rows.size)scopeHint='当前只显示本市场的插件和组件。要查找项目，可在「设置 → 工程配置」核对项目关联、插件分配和授权。'
   else if(total)scopeHint='项目位于各自星系的中心。'+scopeHint
   const context=view.sidebar?'侧栏快照 '+new Date(view.sidebarAt).toLocaleString('zh-CN')+'。':'未收到侧栏快照。'
@@ -264,7 +281,7 @@ function localWorkbench({post,act}){
   host.innerHTML='<div id="benchContent"><section class="benchHead"><div class="benchLine"><div class="benchTitle"><h1>项目星图</h1></div>'+
    '<div class="benchMetrics"><small>范围内</small>'+metric(total,'项目')+metric(rows.size-total,'资源')+metric(view.edges.length,'关联')+'</div>'+
    '<div class="line"><div class="benchScope" role="group" aria-label="数据范围">'+button('scope:all','全局','',!marketOnly)+button('scope:market','RestArtToolSet 相关','',marketOnly)+'</div>'+
-   (index?button('unload','收起索引'):'')+button('refresh','刷新本机数据')+'</div></div>'+
+   (view.index?button('unload','收起索引'):'')+button('refresh','刷新本机数据')+'</div></div>'+
    (notes.length?'<p class="warn" role="status">'+esc(notes.join(' '))+'</p>':'')+'</section>'+
    '<div class="benchColumns"><section id="benchGraph" aria-label="项目星图"><div id="benchStage"></div>'+
    '<button type="button" data-local="toggle" id="benchToggle" aria-controls="benchFloat">关联概览</button>'+

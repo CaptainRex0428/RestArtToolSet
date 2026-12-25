@@ -17,7 +17,9 @@ const root=fileURLToPath(new URL('../',import.meta.url))
 const list=JSON.parse(fs.readFileSync(path.join(root,'.agents/plugins/marketplace.json'))).plugins
 const pkg=name=>path.join(root,'plugins',name)
 const agent='restart-toolset'
-const scoped=runInNewContext(fs.readFileSync(path.join(pkg('turing-manager'),'workbench.js'),'utf8')+'\n;managerLocalScope')
+const graphSource=fs.readFileSync(path.join(pkg('turing-manager'),'graph.js'),'utf8')
+const {scoped,stats,view,layout}=runInNewContext(graphSource+'\n'+fs.readFileSync(path.join(pkg('turing-manager'),'workbench.js'),'utf8')+
+ '\n;({scoped:managerLocalScope,stats:managerProjectStats,view:managerGraphView,layout:managerGraphLayout})')
 function isolate(t,install=true){
  const dir=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'toolset-manager-')))
  const codex=path.join(dir,'codex'),repo=path.join(codex,'.tmp/marketplaces',agent)
@@ -88,7 +90,7 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.4.1')
+ assert.equal(rows[0].serverInfo.version,'0.4.2')
  assert.equal(rows[1].tools.length,4)
  assert.deepEqual(JSON.parse(rows[2].content[0].text),{running:false,sessions:0})
  assert.ok(rows[3].isError)
@@ -386,7 +388,13 @@ test('only a linked and granted project can request its own saved index, refresh
  const visible=await post('local',{index})
  assert.equal(visible.index,index)
  const own=scoped(visible,true)
- assert.equal(own.nodes.find(n=>n.id===index).indexable,false)
+ const projected=own.nodes.find(n=>n.id===index)
+ assert.equal(projected.indexable,false)
+ const totals=stats(visible).get(index)
+ assert.equal(totals.directCount,2)
+ assert.equal(projected.directCount,totals.directCount)
+ assert.equal(projected.weight,totals.weight)
+ assert.doesNotMatch(JSON.stringify(own),/project-only|NEVER_EXPORT/)
  assert.ok(own.nodes.some(n=>n.market===agent&&n.label==='turing-sync'))
  assert.ok(own.edges.some(e=>e.from===index&&e.label==='整包分配'))
  assert.equal(own.nodes.filter(n=>n.kind==='project').length,1)
@@ -399,6 +407,8 @@ test('only a linked and granted project can request its own saved index, refresh
  await manual({action:'authorize',projectId,grants:[]})
  const revoked=await post('local',{index})
  assert.equal(revoked.index,'')
+ assert.equal(stats(revoked).get(index).directCount,0)
+ assert.equal(stats(revoked).get(index).weight,0)
  assert.ok(!scoped(revoked,true).nodes.some(n=>n.id===index))
  assert.ok(!revoked.edges.some(e=>e.from===index))
  assert.ok(!revoked.nodes.some(n=>n.label==='project-only'))
@@ -562,6 +572,16 @@ test('local views restrict ownership to exact market, containment and direct pac
  const own=scoped(data,true)
  assert.deepEqual(own.nodes.map(n=>n.id),['ours','a','p','q'])
  assert.deepEqual(own.edges,[edges[0],edges[2],edges[3]])
+ for(const [id,direct,weight] of [['p',3,4],['q',1,2]]){
+  const project=own.nodes.find(n=>n.id===id)
+  assert.equal(project.directCount,direct)
+  assert.equal(project.weight,weight)
+  assert.equal(project.indexable,false)
+  assert.equal(view(own).points.find(n=>n.id===id).directCount,direct)
+ }
+ const next=scoped({...data,edges:edges.slice(0,4)},true)
+ assert.equal(stats(next).get('p').directCount,1)
+ assert.equal(stats(next).get('p').weight,2)
  assert.doesNotMatch(JSON.stringify(own),/local only|other/)
  assert.equal(scoped(data,false),data)
  assert.equal(JSON.stringify(data),before)
@@ -583,4 +603,47 @@ test('the graph is Manager home and its settings dropdown keeps the seven config
  assert.match(html,/id="settingsToggle" aria-expanded="false" aria-controls="tabs"/)
  assert.match(tabs,/ hidden>/)
  assert.doesNotMatch(tabs,/离线工作台/)
+})
+
+test('sidebar-only projects remain independent with 24 cached plugins and 49 containment links',async t=>{
+ const {codex,home}=isolate(t,false)
+ function write(file,content=''){
+  fs.mkdirSync(path.dirname(file),{recursive:true})
+  fs.writeFileSync(file,content)
+ }
+ const counts=[20,7,3,2,2,2,...Array(13).fill(1),...Array(5).fill(0)]
+ let skills=0
+ for(const [i,count] of counts.entries()){
+  const name='example-'+i
+  const dir=path.join(codex,'plugins/cache',i<4?agent:'demo',name,'1.0.0')
+  write(path.join(dir,'.codex-plugin/plugin.json'),JSON.stringify({name,version:'1.0.0'}))
+  for(let j=0;j<count;j++){
+   if(i===1&&j<3){
+    if(!j)write(path.join(dir,'hooks/hooks.json'),JSON.stringify({hooks:{Start:[{}],Prompt:[{}],Stop:[{}]}}))
+   }else if(i>=1&&i<=8&&j===count-1){
+    write(path.join(dir,'.mcp.json'),JSON.stringify({mcpServers:{local:{}}}))
+   }else write(path.join(dir,'skills','skill-'+(++skills),'SKILL.md'))
+  }
+ }
+ while(skills<70)write(path.join(home,'.agents','skills','skill-'+(++skills),'SKILL.md'))
+ const sidebar={source:'codex',projects:['Alpha','Beta'].map(label=>({label,projectId:randomUUID(),rootPaths:[]}))}
+ const data=await localView({sidebar,verified:[]})
+ assert.equal(data.nodes.length,107)
+ assert.equal(data.edges.length,49)
+ assert.ok(data.edges.every(e=>e.label==='包含组件'))
+ assert.equal(data.nodes.filter(n=>n.kind==='plugin').length,24)
+ const graph=view(data)
+ layout(graph)
+ const projects=graph.points.filter(n=>n.kind==='project')
+ assert.equal(projects.length,2)
+ for(const p of projects){
+  assert.match(p.id,/^[0-9a-f]{24}$/)
+  assert.equal(p.system.root,p)
+  assert.equal(p.system.profile.tier,0)
+  assert.ok(p.system.r>0)
+  assert.equal(p.system.directCount,0)
+  assert.equal(p.system.weight,0)
+  assert.equal(p.links.length,0)
+ }
+ assert.equal(scoped(data,true).nodes.filter(n=>n.kind==='project').length,0)
 })

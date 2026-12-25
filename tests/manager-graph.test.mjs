@@ -252,3 +252,61 @@ test('arc bends ignore screen coordinates, stay perpendicular and keep parallel 
  }
  assert.ok(bend(a,{...a,id:'overlap'},label).every(Number.isFinite))
 })
+
+test('hover previews links while the sky moves, then restores hairlines without changing the inspector',()=>{
+ const noop=()=>{}
+ let overlay,stage,points,pose,frame,now=100,curves=0,lines=0
+ const selected=[]
+ const ctx=new Proxy({
+  measureText:()=>({width:40}),
+  createRadialGradient:()=>({addColorStop:noop}),
+  quadraticCurveTo(){curves++},
+  lineTo(){lines++}
+ },{get:(o,k)=>o[k]??noop})
+ const events={addEventListener:noop,removeEventListener:noop}
+ const element=()=>({
+  ...events,dataset:{},classList:{add:noop,toggle:noop,remove:noop},
+  clientWidth:1200,clientHeight:850,
+  getBoundingClientRect:()=>({x:180,y:200,left:180,top:200,right:880,bottom:670,width:700,height:470}),
+  getContext:()=>ctx,setAttribute:noop,setPointerCapture:noop,remove:noop,
+  append(el){
+   if(el.className==='mg-stage')stage=el
+   if(el.className==='mg-overlay')overlay=el
+  }
+ })
+ const graph=runInNewContext(source+'\n;managerSky=sky;managerGraph',{
+  window:{...events,matchMedia:()=>({...events,matches:false})},
+  document:{...events,createElement:element,querySelectorAll:()=>[]},
+  performance:{now:()=>now},clearTimeout:noop,setTimeout:noop,
+  requestAnimationFrame:cb=>{frame=cb;return 1},cancelAnimationFrame:noop,
+  sky:()=>({update(p,projection){points=p;pose=projection},dispose:noop})
+ })
+ const dispose=graph({host:element(),data,onSelect:id=>selected.push(id),onView:noop})
+ function paint(){
+  curves=lines=0
+  now+=400
+  frame(now)
+ }
+ paint()
+ assert.equal(curves,4)
+ assert.deepEqual([pose.x,pose.y],[530,435])
+ const clock=pose.clock
+ const star=points.find(n=>n.id==='a')
+ const mouse=()=>({clientX:star.px,clientY:star.py,pointerType:'mouse',pointerId:1,button:0})
+ overlay.onpointermove(mouse())
+ paint()
+ assert.ok(pose.clock>clock)
+ assert.deepEqual(selected,[''])
+ assert.equal(stage.dataset.lines,'2')
+ assert.equal(curves,2)
+ assert.ok(lines>20)
+ overlay.onpointerdown(mouse())
+ overlay.onpointerup(mouse())
+ overlay.onpointerleave()
+ paint()
+ assert.equal(stage.dataset.selected,'true')
+ assert.equal(stage.dataset.lines,'0')
+ assert.equal(curves,4)
+ assert.deepEqual(selected,['','a'])
+ dispose()
+})

@@ -1,6 +1,7 @@
 html:has(#benchContent){background:#070911;scrollbar-gutter:stable}
 body:has(#benchContent){isolation:isolate}
-body:has(#benchContent) header{border-color:#e5e8ff17}
+body:has(#benchContent) header{border-color:#e5e8ff17;position:relative;z-index:5}
+.benchHead,.benchNote,.benchBrowse,#benchDetail,#benchToggle{z-index:1}
 body:has(#benchContent) #settingsToggle{background:#13131a80}
 main.wrap:has(#benchContent),body:has(#benchContent) header .wrap{max-width:1920px;padding-inline:clamp(16px,2vw,38px)}
 #benchContent{display:grid;gap:16px;min-width:0;align-content:start;overflow-anchor:none}

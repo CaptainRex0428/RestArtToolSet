@@ -2,9 +2,10 @@ import {readFileSync} from 'node:fs'
 import {createInterface} from 'node:readline'
 import {preflight,requirementsStatus} from './requirements.mjs'
 import {reason,check} from './access.mjs'
+import {promptHook} from './prompt-hook.mjs'
 import {run,tools} from './gateway.mjs'
 
-const name='turing-mcp',version='0.2.1'
+const name='turing-mcp',version='0.3.0'
 function call(key,data){
   preflight(name,version,key)
   return run(key,data)
@@ -37,8 +38,16 @@ function message(req){
   }
   return reply
 }
-const key=process.argv[2]
-if(key==='mcp'){
+const key=process.argv[1]==='hook'?'hook':process.argv[2]
+if(key==='hook'){
+  try{
+    const bytes=readFileSync(0)
+    check(bytes.length<=256*1024)
+    preflight(name,version,'search')
+    const output=promptHook(JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/,'')))
+    if(output)console.log(JSON.stringify(output))
+  }catch{/* A hook failure must never block a task or disclose the event. */}
+}else if(key==='mcp'){
   for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
     try{
       check(line.length<=128_000)

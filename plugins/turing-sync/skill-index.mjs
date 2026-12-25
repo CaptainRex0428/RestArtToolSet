@@ -1,3 +1,4 @@
+import {checkedTerms} from './task-match.mjs'
 // Read-only package metadata. All relative links resolve inside one skill.
 // No document body is ever returned by findSkills.
 import fs from 'node:fs'
@@ -121,7 +122,7 @@ export function matchRefs(index,query,allow){
 
 export function findSkills(o){
   const {projectId,pluginId,query,limit=5}=o
-  check(Object.keys(o).every(k=>['root','projectId','pluginId','query','limit'].includes(k))&&
+  check(Object.keys(o).every(k=>['root','projectId','pluginId','query','terms','limit'].includes(k))&&
     typeof projectId==='string'&&typeof query==='string'&&query.trim()&&query.length<=160&&
     Number.isSafeInteger(limit)&&limit>=1&&limit<=12&&(!Object.hasOwn(o,'pluginId')||packageIds.includes(pluginId)),'INVALID_INPUT')
   const root=canonical(o.root)
@@ -129,6 +130,7 @@ export function findSkills(o){
   check(auth.managed,'PROJECT_NOT_AUTHORIZED')
   const state=readRegistry()
   const project=state.projects.find(p=>p.projectId===projectId)
+  const queries=o.terms?checkedTerms(o.terms):[query]
   const results=[]
   for(const row of inventory().rows){
     if((pluginId&&row.id!==pluginId)||!packageIds.includes(row.id))continue
@@ -140,7 +142,13 @@ export function findSkills(o){
     if(pin&&pin!=='market'&&pin!==row.version)continue
     const index=checkedIndex(path.dirname(row.file))
     requireIndex(index.pluginId===row.id&&index.version===row.version)
-    results.push(...matchRefs(index,query,skill=>base||names.includes(skill)))
+    const matched=new Map()
+    for(const term of queries)for(const hit of matchRefs(index,term,skill=>base||names.includes(skill))){
+      const prior=matched.get(hit.path)
+      if(prior)prior.score+=hit.score
+      else matched.set(hit.path,hit)
+    }
+    results.push(...matched.values())
   }
   check(projectScope(root,projectId,'sync',undefined,'skill_find').epoch===auth.epoch&&readRegistry().revision===state.revision,'STALE_AUTHORIZATION')
   results.sort((a,b)=>b.score-a.score||a.path.localeCompare(b.path))

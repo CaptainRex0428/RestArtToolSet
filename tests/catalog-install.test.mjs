@@ -154,7 +154,7 @@ test('MCP and CLI only see the assigned project and only expose three operations
   const calls=[{method:'initialize'},{method:'tools/list'},...([a,b,{...b,root:a.root}].map(args=>({method:'tools/call',params:{name:'catalog_status',arguments:args}})))]
   const out=command('mcp',calls.map((r,i)=>JSON.stringify({...r,id:i+1,jsonrpc:'2.0'})).join('\n')+'\n')
     .trim().split('\n').map(s=>JSON.parse(s).result)
-  assert.equal(out[0].serverInfo.version,'0.1.0')
+  assert.equal(out[0].serverInfo.version,'0.2.0')
   assert.deepEqual(out[1].tools.map(t=>t.name),['catalog_status','catalog_preview','catalog_apply'])
   assert.equal(JSON.parse(out[2].content[0].text).total,1)
   assert.equal(JSON.parse(out[3].content[0].text).total,0)

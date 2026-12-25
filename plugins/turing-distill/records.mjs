@@ -129,22 +129,48 @@ export function candidatePlan(input,index,scan,put){
   index.records.push({id,type:kind,version:1,path:file,sha256:hash(text),provenance:evidence(scan,citations(input,scan)),...(designRef?{designRef}:{})})
   return true
 }
+export function extractionPlan(input,index,scan,put,report){
+  const {id,designRef}=input
+  const previous=index.records.filter(r=>r.id===id)
+  const prior=previous.at(-1)
+  check(!prior||prior.type==='extraction','NAME_CONFLICT')
+  const version=previous.length+1
+  const file=local+'records/'+id+'/v'+version+'.md'
+  const sources=citations(input,scan)
+  const lines=report.files.map(f=>[f.kind,f.category,f.path,f.sha256,f.catalogId,...(f.assetIds??[])].filter(Boolean).join(' '))
+  const content='# '+id+'\n\n'+lines.join('\n')+'\n\n## 证据\n\n'+sources.map(s=>s.path+' L'+s.line+' '+s.sha256).join('\n')+'\n'
+  if(prior?.sha256===hash(content))return false
+  put(file,content)
+  index.records.push({id,type:'extraction',version,path:file,sha256:hash(content),provenance:evidence(scan,sources),
+    ...(prior?{supersedes:prior.sha256}:{}),...(designRef?{designRef}:{})})
+  return true
+}
 const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]+/gu,'')
-export function search(ctx,index,{query,history=false,offset=0,limit=12}){
-  clean(query,240)
+export function search(ctx,index,{query,terms,history=false,offset=0,limit=12}){
+  if(terms!==undefined)list(terms,8)
+  if(query!==undefined)clean(query,240)
   check(typeof history==='boolean'&&Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(limit)&&limit>=1&&limit<=32)
-  const needle=normalize(query)
-  check(needle.length>0)
+  const needles=[...new Set((terms??[query]).map(t=>normalize(clean(t,terms?100:240))))]
+  check(needles.every(Boolean))
   const matches=[],latest=new Set()
   for(const row of [...index.records].reverse()){
     if(!history&&row.type!=='standard'&&latest.has(row.id))continue
     latest.add(row.id)
     const raw=outputRead(ctx,row.path)
     check(hash(raw)===row.sha256,'STALE_RECORD')
-    if(!normalize([row.id,row.type,raw].join(' ')).includes(needle))continue
-    const snippet=raw.split('\n').find(line=>normalize(line).includes(needle))?.slice(0,240)??row.id
-    matches.push({id:row.id,type:row.type,reference:referenceId(row),version:row.version,snippet,sha256:row.sha256})
+    const content=raw.split('\n## 证据\n\n')[0]
+    const body=normalize([row.id,row.type,content].join(' '))
+    const hits=needles.filter(k=>body.includes(k))
+    if(!hits.length)continue
+    const snippet=content.split('\n').find(line=>hits.some(k=>normalize(line).includes(k)))?.slice(0,240)??row.id
+    if(row.type==='direction'){
+      try{if(row.provenance.some(ref=>hash(ctx.read(ref.path))!==ref.sha256))continue}
+      catch{continue}
+    }
+    matches.push({id:row.id,type:row.type,reference:referenceId(row),version:row.version,snippet,sha256:row.sha256,score:hits.length,
+      ...(row.type==='direction'?{status:'project',marketActive:false}:{})})
   }
+  matches.sort((a,b)=>b.score-a.score)
   return {projectId:ctx.projectId,total:matches.length,items:matches.slice(offset,offset+limit),next:offset+limit<matches.length?offset+limit:null}
 }
 const referenceId=row=>'distill:'+row.id+'@'+row.version+'#'+row.sha256
@@ -154,6 +180,7 @@ export function selectedRecord(ctx,index,{select,purpose},verifyDesign){
   const row=index.records.findLast(r=>r.id===select.id)
   check(row&&row.version===select.version&&row.sha256===select.sha256,'STALE_RECORD')
   const {id,type,version,sha256}=row
+  check(!['extraction','direction'].includes(type),'INVALID_PURPOSE')
   const candidate=['skill','agent'].includes(type)
   check(purpose===(candidate?'contribution':'knowledge'),'INVALID_PURPOSE')
   const raw=outputRead(ctx,row.path)

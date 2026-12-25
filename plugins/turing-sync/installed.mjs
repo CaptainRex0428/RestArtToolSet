@@ -47,7 +47,8 @@ export function packageMeta(source,id){
  }
  return meta
 }
-export function inventory(){
+export function inventory(onlyIds){
+ if(onlyIds!==undefined&&(!Array.isArray(onlyIds)||!onlyIds.length||!onlyIds.every(pluginId)))throw Error('SOURCE')
  const codex=process.env.CODEX_HOME||join(os.homedir(),'.codex')
  const cfg=join(codex,'config.toml')
  const catalog=join(codex,'.tmp/marketplaces/restart-toolset')
@@ -64,7 +65,7 @@ export function inventory(){
    p.policy?.installation==='AVAILABLE'&&p.policy.authentication==='ON_INSTALL')&&
   new Set(listing.plugins.map(p=>p.name)).size===listing.plugins.length
  const plugins=[...new Set([...builtins,...(trusted?listing.plugins.map(p=>p?.name).filter(pluginId):[])])]
- const rows=plugins.map(id=>{
+ const rows=plugins.filter(id=>!onlyIds||onlyIds.includes(id)).map(id=>{
   const tables=sections.filter(s=>s.trimStart().startsWith('[plugins."'+id+'@restart-toolset"]'))
   const enabled=tables.length===1&&/^\s*enabled\s*=\s*true\s*(?:#.*)?$/m.test(tables[0])
   const marked=tables.length===1&&/^\s*enabled\s*=\s*false\s*# restart-toolset default-off\s*$/m.test(tables[0])

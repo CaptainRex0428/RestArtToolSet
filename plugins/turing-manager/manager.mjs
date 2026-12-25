@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import {sync} from './market.mjs'
 import {installation,packErrors} from './pack-service.mjs'
 import {featurePackages} from './project-policy.mjs'
 import readline from 'node:readline'
@@ -6,7 +7,7 @@ import {pathToFileURL} from 'node:url'
 import {dashboard} from './server.mjs'
 import {requirementsStatus,preflight} from './requirements.mjs'
 
-const version='0.5.1'
+const version='0.6.0'
 const string={type:'string'}
 const schema=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false})
 const project=schema({projectId:string,projectKind:{const:'local',type:'string'},hostId:{const:'local',type:'string'},label:string,path:string,rootPaths:{type:'array',items:string,minItems:1,maxItems:64}},['projectId','projectKind','hostId','label','path','rootPaths'])
@@ -18,7 +19,24 @@ const installTool=apply=>{
   annotations:{readOnlyHint:!apply,destructiveHint:apply,openWorldHint:apply},
   inputSchema:schema({...base,...proof},['root','projectId','pluginId',...Object.keys(proof)])}
 }
-const allowedError=e=>['SIDEBAR','INPUT','BUSY',...packErrors].includes(e?.message)?e.message:'FAILED'
+const structureTools=['status','preview','apply'].map(mode=>{
+ const status=mode==='status',apply=mode==='apply'
+ const args={projectId:string,...status?{}:{allowReorganize:{type:'boolean'},portable:{type:'boolean'}},
+  ...apply?{previewId:string,confirm:{type:'boolean',const:true}}:{}}
+ return {name:'manager_structure_'+mode,description:status?'查看已关联项目的整理偏好、来源和当前状态。':apply?'仅在用户明确确认预览后保存该项目的整理偏好。不会整理源文件或上传。':'预览是否允许整理结构。portable 为 true 会把偏好写到项目 .restart/toolset.json，默认请用 false。',
+  inputSchema:schema(args,Object.keys(args)),annotations:{readOnlyHint:!apply,destructiveHint:apply,openWorldHint:false}}
+})
+async function structure(op,data){
+ const tool=structureTools.find(x=>x.name==='manager_'+op)
+ const props=tool?.inputSchema.properties
+ if(!props||!data||Object.keys(data).length!==Object.keys(props).length||Object.entries(props).some(([key,s])=>typeof data[key]!==s.type)||!data.projectId||data.confirm===false)throw Error('INPUT')
+ const status=op==='structure_status'
+ const r=await sync(op.replace('structure_','private_'),status?{}:{...data,action:'structure'})
+ const project=(r.next||r).projects.find(p=>p.projectId===data.projectId)
+ if(!project?.linked||!project.structure)throw Error('ACCESS')
+ return {projectId:data.projectId,structure:project.structure,preview:r.structure,previewId:r.previewId,result:r.result}
+}
+const allowedError=e=>['PRIVATE_STRUCTURE_UNSAFE','PRIVATE_STALE_PREVIEW','SYNC','ACCESS','SIDEBAR','INPUT','BUSY',...packErrors].includes(e?.message)?e.message:'FAILED'
 function runInstall(op,data){
  preflight('turing-manager',version,op)
  return installation(op,data)
@@ -31,7 +49,7 @@ const tools=[
  {name:'manager_status',description:'Check this Manager process without opening a page.',inputSchema:schema({})},
  {name:'manager_close',description:'Close only this Manager server and its pages after explicit approval.',inputSchema:schema({confirm:{type:'boolean',const:true}},['confirm'])},
  {name:'manager_requirements_status',description:'Read the local Node.js requirement. No installations.',inputSchema:schema({})},
- installTool(false),installTool(true)
+ ...structureTools,installTool(false),installTool(true)
 ]
 export async function mcp(service=dashboard()){
  const send=(id,result)=>console.log(JSON.stringify({jsonrpc:'2.0',id,result}))
@@ -53,6 +71,7 @@ export async function mcp(service=dashboard()){
      else if(params?.name==='manager_close'&&Object.keys(data).length===1&&data.confirm===true)value=service.close()
      else if(params?.name==='manager_status'&&!Object.keys(data).length)value=service.status()
      else if(params?.name==='manager_requirements_status'&&!Object.keys(data).length)value=requirementsStatus('turing-manager',version)
+     else if(structureTools.some(t=>t.name===params?.name))value=await structure(params.name.slice(8),data)
      else if(['manager_install_preview','manager_install_apply'].includes(params?.name))value=await runInstall(params.name.slice(8),data)
      else throw Error('INPUT')
      send(id,{content:[{type:'text',text:JSON.stringify(value)}]})
@@ -66,11 +85,12 @@ export async function mcp(service=dashboard()){
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  if(process.argv[2]==='mcp')await mcp()
- else if(['install_preview','install_apply'].includes(process.argv[2])){
+ else if(['install_preview','install_apply',...structureTools.map(t=>t.name.slice(8))].includes(process.argv[2])){
   try{
    const input=fs.readFileSync(0,'utf8').replace(/^\uFEFF/,'')
    if(process.argv.length!==3||input.length>32768)throw Error('INPUT')
-   console.log(JSON.stringify(await runInstall(process.argv[2],JSON.parse(input))))
+   const run=process.argv[2].startsWith('structure_')?structure:runInstall
+   console.log(JSON.stringify(await run(process.argv[2],JSON.parse(input))))
   }catch(e){
    console.error(JSON.stringify({error:e instanceof SyntaxError?'INPUT':allowedError(e)}))
    process.exitCode=1

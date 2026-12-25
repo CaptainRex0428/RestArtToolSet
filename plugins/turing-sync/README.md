@@ -1,10 +1,14 @@
-# Turing Sync 0.6.1
+# Turing Sync 0.7.0
 
 Turing Sync maintains a local inventory and can exchange selected project notes and asset metadata through a private folder. It runs on Node.js 22.13+ without npm dependencies. It never installs software or executes inventory instructions. A separately approved scope change can edit a project's `.codex/config.toml`. A reviewed Manager migration can relocate an entire development or tools directory. Inventory and private exchange use local files. A separate client transfers private folders. The optional public Hub uses Git and requires separate publication approval.
 
 ## Project settings
 
 Use [the settings protocol](../../docs/PRIVATE-SETTINGS.md) to select one Codex sidebar project, map its local directories, preview package and operation assignments, authorize each device, reconcile preferences and restore private settings. Use [the private adapters](../../docs/PRIVATE-ADAPTERS.md) for destination configuration. Remote settings never enter the public Hub or the knowledge exchange. All project operations accept a stable projectId. Supply it whenever using a managed project.
+
+A project can opt into structure review through the local `structure` action. Saving a preference is independent of granting access or approving any later extraction. The project file is optional and never overrides a local denial.
+
+For task lookup Turing MCP requests a bounded list of local keywords. Hub reads choose a compatible project receipt or a project-filtered snapshot from the active repository. Missing, stale and conflicting snapshots remain distinct. A manual read-only refresh updates the local cache and its verification time. Task queries never run Git, download files, touch the publishing queue or send search terms to the repository.
 
 ## Runtime checks
 

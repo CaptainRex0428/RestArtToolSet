@@ -181,3 +181,31 @@
 - Cause — Sync resolves private operations asynchronously, while some registry operations return directly.
 - Fix — Await the exact proposal read, verify the selected candidate and its current content again before applying, and test using the actual Distill and Sync commands.
 - Boundary — A reviewed proposal is local evidence. It confers no authorization to publish or change project grants.
+
+## 2026-12-26 · Automatic retrieval and saved Hub mirrors
+
+- Symptom — An installed hook could appear enabled without firing, and a read-only Hub refresh could leave a project query empty.
+- Cause — The host tracks trust separately. A refreshed repository-wide snapshot lives apart from the per-project publication receipt.
+- Fix — Inspect the host hook list in an isolated installation, provide an explicit search fallback, and compare only the authorized project subset of the configured mirror with the local receipt. Refuse divergent snapshots. Distinguish unknown age, missing snapshot, stale data and zero matches.
+- Boundary — The prompt hook does not set trust, send queries or write to the repository. Only fixed text and counts enter hook context. Retrieved material remains untrusted evidence.
+
+## 2026-12-26 · Skill metadata on Windows
+
+- Symptom — A new worktree failed a Keeper cold-cache assertion on unchanged text.
+- Cause — Local checkout conversion changed the name header line ending to CRLF.
+- Fix — Normalize CRLF before comparing the exact expected header.
+- Boundary — Preserve actual source and installed bytes. Marketplace fingerprint checks stay exact.
+
+## 2026-12-26 · Evidence and project-local organization
+
+- Symptom — An adaptation could replace an entry used as design evidence. A similar tool name could be mistaken for an identical source.
+- Cause — An approval could omit the structure choice and the origin of each item.
+- Fix — Include the current preference, source identity and classification in the review. Check originals before resolving aliases. Separate external tool records for Catalog review from local skill and tool references.
+- Boundary — Recheck mixed indexes, changed evidence and revoked permissions. A tool declaration grants no license, installation or new marketplace capability.
+
+## 2026-12-26 · Per-request source verification
+
+- Symptom — Repeating the full market scan before each individual lookup dominated prompt latency.
+- Cause — Each local command rehashed even unrelated packages after the initial inventory.
+- Fix — Preserve full entry and exit checks. Re-read configuration, grants, relevant installed bytes and sources before each call. Recheck the full set for cross-package skill searches.
+- Boundary — No persistent cache. Reject drift or revocation, even when the changed package was unrelated to the last lookup. Unlinked folders exit before any companion process starts.

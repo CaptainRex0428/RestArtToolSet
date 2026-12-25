@@ -3,7 +3,7 @@ import {createInterface} from 'node:readline'
 import {preflight,requirementsStatus} from './requirements.mjs'
 import {catalog} from './library.mjs'
 import {featurePackages} from './project-policy.mjs'
-const name='turing-catalog',version='0.1.0'
+const name='turing-catalog',version='0.2.0'
 const str={type:'string'},bool={type:'boolean'},int={type:'integer'}
 const list=items=>({type:'array',items})
 const schema=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false})
@@ -14,7 +14,9 @@ const record=schema({id:str,name:str,kind:{type:'string',enum:['tool','mcp','plu
   ['id','name','kind','author','license','version','purpose','source','features'])
 const pluginId={type:'string',enum:featurePackages}
 const request={
-  action:{type:'string',enum:['collect','review','replace','attach','detach','retire','rollback','adopt']},
+  action:{type:'string',enum:['collect','collect_many','extract','review','replace','attach','detach','retire','rollback','adopt']},
+  paths:{type:'array',items:str,minItems:1,maxItems:32},
+  records:{type:'array',minItems:1,maxItems:32,items:record},expectedRevision:int,
   record,id:str,previous:str,required:bool,pluginId,verified:{type:'boolean',description:'仅在用户已核对来源、版本、许可及适用的文件摘要后传 true。'},
   bundle:schema({schema:{type:'integer',const:1},entries:list(schema({record,bindings:list(schema({pluginId,required:bool},['pluginId','required']))},['record','bindings'])),fingerprint:str},['schema','entries','fingerprint'])
 }

@@ -1,3 +1,4 @@
+import {rank,documentText} from './task-match.mjs'
 import {projectScope} from './project-policy.mjs'
 import {canonicalKnowledge,validKnowledge,latestKnowledge,contentId} from './knowledge-contract.mjs'
 import fs from 'node:fs'
@@ -208,7 +209,7 @@ function inspect(o,query) {
 export function exchange(op,o,page) {
   const query = op==='exchange_query'
   const apply = op==='exchange_apply'
-  const allowed = ['root','projectId','folder',...(query?['query','history']:['includeAssets','includeKnowledge','previewId']),
+  const allowed = ['root','projectId','folder',...(query?['query','terms','history']:['includeAssets','includeKnowledge','previewId']),
     ...(apply?['ids','confirm']:['offset','limit'])]
   check(Object.keys(o).every(k=>allowed.includes(k)),'Unexpected exchange field')
   check(o.includeAssets===undefined || typeof o.includeAssets==='boolean','Expected includeAssets boolean')
@@ -218,7 +219,7 @@ export function exchange(op,o,page) {
   const {projectId} = o
   const plan = inspect(o,query)
   const {items,skipped,conflicts,stamp} = plan
-  if (query) return {projectId,conflicts,verified:false,folderChecked:!!plan.outbox,...page(items,o)}
+  if (query) return {projectId,conflicts,verified:false,folderChecked:!!plan.outbox,...page(o.terms?rank(items,o.terms,documentText):items,o)}
   const now = Date.now()
   const issued = o.previewId===undefined ? now : Number(String(o.previewId).split('.')[0])
   check(Number.isSafeInteger(issued) && issued<=now && issued+900000>now,'Expired exchange preview')

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-catalog",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "skills": [
     {
       "skillId": "compatibility-review",
@@ -182,19 +182,19 @@
       "skillId": "tool-discovery",
       "entry": "SKILL.md",
       "description": "在项目内查找已有工具、插件、模型和工作流，按出处去重，或把新链接收为待审条目。",
-      "fingerprint": "f92bf8451f790461e713af35d06983ef9e4366c1d701f0efdda0c3cad87a3ad6",
+      "fingerprint": "10d5174ff8c3e6368b50bd0ffbe4a71801beb1ab26765ac8bd2a3fb4d17b9ff6",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 487,
-          "sha256": "e4bf9300301c603e821a9fcee0da4b4ec5283b37b474342f51e400cbf544b399",
+          "bytes": 596,
+          "sha256": "f7a329d7fe1693ee42144037ba0c9c0f585c1de5ff0f465a99a9e4b359bfffb1",
           "links": [
             {
               "label": "已有线索，先查重",
               "path": "references/lookup.md"
             },
             {
-              "label": "新链接收录示例",
+              "label": "收录新链接或从项目提取工具",
               "path": "references/collect.md"
             }
           ]
@@ -207,8 +207,8 @@
         },
         {
           "path": "references/collect.md",
-          "bytes": 934,
-          "sha256": "38e5982313d671bf33ffe1b3a1d8a3afca327c15af578b17a84baf0311895f73",
+          "bytes": 1711,
+          "sha256": "069944ac542c620810d22d7f8c56038469741a8caf1fce26c931ad60185238dd",
           "links": []
         }
       ]

@@ -1,3 +1,5 @@
+import {structurePlan} from './structure-settings.mjs'
+import {structureStatus} from './project-structure.mjs'
 import {approvalSnapshot} from './pack-state.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -71,13 +73,16 @@ function remoteDocument(data) {
 }
 function status(s){
   const {revision,switches,preferences,target,hidden,unmanaged,tombstones,pending}=s
-  const projects=s.projects.map(({epoch,...p})=>({...p,linked:p.linked && p.roots.every(r=>{
-    try{return canonical(r)===r}catch{return false}
-  })}))
+  const projects=s.projects.map(({epoch,structurePolicy,...p})=>{
+    const linked=p.linked&&p.roots.every(r=>{try{return canonical(r)===r}catch{return false}})
+    const {stamp,...structure}=structureStatus(s,{...p,linked,epoch,structurePolicy})
+    return {...p,linked,structure}
+  })
   return {revision,switches,preferences,target,projects,hidden,unmanaged,tombstones,pending,
     remoteVersion:s.base.version,history:s.history.map(({snapshot,...h})=>h)}
 }
 function invalidate(p){
+  delete p.structurePolicy
   delete p.approvedSkills
   p.grants=[]
   p.epoch=randomUUID()
@@ -107,7 +112,7 @@ function scoped(s,target){
     valid(!inside(local,folder) && !inside(folder,local),'PRIVATE_FOLDER_OVERLAP')
 }
 const fields={settings:['switches','preferences','target'],link:['projectId','sidebarId','name','roots','packages','items'],
-  assign:['projectId','packages','items'],authorize:['projectId','grants'],remove:['projectId','mode'],
+  structure:['projectId','allowReorganize','portable'],assign:['projectId','packages','items'],authorize:['projectId','grants'],remove:['projectId','mode'],
   restore:['mode','projectIds'],sync:['resolutions'],rollback:['revision']}
 async function local(s,o,newId){
   const p=s.projects.find(x=>x.projectId===o.projectId)
@@ -149,7 +154,7 @@ async function local(s,o,newId){
       for(const r of roots)if(s.projects.some(x=>x!==p && x.roots.includes(r)) && !s.ambiguousRoots.includes(r))s.ambiguousRoots.push(r)
       s.skipped=s.skipped.filter(k=>k!==projectId)
       if(p && (p.sidebarId!==row.sidebarId || !same(p.roots,roots)))clearReferences(s,p.projectId)
-      if(p){delete p.approvedSkills;Object.assign(p,row)}
+      if(p){delete p.approvedSkills;delete p.structurePolicy;Object.assign(p,row)}
       else s.projects.push(row)
       if(!s.protectedRoots.length)s.strict=true
       s.protectedRoots=[...new Set([...s.protectedRoots,...roots])]
@@ -162,16 +167,19 @@ async function local(s,o,newId){
       Object.assign(p,projectSelection(o,p))
       invalidate(p)
       break
-    case 'authorize':
+    case 'authorize': {
       valid(p?.linked && p.roots.every(r=>canonical(r)===r),'PROJECT_LINK_REQUIRED')
+      const savedPolicy=p.structurePolicy,prior=p.grants
       invalidate(p)
       p.grants=list(o.grants,g=>grants.includes(g))
+      if(savedPolicy&&['distill','catalog'].every(k=>prior.includes(k)===p.grants.includes(k)))p.structurePolicy=savedPolicy
       for(const grant of p.grants.filter(g=>['keeper','sync','mcp','distill','catalog'].includes(g)))
         valid(assigned(p,grant),'PACKAGE_NOT_ASSIGNED')
       valid(!p.grants.includes('packs')||featurePackages.some(k=>packSelection(p,k).items.length),'PACKAGE_NOT_ASSIGNED')
       if(p.grants.includes('packs'))p.approvedSkills=approvalSnapshot(p)
       valid(!p.grants.includes('knowledge') || (s.switches.knowledge && ['keeper','sync'].every(g=>p.grants.includes(g))),'KNOWLEDGE_NOT_AUTHORIZED')
       break
+    }
     case 'remove':
       valid(p && ['local','unmanage','everywhere'].includes(o.mode))
       if(o.mode==='everywhere')valid(s.target && s.switches.projects,'PRIVATE_ENABLE_PROJECT_SYNC')
@@ -327,7 +335,7 @@ async function evaluate(op,input){
   // Retirements and fresh installs cannot relax an existing device policy.
   if(isStrict(previous))s.strict=true
   const view={action:o.action,changes:[],conflicts:[],remoteProjects:[],remoteVersion:s.base.version,remoteChanged:false}
-  let etag=null,data=null
+  let etag=null,data=null,plan
   // Validate the local command scope before any remote read (including retries).
   const scope=digest([issued,nonce,previous,o])
   if(apply){
@@ -360,7 +368,11 @@ async function evaluate(op,input){
     view.remoteChanged=!same(remote,s.base)
     data=merge(s,o,remote,view)
   }else{
-    await local(s,o,nonce)
+    if(o.action==='structure'){
+      plan=structurePlan(s,o)
+      view.structure=plan.view
+      etag=plan.stamp??null
+    }else await local(s,o,nonce)
     view.changes.push(o.action+(o.projectId?':'+o.projectId:''))
   }
   if(isStrict(s) && !isStrict(previous))view.changes.push('strict:on')
@@ -377,7 +389,8 @@ async function evaluate(op,input){
   remember(s,previous,o.action)
   s.request=digest(input)
   s.last=previewId
-  save(s)
+  if(plan)plan.commit(()=>save(s))
+  else save(s)
   return {...status(s),result:'saved'}
 }
 

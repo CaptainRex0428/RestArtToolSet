@@ -4,12 +4,12 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.5.1](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
+| [Turing Manager 0.6.0](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
 | [Turing Keeper 0.4.0](plugins/turing-keeper/README.md) | 记灵感，整理项目经验，提炼和查找有文件依据的设计决定 |
-| [Turing Sync 0.6.1](plugins/turing-sync/README.md) | 管理工程分配、资产引用和本机目录，跨设备交换设置与记录 |
-| [Turing MCP 0.2.1](plugins/turing-mcp/README.md) | 统一查询已授权的项目记录和资源，预览通用能力的修改建议 |
-| [Turing Distill 0.1.1](plugins/turing-distill/README.md) | 从选定的项目文件中提炼方法，检查依赖，保留项目自己的规则 |
-| [Turing Catalog 0.1.0](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
+| [Turing Sync 0.7.0](plugins/turing-sync/README.md) | 管理工程分配、资产引用和本机目录，跨设备交换设置与记录 |
+| [Turing MCP 0.3.0](plugins/turing-mcp/README.md) | 统一查询已授权的项目记录和资源，预览通用能力的修改建议 |
+| [Turing Distill 0.2.0](plugins/turing-distill/README.md) | 从选定的项目文件中提炼方法，检查依赖，保留项目自己的规则 |
+| [Turing Catalog 0.2.0](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [3D 0.1.0](plugins/turing-three-d/README.md) | 三维建模、服装、虚幻引擎和游戏开发，还可以核对网格、材质和导出结果 |
 | [Design](plugins/turing-design/README.md)、[Development](plugins/turing-development/README.md)、[Media](plugins/turing-media/README.md)、[Education](plugins/turing-education/README.md)、[Operations](plugins/turing-operations/README.md)、[Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 这 7 个包均可安装、分配给项目。19 个方向待蒸馏，暂时没有可调用的技能。 |
 
@@ -30,7 +30,7 @@ codex plugin add turing-manager@restart-toolset
 
 已安装 Manager 的用户可以在 Codex 里说「管理我的插件」。进入 **插件管理 → 市场更新 → 立即检查**。看到「可更新」后，核对版本，点「更新全部已装插件」并确认。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.5.1** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.6.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 
@@ -105,6 +105,20 @@ Keeper 和 Sync 默认分别在本机 `~/.turing/toolset/keeper/` 和 `~/.turing
 在「工具与开发目录」下方打开「插件临时目录」。可直接用默认路径 `~/.turing/toolset/temp`，也可以选择其他本机目录。点「预览临时目录变更」，核对后保存。点「恢复默认」会清除自定义路径。如果这台电脑设置了 `TURING_TEMP_ROOT` 环境变量，仍以变量为准。这里的设置不会修改系统临时目录，也不会搬走旧文件。
 
 Distill 只有在确认执行后，才会在临时目录里按项目写入一份操作清单。清单只含指纹，操作结束后清理。正式经验、候选、历史和回退资料另存在本机私有目录。项目里只保留你确认适配的入口、母版、规则和必要索引。提交 Git 前请核对这些文件和它们引用的资料。
+
+## 让项目在开始任务时检索资料
+
+1. 在 RestArtToolSet 安装或更新 Manager、Turing MCP、Keeper 和 Sync。需要查蒸馏记录或工具目录时，再安装 Distill 或 Catalog。新开任务，输入「打开管理器」。
+2. 在「工程配置」把项目关联到本机目录，分配并授权 Turing MCP 和需要的来源，绑定 Keeper。按单项分配时保留 `turing_search`。检索业务包技能时，还要分配业务包、核准技能，并允许 `turing_skill_find` 和 `sync_skill_find`。
+3. 要查 GitHub 知识库，在 Manager 开启知识同步和项目知识权限。到「知识库」保存目标地址，点「刷新本机镜像」并确认。它只拉取该仓库的 Hub 索引。日常任务只查询本机已有的副本，不会把问题发给 GitHub。
+4. 在 Codex CLI 输入 [`/hooks`](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)，核对 `turing-mcp@restart-toolset` 的 `UserPromptSubmit` 命令和来源，再信任这一项。首次安装和定义变更后都要检查。插件已启用时，Hook 仍可能待审核。
+5. 在项目里新开任务，例如「先查这个项目里关于材质通道的经验和文档，再帮我安排导出检查」。查看 `turing_search` 的来源和条目编号。没有自动触发时，可以直接说「用 Turing MCP 查询当前项目的材质通道」。详见[各来源的授权和排障](plugins/turing-mcp/README.md#任务检索)。
+
+## 项目结构与证据
+
+默认只提取。要允许整理，先给项目分配 Distill 或 Catalog 和对应权限，再到「工程配置 → 项目结构」勾选「允许插件重新整理结构」，预览后确认。选「随项目保存偏好」会写入 `.restart/toolset.json`，可以随项目提交。另一台设备收到文件后仍需关联项目、核对权限并在本机允许整理。本机关掉开关后，项目里的偏好不会把它重新打开。
+
+提取时查看来源、分类和证据，核对哪些记录要交给 Catalog，哪些属于项目自己的工具、技能或智能体。项目内确认的[新方向](plugins/turing-distill/DIRECTIONS.md)可用于后续分类和检索，不会自动变成市场技能。每次保存前检查预览，保留原始证据。
 
 ## 先给项目选方向
 
@@ -213,7 +227,7 @@ Career 计划按求职过程组织材料，从分析岗位要求、针对岗位�
 
 在 Codex 里说「配置知识库地址」，或打开 **Manager → 知识库**。每个人都可以在自己的电脑上选择仓库。使用同一份 Sync 配置的工程共用这个地址。知识库、插件市场和私有备份各自独立。
 
-1. 请先启用 Sync 0.6.1 或更高版本。首次使用没有默认地址。升级后会保留曾经明确保存的有效地址。之前沿用旧版默认仓库的用户，请手动填入地址并确认。
+1. 请先启用 Sync 0.7.0 或更高版本。首次使用没有默认地址。升级后会保留曾经明确保存的有效地址。之前沿用旧版默认仓库的用户，请手动填入地址并确认。
 2. 填写 `https://github.com/owner/repo.git` 或 `git@github.com:owner/repo.git`，将 owner 和 repo 换成自己的账号或组织名、仓库名。SSH 可以指定本机密钥文件路径。请勿输入令牌、密码或密钥内容。
 3. 点「预览更改」，核对新旧地址和认证方式，再点「确认执行」。保存只改本机设置。切换地址或密钥后，待发布内容留在原配置下，切回后要重新审核。
 4. 需要验证时，点「测试连接」。这一步只读取已保存仓库的分支和标签，不建库、不推送。公开索引位于 `codex/knowledge` 分支的 `hub/index.json`。空仓库初始化和内容发布都要单独确认。

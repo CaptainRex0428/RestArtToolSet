@@ -68,5 +68,14 @@ export function knowledgeManager(resolve=runtime,call=sync){
   await reviewed(revision)
   return {hub:row.hub,empty:row.empty}
  }
- return {status:async()=>(await current()).view,preview,save,probe}
+ async function mirror(revision){
+  const {view}=await reviewed(revision)
+  check(view.configured,'STALE')
+  let row
+  try{row=await call('git_refresh',{profile:revision,confirm:true},90000)}catch{throw Error('KNOWLEDGE_TEST')}
+  check(row?.branch===branch&&Number.isSafeInteger(row.received)&&row.received>=0,'KNOWLEDGE_TEST')
+  await reviewed(revision)
+  return {received:row.received}
+ }
+ return {status:async()=>(await current()).view,preview,save,probe,mirror}
 }

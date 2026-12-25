@@ -1,10 +1,33 @@
-# Turing MCP 0.2.1
+# Turing MCP 0.3.0
 
 在 RestArtToolSet 里找到 Turing MCP，点击「＋」。安装后新开一个 Codex 任务，试着问「用 Turing MCP 看看本机装了哪些插件」。单独安装时可以检查本机安装状态。要查设计和笔记，请再安装 Keeper。要查询本机资源索引、检查资产或提议修改通用技能，请再安装 Sync。
 
 只想用已发布的功能包时，无需安装用于编制内容的 Distill 和 Catalog。安装、项目分配、授权和原生开关分别管理。
 
 如果看到「待蒸馏」，可以先安装这个包，给项目选好方向。技能发布后，更新插件并在当前项目重新授权。查询时以 `turing_pack_resolve` 返回的 `items` 为准。
+
+## 任务检索
+
+在 [Codex CLI 的 `/hooks`](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks) 中检查 `turing-mcp@restart-toolset` 的 `UserPromptSubmit`，核对命令后再信任。请在项目里新开任务。在符合授权条件的项目里，提交带主题的任务会触发本机检索。传给模型的提示只含固定规则、来源数、命中数和镜像状态。模型需要用 `turing_search` 读取条目，引用编号。模型能否继续调用取决于宿主和当前任务权限。
+
+手动检查时，让 Turing MCP 调用 `turing_search`，传入 `root` 和简短主题 `query`，先省略 `sources`。项目根或普通子目录只对应一个已关联且已授权的项目时，可以省略 `projectId`。路径重叠、链接目录和嵌套工程不会自动识别。需要人工选定范围时，提供稳定编号和准确根目录。
+
+| 来源 | 还要满足的条件 |
+| --- | --- |
+| `skills` | 允许 `turing_skill_find` 和 `sync_skill_find`，技能所属包已启用且本项目可用 |
+| `index` | 允许 `sync_status`，已为项目建立索引。智能体、工具和项目技能仅返回当前根目录的索引信息 |
+| `assets` | 已授权资产，允许 `turing_asset_check` 和 `sync_asset_status`。多目录项目不会自动扩大查询范围 |
+| `tools` | 已授权 Catalog 的 `catalog_status`。命中目录不代表软件已经安装 |
+| `experience` | 已授权 `distill_search`。项目方向只用于分类，不能当作已发布技能调用 |
+| `notes`、`knowledge`、`design` | 已绑定 Keeper，允许相应查询。设计依据还需 `keeper_knowledge_query` |
+| `hub`、`exchange` | 本机已开启知识同步，已授权本项目的知识、Keeper 和 Sync，允许 `keeper_query`、`keeper_knowledge_query` 及对应的 `sync_git_query` 或 `sync_exchange_query` |
+
+聚合默认每类最多返回两条摘要，使用简短关键词匹配。可指定一至四个来源复查。未授权的来源会跳过，`partial` 表示结果不完整。Keeper 笔记先看最近 20 条，本机知识先看最近 80 条，Catalog 先看前 64 条和内置工具。需要深查时请按来源缩小主题。要看一篇 Hub 文档的全文，沿用项目编号、根目录和主题，指定 `sources: ["hub"]` 和检索结果中的 `entryId`（该条目的 `id`）。只会返回该项目中仍有效的同一条记录。
+
+- `HUB_NOT_CONFIGURED` 表示尚未配置仓库。请在 Manager 的「知识库」核对并保存地址。
+- `cache: empty` 表示还没有可用镜像。距上次成功刷新超过 24 小时或时间不明时，会标为 `stale`，仍可查阅已有内容。点「刷新本机镜像」并确认后重查。只读刷新不会提交发布队列。
+- `snapshot` 是本机快照。只查当前项目编号下的 Hub 索引，排除冲突和已被替代的条目。它不索引整个仓库的任意文件，也不能保证远端没有新提交。
+- `turing_capabilities` 带项目编号和目录时可查 `promptHook.project`。即使结果是 `eligible`，也请在 `/hooks` 确认已启用且受信任。设置环境变量 `TURING_MCP_CONTEXT=0` 可停用本插件自动预检，手动检索仍可用。
 
 ## 先选工程
 
@@ -17,7 +40,7 @@
 | 你可以这样问 | 调用的工具 | 范围 |
 | --- | --- | --- |
 | 「这个项目能用哪些图灵工具？」 | `turing_capabilities` | 不带参数只看本机安装状态。指定项目和目录后才检查权限。 |
-| 「查一下项目记忆和设计决策。」 | `turing_search` | 在本项目的 `notes`、`knowledge`、`design`、`index` 中任选。每类默认最多 4 条，最多可取 8 条。 |
+| 「查一下项目记忆和设计决策。」 | `turing_search` | 默认检索已授权来源。指定本机笔记、知识、设计或索引时，每类默认最多 4 条。 |
 | 「把这个导览思路放进我的知识库，先给我看草稿。」 | `turing_knowledge_preview` | 明确选择知识库后，传入 `knowledgeRequested=true`，预览一条未核实的本机私有草稿。 |
 | 「预览技能、智能体和钩子的改动。」 | `turing_contribution_preview` | 需另授予提案权限。只列本机变动，选定候选后要重新预览。 |
 | 「为这个项目安装 3D 和配套工具，先看计划。」 | `turing_install_preview` | 用 Manager 预览安装、解除引用或回退。安装时可选轻量、标准或完整模式。 |
@@ -30,7 +53,7 @@
 
 如果只说「记一下」，就留在当前项目里。Keeper 负责记录和回顾项目设计，Distill 提炼可复用的方法。只有明确说「存到我的知识库」才走知识草稿流程。预览和保存都不会自动发布或访问远端。
 
-每次工程请求都要提供 `projectId` 和一个已授权的绝对目录 `root`。共用一个目录的两个项目，编号仍然不同。搜索和知识草稿只用选定目录。变更提案和资产检查面向整个项目。项目有多个目录时，先核对所有目录的权限，并明确同意使用 `allRoots=true`。
+只有默认聚合检索能从唯一授权的目录识别项目。指定来源或调用其他工程操作时，请提供 `projectId` 和已授权的根目录 `root`。共用一个目录的两个项目，编号仍然不同。搜索和知识草稿只用选定目录。变更提案和资产检查面向整个项目。项目有多个目录时，先核对所有目录的权限，并明确同意使用 `allRoots=true`。
 
 查设计时，只有 `paths` 指定的证据文件会重新核对。未核对和已过期的记录不能直接当成当前规则。本机索引只显示目标目录内的部分定义，不会重新扫描。某项返回 `skipped` 说明这次没能查到这部分，`partial` 表示结果可能不全。
 

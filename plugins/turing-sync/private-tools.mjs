@@ -2,8 +2,8 @@ import {packageIds,featurePackages} from './project-policy.mjs'
 import {assetFields,assetKinds} from './assets.mjs'
 const string={type:'string'},bool={type:'boolean'}
 const strings={type:'array',items:string}
-const settings={action:{type:'string',enum:['settings','link','assign','authorize','remove','restore','sync','rollback']},
-  projectId:string,name:string,sidebarId:string,roots:strings,packages:strings,items:strings,grants:strings,
+const settings={action:{type:'string',enum:['settings','link','assign','authorize','structure','remove','restore','sync','rollback']},
+  projectId:string,name:string,allowReorganize:bool,portable:bool,sidebarId:string,roots:strings,packages:strings,items:strings,grants:strings,
   switches:{type:'object',properties:{preferences:bool,projects:bool,knowledge:bool},additionalProperties:false},
   preferences:{type:'object',properties:{theme:string,language:string,packages:strings,items:strings},additionalProperties:false},
   target:{type:['object','null'],properties:{type:string,folder:string,url:string,region:string},additionalProperties:false},
@@ -31,7 +31,7 @@ export const privateTools=tool=>[
   tool('scope_preview','Preview strict mode or Codex plugin flags at one linked root. defaultOff and restoreDefaults affect this user across projects. No trust changes.',native,['action']),
   tool('scope_apply','Repeat the exact reviewed scope after separate explicit approval. Writes local policy or one Codex config file only.',{...native,...approval},['action',...Object.keys(approval)]),
   tool('private_status','Inspect local sidebar assignments and private sync settings. No network.',{}),
-  tool('private_preview','Preview settings, link, assign, authorize, remove, restore, sync or rollback. Sync and restore may read the configured private destination. Never pass credentials.',settings,['action']),
+  tool('private_preview','Preview settings, link, assign, authorize, structure, remove, restore, sync or rollback. Sync and restore may read the configured private destination. Never pass credentials.',settings,['action']),
   tool('private_apply','Repeat the exact preview after explicit approval. Never transfer permissions or upload to the public Hub.',{...settings,previewId:string,confirm:bool},['action','previewId','confirm']),
   tool('recovery_status','Read missing dependencies and project mappings without executing installers.',recover,['projectId']),
   tool('recovery_preview','Review a local recovery plan only.',recover,['projectId']),

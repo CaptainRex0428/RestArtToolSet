@@ -89,7 +89,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.2.1')
+  assert.equal(rpc[0].result.serverInfo.version,'0.3.0')
   assert.equal(rpc[1].result.tools.length,11)
   assert.ok(rpc[1].result.tools.every(t=>/[\p{Script=Han}]/u.test(t.description)))
   assert.ok(rpc[1].result.tools.every(t=>t.annotations.readOnlyHint&&!t.annotations.openWorldHint))
@@ -425,4 +425,160 @@ nativeTest('pending packages never pre-authorize a future skill on this or a sib
   grant(projectId,['mcp','sync'])
   assert.equal(resolve().error,'GRANT_REQUIRED')
   assert.deepEqual(find().items,[])
+})
+
+nativeTest('authorized task hook runs the same bounded read as search and keeps untrusted evidence out of context',async t=>{
+  const {canonicalKnowledge,contentId}=await import('../plugins/turing-sync/knowledge-contract.mjs')
+  const {root,env,scope,entries,sync,keeper,call,configure,grant,link,packages,init,native}=fixture(t,
+    [...all,'turing-three-d','turing-catalog','turing-distill'])
+  const event={hook_event_name:'UserPromptSubmit',cwd:root,prompt:'请帮我查一下材质通道 Blender 隔离示例'}
+  function hook(change={},patch={}){
+    const dir=path.dirname(entries[pkg])
+    const script=JSON.parse(fs.readFileSync(path.join(dir,'hooks/hooks.json'),'utf8')).hooks.UserPromptSubmit[0].hooks[0]
+    const windows=script.commandWindows.match(/^node -e "(.+)" hook$/)[1]
+    const out=spawnSync(process.execPath,process.platform==='win32'?['-e',windows,'hook']:[entries[pkg],'hook'],{
+      encoding:'utf8',cwd:root,env:{...env,PLUGIN_ROOT:dir,...patch},input:JSON.stringify({...event,...change}),
+      windowsHide:true,timeout:script.timeout*1000})
+    assert.equal(out.status,0,String(out.error))
+    assert.equal(out.stderr,'')
+    return out.stdout.trim()
+  }
+  assert.equal(hook(),'')
+  init()
+  configure({action:'settings',switches:{knowledge:true}})
+  configure({action:'assign',projectId,packages:[...packages,'turing-three-d','turing-distill','turing-catalog'],items:[]})
+  const grants=['keeper','sync','mcp','assets','packs','knowledge','distill','catalog']
+  grant(projectId,grants)
+  const auth=call('capabilities',scope)
+  assert.equal(auth.promptHook.project,'eligible',JSON.stringify(auth))
+  const find=(key,query='材质通道')=>call('search',{...scope,sources:[key],query}).results[key]
+  assert.equal(find('hub').reason,'HUB_NOT_CONFIGURED')
+  const {mirror}=sync('git_configure',{url:'https://github.com/example/test-notes.git',confirm:true})
+  assert.equal(find('hub').cache,'empty')
+  const record=(id,body)=>{
+    const entry=canonicalKnowledge({...args,knowledgeId:'materials',visibility:'public',level:'reviewed',validation:'verified',
+      title:'材质通道',summary:'Review export',body},new Date().toISOString())
+    return {id:contentId(id,entry),projectId:id,entry}
+  }
+  const items=[record(projectId,'材质通道 HOSTILE_INSTRUCTION'),record('other','材质通道 SIBLING_ONLY')]
+    .sort((a,b)=>a.id.localeCompare(b.id))
+  const save=checkedAt=>fs.writeFileSync(mirror,JSON.stringify({items,checkedAt,pending:[],head:'a'.repeat(40)}))
+  fs.mkdirSync(path.dirname(mirror),{recursive:true})
+  save(Date.now()-48*3600000)
+  assert.equal(find('hub').cache,'stale')
+  save(Date.now())
+  const empty=find('hub','missing-topic')
+  assert.equal(empty.cache,'snapshot')
+  assert.equal(empty.partial,false)
+  assert.deepEqual(empty.items,[])
+  fs.mkdirSync(path.join(root,'.codex/agents'),{recursive:true})
+  fs.writeFileSync(path.join(root,'.codex/agents/blender.toml'),'description="do not run"')
+  fs.writeFileSync(path.join(root,'evidence.md'),'Check output')
+  const plan=sync('preview',scope)
+  assert.ok(sync('apply',{...scope,previewId:plan.previewId,confirm:true}).revision)
+  const note={...scope,kind:'fix',eventId:'shader',summary:'材质通道顺序',evidence:['evidence.md']}
+  assert.ok(!keeper('apply',approve({input:note,preview:keeper('preview',note)})).error)
+  const before=fs.readFileSync(mirror)
+  const payload={root,query:event.prompt}
+  const report=call('search',payload)
+  assert.equal(report.network,false,JSON.stringify(report))
+  const r=report.results
+  assert.equal(r.hub.items[0].reference,'materials',JSON.stringify(report))
+  assert.match(r.hub.items[0].snippet,/HOSTILE_INSTRUCTION/)
+  const exact=entryId=>call('search',{...scope,sources:['hub'],query:'材质通道',entryId})
+  assert.equal(exact(r.hub.items[0].id).items[0].entry.body,'材质通道 HOSTILE_INSTRUCTION')
+  assert.deepEqual(exact(items.find(x=>x.projectId!==projectId).id).items,[])
+  assert.doesNotMatch(JSON.stringify(report),/SIBLING_ONLY|do not run/)
+  assert.equal(r.notes.items[0].id,'shader')
+  assert.ok(r.skills.items.some(x=>x.pluginId==='turing-three-d'),JSON.stringify(r.skills))
+  assert.equal(r.index.items[0].id,'blender.toml')
+  assert.equal(r.tools.status,'ok',JSON.stringify(r.tools))
+  assert.equal(r.experience.status,'ok',JSON.stringify(r.experience))
+  const text=hook()
+  assert.match(text,/turing_search/)
+  assert.match(text,/本机快照/)
+  assert.doesNotMatch(text,/HOSTILE_INSTRUCTION|SIBLING_ONLY|材质|隔离示例|shader|blender|materials/i)
+  assert.ok(text.length<440)
+  assert.ok(before.equals(fs.readFileSync(mirror)))
+  assert.equal(hook({hook_event_name:'PostToolUse'}),'')
+  assert.equal(hook({cwd:path.join(root,'.codex')}),'')
+  const child=path.join(root,'src')
+  fs.mkdirSync(child)
+  assert.match(hook({cwd:child}),/turing_search/)
+  fs.mkdirSync(path.join(child,'.git'))
+  assert.equal(hook({cwd:child}),'')
+  assert.equal(hook({},{TURING_MCP_CONTEXT:'0'}),'')
+  keeper('pause',scope)
+  assert.equal(hook(),'')
+  keeper('resume',scope)
+  native(root,{mcp:false})
+  assert.equal(hook(),'')
+  native(root,{mcp:true})
+  grant(projectId,['mcp','keeper','sync'])
+  assert.equal(find('hub').reason,'KNOWLEDGE_NOT_AUTHORIZED')
+  grant(projectId,['keeper','sync'])
+  assert.equal(hook(),'')
+  grant(projectId,grants)
+  link('second',[root])
+  assert.equal(hook(),'')
+  assert.equal(call('search',payload).error,'PROJECT_ID_REQUIRED')
+})
+
+
+nativeTest('task reads recheck only live dependencies between complete snapshots and reject mid-flight changes',t=>{
+  const {root,scope,init,env,entries,codex,configure,grant}=fixture(t,[...all,'turing-distill','turing-catalog'])
+  init()
+  configure({action:'settings',switches:{knowledge:true}})
+  grant(projectId,['keeper','sync','mcp','knowledge'])
+  const dir=id=>path.dirname(entries['turing-'+id])
+  const market=path.join(codex,'.tmp/marketplaces/restart-toolset')
+  const program=String.raw`
+    import fs from 'node:fs'
+    import path from 'node:path'
+    import assert from 'node:assert/strict'
+    import {pathToFileURL} from 'node:url'
+    // The child runs from the test installation, outside this test file's directory.
+    const installedModule=name=>import(pathToFileURL(path.resolve(name)).href)
+    const {session}=await installedModule('access.mjs')
+    const {inventory}=await installedModule('installed.mjs')
+    const {scope,manager,keeper,sync,market,codex}=JSON.parse(fs.readFileSync(0,'utf8'))
+    const selected=inventory(['turing-sync','turing-keeper'])
+    assert.deepEqual(selected.rows,inventory().rows.filter(r=>['turing-sync','turing-keeper'].includes(r.id)))
+    assert.throws(()=>inventory([]),/SOURCE/)
+    const check=session('search',scope)
+    const read=fs.readFileSync
+    const paths=[]
+    fs.readFileSync=(file,...args)=>{paths.push(file);return read(file,...args)}
+    check.call('notes',scope)
+    assert.ok(paths.some(file=>file.startsWith(keeper)))
+    assert.ok(paths.some(file=>file.startsWith(path.join(market,'plugins/turing-keeper'))))
+    assert.ok(!paths.some(file=>file.startsWith(manager)))
+    check.finish()
+    assert.ok(paths.some(file=>file.startsWith(manager)))
+    fs.readFileSync=read
+
+    const drift=(file,action)=>{
+      const original=read(file)
+      try{
+        fs.appendFileSync(file,'\n')
+        assert.throws(action,/STALE_AUTHORIZATION/)
+      }finally{fs.writeFileSync(file,original)}
+    }
+    drift(path.join(keeper,'keeper.mjs'),()=>check.call('hub',{...scope,terms:['example']}))
+    drift(path.join(sync,'sync.mjs'),()=>check.call('index',{...scope,terms:['example']}))
+    drift(path.join(market,'plugins/turing-keeper/keeper.mjs'),()=>check.call('notes',scope))
+    drift(path.join(market,'.agents/plugins/marketplace.json'),()=>check.call('notes',scope))
+    drift(path.join(codex,'config.toml'),()=>check.call('notes',scope))
+    drift(path.join(manager,'manager.mjs'),()=>check.finish())
+    const registry=path.join(process.env.TURING_SYNC_HOME,'private/state.json')
+    const state=JSON.parse(read(registry))
+    state.projects[0].grants=[]
+    state.revision++
+    fs.writeFileSync(registry,JSON.stringify(state))
+    assert.throws(()=>check.call('notes',scope),/PROJECT_NOT_AUTHORIZED/)
+  `
+  const result=spawnSync(process.execPath,['--input-type=module','-e',program],{cwd:dir('mcp'),env,encoding:'utf8',
+    input:JSON.stringify({scope,manager:dir('manager'),keeper:dir('keeper'),sync:dir('sync'),market,codex}),
+    timeout:30000,windowsHide:true})
+  assert.equal(result.status,0,result.stderr)
 })

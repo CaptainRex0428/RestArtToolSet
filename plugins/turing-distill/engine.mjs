@@ -10,6 +10,10 @@ import {inspect} from './inspect.mjs'
 import {candidatePlan,recordPlan,search,selectedRecord} from './records.mjs'
 import {loadIndex,problems,status,portable,privateState} from './index.mjs'
 import {adapt} from './adapt.mjs'
+import {structurePolicy} from './project-structure.mjs'
+import {classify,arrangement,prepareCatalog,applyCatalog,resolveGroup} from './extraction.mjs'
+import {extractionPlan} from './records.mjs'
+import {directionStatus,directionPlan,projectDirections,classifySubject} from './direction-state.mjs'
 
 const ttl=15*60_000
 const encode=s=>s===null?null:hash(s)
@@ -23,8 +27,9 @@ function ordered(value,depth=0){
 }
 const fixed=['root','projectId']
 const fields={
+  direction:['paths','direction'],
   record:['record','paths','citations','designRef'],candidate:['candidate','paths','citations','designRef'],
-  adapt:['paths','pack','overlay','designRef'],update:['body','overlay','designRef'],rollback:[]
+  adapt:['paths','pack','overlay','designRef'],update:['body','overlay','designRef'],extract:['paths','citations','designRef'],rollback:[]
 }
 function verifyDesign(ctx,designRef){
   if(designRef===undefined)return
@@ -60,8 +65,10 @@ function journal(ctx){
 function plan(input,ctx,expiresAt){
   input=ordered(input)
   const {action,id,designRef}=input
+  const policy=structurePolicy(ctx.root,ctx.projectId)
   check(Object.hasOwn(fields,action)&&slug(id),'INVALID_ACTION')
   keys(input,[...fixed,'action','id',...fields[action]])
+  if(['adapt','update'].includes(action))check(policy.effective,'STRUCTURE_DISABLED')
   verifyDesign(ctx,designRef)
   const {value:index,raw,personal}=loadIndex(ctx)
   const beforeIndex=encode(personal)
@@ -69,6 +76,13 @@ function plan(input,ctx,expiresAt){
   if(undo)check(undo.index===beforeIndex,'STALE_INDEX')
   const writes=[]
   function put(file,after,expected=null){
+    // No active evidence may be rewritten through a manual update, a
+    // regenerated group, or a redundant output chosen as an input.
+    if(action!=='rollback'&&!localFile(file)){
+      const key=v=>process.platform==='win32'?v.toLowerCase():v
+      check(!index.records.some(r=>r.provenance.some(s=>key(s.path)===key(file)))&&
+        !Array.from(inspected?.files.values()??[]).some(s=>key(s.path)===key(file)),'EVIDENCE_PROTECTED')
+    }
     const current=outputRead(ctx,file,true)
     check(encode(current)===expected,'FILE_CONFLICT')
     if(after===current)return
@@ -76,11 +90,13 @@ function plan(input,ctx,expiresAt){
     check(!writes.some(w=>w.path===file),'DUPLICATE_OUTPUT')
     writes.push({path:file,before:current,after})
   }
-  let inspected
+  let inspected,extraction,group,catalog,assessment
   if(action==='rollback'){
     check(undo&&undo.id===id&&undo.files.length>0,'NO_ROLLBACK')
+    if(undo.catalog)catalog=prepareCatalog(ctx,null,undo.catalog)
     for(const old of undo.files){
       check(typeof old.path==='string'&&(localFile(old.path)||old.path===manifest||
+        old.path==='.restart/distill/groups/'+hash(id).slice(0,24)+'.md'||
         index.capabilities.some(c=>c.id===id&&((c.source==='project'&&old.path===c.master)||
           old.path===c.overlay||c.entries.some(e=>e.path===old.path))))&&digest(old.sha256)&&
         (old.before===null||typeof old.before==='string'),'INVALID_RECOVERY')
@@ -91,12 +107,23 @@ function plan(input,ctx,expiresAt){
     if(input.paths!==undefined){
       inspected=inspect(ctx,input.paths)
       check(inspected.selected.length>0&&!inspected.report.issues.some(i=>i.reason==='sensitive'),'UNSAFE_SOURCE')
+      extraction=classify(ctx,inspected,projectDirections(ctx,index))
     }
-    if(action==='record'||action==='candidate'){
+    if(action==='direction'){
+      check(inspected,'INVALID_SOURCE')
+      assessment=directionPlan(ctx,input,index,inspected,put)
+    }else if(['record','candidate','extract'].includes(action)){
       check(inspected&&!index.capabilities.some(c=>c.id===id),'INVALID_SOURCE')
-      if(!(action==='record'?recordPlan:candidatePlan)(input,index,inspected,put))return {status:'unchanged'}
+      const planner={record:recordPlan,candidate:candidatePlan,extract:extractionPlan}[action]
+      const saved=planner(input,index,inspected,put,extraction.report)
+      if(action==='candidate')assessment=classifySubject(projectDirections(ctx,index),{
+        id,name:id,kind:input.candidate.kind,description:input.candidate.description,features:[]})
+      if(policy.effective)group=arrangement(ctx,inspected,extraction.report,id,put,index)
+      catalog=prepareCatalog(ctx,extraction)
+      if(!saved&&!writes.length&&!catalog)return {status:'unchanged',structure:policy,classification:extraction.report,group}
     }else{
       check(action==='update'||input.pack||inspected,'INVALID_SOURCE')
+      if(inspected)check(inspected.selected.every(s=>extraction.report.files.some(r=>s.path===r.path&&r.category==='project')),'UNSAFE_ENTRY')
       if(!adapt(ctx,input,index,inspected,put))return {status:'unchanged'}
       put(manifest,json(portable(index)),encode(raw))
     }
@@ -105,18 +132,27 @@ function plan(input,ctx,expiresAt){
     put(vault,json(privateState(ctx,index)),beforeIndex)
   }
   const sources=inspected?.report.files.map(({path,sha256})=>({path,sha256}))??[]
-  const fingerprinted=hash(JSON.stringify([version,ctx.root,ctx.epoch,store(ctx),encode(raw),expiresAt,input,sources,writes]))
+  const fingerprinted=hash(JSON.stringify([version,ctx.root,ctx.epoch,store(ctx),encode(raw),expiresAt,input,sources,writes,
+    policy.stamp,extraction?.report,group,catalog?.summary,assessment]))
   const binding=index.capabilities.find(row=>row.id===id&&row.source==='pack')
   const preview={status:'preview',projectId:ctx.projectId,id,action,target:'project',storage:writes.every(w=>localFile(w.path))?'private':'project',expiresAt,previewId:fingerprinted,
     ...(binding&&action!=='rollback'?{pack:{pluginId:binding.pluginId,skillId:binding.skillId,
       version:binding.version,fingerprint:binding.fingerprint,packageFingerprint:binding.packageFingerprint}}:{}),
     changes:writes.filter(w=>w.path!==vault).map(w=>({path:w.path,before:encode(w.before),after:encode(w.after),content:w.path===manifest?undefined:w.after})),
-    sources,issues:inspected?.report.issues??[],designRef}
-  return {preview,writes}
+    sources,issues:inspected?.report.issues??[],designRef,structure:policy,classification:extraction?.report,group,catalog:catalog?.summary,
+    assessment,...(action==='direction'?{marketActive:false,scope:'project'}:{})}
+  return {preview,writes,catalog,policy,sources}
 }
-function commit(ctx,input,writes,dir){
+function commit(ctx,input,plan,dir){
+  const {writes,catalog,policy,sources}=plan
+  const current=()=>{
+    ctx.current()
+    check(structurePolicy(ctx.root,ctx.projectId).stamp===policy.stamp,'STALE_STRUCTURE')
+  }
+  const unchanged=()=>{for(const source of sources)check(hash(ctx.read(source.path))===source.sha256,'SOURCE_CHANGED')}
   const last=path.join(dir,'undo.json')
   const recovery={projectId:ctx.projectId,rootKey:hash(ctx.root),id:input.id,index:encode(writes.at(-1).after),
+    ...(catalog&&input.action!=='rollback'?{catalog:{revision:catalog.summary.revision+1,install:catalog.summary.install}}:{}),
     files:input.action==='rollback'?[]:writes.map(w=>({path:w.path,before:w.before,sha256:hash(w.after)}))}
   const rollbackFile=path.join(dir,'pending.json')
   const buffer=json(recovery)
@@ -124,9 +160,11 @@ function commit(ctx,input,writes,dir){
   check(!stat(rollbackFile),'RECOVERY_REQUIRED')
   fs.writeFileSync(rollbackFile,buffer,{mode:0o600,flush:true,flag:'wx'})
   const done=[]
+  let receipt
   try{
+    unchanged()
     for(const w of writes){
-      ctx.current()
+      current()
       check(outputRead(ctx,w.path,true)===w.before,'SOURCE_CHANGED')
       atomic(outputPath(ctx,w.path,true),w.after)
       done.push(w)
@@ -134,11 +172,15 @@ function commit(ctx,input,writes,dir){
     for(const w of writes)check(outputRead(ctx,w.path,true)===w.after,'VERIFY_FAILED')
     const {value}=loadIndex(ctx)
     if(input.action!=='rollback')check(!problems(ctx,value).length,'VERIFY_FAILED')
-    ctx.current()
+    current()
+    unchanged()
+    if(catalog)receipt=applyCatalog(ctx,catalog)
     fs.renameSync(rollbackFile,last)
     return {status:input.action==='rollback'?'rolled-back':'applied',target:'project',id:input.id,
+      group:plan.preview.group,classification:plan.preview.classification,structure:policy,catalog:receipt,
       projectId:ctx.projectId,revision:value.revision,paths:writes.filter(w=>w.path!==vault).map(w=>w.path)}
   }catch(error){
+    if(receipt)applyCatalog(ctx,prepareCatalog(ctx,null,receipt))
     for(const w of done.reverse()){
       check(outputRead(ctx,w.path,true)===w.after,'RECOVERY_REQUIRED')
       atomic(outputPath(ctx,w.path),w.before)
@@ -151,9 +193,14 @@ export function run(op,input){
   check(['status','inspect','search','preview','apply'].includes(op)&&input&&typeof input==='object'&&!Array.isArray(input))
   const ctx=context(input,op)
   if(op!=='preview'&&op!=='apply'){
-    keys(input,[...fixed,...({status:[],inspect:['paths'],search:input.select!==undefined?['select','purpose']:['query','history','offset','limit']})[op]])
-    const result=op==='inspect'?inspect(ctx,input.paths).report:
-      op==='status'?status(ctx,loadIndex(ctx).value):
+    keys(input,[...fixed,...({status:['directions','direction'],inspect:input.groupId!==undefined?['groupId']:['paths'],search:input.select!==undefined?['select','purpose']:['query','terms','history','offset','limit']})[op]])
+    if(input.directions!==undefined)check(typeof input.directions==='boolean')
+    const group=input.groupId!==undefined?resolveGroup(ctx,loadIndex(ctx).value,input.groupId):null
+    const scan=op==='inspect'?inspect(ctx,group?[group.path]:input.paths):null
+    const structure=structurePolicy(ctx.root,ctx.projectId)
+    const result=scan?{...scan.report,structure,...(group?{aliases:group.aliases}:{}),classification:classify(ctx,scan,projectDirections(ctx,loadIndex(ctx).value)).report}:
+      op==='status'&&(input.directions||input.direction!==undefined)?directionStatus(ctx,loadIndex(ctx).value,input):
+      op==='status'?{...status(ctx,loadIndex(ctx).value),structure}:
       input.select!==undefined?selectedRecord(ctx,loadIndex(ctx).value,input,verifyDesign):search(ctx,loadIndex(ctx).value,input)
     ctx.current()
     return result
@@ -185,7 +232,7 @@ export function run(op,input){
     try{
       check(stat(ticket)?.isFile()&&stat(ticket).nlink===1&&fs.readFileSync(ticket,'utf8')===expected,'INVALID_TICKET')
       approved()
-      return commit(ctx,fields,result.writes,dir)
+      return commit(ctx,fields,result,dir)
     }finally{
       if(stat(ticket)?.isFile()&&stat(ticket).nlink===1)fs.unlinkSync(ticket)
     }

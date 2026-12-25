@@ -3,7 +3,8 @@ import path from 'node:path'
 import os from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {spawnSync} from 'node:child_process'
-import {fold} from './installed.mjs'
+import {createHash} from 'node:crypto'
+import {fold,text,inventory as inspectPackages} from './installed.mjs'
 import {featureInventory as inventory} from './pack-state.mjs'
 import {readRegistry,projectScope,assigned} from './project-policy.mjs'
 
@@ -39,6 +40,7 @@ function codex(blocked){
 }
 
 const errors=new Set([
+  'HUB_NOT_CONFIGURED','HUB_CONFLICT','KNOWLEDGE_NOT_AUTHORIZED','INDEX_EMPTY',
   'INSTALL_BLOCKED','INSTALL_BUSY','INSTALL_ROOT','INSTALL_INPUT','INSTALL_SOURCE','CATALOG_INPUT','CATALOG_NOT_FOUND','CATALOG_REVIEW','CATALOG_DUPLICATE','CATALOG_MANUAL',
   'INVALID_INPUT','SOURCE','CODEX_CLI_REQUIRED','CODEX_STATE_UNKNOWN','PROJECT_NOT_AUTHORIZED','PACK_UNAVAILABLE','PACK_CONFLICT','PACK_STALE','PACK_INVALID','PACK_VERSION_MISMATCH','STALE_DESIGN',
   'MCP_DISABLED','MCP_NOT_INSTALLED','STALE_AUTHORIZATION','PACKAGE_NOT_ASSIGNED','TIMEOUT',
@@ -65,6 +67,7 @@ function invoke(file,args,cwd,payload,deadline,cli=false){
     if(cli)throw Error('CODEX_STATE_UNKNOWN')
     let error
     try{error=JSON.parse(result.stderr).error}catch{}
+    if(error==='Need a matching, active Keeper binding')error='BIND_REQUIRED'
     if(error==='Keeper is paused for this project.')error='PAUSED'
     if(error==='Bind the exact project directory first.')error='BIND_REQUIRED'
     throw Error(errors.has(error)?error:'UNAVAILABLE')
@@ -117,6 +120,27 @@ function projectFor(root,projectId,action){
   return {state,project,scope}
 }
 
+// The host supplies the working directory, never a project ID or a path
+// from message text. Ambiguous, nested or retired roots require manual scope.
+export function automaticProject(cwd){
+  directory(cwd)
+  const dir=fold(cwd),state=readRegistry()
+  const matches=state?.projects.flatMap(p=>p.roots.filter(r=>under(r,dir)).map(root=>({p,root})))??[]
+  check(matches.length===1&&matches[0].p.linked,'PROJECT_ID_REQUIRED')
+  const {root,p:{projectId}}=matches[0]
+  check(!state.ambiguousRoots.includes(root)&&!state.protectedRoots.some(r=>r!==root&&
+    (under(r,root)||under(root,r))),'PROJECT_ID_REQUIRED')
+  // Only inherit across ordinary folders, never across a child checkout
+  // or a second native scope, even if it has not been linked yet.
+  for(let current=dir;current!==root;current=path.dirname(current)){
+    check(current!==path.dirname(current)&&!['.git','.codex','.agents','.restart'].includes(path.basename(current))&&
+      ['.git','.codex','.restart'].every(name=>!fs.lstatSync(path.join(current,name),{throwIfNoEntry:false})),
+      'PROJECT_ID_REQUIRED')
+  }
+  projectFor(root,projectId,'search')
+  return {root,projectId}
+}
+
 export function overview(){
   const {market,rows}=inventory()
   return {market,packages:rows.map(({id,version,status,features})=>({
@@ -132,6 +156,12 @@ export function overview(){
 // Every request starts with a fresh snapshot. Separate the local configuration
 // inventory from the effective project state resolved by the Codex host.
 const routes={
+  skills:{plugin:'sync',command:'skill_find',task:'search',requiresTask:'skill_find'},
+  assets:{plugin:'sync',command:'asset_status',task:'search',extra:'assets',requiresTask:'asset_check',projectWide:true},
+  hub:{plugin:'sync',command:'git_query',task:'search',knowledge:true},
+  exchange:{plugin:'sync',command:'exchange_query',task:'search',knowledge:true},
+  experience:{plugin:'distill',command:'search',task:'search'},
+  tools:{plugin:'catalog',command:'status',task:'search'},
   distill_preview:{plugin:'distill',command:'preview',task:'distill_preview'},
   catalog_preview:{plugin:'catalog',command:'preview',task:'catalog_preview'},
   install_preview:{plugin:'manager',command:'install_preview',task:'install_preview',extra:'install'},
@@ -151,13 +181,48 @@ const routes={
   asset_preview:{plugin:'sync',command:'asset_preview',task:'asset_preview',extra:'assets',projectWide:true}
 }
 
-export function session(action,{root,projectId}){
-  const deadline=Date.now()+15000
+// Verify configuration again before and after every read. Keep only a
+// digest for this request. Include the host's per-project override.
+function configDigest(root){
+  const home=codexHome()
+  const config=path.join(home,'config.toml')
+  const source=path.join(home,'.tmp/marketplaces',marketplace,'.agents/plugins/marketplace.json')
+  const local=path.join(root,'.codex/config.toml')
+  const values=[text(config),text(source),fs.lstatSync(local,{throwIfNoEntry:false})?text(local,1048576):null]
+  return createHash('sha256').update(JSON.stringify(values)).digest('hex')
+}
+
+// Snapshots at both ends always include every package. Between them, read
+// fresh source and cache bytes for the executable and its data providers.
+// Skill search can consult any assigned package, so recheck all of them.
+function revalidate(key,route,row,first){
+  const ids=[row.id]
+  if(route.knowledge)ids.push('turing-keeper')
+  if(key==='tools')ids.push('turing-distill')
+  const scoped=route.task==='search'&&key!=='skills'
+  const fresh=scoped?inspectPackages(ids):inventory()
+  const before=scoped?first.rows.filter(r=>ids.includes(r.id)):first.rows
+  check(fresh.market==='verified'&&fresh.rows.length===before.length,'STALE_AUTHORIZATION')
+  for(const expected of before){
+    const next=fresh.rows.find(x=>x.id===expected.id)
+    check(next&&next.hash===expected.hash&&next.version===expected.version&&
+      next.status===expected.status&&next.file===expected.file,'STALE_AUTHORIZATION')
+  }
+}
+
+export function session(action,{root,projectId},budget=15000){
+  const deadline=Date.now()+budget
   check(local(root)&&typeof projectId==='string'&&/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(projectId))
   const canonical=fold(path.resolve(root))
   const {state,project,scope}=projectFor(canonical,projectId,action)
   check(project.roots.length>=1&&project.roots.length<=32,'PROJECT_NOT_AUTHORIZED')
+  let originalConfig
   function guard(){
+    if(originalConfig){
+      let digest
+      try{digest=configDigest(canonical)}catch{throw Error('STALE_AUTHORIZATION')}
+      check(digest===originalConfig,'STALE_AUTHORIZATION')
+    }
     const fresh=projectFor(canonical,projectId,action)
     check(fresh.scope.epoch===scope.epoch&&fresh.state.revision===state.revision,'STALE_AUTHORIZATION')
   }
@@ -173,10 +238,19 @@ export function session(action,{root,projectId}){
     return {rows,native}
   }
   directory(root)
+  originalConfig=configDigest(canonical)
   const first=snapshot(canonical)
+  guard()
   function target(key,snap=first){
     check(Object.hasOwn(routes,key))
     const {task,plugin,command,extra,requiresSearch}=routes[key]
+    const {requiresTask,knowledge}=routes[key]
+    if(requiresTask)check(assigned(project,'mcp',requiresTask),'PACKAGE_NOT_ASSIGNED')
+    if(knowledge){
+      check(state.switches.knowledge&&project.grants.includes('knowledge')&&project.grants.includes('keeper'),'KNOWLEDGE_NOT_AUTHORIZED')
+      check(assigned(project,'keeper','knowledge_query')&&assigned(project,'keeper','query'),'PACKAGE_NOT_ASSIGNED')
+      installed(snap.rows,'keeper',project,state,snap.native)
+    }
     if(requiresSearch)check(assigned(project,'mcp','search'),'PACKAGE_NOT_ASSIGNED')
     check(assigned(project,'mcp',task),'PACKAGE_NOT_ASSIGNED')
     const row=installed(snap.rows,plugin,project,state,snap.native)
@@ -189,6 +263,10 @@ export function session(action,{root,projectId}){
     return row
   }
   return {
+    automatic(){
+      if(process.env.TURING_MCP_CONTEXT==='0')return 'opted_out'
+      try{return automaticProject(root).projectId===projectId?'eligible':'PROJECT_ID_REQUIRED'}catch(err){return reason(err)}
+    },
     count:project.roots.length,index:project.roots.indexOf(canonical),
     enabled(pluginId){
       if(typeof pluginId!=='string'||!pluginId.startsWith('turing-'))return false
@@ -216,8 +294,8 @@ export function session(action,{root,projectId}){
         }
       }
       guard()
-      const fresh=inventory().rows.find(x=>x.id===row.id)
-      check(fresh?.hash===row.hash&&fresh.file===row.file&&fresh.status===row.status,'SOURCE')
+      revalidate(key,route,row,first)
+      guard()
       const output=invoke(process.execPath,[row.file,route.command],path.dirname(row.file),data,deadline)
       guard()
       for(const dir of others)target(key,snapshot(dir))

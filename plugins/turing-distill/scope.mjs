@@ -6,7 +6,7 @@ import {projectScope,withinProject,readRegistry} from './project-policy.mjs'
 import {assertLocalDirectory} from './temp-root.mjs'
 import {fold} from './installed.mjs'
 
-export const version='0.1.1',base='.restart/distill/',manifest=base+'index.json'
+export const version='0.2.0',base='.restart/distill/',manifest=base+'index.json'
 export const check=(ok,code='INVALID_INPUT')=>{if(!ok)throw Error(code)}
 export const hash=value=>createHash('sha256').update(value).digest('hex')
 export const slug=s=>typeof s==='string'&&/^[a-z][a-z0-9-]{0,62}$/.test(s)

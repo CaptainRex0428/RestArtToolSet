@@ -18,3 +18,5 @@
 - Manager checks the official Git marketplace when opened unless disabled. Keep automatic updates off by default. Require a separate local opt-in, review all new installations, preserve project pins and native restrictions, and never run a system scheduler. Background status reads must not extend a page's idle lifetime. Isolate both the updater and the Codex profile in tests.
 
 - Keep pack-state.mjs byte-identical across Sync, Manager, Distill and MCP. A pending slot has no skill entry. Omit the skills field and directory when no slot is active. Activation requires reviewed content, a package version bump, a fresh index and explicit local project approval. Preserve the existing 3D pilot.
+
+- Keep the task lookup hook and Turing MCP search on the same read-only path. Never place prompt text, file names, user-controlled IDs or retrieved excerpts in privileged hook output. Preserve exact assignment and native scope checks. Keep task-match.mjs identical in MCP and Sync and project-structure.mjs identical in Sync, Distill and Catalog. Review the project-local preference separately from grants.

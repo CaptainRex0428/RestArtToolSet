@@ -1,4 +1,6 @@
 import path from 'node:path'
+import {structurePolicy} from './project-structure.mjs'
+import {directionLookup,extract} from './direction-lookup.mjs'
 import {projectScope,privateHome} from './project-policy.mjs'
 import {tools,builtins,artifactUrl} from './tool-recipes.mjs'
 import {check,fields,digest,folder,ticket,lock,save,validateRecord,verifiedRow,validateBinding,catalogFile,catalogData} from './tool-store.mjs'
@@ -7,7 +9,8 @@ const who=['projectId','root']
 const changeFields={
   collect:['record','id'],review:['id','verified'],replace:['record','previous'],
   attach:['id','pluginId','required'],detach:['id','pluginId'],
-  retire:['id'],rollback:[],adopt:['bundle','verified']
+  retire:['id'],rollback:['expectedRevision'],adopt:['bundle','verified'],
+  collect_many:['records','expectedRevision'],extract:['id','paths']
 }
 const approval=['previewId','expiresAt','confirm']
 const portable=row=>({record:row.record,bindings:row.bindings})
@@ -25,7 +28,15 @@ function set(rows,row){
 function mutate(data,o){
   const items=structuredClone(data.items)
   const current=items.find(r=>r.record.id===(o.id??o.record?.id))
-  if(o.action==='collect'){
+  if(o.expectedRevision!==undefined)check(o.expectedRevision===data.revision,'CATALOG_STALE')
+  if(o.action==='collect_many'){
+    check(Array.isArray(o.records)&&o.records.length>=1&&o.records.length<=32&&o.expectedRevision===data.revision)
+    for(const value of o.records){
+      const record=validateRecord(value)
+      if(items.some(x=>digest(x.record)===digest(record)))continue
+      set(items,{record,reviewed:null,bindings:[]})
+    }
+  }else if(o.action==='collect'){
     check(Object.hasOwn(o,'id')!==Object.hasOwn(o,'record'))
     const record=validateRecord(o.record??builtins.get(o.id))
     if(current&&digest(current.record)===digest(record))return items
@@ -112,9 +123,20 @@ export function catalog(op,o){
   const root=folder(o.root)
   const scope=operation=>projectScope(root,o.projectId,'catalog',undefined,operation)
   const active=scope(op)
+  const structure=structurePolicy(root,o.projectId)
   const file=catalogFile(root,o.projectId)
-  if(op==='status')return read(catalogData(file),o)
+  if(op==='status'){
+    const result=read(catalogData(file),o)
+    const lookup=directionLookup(root,o.projectId)
+    const directions=[...result.items.map(r=>r.record),...result.builtins].map(r=>({id:r.id,classification:lookup.classify(r)}))
+    check(scope('status').epoch===active.epoch,'CATALOG_STALE')
+    return {...result,structure,directions,projectDirections:lookup.status}
+  }
   const apply=op==='apply'
+  if(o.action==='extract'){
+    check(scope('preview').epoch===active.epoch,'CATALOG_STALE')
+    return extract(root,o,apply,structure,active.epoch)
+  }
   const release=apply?lock(path.join(privateHome(),'state.lock')):null
   try{
     const actor=scope('preview')
@@ -122,12 +144,19 @@ export function catalog(op,o){
     const data=catalogData(file)
     const items=mutate(data,o)
     const input=Object.fromEntries(Object.entries(o).filter(([k])=>!approval.includes(k)))
-    const token=ticket('CATALOG',[input,actor.epoch,data,items],o,apply)
     const changes=differences(data.items,items)
-    if(!changes.length)return {status:'unchanged',projectId:o.projectId,revision:data.revision}
-    if(!apply)return {status:'preview',projectId:o.projectId,action:o.action,changes,...token,
+    if(!changes.length){
+      check(!apply,'CATALOG_STALE')
+      return {status:'unchanged',projectId:o.projectId,revision:data.revision}
+    }
+    const lookup=directionLookup(root,o.projectId)
+    const directions=changes.map(c=>({id:c.id,classification:lookup.classify((c.after||c.before).record)}))
+    const token=ticket('CATALOG',[input,actor.epoch,structure.stamp,data,items,directions,lookup.status],o,apply)
+    if(!apply)return {status:'preview',projectId:o.projectId,action:o.action,changes,...token,structure,
+      directions,projectDirections:lookup.status,
       localOnly:true,installs:false,reviewRequired:['review','adopt'].includes(o.action)}
     check(digest(data)===digest(catalogData(file))&&scope('apply').epoch===actor.epoch,'CATALOG_STALE')
+    check(structurePolicy(root,o.projectId).stamp===structure.stamp,'CATALOG_STALE')
     const next={schema:1,revision:data.revision+1,items,previous:data.items}
     save(file,next)
     check(digest(catalogData(file))===digest(next),'CATALOG_STATE')

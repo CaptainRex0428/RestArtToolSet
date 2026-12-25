@@ -1,6 +1,6 @@
 {
   "name": "turing-catalog",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "保留工具出处，核对许可和版本，将已审核的工具关联到业务包。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

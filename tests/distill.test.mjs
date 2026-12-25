@@ -20,6 +20,7 @@ function distillCLI(directory){
   return script
 }
 const projectId='gallery'
+const structure=(allowReorganize=true,portable=false)=>grant({action:'structure',projectId,allowReorganize,portable})
 const grant=async args=>{
   const preview=await privateSettings('private_preview',args)
   return privateSettings('private_apply',{...args,previewId:preview.previewId,confirm:true})
@@ -91,6 +92,7 @@ test('nested plugin inspection follows Markdown, script, configuration, hook and
 })
 test('classification separates collisions, divergent transitive dependencies, external, project-only and unknown sources',async t=>{
   const {put,call,preview,file}=await setup(t)
+  await structure()
   const body='[Rules](rules.md)'
   for(const [i,rel] of paths.entries()){
     put(rel,skill(i?'print':'screen',body))
@@ -113,6 +115,7 @@ test('classification separates collisions, divergent transitive dependencies, ex
 })
 test('literal duplicate skills share one master, preserve triggers and resolve future changes through both entries',async t=>{
   const {put,file,get,call,preview,apply}=await setup(t)
+  await structure()
   const originals=paths.map((p,i)=>skill(i?'print':'screen'))
   paths.forEach((p,i)=>put(p,originals[i]))
   assert.equal(call('inspect',{paths}).groups[0].verdict,'shared')
@@ -125,10 +128,12 @@ test('literal duplicate skills share one master, preserve triggers and resolve f
   assert.throws(()=>apply(adapt,plan))
   const master=JSON.parse(get(index)).capabilities[0].master
   function resolve(i){
-    const wrapper=get(paths[i])
+    const adapted=JSON.parse(get(index)).capabilities[0].entries[i].path
+    assert.equal(get(paths[i]),originals[i])
+    const wrapper=get(adapted)
     assert.equal(wrapper.split('---')[1],originals[i].split('---')[1])
     const link=wrapper.match(/\[the shared instructions\]\(([^)]+)\)/)[1]
-    const target=path.posix.join(path.posix.dirname(paths[i]),link)
+    const target=path.posix.join(path.posix.dirname(adapted),link)
     assert.equal(target,master)
     return get(target)
   }
@@ -147,6 +152,7 @@ test('literal duplicate skills share one master, preserve triggers and resolve f
 })
 test('agent adaptation preserves role metadata and restores exact bytes on rollback',async t=>{
   const {put,file,get,apply}=await setup(t)
+  await structure()
   const names=['alpha','beta']
   const entries=names.map(name=>'.codex/agents/'+name+'.toml')
   const original=names.map(name=>'name = "'+name+'"\r\ndescription = "Agent '+name+'"\r\ndeveloper_instructions = """\r\nAlways check the selected file first.\r\n"""\r\n')
@@ -154,8 +160,10 @@ test('agent adaptation preserves role metadata and restores exact bytes on rollb
   apply({...adapt,paths:entries})
   for(const [i,file] of entries.entries()){
     assert.ok(get(file).startsWith('name = "'+names[i]+'"'))
-    assert.match(get(file),/instructions\.md/)
-    assert.doesNotMatch(get(file),/Always check/)
+    assert.equal(get(file),original[i])
+    const adapted=JSON.parse(get(index)).capabilities[0].entries[i].path
+    assert.match(get(adapted),/instructions\.md/)
+    assert.doesNotMatch(get(adapted),/Always check/)
   }
   apply({id:adapt.id,action:'rollback'})
   assert.equal(fs.existsSync(file(index)),false)
@@ -261,6 +269,7 @@ test('pack overlays resolve in Sync with explicit overrides, stay isolated and r
   const {scope,apply,preview,call,file,authorize}=await setup(t,['turing-distill','turing-sync',pluginId],['sync','distill','packs'])
   const {target,cache}=install(pluginId,'0.1.0')
   await authorize(['sync','distill','packs'])
+  await structure()
   const organization=[{id:'tone',text:'Use neutral text',overridable:true},{id:'safety',text:'Never include sensitive data'}]
   const project=[{id:'tone',text:'Use clear documentation',replaces:hash(organization[0].text)}]
   const binding={action:'adapt',id:'writing',pack:{pluginId,skillId},overlay:{schema:1,organization,project}}
@@ -307,7 +316,7 @@ test('installed standalone CLI and MCP enforce the same scope and replay checks'
   const invoke=(name,args)=>({method:'tools/call',params:{name:'distill_'+name,arguments:args}})
   const batch=[{method:'initialize'},{method:'tools/list'},invoke('apply',approval),invoke('apply',approval),invoke('status',{...scope,projectId:'other'})]
   const replies=launch('mcp',batch.map((request,id)=>JSON.stringify({jsonrpc:'2.0',id,...request})).join('\n')+'\n')
-  assert.equal(replies[0].result.serverInfo.version,'0.1.1')
+  assert.equal(replies[0].result.serverInfo.version,'0.2.0')
   assert.equal(replies[1].result.tools.length,5)
   assert.equal(JSON.parse(replies[2].result.content[0].text).status,'applied')
   assert.equal(replies[3].result.isError,true)
@@ -342,11 +351,12 @@ test('a Keeper design reference is rechecked twice and never copied as a second 
 test('interrupted adaptation restores the first write and does not clobber unrelated edits',async t=>{
   const {put,file,get,preview,apply}=await setup(t)
   paths.forEach((file,i)=>put(file,skill(i?'print':'screen')))
+  await structure()
   const before=paths.map(get),approval=preview(adapt)
   const original=fs.renameSync
   let failed=false
   t.mock.method(fs,'renameSync',(a,b)=>{
-    if(!failed&&b.toLowerCase()===file(paths[1]).toLowerCase()){failed=true;throw Error('SIMULATED_IO_FAILURE')}
+    if(!failed&&b.toLowerCase()===file('.restart/distill/masters/projection/adapters/1/skills/print/SKILL.md').toLowerCase()){failed=true;throw Error('SIMULATED_IO_FAILURE')}
     return original(a,b)
   })
   assert.throws(()=>apply(adapt,approval),/SIMULATED_IO_FAILURE/)
@@ -359,6 +369,7 @@ test('interrupted adaptation restores the first write and does not clobber unrel
 
 test('a shared Markdown master and both original entry points retain nested references',async t=>{
   const {put,call,get,apply,preview}=await setup(t)
+  await structure()
   const child=(p,name)=>path.posix.join(path.posix.dirname(p),'references',name)
   for(const [i,p] of paths.entries()){
     put(p,skill(i?'print':'screen','Read [constraints](references/review.md).'))
@@ -371,8 +382,8 @@ test('a shared Markdown master and both original entry points retain nested refe
   put(child(paths[1],'check.md'),'Check both endpoints.')
   apply(adapt)
   const row=JSON.parse(get(index)).capabilities[0]
-  assert.equal(row.dependencies.length,4)
-  for(const p of paths){
+  assert.equal(row.dependencies.length,6)
+  for(const {path:p} of row.entries){
     const graph=call('inspect',{paths:[p]})
     assert.deepEqual(graph.issues,[])
     assert.ok(graph.links.some(l=>l.from===p&&l.to===row.master))
@@ -455,6 +466,7 @@ test('ordinary distillation stays outside git add . and a fresh copy works witho
   git(root,'add','.')
   assert.equal(git(root,'ls-files'),'docs/notes.md')
   paths.forEach((p,i)=>put(p,skill(i?'print':'screen')))
+  await structure()
   apply(adapt)
   apply({action:'update',id:adapt.id,body:'Check all endpoints after applying a filter.'})
   git(root,'add','.')
@@ -462,7 +474,8 @@ test('ordinary distillation stays outside git add . and a fresh copy works witho
   const portable=JSON.parse(get(index))
   assert.deepEqual(Object.keys(portable).sort(),['capabilities','projectId','schema'])
   const master=portable.capabilities[0].master
-  assert.deepEqual(files.sort(),['docs/notes.md',...paths,index,master].sort())
+  const adapters=portable.capabilities[0].entries.map(e=>e.path)
+  assert.deepEqual(files.sort(),['docs/notes.md',...paths,...adapters,index,master].sort())
   assert.doesNotMatch(git(root,'diff','--cached'),/PRIVATE_982|map-check|edge-mismatch|provenance|history|originalSha256|designRef|private:/)
   const copy=path.join(temp,'fresh checkout')
   fs.mkdirSync(copy)
@@ -475,7 +488,7 @@ test('ordinary distillation stays outside git add . and a fresh copy works witho
   assert.equal(report.capabilities,1)
   assert.equal(call('search',{root:copy,query:'PRIVATE_982'}).total,0)
   assert.equal(call('status').records,2)
-  for(const p of paths){
+  for(const p of adapters){
     const graph=call('inspect',{root:copy,paths:[p]})
     assert.ok(graph.links.some(l=>l.from===p&&l.to===master))
   }
@@ -518,6 +531,7 @@ test('private data is inaccessible after a new nested project boundary',async t=
 test('legacy or unknown project manifests remain untouched',async t=>{
   const {put,get,preview}=await setup(t)
   paths.forEach((p,i)=>put(p,skill(i?'print':'screen')))
+  await structure()
   for(const extra of [{records:[]},{history:[]},{unexpected:true}]){
     const raw=JSON.stringify({schema:1,projectId,capabilities:[],...extra})
     put(index,raw)
@@ -596,4 +610,269 @@ test('an unchanged directly cited file does not conceal a changed indirect input
   assert.equal(call('search',request).id,lesson.id)
   put('docs/guide.md','Updated instructions')
   assert.throws(()=>call('search',request),/STALE_EVIDENCE/)
+})
+
+test('local and portable structure policy guards every manual and automatic adaptation; extraction preserves sources',async t=>{
+  const {root,scope,call,put,get,file,apply,preview,authorize}=await setup(t)
+  paths.forEach((p,i)=>put(p,skill(i?'print':'screen')))
+  const files=[...paths,'tools/map.mjs','.mcp.json','vendor/other.py','docs/notes.md']
+  put(files[2],"throw Error('NEVER_EXECUTED')")
+  put(files[3],{mcpServers:{map:{command:'node',args:['./tools/map.mjs']}}})
+  put(files[4],'print("not our tool")')
+  const source=files.map(p=>hash(get(p)))
+  const request={action:'extract',paths:files,id:'map-inventory'}
+  assert.equal(preview(request).storage,'private')
+  assert.throws(()=>preview(adapt),/STRUCTURE_DISABLED/)
+  const disabled=preview(request)
+  await structure(true,true)
+  assert.throws(()=>apply(request,disabled))
+  const first=preview(request)
+  assert.ok(first.group.entries>=4)
+  assert.ok(first.classification.files.some(r=>r.kind==='tool'&&r.category==='project'))
+  assert.ok(first.classification.files.some(r=>r.kind==='mcp'&&r.category==='project'))
+  const policy='.restart/toolset.json',config=get(policy)
+  put(policy,{schema:1,projectId,allowReorganize:false})
+  assert.throws(()=>apply(request,first))
+  assert.equal(preview(request).storage,'private')
+  assert.throws(()=>preview({id:adapt.id,action:'update',body:'Proposed changes'}),/STRUCTURE_DISABLED/)
+  put(policy,config)
+  const approved=preview(request)
+  const result=apply(request,approved)
+  assert.equal(result.group.path,approved.group.path)
+  const guide=get(result.group.path)
+  assert.match(guide,/## skill/)
+  assert.doesNotMatch(guide,/vendor|NEVER_EXECUTED|notes.md/)
+  const resolved=call('inspect',{paths:[result.group.path]})
+  for(const p of files.slice(0,4))assert.ok(resolved.links.some(r=>r.to===p))
+  assert.deepEqual(files.map(p=>hash(get(p))),source)
+  assert.equal(preview(request).status,'unchanged')
+  await structure(false,false)
+  assert.throws(()=>preview(adapt),/STRUCTURE_DISABLED/)
+  apply({id:request.id,action:'rollback'})
+  assert.equal(fs.existsSync(file(result.group.path)),false)
+  const literal=apply(request)
+  assert.equal(literal.group,undefined)
+  assert.ok(literal.paths.every(p=>p.startsWith('private:')))
+  await structure()
+  const plan=preview({...candidate,paths})
+  assert.equal(plan.group.entries,2)
+  await authorize([])
+  assert.throws(()=>apply({...candidate,paths},plan))
+  assert.equal(fs.existsSync(file(plan.group.path)),false)
+  assert.deepEqual(files.map(p=>hash(get(p))),source)
+})
+test('record and candidate use the same opt-in and preserve citations; multi-term search ranks results and stays project scoped',async t=>{
+  const {put,apply,call,get,preview}=await setup(t)
+  put('scripts/verify.mjs','export const direction = 5\n')
+  const source=['docs/notes.md','scripts/verify.mjs']
+  const request={...lesson,paths:source}
+  apply(request)
+  assert.equal(preview(request).status,'unchanged')
+  await structure()
+  const result=apply(request)
+  assert.equal(result.group.entries,1)
+  assert.equal(get(source[1]),'export const direction = 5\n')
+  const another=apply({...candidate,paths:source})
+  assert.equal(another.group.entries,1)
+  const found=call('search',{terms:['projection','direction','private_982'],query:'not found'})
+  assert.equal(found.total,2)
+  assert.equal(found.items[0].id,lesson.id)
+  assert.ok(found.items[0].score>found.items[1].score)
+  assert.throws(()=>call('search',{terms:Array(9).fill('one')}))
+  const {id,version,sha256}=found.items[0]
+  assert.equal(call('search',{select:{id,version,sha256},purpose:'knowledge'}).id,lesson.id)
+})
+test('installed Catalog and Sync route registered external tools by source, batch once, detect conflicts and roll back',async t=>{
+  const {scope,call,put,get,preview,apply,authorize}=await setup(t,['turing-distill','turing-catalog','turing-sync'],['distill','catalog','sync','assets'])
+  const {assetRequest}=await import('../plugins/turing-sync/assets.mjs')
+  const {catalog}=await import('../plugins/turing-catalog/library.mjs')
+  const base=path.join(process.env.CODEX_HOME,'.tmp/marketplaces/restart-toolset')
+  const listing=[]
+  for(const name of ['turing-sync','turing-catalog']){
+    const directory=fileURLToPath(new URL('../plugins/'+name+'/',import.meta.url))
+    const {version}=JSON.parse(fs.readFileSync(path.join(directory,'.codex-plugin/plugin.json')))
+    install(name,version,directory)
+    listing.push({name,source:{source:'local',path:'./plugins/'+name},policy:{installation:'AVAILABLE',authentication:'ON_INSTALL'}})
+  }
+  write(path.join(base,'.agents/plugins/marketplace.json'),{name:'restart-toolset',plugins:listing})
+  fs.appendFileSync(path.join(process.env.CODEX_HOME,'config.toml'),'[plugins."turing-sync@restart-toolset"]\nenabled=true\n')
+  const item={id:'edge-map',kind:'tool',source:'https://example.org/map',name:'Map',author:'Demo',license:'MIT',
+    version:'1.0.0',features:['Geometry inspection'],purpose:'Inspect edges'}
+  const asset={id:'asset-map',name:'Map',source:item.source,kind:'tool',version:item.version,path:'${TOOLS_ROOT}/map',install:'Manual only',verify:'Compare version'}
+  for(const request of [{action:'register',asset,projectId},{action:'attach',id:asset.id,projectId}]){
+    const {expiresAt,previewId}=await assetRequest('asset_preview',request)
+    await assetRequest('asset_apply',{...request,expiresAt,previewId,confirm:true})
+  }
+  const files=['metadata/one.json','metadata/two.json','metadata/alias.json','tools/inspect.mjs','docs/ref.md','docs/check.md']
+  put(files[0],item)
+  put(files[1],{...item,id:'edge-check',source:'https://example.org/check'})
+  put(files[2],item)
+  put(files[3],'throw Error("not executed")')
+  put(files[4],'See https://github.com/jqlang/jq')
+  put(files[5],'Review upstream https://example.org/check')
+  assert.equal(call('inspect',{paths:[files[1]]}).classification.files[0].category,'external-incomplete')
+  const expected=files.map(get)
+  const request={id:'review',action:'extract',paths:files}
+  const plan=preview(request)
+  assert.equal(plan.storage,'private')
+  assert.equal(plan.classification.assets,'checked')
+  assert.equal(plan.classification.files[0].assetIds[0],asset.id)
+  assert.equal(plan.classification.files[4].category,'catalog-reuse')
+  assert.equal(plan.catalog.changes.length,2)
+  assert.equal(catalog('status',scope).total,0)
+  apply(request,plan)
+  assert.equal(catalog('status',scope).total,2)
+  assert.ok(catalog('status',scope).items.every(i=>!i.reviewed&&!i.bindings.length))
+  assert.equal(call('inspect',{paths:[files[0]]}).classification.files[0].category,'catalog-reuse')
+  apply({id:request.id,action:'rollback'})
+  assert.equal(catalog('status',scope).total,0)
+  assert.deepEqual(files.map(get),expected)
+  put(files[2],{...item,version:'2.0.0'})
+  assert.equal(call('inspect',{paths:[files[2]]}).classification.files[0].category,'conflict')
+  const next=preview(request)
+  await authorize(['distill','sync','assets'])
+  assert.throws(()=>apply(request,next))
+  assert.equal(call('status').records,0)
+})
+
+test('Catalog extraction uses the same scope, original evidence, one approval and no manual second adaptation',async t=>{
+  const {scope,call,put,get,apply,authorize}=await setup(t,['turing-distill','turing-catalog'],['distill','catalog'])
+  const {catalog}=await import('../plugins/turing-catalog/library.mjs')
+  install('turing-distill','0.2.0',src)
+  const files=['tools/local.py','docs/notes.md']
+  put(files[0],'# local tool\nprint("not launched")')
+  const args={...scope,action:'extract',id:'automatic',paths:files}
+  const preview=()=>catalog('preview',args)
+  const confirm=({previewId,expiresAt})=>catalog('apply',{...args,previewId,expiresAt,confirm:true})
+  const disabled=preview()
+  assert.equal(disabled.storage,'private')
+  await structure()
+  assert.throws(()=>confirm(disabled))
+  const approved=preview()
+  const result=confirm(approved)
+  assert.equal(result.group.entries,1)
+  assert.match(get(result.group.path),/tools\/local.py/)
+  assert.equal(call('status').records,1)
+  assert.throws(()=>confirm(approved))
+  apply({action:'rollback',id:args.id})
+  assert.equal(call('status').records,0)
+  const stale=preview()
+  await authorize(['catalog'])
+  assert.throws(()=>confirm(stale))
+})
+test('a catalog batch respects pending review, policy changes, stale state and idempotence',async t=>{
+  const {scope}=await setup(t,['turing-distill','turing-catalog'],['distill','catalog'])
+  const {catalog}=await import('../plugins/turing-catalog/library.mjs')
+  const item={id:'map',kind:'tool',name:'Map',author:'Demo',license:'MIT',source:'https://example.org/map',
+    purpose:'Compare map versions',version:'2.0',features:['Compare']}
+  const request={...scope,action:'collect_many',expectedRevision:0,records:[item,item]}
+  const preview=()=>catalog('preview',request)
+  const confirm=({previewId,expiresAt})=>catalog('apply',{...request,previewId,expiresAt,confirm:true})
+  const before=preview()
+  await structure()
+  assert.throws(()=>confirm(before),/CATALOG_STALE/)
+  const approved=preview()
+  assert.equal(approved.changes.length,1)
+  assert.equal(approved.structure.effective,true)
+  confirm(approved)
+  assert.throws(()=>confirm(approved))
+  assert.equal(catalog('status',scope).items[0].state,'collected')
+  assert.equal(catalog('preview',{...request,expectedRevision:1}).status,'unchanged')
+})
+
+const geodesy={id:'geodesy',name:'大地测量',scope:'以地面控制点和卫星观测值建立坐标基准，计算水准闭合差并完成高程平差。',
+  exclusions:['三维建模和网格导出','论文检索和研究综述'],deliverables:['坐标基准成果表','水准闭合差报告'],
+  acceptance:['坐标基准经独立控制点复测通过','水准闭合差小于四毫米'],keywords:['坐标基准','水准闭合差','高程平差'],
+  nearest:[{id:'three-d',overlap:'三维建模也用空间坐标',difference:'坐标基准要通过控制点复测'},
+    {id:'research',overlap:'研究综述也要核对数据来源',difference:'水准闭合差必须经现场观测核算'}],
+  evidence:[{path:'a.md',line:1,claim:'控制点复测用于验证坐标基准'},{path:'b.md',line:1,claim:'现场观测值用于计算水准闭合差'}]}
+test('project-only directions require two actual claims and live independent review, inform later Catalog and Distill and never activate a plugin',async t=>{
+  const {call,put,apply,preview,file,scope,authorize}=await setup(t,['turing-distill','turing-catalog'],['distill','catalog'])
+  const {catalog}=await import('../plugins/turing-catalog/library.mjs')
+  const request={action:'direction',id:'geodesy',direction:geodesy,paths:['a.md','b.md']}
+  const before=call('status',{directions:true})
+  assert.ok(!before.directions.some(d=>d.id==='geodesy'))
+  assert.ok(call('status',{direction:geodesy}).assessment.accepted)
+  put('a.md',geodesy.evidence[0].claim)
+  put('b.md','Completely unrelated')
+  assert.throws(()=>preview(request),/INVALID_EVIDENCE/)
+  put('b.md',geodesy.evidence[1].claim)
+  assert.throws(()=>preview({...request,direction:{...geodesy,exclusions:[]}}))
+  const first=preview(request)
+  assert.equal(first.assessment.accepted,true)
+  assert.equal(first.storage,'private')
+  assert.equal(first.marketActive,false)
+  put('b.md',geodesy.evidence[1].claim+'；核验完成。')
+  assert.throws(()=>apply(request,first))
+  const approved=preview(request)
+  assert.throws(()=>apply({...request,direction:{...geodesy,name:'Changed outcome'}},approved))
+  apply(request,approved)
+  assert.equal(fs.existsSync(file('.restart')),false)
+  assert.throws(()=>preview(request),/DIRECTION_CONFLICT/)
+  const state=call('status',{directions:true})
+  const current=state.directions.find(d=>d.id==='geodesy')
+  assert.equal(current.status,'project')
+  assert.equal(current.marketActive,false)
+  assert.equal(current.evidence,undefined)
+  assert.ok(!call('status',{direction:geodesy}).assessment.accepted)
+  const hit=call('search',{terms:['大地测量','水准闭合差']}).items[0]
+  assert.equal(hit.id,'geodesy')
+  assert.equal(hit.type,'direction')
+  assert.equal(hit.marketActive,false)
+  assert.equal(hit.status,'project')
+  assert.ok(hit.snippet.length<=240)
+  assert.throws(()=>call('search',{select:{id:hit.id,version:hit.version,sha256:hit.sha256},purpose:'knowledge'}))
+  const record={id:'survey',kind:'tool',name:'大地测量',purpose:'坐标基准和水准闭合差',features:['高程平差'],
+    author:'Example',license:'MIT',version:'1.0',source:'https://example.org/survey'}
+  put('skills/survey/SKILL.md',skill('survey').replace('Resolve survey without changing scope.','大地测量 坐标基准 水准闭合差 高程平差'))
+  const inspected=call('inspect',{paths:['skills/survey/SKILL.md']})
+  assert.ok(inspected.classification.files[0].direction.matches.some(x=>x.id==='geodesy'))
+  install('turing-distill','0.2.0',src)
+  const proposal=catalog('preview',{...scope,action:'collect',record})
+  assert.equal(proposal.projectDirections,'checked')
+  assert.ok(proposal.directions[0].classification.matches.some(x=>x.id==='geodesy'))
+  put('a.md','Stale evidence')
+  assert.equal(call('search',{terms:['大地测量']}).total,0)
+  assert.ok(!call('status',{directions:true}).directions.some(d=>d.id==='geodesy'))
+  assert.throws(()=>catalog('apply',{...scope,action:'collect',record,confirm:true,previewId:proposal.previewId,expiresAt:proposal.expiresAt}))
+  apply({action:'rollback',id:request.id})
+  assert.equal(call('status').records,0)
+  await authorize(['catalog'])
+  assert.throws(()=>call('status',{directions:true}))
+  assert.equal(catalog('status',scope).projectDirections,'unavailable')
+})
+
+test('a structure group resolves one original and explicit aliases without duplicating bodies, detects stale references and does not register extra skills',async t=>{
+  const {put,get,apply,preview,call,file}=await setup(t)
+  await structure()
+  const docs=paths.map((p,i)=>skill(i?'print':'screen','Review both edges exactly once.').replace(/Resolve .+ without changing scope\./,'Check the same screen and print output.'))
+  paths.forEach((p,i)=>put(p,docs[i]))
+  const args={...candidate,paths}
+  const result=apply(args)
+  assert.equal(result.group.entries,2)
+  assert.equal(result.group.groups,1)
+  const group=call('inspect',{groupId:args.id})
+  assert.deepEqual(group.aliases,[{entry:paths[0],original:paths[1]}])
+  assert.ok(group.links.some(edge=>edge.to===paths[1]))
+  assert.equal(call('status').groups[0].aliases,1)
+  assert.doesNotMatch(get(result.group.path),/Review both edges exactly once/)
+  assert.equal(fs.existsSync(file('.restart/distill/masters')),false)
+  assert.deepEqual(paths.map(get),docs)
+  put(paths[0],docs[0]+'new data')
+  assert.throws(()=>call('inspect',{groupId:args.id}),/STALE_GROUP/)
+  assert.equal(call('status').status,'stale')
+  put(paths[0],docs[0])
+  put(result.group.path,'manual edits')
+  assert.throws(()=>preview(args),/FILE_CONFLICT/)
+  assert.throws(()=>call('inspect',{groupId:args.id}),/STALE_GROUP/)
+})
+test('installed CLI and MCP reject manual adaption while structure is disabled',async t=>{
+  const {temp,scope,put}=await setup(t)
+  paths.forEach((p,i)=>put(p,skill(i?'print':'screen')))
+  const selected={...scope,...adapt}
+  const invoke=(op,input)=>spawnSync(process.execPath,[distillCLI(src),op],{cwd:temp,encoding:'utf8',input:JSON.stringify(input)+'\n'})
+  const direct=invoke('preview',selected)
+  assert.equal(JSON.parse(direct.stderr).error,'STRUCTURE_DISABLED')
+  const rpc=invoke('mcp',{jsonrpc:'2.0',method:'tools/call',id:1,params:{name:'distill_preview',arguments:selected}})
+  assert.equal(JSON.parse(rpc.stdout).result.content[0].text,'STRUCTURE_DISABLED')
 })

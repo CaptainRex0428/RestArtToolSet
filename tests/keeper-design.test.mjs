@@ -280,7 +280,7 @@ test('cold cache, three discoverable skills, CLI and stdio MCP run without anoth
   const manifest=JSON.parse(fs.readFileSync(path.join(cache,'.codex-plugin','plugin.json'),'utf8'))
   const skills=path.join(cache,manifest.skills)
   for(const name of ['turing-keeper','keeper-design-distill','keeper-design-context']){
-    assert.ok(fs.readFileSync(path.join(skills,name,'SKILL.md'),'utf8').includes('name: '+name+'\n'))
+    assert.ok(fs.readFileSync(path.join(skills,name,'SKILL.md'),'utf8').replaceAll('\r\n','\n').includes('name: '+name+'\n'))
   }
   const spec=JSON.parse(fs.readFileSync(path.join(cache,'.mcp.json'),'utf8')).mcpServers.turing_keeper
   assert.deepEqual(spec.args,['./keeper.mjs','mcp'])

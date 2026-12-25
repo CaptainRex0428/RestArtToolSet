@@ -132,14 +132,14 @@ function controller(input,now,updater,openFolder,pickFolder){
     return {cancelled:true}
    }
    only(data,['action','revision','confirm'])
-   check(data.action==='probe'&&data.confirm===true)
-   return knowledge.probe(data.revision)
+   check(['probe','mirror'].includes(data.action)&&data.confirm===true)
+   return knowledge[data.action](data.revision)
   }
   if(op==='summary')return summarize()
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.5.1')]
+   const reports=[requirementsStatus('turing-manager','0.6.0')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))

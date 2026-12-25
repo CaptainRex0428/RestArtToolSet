@@ -15,7 +15,7 @@ const fold=s=>process.platform==='win32'?path.resolve(s).toLowerCase():path.reso
 const list=(a,p,n=128)=>Array.isArray(a)&&a.length<=n&&a.every(p)&&new Set(a).size===a.length
 const actions={
  settings:['switches','preferences','target'],link:['projectId','name','sidebarId','roots','packages','items'],
- assign:['projectId','packages','items'],authorize:['projectId','grants'],remove:['projectId','mode'],
+ structure:['projectId','allowReorganize','portable'],assign:['projectId','packages','items'],authorize:['projectId','grants'],remove:['projectId','mode'],
  restore:['mode','projectIds'],sync:['resolutions'],rollback:['revision']
 }
 const refItem=/^project:ref1([dg])-[a-f0-9]{64}$/
@@ -89,7 +89,7 @@ function references(dev,root,projectId,kinds){
   return out
  }catch{throw Error('REF_ROOT')}
 }
-export const workspaceErrors=['TEMP_INPUT','TEMP_UNSAFE','TEMP_STALE','ROOTS_REQUIRED','ASSET_UNSAFE','ASSET_INVALID_PATH','ASSET_INVALID_INPUT','ASSET_DUPLICATE_ID','ASSET_DUPLICATE_LOCATION','ASSET_DUPLICATE_SOURCE','ASSET_UNAVAILABLE','ASSET_ALREADY_ATTACHED','AUTO_SCOPE','AUTO_BASE','AUTO_STOP','AUTO_ACTIVE','REF_ROOT','ACCESS','SIDEBAR','PRIVATE','PRIVATE_CREDENTIALS','PRIVATE_AUTH','PRIVATE_CONFLICT','PRIVATE_UNSAFE','PRIVATE_TRANSPORT','PRIVATE_NOT_PRIVATE','PRIVATE_SIZE','PRIVATE_ETAG','PRIVATE_INVALID','PRIVATE_TIMEOUT','PRIVATE_STORAGE','PRIVATE_DRIVER','PRIVATE_OFFLINE']
+export const workspaceErrors=['PRIVATE_STRUCTURE_UNSAFE','PRIVATE_STALE_PREVIEW','TEMP_INPUT','TEMP_UNSAFE','TEMP_STALE','ROOTS_REQUIRED','ASSET_UNSAFE','ASSET_INVALID_PATH','ASSET_INVALID_INPUT','ASSET_DUPLICATE_ID','ASSET_DUPLICATE_LOCATION','ASSET_DUPLICATE_SOURCE','ASSET_UNAVAILABLE','ASSET_ALREADY_ATTACHED','AUTO_SCOPE','AUTO_BASE','AUTO_STOP','AUTO_ACTIVE','REF_ROOT','ACCESS','SIDEBAR','PRIVATE','PRIVATE_CREDENTIALS','PRIVATE_AUTH','PRIVATE_CONFLICT','PRIVATE_UNSAFE','PRIVATE_TRANSPORT','PRIVATE_NOT_PRIVATE','PRIVATE_SIZE','PRIVATE_ETAG','PRIVATE_INVALID','PRIVATE_TIMEOUT','PRIVATE_STORAGE','PRIVATE_DRIVER','PRIVATE_OFFLINE']
 export function projectSnapshot(doc){
  check(object(doc)&&doc.schemaVersion===2&&Array.isArray(doc.projects)&&doc.projects.length<=256,'SIDEBAR')
  const projects=[],ids=new Set()
@@ -119,6 +119,7 @@ function validate(body,sidebar){
   if(action==='assign'||pref.packages!==undefined)check(list(pref.packages,id))
   if(action==='assign'||pref.items!==undefined)check(list(pref.items,v=>text(v,140)&&(/^[a-z][a-z0-9_-]*:[a-z0-9_.-]+$/i.test(v)||/^version:turing-[a-z][a-z0-9-]{0,39}@(?:market|\d+\.\d+\.\d+)$/.test(v)),256))
  }
+ if(action==='structure')check(id(projectId)&&typeof body.allowReorganize==='boolean'&&typeof body.portable==='boolean')
  if(action==='authorize')check(list(body.grants,v=>['keeper','sync','knowledge','recovery','contribution','assets','mcp','distill','catalog','install','packs'].includes(v)))
  if(action==='remove')check(['local','unmanage','everywhere'].includes(mode))
  if(action==='restore'){
@@ -179,7 +180,7 @@ export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{}}){
   check(['private_status','private_preview','private_apply','recovery_status','recovery_preview','recovery_apply','contribution_status','contribution_preview','contribution_apply','requirements_status','roots_status','pack_resolve'].includes(cmd))
   const tool=runtime('sync')
   check(tool,'SYNC')
-  check(/^0\.6\.\d+$/.test(tool.version)||/^0\.5\.\d+$/.test(tool.version)&&Number(tool.version.split('.')[2])>=3,'COMPAT')
+  check(/^0\.[67]\.\d+$/.test(tool.version)||/^0\.5\.\d+$/.test(tool.version)&&Number(tool.version.split('.')[2])>=3,'COMPAT')
   const out=JSON.parse(await cli(process.execPath,[tool.file,cmd],input))
   check(object(out)&&!out.error,'PRIVATE')
   return out

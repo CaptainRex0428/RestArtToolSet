@@ -1,13 +1,13 @@
 {
   "name": "turing-mcp",
-  "version": "0.2.1",
-  "description": "查看项目可用的 Keeper 和 Sync 功能，搜索项目记录，预览修改。",
+  "version": "0.3.0",
+  "description": "为已授权项目检索技能、智能体、工具、经验和知识库文档。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Turing MCP",
-    "shortDescription": "查项目记录、核对权限、预览修改。",
-    "longDescription": "查看本机装了哪些插件、当前项目能用哪些功能。可以搜索笔记和设计依据，预览知识草稿或资产变更。保存时请回到原插件确认。",
+    "shortDescription": "开始任务时，先查项目资料和知识库。",
+    "longDescription": "核对当前项目授权，按任务检索可用技能、智能体、工具和经验，并查找已同步到本机的知识库文档。保存改动仍需到原插件确认。",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools",
     "brandColor": "#157B78",
@@ -16,5 +16,6 @@
       "查一下项目记忆和设计决策。",
       "预览技能、智能体和钩子的改动。"
     ]
-  }
+  },
+  "hooks": "./hooks/hooks.json"
 }

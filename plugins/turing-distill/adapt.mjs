@@ -97,7 +97,7 @@ export function adapt(ctx,input,index,scan,put){
       (n.trigger!==first.trigger||n.description===first.description)),'NOT_IDENTICAL')
     check(!sources.some(n=>n.closure.some(d=>sources.includes(d)||['plugin','mcp','hook','skill','agent'].includes(d.kind))),'UNSAFE_DEPENDENCY')
     check(!index.capabilities.some(c=>c.entries.some(e=>input.paths.includes(e.path))),'ALREADY_ADAPTED')
-    const dependencies=new Map(sources.flatMap(n=>n.closure.map(d=>[d.path,stamp(d)])))
+    const dependencies=new Map(sources.flatMap(n=>[n,...n.closure].map(d=>[d.path,stamp(d)])))
     Object.assign(row,{kind:first.kind,source:'project',master:base+'masters/'+id+'/'+(first.kind==='skill'?'SKILL.md':'instructions.md'),
       provenance:sources.map(stamp),dependencies:[...dependencies.values()]})
     const content=reviewedMaster(row,first.body,first.path)
@@ -106,7 +106,7 @@ export function adapt(ctx,input,index,scan,put){
   }else{
     check(!input.paths&&previous.source==='project'&&(body||overlay),'INVALID_UPDATE')
     if(body){
-      const content=reviewedMaster(row,body,row.entries[0].path)
+      const content=reviewedMaster(row,body,row.provenance[0]?.path??row.dependencies[0]?.path??row.entries[0].path)
       row.fingerprint=hash(content)
       put(row.master,content,previous.fingerprint)
     }
@@ -126,12 +126,17 @@ export function adapt(ctx,input,index,scan,put){
   }
   if(row.source==='project'&&(!previous||!!previous.overlay!==!!row.overlay)){
     const sources=previous?previous.entries.map(e=>({path:e.path,...entry(e.path,ctx.read(e.path)),sha256:e.sha256})):scan.selected
-    row.entries=sources.map(source=>{
-      const raw=wrapper(row,source)
-      const parsed=entry(source.path,raw)
+    row.entries=sources.map((source,i)=>{
+      // Originals may be cited by Keeper or by a different project. An
+      // adapted entry must never replace the source, even for manual adapt.
+      const folder=base+'masters/'+id+'/adapters/'+i+'/'
+      const target=folder+(source.kind==='skill'?'skills/'+source.trigger+'/SKILL.md':'agents/'+source.trigger+'.toml')
+      check(!previous||source.path===target,'LEGACY_ENTRY_PROTECTED')
+      const raw=wrapper(row,{...source,path:target})
+      const parsed=entry(target,raw)
       check(parsed.trigger===source.trigger&&parsed.description===source.description,'TRIGGER_CHANGED')
-      put(source.path,raw,source.sha256)
-      return {path:source.path,trigger:source.trigger,sha256:hash(raw)}
+      put(target,raw,previous?source.sha256:null)
+      return {path:target,trigger:source.trigger,sha256:hash(raw)}
     })
   }
   if(input.designRef)row.designRef=input.designRef

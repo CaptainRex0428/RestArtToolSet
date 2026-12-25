@@ -1,3 +1,4 @@
+import {rank,documentText} from './task-match.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {randomUUID} from 'node:crypto'
@@ -15,7 +16,7 @@ const fields={
   git_queue:['profile','includeAssets','includeKnowledge','previewId','ids','confirm','public'],
   git_cancel:['profile','ids','confirm'],
   git_run:['profile','confirm'],
-  git_query:['query','history','offset','limit'],
+  git_query:['query','entryId','terms','history','offset','limit'],
   git_refresh:['profile','confirm']
 }
 function exclusive(file,fn) {
@@ -67,7 +68,7 @@ function refresh(file,config) {
   const state=load(file)
   return withHub(config,state.head,(head,items)=>{
     const pulled=additions(state.items,items)
-    if (head!==state.head) save(file,{head,pending:[],items})
+    save(file,{head,pending:[],items,checkedAt:Date.now()})
     return {branch,head,received:items.length,pulled}
   })
 }
@@ -97,10 +98,31 @@ function sync(file,state,source,o,config) {
       })
       for (const row of batch) published.add(row.id)
     }
-    const updated={projectId,head,grant:state.grant,items:[...items,...batch].sort(sort),pending:state.pending.filter(id=>!published.has(id))}
+    const updated={projectId,head,checkedAt:Date.now(),grant:state.grant,items:[...items,...batch].sort(sort),pending:state.pending.filter(id=>!published.has(id))}
     if (digest(updated)!==digest(state)) save(file,updated)
     return {...info(updated,source),pushed:batch.length,pulled}
   })
+}
+// A read-only Hub refresh and a project sync produce independent snapshots.
+// Only the selected project's rows may enter a search. Prefer the snapshot
+// containing the other one, and refuse divergent histories.
+function cachedProject(state,config,projectId){
+  const mirror=load(config.mirror)
+  const scoped=mirror.items.filter(row=>row.projectId===projectId)
+  const covers=(a,b)=>{
+    const ids=new Set(a.map(item=>item.id))
+    return b.every(item=>ids.has(item.id))
+  }
+  const globalCovers=covers(scoped,state.items),localCovers=covers(state.items,scoped)
+  check(globalCovers||localCovers,'HUB_CONFLICT')
+  // A queue change may touch a receipt without refreshing it. Unknown
+  // verification age is deliberately reported as stale for legacy receipts.
+  const useGlobal=mirror.head&&globalCovers&&(!state.head||!localCovers||
+    (mirror.checkedAt??0)>=(state.checkedAt??0))
+  const chosen=useGlobal?{...state,head:mirror.head,items:scoped,checkedAt:mirror.checkedAt}:state
+  const age=Date.now()-chosen.checkedAt
+  const cache=!chosen.head?'empty':!Number.isSafeInteger(chosen.checkedAt)||age<0||age>86400000?'stale':'snapshot'
+  return {chosen,cache}
 }
 function review(file,state,source,op,o,page,config) {
   const target=config.url
@@ -113,8 +135,8 @@ function review(file,state,source,op,o,page,config) {
     check(o.query===undefined || typeof o.query==='string','Invalid query')
     const items=state.items.filter(row=>!blocked.has(row.entry.eventId)
       && (view.verdict(row.id,row.entry)==='active'||(o.history && view.verdict(row.id,row.entry)==='superseded'))
-      && JSON.stringify(row.entry).toLowerCase().includes((o.query||'').toLowerCase()))
-    return {...status,verified:false,...page(items,o)}
+      && (!o.entryId||row.id===o.entryId)&&JSON.stringify(row.entry).toLowerCase().includes((o.query||'').toLowerCase()))
+    return {...status,verified:false,...page(o.terms?rank(items,o.terms,documentText):items,o)}
   }
   if (op!=='git_preview') check(Array.isArray(o.ids) && o.ids.length && o.ids.length<=100 &&
     o.ids.every(validatedId) && new Set(o.ids).size===o.ids.length,'Select 1 to 100 distinct Hub IDs')
@@ -175,7 +197,7 @@ export function hub(op,o,page,gitPath) {
       return next
     })
   }
-  check(config,'Configure the GitHub knowledge repository first')
+  check(config,op==='git_query'&&(o.terms||o.entryId)?'HUB_NOT_CONFIGURED':'Configure the GitHub knowledge repository first')
   expected(config)
   if (gitPath) config.gitPath=gitPath
   if (op==='git_probe') return probe(config)
@@ -194,6 +216,15 @@ export function hub(op,o,page,gitPath) {
       includeKnowledge:!!o.includeKnowledge || !!state.pending.length})
     source.grant=digest([epoch,source.epoch,config.profile])
     check(source.root===root,'Project moved during review')
+    if(op==='git_query'&&(o.terms||Object.hasOwn(o,'entryId'))){
+      if(Object.hasOwn(o,'entryId'))check(validatedId(o.entryId)&&typeof o.entryId==='string'&&!o.terms,'INVALID_INPUT')
+      check(!o.history&&!o.query,'INVALID_INPUT')
+      const {chosen,cache}=cachedProject(state,config,o.projectId)
+      const result=review(file,chosen,source,op,o,page,config)
+      const current=currentProfile()
+      check(current.config?.profile===config.profile&&current.epoch===epoch,'STALE_AUTHORIZATION')
+      return {...result,profile:config.profile,cache}
+    }
     const result=op==='git_run'?sync(file,state,source,o,config):review(file,state,source,op,o,page,config)
     return {...result,profile:config.profile}
   }

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-distill",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "skills": [
     {
       "skillId": "architecture-distiller",
@@ -259,7 +259,7 @@
       "skillId": "project-adapter",
       "entry": "SKILL.md",
       "description": "Review a reversible project-local shared master or a bound feature-pack overlay. Use for 共用母版, 项目适配 or 回滚适配.",
-      "fingerprint": "000bdf749118b00cc073faca1256c44487cabe6cb2d235ad6f1bee4ddc549231",
+      "fingerprint": "533c5fd6e53725a25d33fefad5a2bf5ace1185f50d97032d39b0c379a3fda541",
       "files": [
         {
           "path": "SKILL.md",
@@ -274,8 +274,8 @@
         },
         {
           "path": "references/adapt.md",
-          "bytes": 774,
-          "sha256": "84e26c62574938d50104b64ad914951039a649e0342a44344439f079e72a5d4d",
+          "bytes": 1097,
+          "sha256": "c348e872b954ee7dcc31a380bd8073a7e60ab55727dc0955bbdbb83e9ddfb037",
           "links": [
             {
               "label": "the binding contract",
@@ -294,13 +294,13 @@
     {
       "skillId": "project-inspector",
       "entry": "SKILL.md",
-      "description": "Inspect selected project capabilities and entry points without changing them. Use for 盘点项目能力 or 看项目里有哪些脚本和插件.",
-      "fingerprint": "9835d5cbc0d636cfb3027a6c345259390ba56b69904ef780f7118af830986550",
+      "description": "Inspect project capabilities, extract selected tools, classify directions or assess an independent new project direction. Use for 盘点项目能力, 提取工具, 查已有方向 or 新方向独立性检查.",
+      "fingerprint": "b3623c58765ee5fcb3ae57521ef44782b7662d3bf85dc5f88df6ae8ac1e58402",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 644,
-          "sha256": "4f46cdfe3eb97413d679e988d6c52b3993f11014937f46d2d0302dec8c8985b9",
+          "bytes": 850,
+          "sha256": "5015394dd12a59c815e83d082cba3fe45c9f1d56dbdbbe6e3a6f53720d04a67c",
           "links": [
             {
               "label": "Inventory a selected area",
@@ -310,8 +310,8 @@
         },
         {
           "path": "references/inventory.md",
-          "bytes": 934,
-          "sha256": "190fe880f9951b6deeea6135bbaa26a614f691a60a65a02598674b0a3c3b6902",
+          "bytes": 2656,
+          "sha256": "ed614f433fe57aa63169bd0f21adaf12022e56ba9e53975a1c6f6148ebe96bf8",
           "links": [
             {
               "label": "the scope checklist",

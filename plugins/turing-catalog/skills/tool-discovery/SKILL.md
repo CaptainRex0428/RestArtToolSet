@@ -8,6 +8,6 @@ description: "在项目内查找已有工具、插件、模型和工作流，按
 按当前问题选读一项。
 
 - [已有线索，先查重](references/lookup.md)
-- [新链接收录示例](references/collect.md)
+- [收录新链接或从项目提取工具](references/collect.md)
 
-仅处理本次请求，默认留在项目内。
+检查结果中的 structure 和 directions。只有明确要求提取时才查看指定项目文件。方向匹配不授予安装权限。

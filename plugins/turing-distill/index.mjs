@@ -1,7 +1,7 @@
 import {base,manifest,check,hash,parse,digest,slug,safePath,local,vault,outputRead} from './scope.mjs'
 import {checkPack} from './adapt.mjs'
 
-const kinds=['method','architecture','standard','experience','skill','agent']
+const kinds=['method','architecture','standard','experience','skill','agent','extraction','direction']
 const validEntry=p=>/(?:^|\/)(?:skills\/[a-z][a-z0-9-]*\/SKILL\.md|agents\/[a-z][a-z0-9-]*\.toml)$/.test(p)&&!p.startsWith(base)
 const bounded=rows=>Array.isArray(rows)&&rows.length<=512
 const ref=s=>s&&digest(s.sha256)&&safePath(s.path)
@@ -17,9 +17,9 @@ export function portable(index){
   return {schema:1,projectId:index.projectId,capabilities}
 }
 export function privateState(ctx,index){
-  const {projectId,revision,records}=index
+  const {projectId,revision,records,groups}=index
   const details=index.capabilities.map(({id,history,provenance,designRef})=>({id,history,provenance,designRef}))
-  return {schema:1,projectId,key:ctx.indexKey,revision,records,details}
+  return {schema:1,projectId,key:ctx.indexKey,revision,records,details,groups}
 }
 export function loadIndex(ctx){
   const raw=ctx.read(manifest,true),personal=outputRead(ctx,vault,true)
@@ -28,10 +28,14 @@ export function loadIndex(ctx){
   exactFields(doc,['schema','projectId','capabilities'])
   valid(doc.schema===1&&doc.projectId===ctx.projectId&&bounded(doc.capabilities))
   const state=personal===null?{schema:1,projectId:ctx.projectId,key:ctx.indexKey,records:[],revision:0,details:[]}:parse(personal)
-  exactFields(state,['schema','key','projectId','records','details','revision'])
+  exactFields(state,['schema','key','projectId','records','details','revision','groups'])
   valid(state.schema===1&&state.projectId===ctx.projectId&&state.key===ctx.indexKey&&
     Number.isSafeInteger(state.revision)&&state.revision>=0&&bounded(state.records)&&bounded(state.details))
-  const value={...doc,records:state.records,revision:state.revision}
+  const value={...doc,records:state.records,revision:state.revision,groups:state.groups??[]}
+  valid(bounded(value.groups))
+  for(const g of value.groups)valid(slug(g.id)&&ref(g)&&g.path===base+'groups/'+hash(g.id).slice(0,24)+'.md'&&
+    bounded(g.members)&&g.members.every(ref)&&bounded(g.aliases)&&g.aliases.every(pair=>
+      g.members.some(m=>m.path===pair.entry)&&g.members.some(m=>m.path===pair.original)))
   const ids=new Set(),files=new Set()
   for(const row of value.capabilities){
     exactFields(row,portableFields)
@@ -46,9 +50,10 @@ export function loadIndex(ctx){
     ids.add(row.id)
     if(row.source==='project'){
       valid(row.entries.length>1&&row.master===base+'masters/'+row.id+'/'+(row.kind==='agent'?'instructions.md':'SKILL.md'))
-      for(const e of row.entries){
+      for(const [i,e] of row.entries.entries()){
         exactFields(e,['path','trigger','sha256'])
-        valid(ref(e)&&validEntry(e.path)&&slug(e.trigger)&&!files.has(e.path))
+        const adapter=base+'masters/'+row.id+'/adapters/'+i+'/'+(row.kind==='skill'?'skills/'+e.trigger+'/SKILL.md':'agents/'+e.trigger+'.toml')
+        valid(ref(e)&&(e.path===adapter||validEntry(e.path))&&slug(e.trigger)&&!files.has(e.path))
         files.add(e.path)
       }
     }else valid(row.source==='pack'&&slug(row.pluginId)&&slug(row.skillId)&&row.master==='skills/'+row.skillId+'/SKILL.md'&&
@@ -112,12 +117,17 @@ export function status(ctx,index){
     const head=node(row.path,['skill','agent'].includes(row.type)?row.type:'data',row.id+' v'+row.version,
       latest.get(row.id)===row?{head:true}:{})
     evidence(head,row,row.type==='experience'?'经验来源':'提炼自')
-    const method=['skill','agent'].includes(row.type)?'capability-builder':row.type+'-distiller'
+    const method=['skill','agent'].includes(row.type)?'capability-builder':['extraction','direction'].includes(row.type)?'project-inspector':row.type+'-distiller'
+    if(latest.get(row.id)===row&&index.groups.some(g=>g.id===row.id))link(head,node('group:'+row.id,'asset','分类入口'),'引用')
     link(head,node('method:'+method,'skill',method),'提炼方法')
     if(previous.has(row.id))link(head,previous.get(row.id),'替代')
     previous.set(row.id,head)
   }
   const issues=problems(ctx,index)
+  for(const g of index.groups){
+    try{check(hash(ctx.read(g.path))===g.sha256&&g.members.every(m=>hash(ctx.read(m.path))===m.sha256))}
+    catch{issues.push({id:g.id,reason:'STALE_GROUP'})}
+  }
   // Record evidence may evolve. Report stale sources for review, but keep
   // historical records readable and allow a new version with fresh evidence.
   const observed=new Map()
@@ -134,5 +144,6 @@ export function status(ctx,index){
     }
   }
   return {projectId:ctx.projectId,revision:index.revision,capabilities:index.capabilities.length,
+    groups:index.groups.map(g=>({id:g.id,entries:g.entries,aliases:g.aliases.length})),
     records:index.records.length,issues,status:issues.length?'stale':'ready',nodes:[...nodes.values()],edges}
 }

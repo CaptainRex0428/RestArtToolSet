@@ -1,4 +1,4 @@
-# Turing Catalog
+# Turing Catalog 0.2.0
 
 下次装 3D 包时，想一起装上常用的模型预览工具？用 Catalog 收录工具，核对原作者、许可和版本，再把它关联到 3D 包。如果包里已经有你要的工具，直接在 Manager 预览安装就行，无需先装 Catalog。
 
@@ -11,6 +11,16 @@
 - “我核对过发行文件了。预览把它作为可选工具关联到 3D 包的变化。”
 
 记录保存在本机，按项目 ID 和实际根目录隔离。只有你明确要求时才考虑提交知识库。收录、审核和关联都不会下载软件，目录里的文字和链接只作资料使用。
+
+## 从现有项目提取工具
+
+例如「看看这个项目的模型预览脚本和工具说明，已经收录的直接复用」。先查 `catalog_status`。需要提取时，项目还要安装并授权 Distill。用 `catalog_preview` 传入 `action=extract`、`id`、`projectId`、`root` 和 `paths`。在 `paths` 里选中工具说明和引用它的实际文件。
+
+已有工具按来源核对。新工具的 JSON 说明可以直接使用[收录示例](skills/tool-discovery/references/collect.md)的 `record` 结构，需补齐作者、许可、版本、公开来源、用途和功能。另需已授权的资产登记或单独的引用文件印证来源。仅有名字、证据不全或来源冲突时先保留线索。
+
+默认只提取。项目在 Manager 允许整理后，预览会一起列出待审工具和新增的分类入口。确认一次即可保存，原脚本、证据和调用方式不变。要撤回整次提取，请用 `distill_preview` 传 `action=rollback` 和原编号。若目录已有后续变更，请先核对差异。
+
+`directions` 显示工具可能适用的方向。已有授权时还会查本机项目方向。需要独立增加方向，先由 Distill 核对相近方向、证据与验收办法。方向匹配不会自动安装或启用工具。
 
 ## 核对与维护
 
@@ -48,8 +58,8 @@
 ```
 
 1. `catalog_status` 查询当前项目。先区分 `builtins` 与 `items`，示例要求 jq 已在当前项目收录并完成审核。
-2. `catalog_preview` 接受 `collect`、`review`、`attach`、`detach`、`replace`、`retire`、`rollback`、`adopt`。Turing MCP 也可通过 `turing_catalog_preview` 提交预览。
-3. 逐项展示差异。用户确认且预览有效时，向 `catalog_apply` 提交原请求并增加 `previewId`、`expiresAt` 和 `confirm: true`。预览有效期为 15 分钟。若返回 `unchanged`，无需写入。
+2. `catalog_preview` 接受 `collect`、`collect_many`、`extract`、`review`、`attach`、`detach`、`replace`、`retire`、`rollback`、`adopt`。Turing MCP 也可通过 `turing_catalog_preview` 提交预览。
+3. 批量收录用 `collect_many`，带上查询结果的 `expectedRevision`（即 `revision` 的值）和 1 至 32 项 `records`。整批只写待审核目录。逐项展示差异。用户确认且预览有效时，向 `catalog_apply` 提交原请求并增加 `previewId`、`expiresAt` 和 `confirm: true`。预览有效期为 15 分钟。若返回 `unchanged`，无需写入。
 4. 安装由 Manager 的 `manager_install_preview` 和 `manager_install_apply` 单独处理。不会把目录变更的确认用于安装。
 
 在插件目录内运行 `node catalog.mjs mcp` 启动 stdio 服务。命令行也可用 `node catalog.mjs status`、`preview` 或 `apply`，从标准输入接收对应的 JSON 请求。

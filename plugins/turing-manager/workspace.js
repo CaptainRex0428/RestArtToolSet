@@ -12,13 +12,15 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   keeper_status:'Keeper · 查看状态',keeper_bind:'Keeper · 绑定项目',keeper_query:'Keeper · 查询项目记录',keeper_preview:'Keeper · 预览记录',keeper_apply:'Keeper · 保存项目记录',keeper_pause:'Keeper · 暂停',keeper_resume:'Keeper · 恢复',keeper_knowledge_query:'Keeper · 查询知识',keeper_knowledge_preview:'Keeper · 预览知识',keeper_knowledge_apply:'Keeper · 保存知识',
   sync_status:'Sync · 查看状态',sync_preview:'Sync · 预览索引',sync_apply:'Sync · 保存索引',sync_exchange_preview:'Sync · 预览交换',sync_exchange_apply:'Sync · 执行交换',sync_exchange_query:'Sync · 查询交换记录',sync_git_status:'Sync · 查看 Git 状态',sync_git_preview:'Sync · 预览发布',sync_git_queue:'Sync · 加入发布队列',sync_git_cancel:'Sync · 取消待发',sync_git_run:'Sync · 执行 Git 同步',sync_git_query:'Sync · 查询已接收记录'
  }
- const names={settings:'保存设置',link:'关联本机项目',assign:'分配功能',authorize:'更改授权',remove:'移除管理关系',sync:'交换私有设置',restore:'恢复设置',rollback:'回退本机版本'}
+ const names={structure:'保存整理偏好',settings:'保存设置',link:'关联本机项目',assign:'分配功能',authorize:'更改授权',remove:'移除管理关系',sync:'交换私有设置',restore:'恢复设置',rollback:'回退本机版本'}
  const modeLabels={local:'本机不再自动恢复',unmanage:'取消管理并解除分配',everywhere:'移除所有设备的配置',fresh:'全新开始',preferences:'仅恢复偏好',selective:'自选项目',full:'全量恢复'}
  const grantLabels={distill:'Distill 提炼项目能力',catalog:'Catalog 收录工具',packs:'使用已分配的功能包与单项',install:'按项目预览并确认安装',assets:'登记资产的引用与解绑',mcp:'统一调用已授权的项目能力',keeper:'Keeper 记录',sync:'Sync 项目同步',knowledge:'允许审阅指定的入库内容',recovery:'恢复与补装检查',contribution:'审查本机改动'}
  const scopes={preferences:'偏好与常用功能包',projects:'项目与分配清单',knowledge:'允许按项目授权知识同步'}
  const providers={folder:'私有目录',git:'GitHub 私有仓库',webdav:'WebDAV',s3:'S3 兼容存储'}
  const actionNames={upload:'上传配置',download:'下载配置',deleted:'取消本机关联',tombstone:'同步移除标记',fresh:'初始化本机偏好'}
  const messages={
+  PRIVATE_STRUCTURE_UNSAFE:'无法更新整理偏好。请检查本机授权、项目编号和各目录里的 .restart/toolset.json。配置冲突时可先选「仅本机」并关闭整理。',
+  PRIVATE_STALE_PREVIEW:'项目、授权或配置已变更，请重新读取并预览。',
   PROJECT_NOT_AUTHORIZED:'项目未授权当前操作，请核对项目与目录。',
   PACK_UNAVAILABLE:'请先检查本机插件的安装状态。',PACK_VERSION_MISMATCH:'已安装的版本与项目要求不一致。请核对版本偏好。',
   PACK_STALE:'母版或项目规则已经变化。请重新读取。',PACK_CONFLICT:'本地覆盖存在冲突，请核对项目规则。',
@@ -360,6 +362,39 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   $('wsDialog').showModal()
   $('wsDialog').scrollTop=0
  }
+ function automation(p){
+  const tool=packs.find(k=>k.id==='turing-mcp')
+  const enabled=(role,op)=>{
+   const name=role==='mcp'?'turing_'+op:role+'_'+op
+   const id='turing-'+role
+   return packs.some(k=>k.id===id&&k.status==='ready')&&p.grants.includes(role)&&
+    !p.items.includes('exclude:'+name)&&(p.packages.includes(id)||p.items.includes('plugin:'+id)||p.items.includes('mcp:'+name))
+  }
+  const [major,minor]=(tool?.version||'0.0').split('.').map(Number)
+  const reason=tool?.status!=='ready'?'请先安装并启用 Turing MCP。':!major&&minor<3?'请把 Turing MCP 更新到 0.3.0 或更高版本。':
+   !enabled('mcp','search')?'请分配并授权 Turing MCP，确认没有排除 turing_search。':'插件已启用，项目已授权检索。'
+  const sources=[
+   ['技能',enabled('mcp','skill_find')&&enabled('sync','skill_find')],
+   ['经验',enabled('distill','search')],['工具',enabled('catalog','status')],
+   ['知识库',current.switches.knowledge&&p.grants.includes('knowledge')&&enabled('keeper','query')&&enabled('keeper','knowledge_query')&&enabled('sync','git_query')]
+  ]
+  return block('自动任务检索',caption(reason)+caption('请在 Codex 核对 UserPromptSubmit 钩子是否已获信任。Manager 不能代为确认。')+
+   '<details><summary>检查检索来源</summary>'+sources.map(([name,ok])=>caption(name+' · '+(ok?'已分配并授权':'请检查插件、分配和授权'))).join('')+
+   caption('技能需要 turing_skill_find 和 sync_skill_find。经验由 Distill 提供，工具由 Catalog 提供。知识库需要 Keeper、Sync 与知识授权，且项目绑定有效、未暂停。请在「知识库」里刷新本机镜像。')+'</details>')
+ }
+ function structurePanel(p){
+  const v=p.structure
+  if(!v)return block('项目结构',caption('请将 Sync 更新到 0.7.0 或更高版本，再重新读取。'))
+  const help={unauthorized:'请先分配并授权 Distill 或 Catalog，并允许相应的执行操作。',unsafe:'配置不安全或项目编号不匹配，已暂停整理。',conflict:'多个目录的偏好不一致，请先核对各自的项目文件。',rebind:'目录或仓库已变化，请重新核对本机偏好。',localOff:'本机未开启整理。',projectOff:'项目文件已关闭整理。',missing:'没有找到之前选用的项目文件。',enabled:'本机允许整理。改动项目文件前仍需预览并确认。'}
+  const source=v.detected===null?'未读到项目偏好':v.detected?'项目偏好允许整理':'项目偏好只提取'
+  const locked=v.reason==='unauthorized'
+  return block('项目结构',caption('当前生效 · '+(v.effective?'允许整理':'仅提取')+' · '+source)+caption(help[v.reason])+
+   '<fieldset class="ws-structure" '+(locked?'disabled':'')+'>'+
+   tick('wsReorganize','yes','允许插件重新整理结构',v.allowReorganize)+
+   select('wsPortable','保存方式',[['device','仅本机'],['project','随项目保存偏好']],v.portable?'project':'device')+
+   caption('本机或项目关闭整理时，只提取内容。可将 .restart/toolset.json 提交到 Git，换机后仍需单独授权。')+
+   '<p id="wsStructureDraft" class="ws-note" role="status" hidden></p>'+button('structure','预览整理偏好')+'</fieldset>')
+ }
  function projects(){
   const list=sidebar?.projects||[]
   const importNote=sidebar?'来源 · '+(sidebar.source==='codex'?'Codex 本机直连':'手动导入')+' · '+fmt(sidebar.at)+' · '+list.length+' 个本机项目'+(sidebar.skipped?'，已跳过 '+sidebar.skipped+' 个其他项目':''):'在 Codex 中说「配置当前工程」，让管理器读取本机侧边栏项目。也可以在下方手动导入列表。'
@@ -377,7 +412,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    right=block(p.name,caption('稳定编号 · '+p.projectId)+caption('本机侧边栏编号 · '+(p.sidebarId||'待关联'))+roots+
     caption('功能 · '+assigned(p))+caption('授权 · '+grants(p))+
     '<div class="ws-row">'+button('relink',p.linked?'更换关联':'选择本机项目',!p.linked)+(p.grants.length?button('pause','暂停全部授权'):'')+'</div>')
-   if(!linking&&p.linked)right+=packagesPanel.render(p,packs)
+   if(!linking&&p.linked)right+=structurePanel(p)+automation(p)+packagesPanel.render(p,packs)
    if(!linking&&p.grants.includes('keeper')&&p.roots.length){
     right+=block('查找项目知识',select('wsSearchRoot','查询范围',[['-1','全部目录'],...p.roots.map((r,i)=>[String(i),r])],'-1')+
      '<div class="ws-row"><input id="wsQuery" maxlength="200" placeholder="输入关键词，留空看最新记录" aria-label="查找项目知识">'+button('search','查找')+'</div>'+
@@ -588,6 +623,12 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    if(a&&b&&JSON.stringify(a)===JSON.stringify(b)&&body.projectId!==id&&!r.changes.includes('upload:'+id))continue
    lines.push(dt('项目',projectName(b||a)))
    if(b){
+    if(body.action==='structure'&&body.projectId===id){
+     const v=r.structure
+     lines.push(dt('本机偏好',v.allowReorganize?'允许整理':'仅提取'),dt('生效方式',v.effective?'允许整理，修改前仍需单独确认':'仅提取'))
+     lines.push(dt('项目文件',v.portable?(v.write?'写入 ':'沿用 ')+b.roots[v.target]+'/.restart/toolset.json':'仅本机保存，不改项目文件'))
+     if(v.write)lines.push(dt('写入内容','格式版本 1、项目编号和整理偏好。不会提交到 Git。'))
+    }
     if(body.action==='link')lines.push(dt('本机编号',b.sidebarId),dt('本机目录',b.roots.join('\n')))
     if(!a||assigned(a)!==assigned(b))lines.push(dt('分配',(a?assigned(a)+' → ':'')+assigned(b)))
     else if(r.changes.includes('upload:'+id))lines.push(dt('分配',assigned(b)))
@@ -776,6 +817,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    $('wsItems').value=[...new Set([...value('wsItems').split(/[\s,，]+/),item].filter(Boolean))].join('\n')
    $('wsItem').value=''
   },
+  structure:()=>preview({action:'structure',projectId:chosen,allowReorganize:values('wsReorganize').length>0,portable:value('wsPortable')==='project'}),
   assign:()=>preview({action:'assign',projectId:chosen,...readAssignment()}),
   authorize(){
    const grants=values('wsGrant'),p=selected()
@@ -842,6 +884,11 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  $('wsBody').oninput=e=>changed(e.target.closest('[data-edit]'))
  $('wsBody').onchange=e=>{
   packagesPanel.change(e.target)
+  if(e.target.closest('.ws-structure')){
+   const saved=selected().structure,on=values('wsReorganize').length>0,portable=value('wsPortable')==='project'
+   const changed=on!==saved.allowReorganize||portable!==saved.portable
+   show('wsStructureDraft',changed?'待预览 · '+(on?'允许整理':'仅提取')+' · '+(portable?'随项目保存偏好':'仅本机')+'。确认前沿用当前设置。':'')
+  }
   const group=e.target.closest('[data-pack]')
   if(group)updateGroup(group,e.target)
   if(['wsLayerRoot','wsLayerPack'].includes(e.target.id))$('wsLayers').replaceChildren()

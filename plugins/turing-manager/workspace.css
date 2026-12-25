@@ -12,6 +12,8 @@
 .ws-note,#workspace small,#workspace label,.ws-diff dt{font-size:13px;font-weight:400;color:var(--text-secondary)}
 .ws-row,.ws-root{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .ws-row>*,.ws-columns>*,#workspace label,#workspace details{min-width:0}
+#workspace .ws-structure{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;min-width:0;padding:0;gap:8px;border:0}
+#workspace .ws-structure label{max-width:100%;min-width:0}
 .ws-row>label:not(.ws-tick),.ws-row>input{flex:1 1 210px}
 #workspace :is(button,select,input,textarea){color:var(--text-primary);background:var(--bg-elevated-2);border:1px solid var(--bg-border-light);border-radius:6px;font:14px/1.5 var(--font-sans);min-height:40px;padding:9px 12px;max-width:100%;min-width:0}
 #workspace :is(select,input:not([type=checkbox]),textarea){display:block;background:var(--bg-base);width:100%}

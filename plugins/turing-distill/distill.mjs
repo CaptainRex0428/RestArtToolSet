@@ -4,12 +4,15 @@ import {pathToFileURL} from 'node:url'
 import {preflight,requirementsStatus} from './requirements.mjs'
 import {version} from './scope.mjs'
 import {run} from './engine.mjs'
+import {schema} from './direction-state.mjs'
 
 const plugin='turing-distill'
 const strings={type:'string'}
 const properties={
   projectId:strings,root:{type:'string',description:'Absolute authorized project root.'},
-  action:{enum:['record','candidate','adapt','update','rollback']},id:strings,
+  action:{enum:['record','candidate','extract','adapt','update','rollback','direction']},id:strings,
+  directions:{type:'boolean'},direction:schema,groupId:strings,
+  terms:{type:'array',minItems:1,maxItems:8,items:{type:'string',maxLength:100}},
   paths:{type:'array',minItems:1,maxItems:32,items:strings,description:'Selected project-relative text files or folders. For adaptation select exact entry files.'},
   select:{type:'object',required:['id','version','sha256'],additionalProperties:false,properties:{id:strings,version:{type:'integer'},sha256:strings}},
   purpose:{enum:['knowledge','contribution']},
@@ -29,12 +32,12 @@ function tool(op,description,required,optional=[]){
 }
 const scope=['projectId','root']
 const common=[...scope,'id','action']
-const options=['paths','citations','designRef','record','candidate','pack','overlay','body']
+const options=['paths','citations','designRef','record','candidate','pack','overlay','body','direction']
 const tools=[
-  tool('status','Check this project’s distillation index, linked assets and integrity without reading other projects.',scope),
-  tool('inspect','Read selected project files and trace bounded local dependencies. No execution or changes.',[...scope,'paths']),
-  tool('search','Search local records with query. Only when explicitly selected for knowledge or contribution, provide select and purpose instead. No transmission or writes.',scope,['query','history','offset','limit','select','purpose']),
-  tool('preview','Prepare a local record, candidate, adaptation, update or one-step rollback. No writes.',common,options),
+  tool('status','Read the project index. Use directions=true to see scopes or direction to assess a proposal without saving it.',scope,['directions','direction']),
+  tool('inspect','Inspect selected paths or recheck an existing groupId and resolve its original entries. No execution or changes.',scope,['paths','groupId']),
+  tool('search','Search local records with query or terms. Only when explicitly selected for knowledge or contribution, provide select and purpose instead. No transmission or writes.',scope,['query','terms','history','offset','limit','select','purpose']),
+  tool('preview','Preview a record, candidate, tool extraction, project direction, adaptation, update or rollback. Review structure and any local pending Catalog entries together. No writes.',common,options),
   tool('apply','Apply the exact preview only after explicit user approval, preserving scope and source hashes.',[...common,'previewId','expiresAt','confirm'],options)
 ]
 const error=e=>/^[A-Z_]{3,50}$/.test(e?.message)?e.message:'CHECK_INPUT_OR_PATHS'

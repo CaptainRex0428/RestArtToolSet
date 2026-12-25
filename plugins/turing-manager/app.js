@@ -117,14 +117,17 @@ async function showPage(next,focus=''){
  if(workspace.reading)return msg('正在读取或保存配置，请稍后再切换。')
  roots.leave()
  localPages.leave(next)
- page=next
+ page=next==='workbench'?'graph':next
+ $('backHome').hidden=page==='graph'
+ $('crumb').textContent=document.querySelector('#tabs [data-page="'+page+'"]')?.firstChild.textContent||'本地可视化'
  $('updates').hidden=next!=='plugins'
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.page===page)))
  $('workspace').hidden=true
  $('overview').replaceChildren()
- if(next==='workbench'||next==='graph'){
+ if(page==='graph'){
+  if(latest)drawUpdates(latest)
   $('guide').hidden=true
-  return localPages.open(next)
+  return localPages.open()
  }
  await refresh()
  if(latest)drawUpdates(latest)
@@ -226,7 +229,33 @@ $('approve').onclick=()=>act(async()=>{
  }[action])
  msg(result.failed?'未全部完成。请先核对已安装的插件和版本，不会自动重试。':'已完成。请核对结果，插件变化请在新任务中检查。',!!result.failed)
 })
-$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)act(()=>{selected='';assetProject='';return showPage(b.dataset.page)})}
+function managerNavigation(visit){
+ const root=$('navShell'),toggle=$('settingsToggle'),menu=$('tabs')
+ const options=[...menu.querySelectorAll('button')]
+ function reveal(open,focus=false){
+  menu.hidden=!open
+  toggle.setAttribute('aria-expanded',String(open))
+  if(focus)(open?menu.querySelector('[aria-current=true]')||options[0]:toggle).focus()
+ }
+ toggle.onclick=()=>reveal(menu.hidden,true)
+ root.onkeydown=e=>{
+  if(e.key==='Escape'&&!menu.hidden){e.preventDefault();reveal(false,true);return}
+  if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return
+  e.preventDefault()
+  reveal(true)
+  const i=options.indexOf(e.target)
+  const next=e.key==='Home'?0:e.key==='End'?options.length-1:e.key==='ArrowDown'?i+1:i<0?-1:i-1
+  options[(next+options.length)%options.length].focus()
+ }
+ document.addEventListener('pointerdown',e=>{if(!root.contains(e.target))reveal(false)})
+ root.onfocusout=e=>{if(!root.contains(e.relatedTarget))reveal(false)}
+ menu.onclick=e=>{
+  const b=e.target.closest('button')
+  if(b){reveal(false,true);visit(b.dataset.page)}
+ }
+ $('home').onclick=$('backHome').onclick=()=>visit('graph')
+}
+managerNavigation(next=>act(()=>{selected='';assetProject='';return showPage(next)}))
 $('overview').onclick=e=>{const b=e.target.closest('button[data-act]');if(b)act(()=>click(b))}
 const workspace=workspaceUI({post,refresh})
 let latest,watchTimer,policyDirty=false,reading=false
@@ -238,8 +267,10 @@ function drawUpdates(s){
  const newPlugins=s.newPlugins.filter(x=>!x.localVersion)
  const optional=s.newPlugins.filter(x=>x.localVersion&&(!localInstall(x.id)||x.version!==x.localVersion))
  const count=updates.length+newPlugins.length
- $('updateCount').hidden=!count||!!lastError
- $('updateCount').textContent=String(count)
+ for(const badge of [$('updateCount'),$('settingsCount')]){
+  badge.hidden=!count||!!lastError
+  badge.textContent=String(count)
+ }
  const label=job==='check'?'正在检查市场…':job?'正在处理插件…':restart?'插件有变化，请新开任务':lastError?'操作未完成':blocked?'请先核对提示':!s.revision?'尚未检查':count?'可更新 '+updates.length+' 项 · 新上架 '+newPlugins.length+' 项':optional.length?'已有可选装的插件':'已检查，暂无更新'
  $('updateBrief').textContent=label
  $('updateNotice').hidden=page==='plugins'||!(restart||count||job&&job!=='check')

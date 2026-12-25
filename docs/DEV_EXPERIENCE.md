@@ -83,3 +83,10 @@
 - Cause. Missing settings and an explicit selection produced identical profiles. Approval validity depended on both the profile and its epoch.
 - Fix. Return an unconfigured status until selection, retain existing valid profiles and rotate the epoch on first selection or change. A legacy marketplace address stays inactive until explicitly replaced. Recheck the expected profile under the save lock.
 - Boundary. Manager reviews one local Sync profile. No automatic probe, initialization, grant or queue transfer. Use isolated local repositories to verify pending items cannot reactivate.
+
+## 2026-12-25 · Manager local visualization and selection
+
+- Symptom — Opening the graph could highlight an unrelated project before a click. Hover and departure could switch highlights repeatedly.
+- Cause — The shared selection inherited the host focus or the first list result. Graph selection also fell back to its first visible point on a miss.
+- Fix — Pass a target only from an explicit detail action. Reset ordinary graph entry and never substitute the first visible node. Use a single graph and list, matching market identity plus direct component and plugin assignments. Count distinct recorded resources per project and apply relation filters within the project membership set.
+- Boundary — A matching name, version constraint, neighbouring project, cached component or saved index does not establish installation, access or use. Local browsing cannot grant permissions.

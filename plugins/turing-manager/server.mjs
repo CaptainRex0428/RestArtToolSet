@@ -116,7 +116,7 @@ function controller(input,now,updater,openFolder){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.3.0')]
+   const reports=[requirementsStatus('turing-manager','0.4.0')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -307,7 +307,7 @@ export function dashboard({openBrowser=launch,openFolder=launch,now=Date.now,upd
  }
  async function open(input={}){
   only(input,['page','snapshot','currentId'])
-  const page=input.page??'projects'
+  const page=input.page??'graph'
   check(pages.includes(page))
   const snapshot=input.snapshot===undefined?undefined:projectSnapshot(input.snapshot)
   if(input.currentId!==undefined)check(snapshot?.projects.some(p=>p.projectId===input.currentId),'SIDEBAR')

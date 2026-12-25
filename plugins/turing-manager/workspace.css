@@ -2,36 +2,38 @@
 #wsAutoStatus[hidden]{display:none}
 #workspace{display:grid;gap:16px;line-height:1.65;min-width:0;overflow-wrap:anywhere}
 #workspace :is(h2,h3,h4,p,dl){margin:0;white-space:normal}
-#workspace h2{font-size:20px}
-#workspace h3{font-size:17px;color:#f6f7fb}
-#workspace h4{font-size:14px;color:#c7ccd8}
-.ws-panel,#wsAlert,#wsCheckNote{background:#191b1f;border:1px solid #30333b;border-radius:14px;padding:19px}
+#workspace h2{font-size:18px}
+#workspace #wsTitle{font-size:clamp(26px,2.2vw,34px);letter-spacing:-.035em}
+#workspace h3{font-size:17px;color:var(--text-primary)}
+#workspace h4{font-size:14px;color:var(--gray-200)}
+.ws-panel,#wsAlert,#wsCheckNote{background:var(--bg-elevated);border:1px solid var(--bg-border-light);border-radius:10px;padding:19px}
 .ws-panel,.ws-project,.ws-checks,#wsBody,#wsFields,#wsReview,#wsRemote,.ws-columns>div{display:grid;gap:12px;align-content:start;min-width:0}
-#workspace .ws-summary{background:linear-gradient(120deg,#30251e,#1a1c21 69%);border-color:#4b362a;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
-.ws-note,#workspace small,#workspace label,.ws-diff dt{font-size:13px;font-weight:400;color:#b6becb}
+#workspace .ws-summary{background:transparent;border:0;padding:0 0 8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.ws-note,#workspace small,#workspace label,.ws-diff dt{font-size:13px;font-weight:400;color:var(--text-secondary)}
 .ws-row,.ws-root{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .ws-row>*,.ws-columns>*,#workspace label,#workspace details{min-width:0}
 .ws-row>label:not(.ws-tick),.ws-row>input{flex:1 1 210px}
-#workspace :is(button,select,input,textarea){color:#f1f3f6;background:#23272e;border:1px solid #3e4350;border-radius:8px;font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;min-height:40px;padding:9px 12px;max-width:100%;min-width:0}
-#workspace :is(select,input:not([type=checkbox]),textarea){display:block;background:#111317;width:100%}
+#workspace :is(button,select,input,textarea){color:var(--text-primary);background:var(--bg-elevated-2);border:1px solid var(--bg-border-light);border-radius:6px;font:14px/1.5 var(--font-sans);min-height:40px;padding:9px 12px;max-width:100%;min-width:0}
+#workspace :is(select,input:not([type=checkbox]),textarea){display:block;background:var(--bg-base);width:100%}
 #workspace textarea{resize:vertical;min-height:80px}
 #workspace label:not(.ws-tick){display:grid;gap:5px}
 #workspace button{justify-self:start}
-#workspace button.ws-primary{background:#ff9756;color:#1e1712;font-weight:650;border-color:transparent}
-#workspace button[aria-pressed=true]{color:#ffb384;background:#36271e;border-color:#b16c44}
-#workspace button:hover:not(:disabled){border-color:#ffa364}
-#workspace :focus-visible{outline:2px solid #ff9c62!important;outline-offset:2px}
+#workspace button.ws-primary{background:var(--accent);color:var(--bg-base);font-weight:650;border-color:transparent}
+#workspace button[aria-pressed=true]{color:var(--accent-light);background:var(--accent-glow);border-color:#b16c44}
+#workspace button:hover:not(:disabled){border-color:#965f24;color:var(--accent-light)}
+#workspace button.ws-primary:hover:not(:disabled){background:var(--accent-light);color:var(--bg-base)}
+#workspace :focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px}
 #workspace button.ws-project{width:100%;text-align:left;gap:4px}
-#workspace .ws-tick{display:flex;align-items:start;gap:8px;cursor:pointer;padding:4px 0;color:#e7ebf3}
-#workspace input[type=checkbox]{width:17px;height:17px;min-height:0;flex:none;margin:2px 0 0;accent-color:#ff964e}
+#workspace .ws-tick{display:flex;align-items:start;gap:8px;cursor:pointer;padding:4px 0;color:var(--text-primary)}
+#workspace input[type=checkbox]{width:17px;height:17px;min-height:0;flex:none;margin:2px 0 0;accent-color:var(--accent)}
 .ws-checks{grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr))}
-.ws-root{padding:10px 0;border-top:1px solid #363a40;font-size:13px}
+.ws-root{padding:10px 0;border-top:1px solid var(--bg-border-light);font-size:13px}
 .ws-root span{flex:1 1 180px;user-select:text}
-.ws-anchor{padding:10px 14px;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#202126;border:1px solid #454149;border-radius:10px;color:#f4f4f5;font-size:14px;min-width:0}
+.ws-anchor{padding:10px 14px;display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--bg-elevated-2);border:1px solid var(--bg-border-light);border-radius:10px;color:var(--text-primary);font-size:14px;min-width:0}
 .ws-anchor b{overflow-wrap:anywhere}
 #workspace .ws-anchor button{flex:none;padding:7px 10px;font-size:12px}
 .ws-columns{display:grid;grid-template-columns:minmax(220px,33%) minmax(0,1fr);gap:15px}
-#workspace summary{color:#f8ae7c;font-size:14px;cursor:pointer}
+#workspace summary{color:var(--accent-light);font-size:14px;cursor:pointer}
 #workspace details[open]>*+*{margin-top:10px}
 #wsAlert,#wsCheckNote{padding:12px 16px;color:#b2e9cf;background:#1a3129;font-size:14px}
 #workspace .ws-error{color:#ffb98d;background:#38271e;padding:12px;border-radius:9px;font-size:14px}
@@ -41,7 +43,7 @@
 #wsReview{margin:18px 0}
 .ws-diff{display:grid;gap:13px;grid-template-columns:100px minmax(0,1fr);font-size:14px}
 .ws-diff dd{margin:0;white-space:pre-wrap;user-select:text}
-.ws-footer{position:sticky;bottom:0;background:#191b1f;padding:15px 0;border-top:1px solid #393d45;justify-content:flex-end}
+.ws-footer{position:sticky;bottom:0;background:var(--bg-elevated);padding:15px 0;border-top:1px solid var(--bg-border-light);justify-content:flex-end}
 @media(min-width:981px){
  .ws-columns>div:first-child{align-self:start;position:sticky;top:18px;max-height:calc(100vh - 36px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
  .ws-anchor{position:sticky;top:10px;z-index:1}
@@ -54,9 +56,9 @@
 
 .ws-sync{display:grid;gap:16px;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
 #workspace [data-edit],.ws-scope{display:grid;gap:12px;min-width:0}
-#workspace .ws-scope label{padding:10px 12px;border:1px solid #34363e;background:#14161a;border-radius:9px}
-#workspace .ws-scope label:has(:checked){border-color:#735038;background:#2a221e}
-#workspace .ws-scope label:focus-within{outline:1px solid #ffb784}
+#workspace .ws-scope label{padding:10px 12px;border:1px solid var(--bg-border-light);background:var(--bg-base);border-radius:9px}
+#workspace .ws-scope label:has(:checked){border-color:#735038;background:var(--accent-glow)}
+#workspace .ws-scope label:focus-within{outline:1px solid var(--accent-light)}
 .ws-saved span{flex:1 1 240px;font-size:14px;user-select:text}
 .ws-draft{font-size:13px;color:#ffbd8c}
 #workspace .ws-draft button{min-height:32px;padding:4px 10px;font-size:13px}

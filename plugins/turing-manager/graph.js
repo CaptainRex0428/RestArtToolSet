@@ -1,11 +1,12 @@
 'use strict'
 
+const managerMembership=new Set(['整包分配','单项分配','已保存的索引','登记引用'])
+
 // Traverse in either direction for exploration. Keep the recorded direction and label for inspection.
 function managerGraphView({nodes,edges},{query='',kind='',relation='',center='',hops=1}={}){
  const index=new Map(nodes.map(n=>[n.id,{...n,links:[]}]))
  const links=[]
  for(const edge of edges){
-  if(relation && edge.label!==relation) continue
   const a=index.get(edge.from),b=index.get(edge.to)
   if(!a || !b) continue
   links.push({a,b,label:edge.label})
@@ -14,22 +15,32 @@ function managerGraphView({nodes,edges},{query='',kind='',relation='',center='',
  }
  const root=index.get(center)
  const near=new Set(root?[root]:[])
- if(root){
+ if(root?.kind==='project'){
+  for(const {a,b,label} of links)if(a===root&&managerMembership.has(label)&&b.kind!=='project')near.add(b)
+  if(hops===2){
+   const direct=new Set(near)
+   for(const {a,b,label} of links)if(a.kind==='plugin'&&direct.has(a)&&label==='包含组件'&&b.kind!=='project')near.add(b)
+  }
+ }else if(root){
   for(const n of root.links) near.add(n)
   if(hops===2) for(const n of new Set(root.links)) for(const next of n.links) near.add(next)
  }
+ const scoped=links.filter(({a,b,label})=>
+  (!relation||label===relation)&&(!root||near.has(a)&&near.has(b)))
+ const endpoints=new Set()
+ if(relation)for(const {a,b} of scoped){endpoints.add(a);endpoints.add(b)}
  const term=query.trim().toLowerCase()
  const visible=new Set()
  for(const node of index.values()){
   if(root && !near.has(node)) continue
-  if(relation && !node.links.length) continue
+  if(relation && !endpoints.has(node)) continue
   if(kind && kind!==node.kind) continue
   if(term && ![node.label,node.identifier,node.source,node.detail].some(x=>x?.toLowerCase().includes(term))) continue
   visible.add(node)
  }
  const points=[...visible]
  for(const n of points)n.links=[]
- const lines=links.filter(({a,b,label})=>{
+ const lines=scoped.filter(({a,b,label})=>{
   if(!visible.has(a)||!visible.has(b))return false
   a.links.push({node:b,label,out:true})
   if(a!==b)b.links.push({node:a,label,out:false})
@@ -39,46 +50,598 @@ function managerGraphView({nodes,edges},{query='',kind='',relation='',center='',
  return {points,lines}
 }
 
-// A deterministic sunflower distribution in three dimensions. Relax only along
-// actual edges, with a tether to each seed so even a dense star stays open.
-function managerGraphLayout({points,lines}){
- const count=points.length
- points.forEach((n,i)=>{
-  const t=i*2.39996323
-  const z=Math.sin(t*1.73)*.66
-  const inner=count<80 ? .3 : .03
-  const radius=count===2 ? .65 : i===0 ? 0 : inner+(1-inner)*Math.sqrt(i/count)
-  const r=radius*Math.sqrt(1-z*z)
-  n.x=n.x0=count===2?(i?radius:-radius):r*Math.cos(t)
-  n.y=n.y0=count===2?0:r*Math.sin(t)
-  n.z=n.z0=radius*z
- })
- for(let k=0;k<6;k++){
-  for(const n of points)n.dx=n.dy=n.dz=0
-  for(const {a,b} of lines){
-   const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z
-   a.dx+=x;a.dy+=y;a.dz+=z
-   b.dx-=x;b.dy-=y;b.dz-=z
+// Eight density models, each with five geometric presets. These are aesthetic
+// parameters, never additional assets, links or inputs into system mass.
+// columns: arms/clumps, winding, concentration, thickness, bulge, structure,
+// scatter, viewing inclination (cosine), optical depth, temperature.
+const managerGalaxyPresets=[
+ // twin arms
+ [[2,6.28,1.17,.04,.081,.14,.047,.585,.16,0],
+  [2,3.15,.91,.05,.12,.18,.09,.76,.3,1],
+  [2,9.1,.8,.03,.16,.15,.025,.81,.52,2],
+  [2,4.4,1.65,.08,.04,.12,.042,.48,.31,3],
+  [2,7.7,.64,.05,.23,.24,.071,.93,.4,4]],
+ // bars with different lengths and outer ring fractions
+ [[2,5.16,.91,.04,.07,.45,.05,.73,.21,1],
+  [2,3.5,1.12,.06,.17,.58,.08,.9,.36,0],
+  [2,7.9,.79,.05,.09,.27,.04,.67,.32,2],
+  [2,6.4,.88,.09,.14,.36,.042,.81,.41,4],
+  [2,2.4,1.4,.064,.1,.66,.043,.5,.2,3]],
+ // multiple continuous arms
+ [[3,4.6,1.12,.05,.115,.2,.046,.86,.25,2],
+  [4,3.1,.78,.04,.15,.14,.037,.66,.41,3],
+  [5,4.2,.92,.065,.08,.18,.038,.92,.36,1],
+  [6,2.5,1.59,.03,.09,.12,.033,.76,.48,4],
+  [7,5.85,.8,.052,.19,.25,.048,.63,.23,0]],
+ // flocculent, discontinuous arms
+ [[4,5.65,.82,.07,.095,6,.078,.77,.51,3],
+  [3,3.67,1.1,.05,.13,4,.11,.92,.25,2],
+  [5,5.5,.9,.08,.06,9,.05,.67,.62,4],
+  [6,2.5,1.39,.07,.15,3,.086,.82,.35,1],
+  [2,8.5,.59,.038,.18,11,.074,.56,.61,0]],
+ // thin discs, varying dust lanes and a thick central bulge
+ [[2,4,.93,.047,.26,.21,.021,.105,.96,1],
+  [4,6,.78,.081,.12,.15,.033,.24,.95,2],
+  [3,4,1.62,.026,.32,.41,.014,.085,.86,4],
+  [2,3.7,.72,.102,.15,.22,.046,.32,.7,0],
+  [2,4.5,1.3,.067,.42,.48,.041,.17,.99,3]],
+ // ellipsoids with different minor axes, core radii and halos
+ [[1,0,1.35,.37,.21,.72,.2,.61,.07,4],
+  [1,0,1.9,.28,.11,.36,.13,.76,.22,1],
+  [1,0,.82,.75,.24,.97,.26,.86,.1,3],
+  [1,0,.68,.16,.31,.25,.3,.81,.32,0],
+  [1,0,1.1,.56,.14,.49,.11,.41,.16,2]],
+ // tidal tails with a displaced secondary condensation
+ [[2,3.1,.88,.11,.125,.76,.068,.84,.33,2],
+  [1,5.45,1.34,.08,.15,.92,.053,.66,.42,4],
+  [2,1.66,.79,.13,.23,.56,.085,.77,.36,1],
+  [3,2.6,.81,.095,.14,.69,.059,.56,.19,0],
+  [1,4.8,.72,.074,.065,.49,.111,.82,.28,3]],
+ // irregular associations
+ [[5,2.6,1.22,.19,.105,.68,.24,.78,.12,4],
+  [3,1.8,.95,.11,.16,.86,.16,.65,.29,0],
+  [9,7.4,.82,.24,.06,.71,.121,.93,.38,2],
+  [4,3.7,.58,.13,.24,.52,.32,.58,.24,3],
+  [13,4.3,1.1,.16,.08,.93,.089,.72,.27,1]]
+]
+function managerSeed(seed){
+ return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+}
+function managerGalaxyProfile(id){
+ const key=String(id)
+ let seed=2166136261
+ for(const c of 'galaxy/'+key)seed=Math.imul(seed^c.codePointAt(0),16777619)
+ seed=Math.imul(seed^(seed>>>16),0x45d9f3b)>>>0
+ const index=/^[1-9]\d{0,8}$/.test(key)?(Number(key)-1)%40:seed%40
+ const family=index%8,variant=Math.floor(index/8)
+ const [arms,wind,curve,thick,core,scale,scatter,tilt,dust,tone]=managerGalaxyPresets[family][variant]
+ const random=managerSeed(seed)
+ const jitter=span=>1+(2*random()-1)*span
+ const sign=random()<.5?1:-1
+ return {
+  seed,family,variant,arms,wind:wind*jitter(.09)*sign,curve:curve*jitter(.08),
+  thick:thick*jitter(.21),core:core*jitter(.14),scale:scale*jitter(.06),
+  scatter:scatter*jitter(.17),tilt:Math.min(.98,tilt*jitter(.11)),
+  dust:dust*jitter(.07),tone,gain:jitter(.13),spin:sign*jitter(.25),
+  axis:random()*Math.PI-.18,offset:(random()-.5)*Math.PI
+ }
+}
+
+// Both actual records and optical particles follow the same local orbit
+// model. Extra thickness and extinction below apply only to the dust.
+function managerOrbit(p,r,j){
+ const {family,arms,wind,scale}=p
+ const arm=j%arms
+ let angle=arm*2*Math.PI/arms+wind*r
+ if(family===0)angle-=Math.sign(wind)*.72
+ if(family===1)angle=wind*Math.max(0,r-scale)+arm*Math.PI
+ if(family===3)angle+=Math.sin(arm*5+r*13)*.22
+ if(family===4||family===5)angle=j*2.39996323
+ if(family===6)angle=arm*Math.PI+wind*r/(1+arm*.4)
+ if(family===7){
+  angle=arm*2.39996323+wind*Math.sin(arm*1.72)
+  r=scale*(.3+.64*Math.abs(Math.cos(arm*1.87)))+r*.13
+ }
+ const u=Math.cos(angle)*r,v=Math.sin(angle)*r
+ if(family===5)return [u,v*scale]
+ if(family===6&&arm===1)return [u*.55,v*.68]
+ return [u,v]
+}
+
+// Membership is deliberately bounded: one recorded project assignment,
+// optionally followed by one package-component link. Never traverse arbitrary
+// neighbours or use names to infer membership. Keep one star per record.
+function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
+ const projects=points.filter(n=>n.kind==='project')
+ const packs=new Map()
+ for(const n of points){
+  n.owners=new Set()
+  n.system=null
+  n.orbit=null
+ }
+ for(const {a,b,label} of lines){
+  if(a.kind==='project'&&b.kind!=='project'&&managerMembership.has(label))b.owners.add(a)
+  if(a.kind==='plugin'&&b.kind!=='project'&&label==='包含组件'){
+   if(!packs.has(b))packs.set(b,new Set())
+   packs.get(b).add(a)
   }
-  for(const n of points){
-   const f=.19/Math.max(1,n.links.length)
-   n.x+=(n.x0-n.x)*.48+n.dx*f
-   n.y+=(n.y0-n.y)*.48+n.dy*f
-   n.z+=(n.z0-n.z)*.48+n.dz*f
+ }
+ const direct=new Map(points.filter(n=>n.kind==='plugin').map(n=>[n,[...n.owners]]))
+ for(const [n,plugins] of packs)for(const p of plugins)for(const owner of direct.get(p))n.owners.add(owner)
+ const islands=new Map()
+ const shared=[]
+ const loose=[]
+ const add=root=>{
+  const g={root,members:[],weight:0}
+  islands.set(root,g)
+  return g
+ }
+ for(const root of projects)add(root)
+ for(const n of points){
+  if(n.kind==='project')continue
+  if(n.owners.size===1){
+   islands.get(n.owners.values().next().value).members.push(n)
+  }else if(n.owners.size){
+   shared.push(n)
+   for(const owner of n.owners)islands.get(owner).weight++
+  }else if(packs.get(n)?.size===1){
+   const p=packs.get(n).values().next().value
+   if(!p.owners.size)(islands.get(p)||add(p)).members.push(n)
+  }
+ }
+ const groups=[...islands.values()]
+ for(const g of groups)g.weight+=g.members.length
+ groups.sort((a,b)=>Number(b.root.kind==='project')-Number(a.root.kind==='project')||b.weight-a.weight)
+ let total=0
+ for(const g of groups){
+  g.mass=g.root.kind==='project'?Math.sqrt(.4+g.weight):Math.sqrt(g.weight+1)*(projects.length ? .34:.82)
+  total+=g.mass*g.mass
+ }
+ // The same membership count always gives the same disc area. A smooth
+ // upper bound leaves space for companions without clipping the main system.
+ const radius=mass=>.9*mass/Math.sqrt(.29*total+.71*mass*mass)
+ const golden=2.39996323
+ const occupied=[]
+ const centres=[]
+ function placeSystem(g,i){
+  if(groups.length===1)return [0,0]
+  const r=g.r
+  // Measure clearance against the projected ellipses, not grid cells.
+  // This lets one galaxy sit behind an adjacent spiral's outer dust.
+  const reach=(p,a)=>p.r/Math.hypot(Math.cos(a-p.axis),Math.sin(a-p.axis)/p.tilt)
+  const rx=.965-r*.57*Math.hypot(Math.cos(g.axis),g.tilt*Math.sin(g.axis))
+  const ry=.918-r*.59*Math.hypot(Math.sin(g.axis),g.tilt*Math.cos(g.axis))
+  if(i===0)return groups.length===2?[-.35,.13]:[-.085,.045]
+  let best=-Infinity,ox=0,oy=0
+  for(let j=0;j<246;j++){
+   const seed=j+83*i
+   const x=((.754877666*seed)%1*2-1)*rx,y=((.569840291*seed)%1*2-1)*ry
+   let gap=Infinity
+   for(const p of centres){
+    const dx=x-p.root.x/stretchX,dy=y-p.root.y/(stretchY*1.14),a=Math.atan2(dy,dx)
+    const d=Math.hypot(dx,dy)/Math.max(.36,reach(p,a)+reach(g,a))
+    gap=Math.min(gap,d)
+   }
+   const score=Math.min(.82,gap)-.1*Math.hypot(x,y)
+   if(score>best){best=score;ox=x;oy=y}
+  }
+  return [ox,oy]
+ }
+ function place(radius,index,main){
+  if(main&&groups.length===1)return [0,0]
+  const range=main?1-radius*.74:1
+  let best=-Infinity,ox=0,oy=0
+  const tries=occupied.length>160?6:93
+  for(let j=0;j<tries;j++){
+   const seed=index*71+j+1
+   let x=((.754877666*seed)%1*2-1)*range
+   let y=((.569840291*seed)%1*2-1)*range
+   if(index===0&&main){x=-.09;y=.045}
+   let gap=2
+   for(const p of occupied){
+    const dx=p.x-x,dy=p.y-y
+    gap=Math.min(gap,Math.sqrt(dx*dx+dy*dy)-p.r)
+   }
+   const score=main?Math.min(gap-radius,.15)-.27*Math.hypot(x,y):gap
+   if(score>best){best=score;ox=x;oy=y}
+   if(index===0&&main)break
+  }
+  return [ox,oy]
+ }
+ function position(p,x,y,z,r){
+  p.x=x*stretchX;p.y=y*stretchY;p.z=z
+  occupied.push({x,y,r})
+ }
+ groups.forEach((g,i)=>{
+  const primary=g.root.kind==='project'
+  const r=radius(g.mass)
+  g.r=r
+  g.profile=managerGalaxyProfile(g.root.id)
+  g.axis=g.profile.axis
+  g.tilt=g.profile.tilt
+  g.spin=g.profile.spin
+  const [x,y]=groups.length>120?[((i*.754877666+.5)%1-.5)*1.87,((i*.569840291+.5)%1-.5)*1.87]:
+   primary&&projects.length>1?placeSystem(g,i):place(r,i,true)
+  const z=groups.length===1?0:1.11*y+.58*Math.sin(i*golden)
+  position(g.root,x,y*1.14,z,r*.71)
+  if(primary)centres.push(g)
+  g.root.system=g
+  const count=g.members.length
+  g.members.forEach((n,j)=>{
+   const radius=r*(.12+(groups.length>=3 ? .62 : .80)*Math.sqrt((j+.67)/count))
+   const [ou,ov]=managerOrbit(g.profile,radius/r,j)
+   const u=r*ou,v=r*ov
+   const ca=Math.cos(g.axis),sa=Math.sin(g.axis)
+   n.system=g
+   n.orbit={u,v}
+   position(n,x+(u*ca-v*g.tilt*sa)/stretchX,y+(u*sa+v*g.tilt*ca)/stretchY,z+v*Math.sqrt(1-g.tilt*g.tilt),.04)
+  })
+ })
+ const seen=new Map()
+ for(const n of shared){
+  const owners=[...n.owners]
+  const key=owners.map(p=>p.id).sort().join('\0')
+  const j=seen.get(key)||0
+  seen.set(key,j+1)
+  const center=axis=>owners.reduce((sum,p)=>sum+p[axis],0)/owners.length
+  const a=j*golden,r=Math.min(.29,.112*Math.sqrt(j))
+  position(n,center('x')/stretchX+r*Math.cos(a),center('y')/stretchY+r*Math.sin(a),center('z')+Math.sin(a)*.15,.064)
+ }
+ for(const n of points)if(!n.system&&!n.owners.size)loose.push(n)
+ loose.forEach((n,i)=>{
+  const j=i+groups.length
+  const [x,y]=points.length===1?[0,0]:points.length>320?[((i*.754877666+.5)%1-.5)*1.94,((i*.569840291+.5)%1-.5)*1.94]:place(.04,j,false)
+  position(n,x,y,.37*Math.sin(golden*j),.04)
+ })
+}
+
+function managerGalaxyParticles(points){
+ const stars=[]
+ const random=managerSeed(3295)
+ for(let i=0;i<2900;i++){
+  const bright=random()**6,flare=bright>.948
+  const k=.22+bright*.69
+  stars.push(2.5*random()-1.25,2.5*random()-1.25,2.5*random()-1.25,flare?9+random()*6:1.45+bright*1.9,
+    k*.95,k*.97,k,flare?2:1,0,0,0,0,1,0,1)
+ }
+ const systems=points.filter(n=>n.system?.root===n&&n.system.weight>0).map(n=>n.system)
+ const weight=g=>g.r*g.r*(g.root.kind==='project'?1:.28)
+ const total=systems.reduce((a,g)=>a+weight(g),0)||1
+ // Each system has its own repeatable stream, independent of the number
+ // and order of preceding systems. Only the sample budget is shared.
+ const temperatures=[[1,.43,.31],[1,.74,.46],[.48,.68,1],[.83,.6,1],[1,.66,.69]]
+ for(const g of systems){
+  const {x,y,z}=g.root
+  const count=Math.ceil((systems.length===1?20200:39200)*weight(g)/total)
+  const warm=g.root.kind==='project'
+  const ca=Math.cos(g.axis),sa=Math.sin(g.axis)
+  const p=g.profile
+  const {family,variant,scale,thick,dust}=p
+  const random=managerSeed(p.seed)
+  const scatter=()=>random()+random()+random()-1.5
+  const [red,green,blue]=temperatures[p.tone]
+  for(let j=0;j<count;j++){
+   let r=random()**p.curve
+   const bulge=random()<p.core
+   const haze=random()<.115
+   let width=p.scatter*(.79+random()*.49)
+   let depth=scatter()*(thick+r*.092)
+   let extinction=1-dust*.5*(1-Math.sin(35*r+scatter()*.3))
+   if(family===1&&variant===3&&random()<.34)r=.68+scatter()*.04
+   if(family===3){
+    const segment=Math.floor(r*scale)
+    r=(segment+.5+scatter()*.43)/scale
+    extinction*=.6+.39*Math.cos(segment*13.61+(j%p.arms)*1.66)
+   }
+   if(family===6&&random()<.19)r=scale+scatter()*.089
+   let [u,v]=managerOrbit(p,r,j)
+   if(family<3)width+=r*r*(family===0 ? .199:.083)
+   if(family===4)depth=scatter()*thick*(1.1+r)
+   if(family===5){width*=.35;depth*=.29+r}
+   if(family===7)width*=.75+random()
+   if(haze)width+=.165
+   u+=scatter()*width
+   v+=scatter()*width
+   if(bulge){
+    const diameter=family===4?scale:family===5?p.scatter:family===1 ? .14:family===0?scale:.17
+    u=scatter()*diameter
+    v=scatter()*diameter
+    depth=scatter()*diameter*1.12
+   }
+   if(family===4){
+    // Attenuate a shallow layer of the disc, including the nuclear region.
+    const lane=depth/thick+.24*Math.sin(u*6+v*2)
+    extinction=(1-Math.min(.99,dust)*Math.exp(-lane*lane*2.9))*(.83+.17*random())
+   }
+   const white=bulge?1:Math.exp(-r*15)
+   const k=(.158+.79*random()**1.73)*extinction*p.gain*(warm?1:.36)*(haze ? .64:1)
+   const rr=white+(1-white)*red*(1-.33*r)
+   const gg=white+(1-white)*(green+r*.073)
+   const bb=white+(1-white)*(blue+r*(1-blue)*.87)
+   const size=(1.85+random()**1.26*2.99)*Math.min(1.06,.43+g.r*.72)
+   stars.push(x,y,z,size,k*rr,k*gg,k*bb,0,u*g.r,v*g.r,depth*g.r,g.spin,ca,sa,g.tilt)
+  }
+ }
+ return new Float32Array(stars)
+}
+
+// One WebGL context and one orthographic camera for the distant field, local
+// dust, the actual records and the projected relation ribbons. Each vertex
+// has a world origin, local coordinates and the orientation of its own disc.
+function managerGalaxyGL(sky){
+ const gl=sky.getContext('webgl',{alpha:false,antialias:true,depth:true,powerPreference:'low-power'})
+ if(!gl)return
+ const program=gl.createProgram(),staticBuffer=gl.createBuffer(),dynamicBuffer=gl.createBuffer()
+ function release(){
+  gl.deleteBuffer(staticBuffer)
+  gl.deleteBuffer(dynamicBuffer)
+  gl.deleteProgram(program)
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+ }
+ function shader(type,source){
+  const s=gl.createShader(type)
+  gl.shaderSource(s,source)
+  gl.compileShader(s)
+  gl.attachShader(program,s)
+  gl.deleteShader(s)
+ }
+ shader(gl.VERTEX_SHADER,`
+  attribute vec4 star;
+  attribute vec4 color;
+  attribute vec4 orbit;
+  attribute vec3 plane;
+  uniform float phase;
+  uniform mat3 camera;
+  uniform vec4 frame;
+  uniform vec4 region;
+  uniform vec2 origin;
+  varying vec4 ray;
+  void main(){
+   vec2 xy;
+   float depth;
+   ray=color;
+   if(color.a<-.5){
+    // The CPU has already projected the two endpoints and interpolated
+    // depth along each edge. The strip has a constant on-screen width.
+    xy=(origin+star.xy)*2./frame.xy-1.;
+    depth=star.z;
+   }else if(color.a>.5&&color.a<2.5){
+    vec3 remote=camera*star.xyz;
+    xy=remote.xy;
+    depth=-3.;
+    ray.rgb*=min(1.,frame.x/800.);
+   }else{
+    float angle=phase*orbit.w;
+    vec2 uv=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*orbit.xy;
+    float slope=sqrt(max(0.,1.-plane.z*plane.z));
+    vec2 ellipse=vec2(uv.x,uv.y*plane.z-orbit.z*slope);
+    vec2 p=star.xy+mat2(plane.x,plane.y,-plane.y,plane.x)*ellipse;
+    float height=star.z+uv.y*slope+orbit.z*plane.z;
+    vec3 view=camera*vec3(p,height);
+    xy=(region.xy+view.xy*region.zw)*2./frame.xy-1.;
+    depth=view.z;
+    if(color.a<.5)ray.rgb*=clamp(1.+.5*depth,.48,1.52)*frame.w;
+   }
+   gl_Position=vec4(xy.x,-xy.y,-depth*.24,1.);
+   gl_PointSize=max(1.,star.w*frame.z);
+  }
+ `)
+ shader(gl.FRAGMENT_SHADER,`
+  precision mediump float;
+  varying vec4 ray;
+  uniform bool solid;
+  void main(){
+   if(ray.a<-.5){gl_FragColor=vec4(ray.rgb,1.);return;}
+   vec2 v=abs(gl_PointCoord*2.-1.);
+   float d=dot(v,v);
+   if(d>1.)discard;
+   float radiance=exp(-d*4.9);
+   if(ray.a>2.5){
+    vec2 uv=v*4.;
+    float dist=length(uv);
+    float core=1.-smoothstep(.17,.97,dist);
+    float flare=exp(-min(uv.x,uv.y)*13.)*pow(1.-max(uv.x,uv.y)*.25,2.);
+    float power=(core*.73+exp(-dist*.96)*.69+flare*.68)*(1.-smoothstep(3.,4.,dist));
+    if(solid&&core<.64)discard;
+    vec3 tint=pow(ray.rgb,vec3(1.65));
+    vec3 glow=mix(tint,vec3(1.),.8*(1.-smoothstep(.0,.31,dist)));
+    gl_FragColor=vec4(glow*power*(ray.a-3.),1.);
+    return;
+   }
+   if(ray.a>1.5){
+    float spike=exp(-min(v.x,v.y)*28.)*pow(1.-max(v.x,v.y),1.8);
+    radiance=.1*exp(-d*5.)+exp(-d*53.)+spike;
+   }
+   gl_FragColor=vec4(radiance*ray.rgb,1.);
+  }
+ `)
+ gl.linkProgram(program)
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS)){release();return}
+ gl.useProgram(program)
+ const attrs=['star','color','orbit','plane'].map(k=>gl.getAttribLocation(program,k))
+ function bind(buffer){
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+  attrs.forEach((slot,i)=>{
+   gl.enableVertexAttribArray(slot)
+   gl.vertexAttribPointer(slot,i===3?3:4,gl.FLOAT,false,60,i*16)
+  })
+ }
+ const location=k=>gl.getUniformLocation(program,k)
+ const camera=location('camera'),frame=location('frame'),region=location('region'),origin=location('origin')
+ const phase=location('phase'),solid=location('solid')
+ gl.enable(gl.BLEND)
+ gl.enable(gl.DEPTH_TEST)
+ gl.depthFunc(gl.LEQUAL)
+ gl.blendFunc(gl.ONE,gl.ONE)
+ gl.clearColor(0,0,0,1)
+ let previous,offset=0,edgeCount=0,vertices=new Float32Array(8192)
+ const colors=new Map()
+ function vertex(x,y,z,ink,opacity,n){
+  if(offset+15>vertices.length){
+   const next=new Float32Array(vertices.length*2)
+   next.set(vertices)
+   vertices=next
+  }
+  if(!colors.has(ink))colors.set(ink,[1,3,5].map(i=>parseInt(ink.slice(i,i+2),16)/255))
+  const rgb=colors.get(ink)
+  const g=n?.orbit?n.system:null
+  const source=g?g.root:n
+  const gain=n?1:opacity
+  vertices[offset++]=source?source.x:x
+  vertices[offset++]=source?source.y:y
+  vertices[offset++]=source?source.z:z
+  vertices[offset++]=n?n.r*8:1
+  vertices[offset++]=rgb[0]*gain
+  vertices[offset++]=rgb[1]*gain
+  vertices[offset++]=rgb[2]*gain
+  vertices[offset++]=n?3+opacity:-1
+  vertices[offset++]=g?n.orbit.u:0
+  vertices[offset++]=g?n.orbit.v:0
+  vertices[offset++]=0
+  vertices[offset++]=g?g.spin:0
+  vertices[offset++]=g?Math.cos(g.axis):1
+  vertices[offset++]=g?Math.sin(g.axis):0
+  vertices[offset++]=g?g.tilt:1
+ }
+ return {
+  release,vertex,
+  finishEdges(){edgeCount=offset/15},
+  start(){edgeCount=offset=0},
+  draw(particles,{w,h,dpr,matrix,x,y,kx,ky,power,clock,rect}){
+   gl.viewport(0,0,sky.width,sky.height)
+   gl.depthMask(true)
+   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+   gl.uniform1f(phase,clock)
+   gl.uniformMatrix3fv(camera,false,matrix)
+   gl.uniform4f(frame,w,h,dpr,power)
+   gl.uniform4f(region,x,y,kx,ky)
+   gl.uniform2f(origin,rect.left,rect.top)
+   bind(dynamicBuffer)
+   gl.bufferData(gl.ARRAY_BUFFER,vertices.subarray(0,offset),gl.DYNAMIC_DRAW)
+   const stars=offset/15-edgeCount
+   function clip(){
+    gl.enable(gl.SCISSOR_TEST)
+    gl.scissor(Math.floor(rect.left*dpr),Math.floor((h-rect.bottom)*dpr),Math.ceil(rect.width*dpr),Math.ceil(rect.height*dpr))
+   }
+   // Opaque data-star cores write depth. Transparent dust and diffraction
+   // are additive: order independent, depth tested but never hard-edged.
+   clip()
+   gl.uniform1i(solid,1)
+   gl.colorMask(false,false,false,false)
+   gl.drawArrays(gl.POINTS,edgeCount,stars)
+   gl.colorMask(true,true,true,true)
+   gl.uniform1i(solid,0)
+   gl.depthMask(false)
+   gl.disable(gl.SCISSOR_TEST)
+   bind(staticBuffer)
+   if(previous!==particles){gl.bufferData(gl.ARRAY_BUFFER,particles,gl.STATIC_DRAW);previous=particles}
+   gl.drawArrays(gl.POINTS,0,particles.length/15)
+   clip()
+   bind(dynamicBuffer)
+   if(edgeCount)gl.drawArrays(gl.TRIANGLES,0,edgeCount)
+   gl.drawArrays(gl.POINTS,edgeCount,stars)
+   gl.disable(gl.SCISSOR_TEST)
   }
  }
 }
 
-function managerGraph({host,data,selected,onSelect,onWorkbench}){
- const palette=new Map([
-  ['project',['项目','#ff994b']],['plugin',['插件','#72ccff']],['skill',['技能','#72e3b0']],
-  ['agent',['Agent','#bf9fff']],['tool',['工具','#ffd06e']],['mcp',['MCP','#6ce0de']],
-  ['hook',['Hook','#ff90b0']],['data',['数据','#99baff']],['template',['模板','#d8ed87']],
-  ['script',['脚本','#e0a883']],['asset',['登记工程','#c6d5e5']]
- ])
- const title=k=>palette.get(k)?.[0]||k
- const color=n=>palette.get(n.kind)?.[1]||'#d9dee9'
- const group=k=>'mg-'+(palette.has(k)?k:'other')
+function managerGalaxy2D(sky){
+ const ctx=sky.getContext('2d')
+ if(!ctx)return
+ const shades=['#fff4de','#ff8666','#e780bc','#b190ff','#d5deff']
+ return {
+  release(){},
+  draw(particles,{w,h,dpr,sx,cx,sy,cy,x,y,kx,ky,power,clock}){
+   ctx.setTransform(dpr,0,0,dpr,0,0)
+   ctx.globalAlpha=1
+   ctx.globalCompositeOperation='source-over'
+   ctx.fillStyle='#000000'
+   ctx.fillRect(0,0,w,h)
+   ctx.globalCompositeOperation='lighter'
+   const step=15*Math.max(1,Math.floor(particles.length/150000))
+   for(let i=0;i<particles.length;i+=step){
+    const a=particles[i],b=particles[i+1],c=particles[i+2],far=particles[i+7]
+    if(far){
+     ctx.fillStyle=shades[4]
+     ctx.globalAlpha=particles[i+6]
+     const u=(a*cx+c*sx+1)*w*.5,v=(b*cy-(c*cx-a*sx)*sy+1)*h*.5
+     ctx.fillRect(u,v,1.2,1.2)
+     if(far===2){ctx.fillRect(u-2,v,5,.6);ctx.fillRect(u,v-2,.6,5)}
+     continue
+    }
+    const theta=clock*particles[i+11],cos=Math.cos(theta),sin=Math.sin(theta)
+    const u=particles[i+8]*cos-particles[i+9]*sin,v=particles[i+9]*cos+particles[i+8]*sin
+    const tilt=particles[i+14],slope=Math.sqrt(1-tilt*tilt),qy=v*tilt-particles[i+10]*slope
+    const px=a+u*particles[i+12]-qy*particles[i+13],py=b+u*particles[i+13]+qy*particles[i+12]
+    const pz=c+v*slope+particles[i+10]*tilt
+    const vx=px*cx+pz*sx,vz=pz*cx-px*sx,vy=py*cy-vz*sy
+    const size=particles[i+3]*.61
+    const r=particles[i+6]/particles[i+4]
+    ctx.fillStyle=shades[r<.4?1:r<.83?2:r<1.17?0:3]
+    ctx.globalAlpha=Math.min(1,particles[i+4]*power*(1+.35*(vz*cy+py*sy))*1.46)
+    ctx.fillRect(x+vx*kx,y+vy*ky,size,size)
+   }
+  }
+ }
+}
+
+function managerSky(stage,redraw){
+ let sky,renderer,last,particles,layout
+ function lost(e){e.preventDefault();mount(false);redraw()}
+ function mount(webgl){
+  sky?.removeEventListener('webglcontextlost',lost)
+  sky?.remove()
+  sky=document.createElement('canvas')
+  sky.className='mg-space'
+  sky.setAttribute('aria-hidden','true')
+  document.body.prepend(sky)
+  renderer=null
+  if(webgl)try{renderer=managerGalaxyGL(sky)}catch{}
+  if(renderer){
+   sky.dataset.renderer='webgl'
+   stage.dataset.depth='orthographic'
+   sky.addEventListener('webglcontextlost',lost)
+  }else{
+   if(webgl)return mount(false)
+   try{renderer=managerGalaxy2D(sky)}catch{}
+   sky.dataset.renderer=renderer?'canvas':'none'
+  }
+ }
+ mount(true)
+ function update(points,projection){
+  if(!renderer)return
+  if(last!==points||layout!==projection.layout){
+   last=points
+   layout=projection.layout
+   particles=managerGalaxyParticles(points)
+   stage.dataset.particles=String(particles.length/15)
+  }
+  const w=sky.clientWidth,h=sky.clientHeight
+  const dpr=Math.min(window.devicePixelRatio||1,1.5)
+  if(sky.width!==Math.round(w*dpr)||sky.height!==Math.round(h*dpr)){
+   sky.width=Math.round(w*dpr);sky.height=Math.round(h*dpr)
+  }
+  const rect=stage.getBoundingClientRect()
+  renderer.draw(particles,{...projection,w,h,dpr,rect,x:rect.left+projection.x,y:rect.top+projection.y})
+ }
+ return {get gpu(){return renderer?.vertex?renderer:null},update,dispose(){
+  sky.removeEventListener('webglcontextlost',lost)
+  renderer?.release()
+  sky.remove()
+ }}
+}
+
+const managerStarPalette=new Map([
+ ['project','#ff932d'],['plugin','#4eacff'],['skill','#39e69e'],
+ ['agent','#b888ff'],['tool','#ffd64c'],['mcp','#32e5f3'],
+ ['hook','#ff639b'],['data','#99baff'],['template','#d8ed87'],
+ ['script','#e0a883'],['asset','#c6d5e5']
+])
+function managerStarColor(kind){return managerStarPalette.get(kind)||'#d9dee9'}
+
+let managerOrbitPaused
+function managerGraph({host,data,selected='',onSelect,onView}){
+ const color=n=>managerStarColor(n.kind)
  const make=(parent,tag,cls='',text='')=>{
   const el=document.createElement(tag)
   el.className=cls
@@ -101,19 +664,9 @@ function managerGraph({host,data,selected,onSelect,onWorkbench}){
  }
  const opt=(parent,text,id)=>{make(parent,'option','',text).value=id}
  const panel=make(host,'div','mg-network')
- if(!data.nodes.length){
-  make(panel,'p','sub','当前没有可显示的项目或资源。')
-  return ()=>panel.remove()
- }
  const filters=make(panel,'div','mg-filters')
- const search=make(filters,'input')
- search.type='search'
- search.autocomplete='off'
- search.placeholder='搜索名称、编号、来源或说明'
- label(search,search.placeholder)
- search.oninput=refresh
  const project=dropdown(filters,'聚焦项目',()=>{
-  if(project.value) focus(project.value,1)
+  if(project.value) focus(project.value,2,false)
   else clear()
  })
  opt(project,'全部项目','')
@@ -124,34 +677,21 @@ function managerGraph({host,data,selected,onSelect,onWorkbench}){
  opt(relation,'全部关系','')
  for(const value of new Set(data.edges.map(e=>e.label)))opt(relation,value,value)
  button(filters,'重置',clear)
- const legend=make(panel,'div','mg-legend')
- let kind='',center='',hops=1
- const chips=new Map()
- function chip(k,name){
-  const el=button(legend,name,()=>{kind=kind===k?'':k;refresh()})
-  if(k){
-   const dot=make(el,'span','mg-dot '+group(k),'●')
-   dot.setAttribute('aria-hidden','true')
-  }
-  chips.set(k,el)
- }
- chip('','全部')
- const counts=new Map()
- for(const n of data.nodes)counts.set(n.kind,(counts.get(n.kind)||0)+1)
- for(const [k,num] of counts)chip(k,title(k)+' '+num)
+ let kind='',query='',center='',hops=1
  const scope=make(panel,'div','mg-scope')
  const scopeName=make(scope,'strong')
- const one=button(scope,'一跳',()=>focus(center,1))
- const two=button(scope,'两跳',()=>focus(center,2))
+ const one=button(scope,'一跳',()=>focus(center,1,!!selected))
+ const two=button(scope,'两跳',()=>focus(center,2,!!selected))
  button(scope,'返回全图',clear)
  const body=make(panel,'div','mg-body')
  const stage=make(body,'div','mg-stage')
- const canvas=make(stage,'canvas')
+ const sky=managerSky(stage,schedule)
+ const canvas=make(stage,'canvas','mg-overlay')
  canvas.tabIndex=0
- label(canvas,'三维关联网络。方向键旋转，加减键缩放。可在节点列表中选择。')
+ label(canvas,'项目星图。方向键旋转，加减键缩放。按 Esc 取消选择。也可以从列表选择节点。')
  let ctx
  try{ctx=canvas.getContext('2d')}catch{}
- if(!ctx) stage.classList.add('mg-list-only')
+ if(!ctx)stage.classList.add('mg-list-only')
  const empty=make(stage,'p','mg-empty')
  const stats=make(stage,'small','mg-count')
  stats.setAttribute('role','status')
@@ -160,89 +700,69 @@ function managerGraph({host,data,selected,onSelect,onWorkbench}){
  const ratio=button(camera,'100%',resetCamera)
  label(ratio,'恢复初始视角')
  label(button(camera,'＋',()=>zoomBy(1.25)),'放大')
- const help=make(stage,'small','mg-help','拖动旋转 · 滚轮或双指缩放 · 点选查看关联')
- const info=make(body,'div','mg-info')
- const picker=dropdown(info,'选择节点',()=>select(picker.value))
- const detail=make(info,'div','mg-detail')
-
+ const preference=window.matchMedia('(prefers-reduced-motion: reduce)')
+ const motion=button(camera,'',()=>{
+  managerOrbitPaused=!(managerOrbitPaused??preference.matches)
+  schedule()
+ })
+ motion.className='mg-motion'
+ const help=make(stage,'small','mg-help','拖动旋转 · 滚轮或双指缩放 · 点空白处取消选择')
  let view,current,hover,frame=0,disposed=false,labels=[]
- let yaw=0,pitch=0,zoom=1
+ const home=.393
+ let clock=0
+ let yaw=0,pitch=home,zoom=1,previousTime=0,timer=0
  function clear(){
-  center=''
-  kind=search.value=relation.value=project.value=''
+  center=selected=''
+  kind=query=relation.value=project.value=''
   refresh()
  }
- function focus(id,distance){
+ function focus(id,distance,highlight=true){
   center=id
-  selected=id
+  selected=highlight?id:''
   hops=distance
-  kind=search.value=relation.value=''
+  kind=query=relation.value=''
   project.value=projects.some(n=>n.id===id)?id:''
   refresh()
  }
  function refresh(){
   labels=[]
-  view=managerGraphView(data,{query:search.value,kind,relation:relation.value,center,hops})
-  managerGraphLayout(view)
+  view=managerGraphView(data,{query,kind,relation:relation.value,center,hops})
   const {points,lines}=view
-  for(const [k,el] of chips)el.setAttribute('aria-pressed',String(k===kind))
+  managerGraphLayout(view)
+  stage.dataset.nodes=String(points.length)
   scope.hidden=!center
   scopeName.textContent='聚焦 · '+(data.nodes.find(n=>n.id===center)?.label||'')
   one.setAttribute('aria-pressed',String(hops===1))
   two.setAttribute('aria-pressed',String(hops===2))
-  picker.replaceChildren()
-  const list=document.createDocumentFragment()
-  for(const n of points)opt(list,title(n.kind)+' · '+n.label,n.id)
-  picker.append(list)
-  picker.hidden=!points.length
+  const projectCounts=new Map(points.filter(n=>n.kind==='project').map(n=>[n.id,n.system.weight]))
+  onView(points.map(n=>n.id),query,kind,lines.map(l=>({from:l.a.id,to:l.b.id,label:l.label})),relation.value,projectCounts,{center,hops,relation:relation.value})
   stats.textContent=points.length+' 个节点 · '+lines.length+' 条关系'
   canvas.hidden=camera.hidden=help.hidden=!ctx||!points.length
   empty.hidden=!canvas.hidden
-  empty.textContent=points.length?'浏览器无法绘图。请从列表中选择节点，查看它的关联。':'没找到匹配项。换个关键词或重置筛选试试。'
+  empty.textContent=points.length?'无法绘图。请从列表选择节点查看关联。':
+   data.nodes.length?'没找到匹配项。请换个关键词或重置筛选。':'当前范围内暂无项目或资源。'
   resetCamera()
   select(selected)
  }
  function select(id){
-  current=view.points.find(n=>n.id===id)||view.points[0]
-  info.scrollTop=0
-  detail.replaceChildren()
+  current=view.points.find(n=>n.id===id)
   hover=null
-  if(current){
-   const node=current
-   picker.value=selected=node.id
-   onSelect(node.id)
-   make(detail,'small','mg-source '+group(node.kind),title(node.kind)+(node.source?' · '+node.source:''))
-   make(detail,'h3','',node.label)
-   if(node.identifier)make(detail,'small','','编号 · '+node.identifier)
-   if(node.detail)make(detail,'p','sub',node.detail)
-   const actions=make(detail,'div','mg-actions')
-   button(actions,'在工作台查看',()=>onWorkbench(node.id)).className='accent'
-   if(center!==node.id)button(actions,'聚焦此项',()=>focus(node.id,1))
-   make(detail,'strong','mg-heading',node.links.length?'当前图中的直接关联 · '+node.links.length:'当前图中没有直接关联')
-   const links=make(detail,'div','mg-links')
-   function more(start){
-    for(const {node:other,label:word,out} of node.links.slice(start,start+40)){
-     const el=button(links,'',()=>{select(other.id);picker.focus({preventScroll:true})})
-     el.className=group(other.kind)
-     el.onpointerenter=()=>{hover=other;schedule()}
-     el.onpointerleave=()=>{hover=null;schedule()}
-     el.onfocus=el.onpointerenter
-     el.onblur=el.onpointerleave
-     make(el,'small','',(out?'→ ':'← ')+word+' · '+title(other.kind))
-     make(el,'span','',other.label)
-    }
-    if(start+40<node.links.length){
-     const next=button(links,'查看更多',()=>{next.remove();more(start+40)})
-    }
-   }
-   more(0)
-  }else button(detail,'清除筛选',clear)
+  selected=current?.id||''
+  stage.dataset.selected=String(!!current)
+  stage.dataset.lines=String(current?.links.length||0)
+  onSelect(selected)
   schedule()
  }
- function schedule(){
-  if(!disposed && !frame && !document.hidden && ctx && !canvas.hidden)frame=requestAnimationFrame(draw)
+ function filter(term,type){
+  query=term||''
+  kind=type||''
+  refresh()
  }
- function resetCamera(){yaw=pitch=0;zoom=1;zoomBy(1)}
+ function schedule(){
+  clearTimeout(timer)
+  if(!disposed && !frame && !document.hidden)frame=requestAnimationFrame(draw)
+ }
+ function resetCamera(){yaw=0;pitch=home;clock=0;previousTime=0;zoom=1;zoomBy(1)}
  function zoomBy(factor){
   zoom=Math.min(6,Math.max(.45,zoom*factor))
   ratio.textContent=Math.round(zoom*100)+'%'
@@ -253,240 +773,305 @@ function managerGraph({host,data,selected,onSelect,onWorkbench}){
   pitch+=dy
   schedule()
  }
- // Guide rings stay fixed to the viewport. The small axis indicator follows the camera.
- function guides(w,h,sx,cx,sy,cy){
-  ctx.save()
-  ctx.translate(w/2,h/2)
-  const rx=w*.452,ry=h*.444
-  ctx.lineWidth=1
-  ctx.strokeStyle='#6ce0de21'
-  ctx.beginPath()
-  ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2)
-  ctx.stroke()
-  ctx.beginPath()
-  for(let i=0;i<96;i++){
-   const t=i*Math.PI/48,x=Math.cos(t),y=Math.sin(t),len=i%8?3:8
-   ctx.moveTo(x*(rx+3),y*(ry+3))
-   ctx.lineTo(x*(rx+3+len),y*(ry+3+len))
-  }
-  ctx.strokeStyle='#96ddf03d'
-  ctx.stroke()
-  ctx.setLineDash([3,7])
-  ctx.strokeStyle='#84e0ff20'
-  for(const r of [.36,.7]){
-   ctx.beginPath()
-   ctx.ellipse(0,0,rx*r,ry*r,0,0,Math.PI*2)
-   ctx.stroke()
-  }
-  ctx.restore()
-  if(w<420)return
-  ctx.save()
-  ctx.translate(w-47,46)
-  ctx.font='11px Consolas,monospace'
-  ctx.textAlign='center'
-  ctx.textBaseline='middle'
-  const axes=[[cx,sx*sy,-sx*cy,'#ff994b','X'],[0,-cy,-sy,'#6ce0de','Y'],[sx,-cx*sy,cx*cy,'#a99cff','Z']]
-  for(const [x,y,z,ink,name] of axes.sort((a,b)=>a[2]-b[2])){
-   ctx.strokeStyle=ctx.fillStyle=ink
-   ctx.globalAlpha=.78+z*.2
-   ctx.lineWidth=1.5
-   ctx.beginPath()
-   ctx.moveTo(0,0)
-   ctx.lineTo(x*21,y*21)
-   ctx.stroke()
-   ctx.beginPath()
-   ctx.arc(x*21,y*21,2.3,0,Math.PI*2)
-   ctx.fill()
-   if(Math.abs(z)<.9)ctx.fillText(name,x*32,y*32)
-  }
-  ctx.restore()
- }
- function draw(){
+ function draw(now){
   frame=0
-  if(disposed||canvas.hidden||document.hidden)return
+  if(disposed||document.hidden)return
+  const {points,lines}=view
+  const paused=managerOrbitPaused??preference.matches
+  const state=!ctx||points.length<2?'idle':paused?managerOrbitPaused?'paused':'reduced':
+   current||hover||pointers.size?'locked':'running'
+  if(stage.dataset.motion!==state){
+   stage.dataset.motion=state
+   const name=paused?'继续转动星系':'暂停星系转动'
+   motion.textContent=paused?'▶':'Ⅱ'
+   label(motion,name)
+   motion.title=name
+   motion.hidden=state==='idle'
+   motion.setAttribute('aria-pressed',String(paused))
+  }
+  if(state==='running'){
+   if(previousTime)clock+=Math.min(70,now-previousTime)*.000013
+   previousTime=now
+   timer=setTimeout(schedule,32)
+  }else previousTime=0
   const w=canvas.clientWidth,h=canvas.clientHeight
-  if(!w||!h)return
+  const gpu=sky.gpu
+  const mode=ctx?gpu?'webgl':'canvas':'list'
+  if(stage.dataset.renderer!==mode)stage.dataset.renderer=mode
+  gpu?.start()
+  const azimuth=yaw+clock*.62,tilt=pitch+Math.sin(clock*.61)*.18
+  const sx=Math.sin(azimuth),cx=Math.cos(azimuth),sy=Math.sin(tilt),cy=Math.cos(tilt)
+  const matrix=new Float32Array([cx,sx*sy,-sx*cy,0,cy,sy,sx,-cx*sy,cx*cy])
+  if(!w||!h||canvas.hidden){
+   sky.update(points,{x:0,y:0,kx:0,ky:0,power:0,clock,matrix,sx,cx,sy,cy})
+   return
+  }
   const density=Math.min(window.devicePixelRatio||1,2)
   const width=Math.round(w*density),height=Math.round(h*density)
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
   ctx.setTransform(density,0,0,density,0,0)
   ctx.clearRect(0,0,w,h)
-  const {points,lines}=view
-  const anchor=hover||current
-  const friends=new Set(anchor.links.map(l=>l.node))
-  const sx=Math.sin(yaw),cx=Math.cos(yaw),sy=Math.sin(pitch),cy=Math.cos(pitch)
-  guides(w,h,sx,cx,sy,cy)
-  const size=points.length>600?2.1:points.length>150?3.2:5
-  const reach=Math.max(.56,...points.map(n=>Math.hypot(n.x,n.y,n.z)))
-  const scale=zoom*.422/reach
+  const friends=new Set(current?.links.map(l=>l.node))
+  const spanX=Math.max(1,Math.min(w*.455,h*.54)),spanY=spanX
+  const layout=w+'/'+h
+  if(view.layout!==layout){
+   managerGraphLayout(view,w*.45/spanX,h*.415/spanY)
+   view.layout=layout
+  }
+  const size=Math.max(1.2,Math.min(2.7,Math.sqrt(spanX*spanY/points.length)*.108))
+  // Orthographic camera: depth affects intensity and occlusion, not scale.
+  for(const [i,n] of points.entries()){
+   let px=n.x,py=n.y,pz=n.z
+   if(n.orbit){
+    const {root,axis,tilt,spin}=n.system
+    const a=clock*spin,c=Math.cos(a),s=Math.sin(a)
+    const u=n.orbit.u*c-n.orbit.v*s,v=n.orbit.u*s+n.orbit.v*c
+    px=root.x+u*Math.cos(axis)-v*tilt*Math.sin(axis)
+    py=root.y+u*Math.sin(axis)+v*tilt*Math.cos(axis)
+    pz=root.z+v*Math.sqrt(1-tilt*tilt)
+   }
+   const x=matrix[0]*px+matrix[3]*py+matrix[6]*pz
+   const y=matrix[1]*px+matrix[4]*py+matrix[7]*pz
+   n.depth=matrix[2]*px+matrix[5]*py+matrix[8]*pz
+   n.px=w/2+x*spanX*zoom
+   n.py=h/2+y*spanY*zoom
+   const weight=n.kind==='project'?(points.length===1?4:2.16):n.kind==='plugin'?1.51:1.29
+   n.r=size*weight*(.92+.22*Math.sin(i*2.4))*(n===current?1.9:friends.has(n)?1.38:1)*Math.sqrt(zoom)
+  }
+  const pan=zoom>1&&current?1-1/zoom:0
+  const dx=pan?(current.px-w/2)*pan:0,dy=pan?(current.py-h/2)*pan:0
   for(const n of points){
-   const x=n.x*cx+n.z*sx,z=n.z*cx-n.x*sx
-   n.depth=z*cy+n.y*sy
-   const perspective=3.6/(3.6-n.depth)
-   n.px=w/2+x*scale*perspective*w
-   n.py=h/2+(n.y*cy-z*sy)*scale*perspective*h
-   n.r=(size+Math.min(size,Math.sqrt(n.links.length)*.85)+(n===anchor?2:0))*perspective
-   n.visible=n.px>=0&&n.px<=w&&n.py>=0&&n.py<=h
+   n.px-=dx;n.py-=dy
+   n.visible=n.px+n.r>=0&&n.px-n.r<=w&&n.py+n.r>=0&&n.py-n.r<=h
   }
-  // Zoom towards the selected point. Rotation remains around the whole graph at 100%.
-  if(zoom>1){
-   const dx=(current.px-w/2)*(1-1/zoom),dy=(current.py-h/2)*(1-1/zoom)
-   for(const n of points){
-    n.px-=dx;n.py-=dy
-    n.visible=n.px>=0&&n.px<=w&&n.py>=0&&n.py<=h
-   }
-  }
+  const power=Math.min(1.13,Math.sqrt(spanX*spanY)/286)*(current ? .16:1)
+  const cameraFrame={x:w/2-dx,y:h/2-dy,sx,cx,sy,cy,matrix,layout,kx:spanX*zoom,ky:spanY*zoom,power,clock}
   const ordered=points.slice().sort((a,b)=>a.depth-b.depth)
-  function edges(active,alpha,stroke){
-   ctx.beginPath()
-   for(const {a,b} of lines){
-    if((a===anchor||b===anchor)!==active)continue
-    ctx.moveTo(a.px,a.py)
-    ctx.lineTo(b.px,b.py)
-   }
-   ctx.strokeStyle=stroke
-   ctx.lineWidth=active?1.7:1
-   ctx.globalAlpha=alpha
-   ctx.stroke()
-  }
-  edges(false,Math.min(.4,96/Math.max(1,lines.length)),'#79bada')
-  // Isolate the selected links. Arrowheads retain the recorded direction.
-  if(friends.size>100)edges(true,.35,color(anchor))
-  else for(const {node:n,out} of anchor.links){
-   const a=out?anchor:n,b=out?n:anchor
-   const dx=b.px-a.px,dy=b.py-a.py,d=Math.hypot(dx,dy)
-   if(d<1)continue
-   const gradient=ctx.createLinearGradient(a.px,a.py,b.px,b.py)
-   gradient.addColorStop(0,color(a))
-   gradient.addColorStop(1,color(b))
-   ctx.strokeStyle=gradient
-   ctx.beginPath()
-   ctx.moveTo(a.px,a.py)
-   ctx.lineTo(b.px,b.py)
-   ctx.globalAlpha=.12
-   ctx.lineWidth=6
-   ctx.stroke()
-   ctx.globalAlpha=.97
-   ctx.lineWidth=1.6
-   ctx.stroke()
-   if(d>68 && friends.size<=32){
-    const x=a.px+dx*.62,y=a.py+dy*.62
-    ctx.fillStyle='#f9fbff'
+  let z1,z2
+  function ribbon(x1,y1,x2,y2,width,c1,c2,opacity){
+   if(gpu){
+    const x=x2-x1,y=y2-y1,f=width*.5/(Math.hypot(x,y)||1),u=-y*f,v=x*f
+    gpu.vertex(x1-u,y1-v,z1,c1,opacity)
+    gpu.vertex(x1+u,y1+v,z1,c1,opacity)
+    gpu.vertex(x2+u,y2+v,z2,c2,opacity)
+    gpu.vertex(x1-u,y1-v,z1,c1,opacity)
+    gpu.vertex(x2+u,y2+v,z2,c2,opacity)
+    gpu.vertex(x2-u,y2-v,z2,c2,opacity)
+   }else{
+    ctx.globalAlpha=opacity
+    ctx.lineWidth=width
+    ctx.strokeStyle=c1
     ctx.beginPath()
-    ctx.moveTo(x+dx*4/d,y+dy*4/d)
-    ctx.lineTo(x-(dx*4+dy*3)/d,y-(dy*4-dx*3)/d)
-    ctx.lineTo(x-(dx*4-dy*3)/d,y-(dy*4+dx*3)/d)
+    ctx.moveTo(x1,y1)
+    ctx.lineTo(x2,y2)
+    ctx.stroke()
+   }
+  }
+  function arrow(x,y,ux,uy,size,ink,opacity){
+   const a=x+ux*size,b=y+uy*size,c=x-ux*size,d=y-uy*size
+   const e=uy*size*.78,f=ux*size*.78
+   if(gpu){
+    gpu.vertex(a,b,z1,ink,opacity)
+    gpu.vertex(c-e,d+f,z1,ink,opacity)
+    gpu.vertex(c+e,d-f,z1,ink,opacity)
+   }else{
+    ctx.globalAlpha=opacity
+    ctx.fillStyle=ink
+    ctx.beginPath()
+    ctx.moveTo(a,b)
+    ctx.lineTo(c-e,d+f)
+    ctx.lineTo(c+e,d-f)
     ctx.fill()
    }
   }
+  const large=lines.length>600
+  const counts=new Map()
+  const pair=({a,b})=>a.id<b.id?[a.id,b.id].join('\0'):[b.id,a.id].join('\0')
+  if(current)for(const l of lines){const key=pair(l);counts.set(key,(counts.get(key)||0)+1)}
+  const drawn=new Map()
+  // Reserve a clear corridor around unrelated nodes. Pick the least curved
+  // feasible route in screen space, respecting each recorded endpoint.
+  function route(a,b,ux,uy,d,aim){
+   if(large||points.length>300||d<36)return aim
+   const blocked=[]
+   for(const n of points){
+    if(n===a||n===b||!n.visible)continue
+    const x=n.px-a.px,y=n.py-a.py,t=(x*ux+y*uy)/d
+    if(t<=.02||t>=.98)continue
+    const side=y*ux-x*uy
+    const scale=4*t*(1-t)
+    const pad=n.r+5
+    if(Math.abs(side)>d*.39*scale+pad)continue
+    blocked.push([(side-pad)/scale,(side+pad)/scale])
+   }
+   let left=aim,right=aim
+   blocked.sort((a,b)=>a[0]-b[0])
+   for(const [lo,hi] of blocked)if(lo<=right&&hi>=right)right=hi+.7
+   for(let i=blocked.length-1;i>=0;i--){
+    const [lo,hi]=blocked[i]
+    if(lo<=left&&hi>=left)left=lo-.7
+   }
+   const best=aim-left<right-aim?left:right
+   return Math.abs(best)<d*.39?best:aim
+  }
+  const milestones=[]
+  function edge(l,hot){
+   const {a,b}=l
+   const key=pair(l)
+   const ordinal=drawn.get(key)||0
+   drawn.set(key,ordinal+1)
+   const x=b.px-a.px,y=b.py-a.py,d=Math.hypot(x,y)
+   if(d<=a.r+b.r)return
+   const ux=x/d,uy=y/d
+   const aim=(counts.get(key)>1?(ordinal-(counts.get(key)-1)*.5)*14*(a.id<b.id?1:-1):Math.min(11,d*.065))
+   const curve=!large||hot&&friends.size<80
+   const bend=curve?route(a,b,ux,uy,d,aim):0
+   const steps=curve?12:1
+   const c1=color(a),c2=color(b)
+   const depth=(a.depth+b.depth)*.5
+   const alpha=hot?Math.min(1,80/friends.size):Math.min(1,280/lines.length)*(current ? .14 : Math.min(.96,.79+.2*depth))
+   const width=hot?2.3:large?1:w<420?1.1:1.6
+   let ax=a.px,ay=a.py
+   for(let i=1;i<=steps;i++){
+    const s=i/steps,h=4*bend*s*(1-s)
+    z1=a.depth+(b.depth-a.depth)*(i-1)/steps
+    z2=a.depth+(b.depth-a.depth)*s
+    const bx=a.px+x*s-uy*h,by=a.py+y*s+ux*h
+    if(curve&&i%2===0&&(!current||hot))milestones.push([bx,by])
+    if(hot&&curve)ribbon(ax,ay,bx,by,7,c1,c2,.095)
+    ribbon(ax,ay,bx,by,width,i<=steps*.5?c1:c2,i<steps*.5?c1:c2,alpha)
+    ax=bx;ay=by
+   }
+   if(curve&&d>a.r+b.r+(hot?10:17)){
+    const t=.5+.5*(a.r-b.r)/d
+    const v=4*bend*t*(1-t),slope=4*bend*(1-2*t)/d,len=Math.hypot(slope,1)
+    z1=a.depth+(b.depth-a.depth)*t
+    arrow(a.px+x*t-uy*v,a.py+y*t+ux*v,(ux-uy*slope)/len,(uy+ux*slope)/len,hot?4.3:3.35,hot?'#fff4e2':'#e2e2ec',alpha)
+   }
+  }
+  if(current)for(const l of lines)if(l.a===current||l.b===current)edge(l,true)
+  gpu?.finishEdges()
   function dot(n){
    if(!n.visible)return
-   const primary=n===anchor||n===current
-   const hot=primary||friends.has(n)
    const ink=color(n)
-   if(primary||size>=4||(hot&&friends.size<70)){
-    const radius=n.r*(primary?4.6:3.4)
-    const glow=ctx.createRadialGradient(n.px,n.py,0,n.px,n.py,radius)
-    glow.addColorStop(0,ink)
-    glow.addColorStop(.3,ink+'75')
-    glow.addColorStop(1,ink+'00')
-    ctx.globalAlpha=primary ? .95 : hot ? .72 : .4
-    ctx.fillStyle=glow
-    ctx.fillRect(n.px-radius,n.py-radius,radius*2,radius*2)
-   }
-   ctx.globalAlpha=hot?1:Math.max(.32,(size<3 ? .55 : .78)+n.depth*.28)
-   ctx.beginPath()
-   ctx.arc(n.px,n.py,n.r,0,Math.PI*2)
-   ctx.fillStyle=ink
-   ctx.fill()
-   if(size>=4||primary){
-    ctx.globalAlpha=hot ? .92 : .58
-    ctx.fillStyle='#ffffff'
+   const alpha=n===current||n===hover?1:friends.has(n) ? .91:current ? .15:Math.min(1,.92+n.depth*.23)
+   if(gpu)gpu.vertex(0,0,0,ink,alpha,n)
+   else{
+    ctx.globalAlpha=alpha
+    const x=n.px,y=n.py,r=n.r*4
+    const fill=ctx.createRadialGradient(x,y,0,x,y,r)
+    fill.addColorStop(0,'#ffffff')
+    fill.addColorStop(.1,ink)
+    fill.addColorStop(.19,ink)
+    fill.addColorStop(.32,ink+'6a')
+    fill.addColorStop(1,ink+'00')
+    ctx.fillStyle=fill
     ctx.beginPath()
-    ctx.arc(n.px,n.py,n.r*.34,0,Math.PI*2)
+    ctx.arc(x,y,r,0,Math.PI*2)
     ctx.fill()
-    ctx.strokeStyle=ink
-    ctx.lineWidth=1
-    ctx.globalAlpha=hot ? .68 : .26
-    ctx.beginPath()
-    ctx.arc(n.px,n.py,n.r+3,0,Math.PI*2)
-    ctx.stroke()
-   }
-   if(primary){
-    ctx.globalAlpha=1
-    ctx.strokeStyle='#fff'
-    ctx.lineWidth=1.5
-    ctx.beginPath()
-    ctx.arc(n.px,n.py,n.r+5,0,Math.PI*2)
-    ctx.stroke()
-    ctx.strokeStyle=ink
-    ctx.lineWidth=2.4
-    for(let i=0;i<4;i++){
-     const angle=i*Math.PI/2
-     ctx.beginPath()
-     ctx.arc(n.px,n.py,n.r+10,angle-.38,angle+.38)
-     ctx.stroke()
-    }
    }
   }
-  for(const n of ordered)if(n!==anchor&&n!==current)dot(n)
-  if(current!==anchor)dot(current)
-  dot(anchor)
+  for(const n of ordered)if(n!==current)dot(n)
+  if(current)dot(current)
+  sky.update(points,cameraFrame)
   ctx.globalAlpha=1
-  ctx.font='13px "Segoe UI","Microsoft YaHei",sans-serif'
+  // Hover is only a ring. It never displaces labels, redirects the camera
+  // or changes the set of active edges underneath a moving pointer.
+  for(const n of new Set([current,hover])){
+   if(!n?.visible)continue
+   ctx.lineWidth=n===current?2:1.2
+   ctx.strokeStyle=n===current?'#fff5df':color(n)
+   ctx.beginPath()
+   ctx.arc(n.px,n.py,n.r+4,0,Math.PI*2)
+   ctx.stroke()
+  }
   ctx.textBaseline='middle'
+  ctx.font='500 12px "Noto Sans SC", Inter, system-ui, sans-serif'
   labels=[]
-  const boxes=[{x:0,y:0,right:175,bottom:42},{x:w-86,y:0,right:w,bottom:w>=420?86:0},{x:0,y:h-40,right:w,bottom:h}]
-  const limit=Math.max(6,Math.min(size<3?12:30,Math.floor(w*h/15500)))
-  const candidates=new Set([anchor,current,...friends,...points])
-  let measured=0
+  const zones=[stats,camera,help].filter(el=>el.offsetWidth)
+  const boxes=zones.map(el=>({x:el.offsetLeft,y:el.offsetTop,right:el.offsetLeft+el.offsetWidth,bottom:el.offsetTop+el.offsetHeight}))
+  const limit=current?Math.max(9,Math.min(24,Math.floor(w*h/17500))):Math.max(3,Math.min(10,Math.ceil(w*h/42000)))
+  const score=n=>n.links.length+(n.kind==='plugin'?2:n.kind==='project'?100:0)
+  const candidates=current?new Set([current,...friends]):points.slice().sort((a,b)=>score(b)-score(a))
+  let checked=0
   for(const n of candidates){
    if(!n.visible)continue
-   if(boxes.length>=limit+2||++measured>limit*5)break
+   if(labels.length>=limit||++checked>limit*6)break
+   if(!current&&projects.length&&(n.kind!=='project'||center&&points.length>1))continue
    const text=Array.from(n.label)
-   const max=w<500?12:20
+   const max=w<500?(current?17:13):(current?30:22)
    const name=text.length>max?text.slice(0,max).join('')+'…':n.label
-   const length=ctx.measureText(name).width+12
+   const length=ctx.measureText(name).width+14
    if(length>w-12)continue
-   const left=Math.min(w-length-5,Math.max(5,n.px-length/2))
-   const pad=n.r+((n===anchor||n===current)?15:7)
-   const slots=[[left,n.py+pad],[left,n.py-pad-22],[n.px+pad,n.py-11],[n.px-pad-length,n.py-11]]
-   // Prefer the far side of each neighbor, away from the highlighted edge.
-   if(friends.has(n)){
-    if(n.py<anchor.py)slots.reverse()
-    if(Math.abs(n.px-anchor.px)>Math.abs(n.py-anchor.py)){
-     const preferred=n.px<anchor.px?n.px-pad-length:n.px+pad
-     slots.unshift([preferred,n.py-11])
+   const pad=n.r+(n===current?10:n.kind==='project'&&n.system.weight?Math.min(74,n.system.r*spanY*.52):8)
+   const aim=n.px>(friends.has(n)?current.px:w/2)?1:-1
+   const anchor=n===current||labels.length<5
+   let best=Infinity,chosen
+   const offsets=anchor||current?[0,10,20,29,38,50,69,94,117,150,184]:[0,10,24]
+   for(const extra of offsets){
+    if(extra>best)break
+    for(let i=0;i<12;i++){
+     const angle=i*Math.PI/6
+     const vx=Math.cos(angle)*aim,vy=Math.sin(angle)
+     const x=Math.min(w-length-6,Math.max(6,n.px+vx*(pad+length*.5+extra)-length*.5))
+     const y=Math.min(h-30,Math.max(7,n.py+vy*(pad+11+extra)-11))
+     const right=x+length,bottom=y+22
+     if(y<4||bottom>h-4)continue
+     if(boxes.some(b=>x<b.right+4&&right>b.x-4&&y<b.bottom+3&&bottom>b.y-3))continue
+     const endX=Math.min(right,Math.max(x,n.px)),endY=Math.min(bottom,Math.max(y,n.py))
+     const gap=Math.hypot(endX-n.px,endY-n.py)-n.r
+     if(gap<4||gap>best||(!current&&n.kind==='project'&&gap<pad*.76))continue
+     if(points.length<=360&&points.some(p=>{
+      if(!p.visible||p===n||current&&p!==current&&!friends.has(p))return false
+      const pad=p.r+3
+      if(p.px<x-pad||p.px>right+pad||p.py<y-pad||p.py>bottom+pad)return false
+      return true
+     }))continue
+     let cost=gap+Math.abs(vy)*3-vx*aim
+     for(const [u,v] of milestones)if(u>x-3&&u<right+3&&v>y-3&&v<bottom+3)cost+=19
+     if(cost<best){best=cost;chosen={x,y,right,bottom,endX,endY,gap}}
     }
    }
-   for(const [x,y] of slots){
-    const right=x+length,bottom=y+22
-    if(x<4||y<4||right>w-4||bottom>h-4)continue
-    if(boxes.some(b=>x<b.right+4&&right>b.x-4&&y<b.bottom+3&&bottom>b.y-3))continue
-    if(n!==anchor&&n!==current&&points.length<180&&points.some(p=>p!==n&&p.px+p.r>x&&p.px-p.r<right&&p.py+p.r>y&&p.py-p.r<bottom))continue
+   if(chosen){
+    const {x,y,right,bottom,endX,endY,gap}=chosen
     boxes.push({x,y,right,bottom})
     labels.push({x,y,right,bottom,node:n})
-    ctx.fillStyle=n===anchor?color(n):'#0e121be8'
-    ctx.fillRect(x,y,length,22)
-    ctx.fillStyle=color(n)
-    ctx.fillRect(x,y,2,22)
-    ctx.fillStyle=n===anchor?'#0d0d12':'#ecf1fb'
-    ctx.fillText(name,x+6,y+11)
-    break
+    if(gap>9){
+     const angle=Math.atan2(endY-n.py,endX-n.px)
+     ctx.strokeStyle=color(n)+'95'
+     ctx.setLineDash([2,3])
+     ctx.lineWidth=1
+     ctx.beginPath()
+     ctx.moveTo(n.px+Math.cos(angle)*(n.r+3),n.py+Math.sin(angle)*(n.r+3))
+     ctx.lineTo(endX,endY)
+     ctx.stroke()
+     ctx.setLineDash([])
+    }
+    ctx.fillStyle=n===current?color(n):'#090e1ac7'
+    ctx.strokeStyle=n===current?color(n):color(n)+'6a'
+    ctx.lineWidth=1
+    ctx.beginPath()
+    if(ctx.roundRect)ctx.roundRect(x,y,length,22,5)
+    else ctx.rect(x,y,length,22)
+    ctx.fill()
+    ctx.stroke()
+    ctx.fillStyle=n===current?'#0a0a0f':'#ebebf1'
+    ctx.fillText(name,x+7,y+11)
    }
   }
  }
  function hit(e){
   const bounds=canvas.getBoundingClientRect()
-  let best,distance=Infinity
+  let best,foreground,distance=Infinity
   for(const n of view.points){
    if(!n.visible)continue
    const d=Math.hypot(e.clientX-bounds.left-n.px,e.clientY-bounds.top-n.py)
+   if(d<=n.r&&(!foreground||n.depth>foreground.depth))foreground=n
    if(d<=Math.max(e.pointerType==='touch'?20:12,n.r+3)&&d<distance){distance=d;best=n}
   }
   const x=e.clientX-bounds.left,y=e.clientY-bounds.top
   const text=labels.find(box=>x>=box.x&&x<=box.right&&y>=box.y&&y<=box.bottom)
-  return text?.node||best
+  return foreground||text?.node||best
  }
  const pointers=new Map()
  let moved=false
@@ -496,6 +1081,7 @@ function managerGraph({host,data,selected,onSelect,onWorkbench}){
  }
  canvas.onpointerdown=e=>{
   if(e.button!==0)return
+  canvas.classList.add('mg-pointer')
   canvas.setPointerCapture(e.pointerId)
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
   moved=pointers.size>1
@@ -519,19 +1105,23 @@ function managerGraph({host,data,selected,onSelect,onWorkbench}){
   else rotate(dx*.008,-dy*.008)
  }
  canvas.onpointerup=e=>{
-  if(pointers.delete(e.pointerId)&&!moved){
+  if(!pointers.delete(e.pointerId))return
+  if(moved)schedule()
+  else{
    const n=hit(e)
-   if(n)select(n.id)
+   select(n?.id||'')
   }
  }
- canvas.onlostpointercapture=canvas.onpointercancel=e=>pointers.delete(e.pointerId)
+ canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(pointers.delete(e.pointerId))schedule()}
  canvas.onpointerleave=()=>{hover=null;canvas.classList.remove('mg-hit');schedule()}
  canvas.addEventListener('wheel',e=>{
   if(e.ctrlKey||e.metaKey)return
   e.preventDefault()
   zoomBy(Math.exp(-Math.sign(e.deltaY)*.115))
  },{passive:false})
+ canvas.onblur=()=>canvas.classList.remove('mg-pointer')
  canvas.onkeydown=e=>{
+  canvas.classList.remove('mg-pointer')
   if(e.ctrlKey||e.metaKey||e.altKey)return
   const keys=new Map([
    ['ArrowLeft',()=>rotate(-.16,0)],['ArrowRight',()=>rotate(.16,0)],
@@ -540,21 +1130,39 @@ function managerGraph({host,data,selected,onSelect,onWorkbench}){
   ])
   if(keys.has(e.key)){e.preventDefault();keys.get(e.key)()}
  }
+ function escape(e){
+  if(e.key!=='Escape'||e.defaultPrevented||!current)return
+  if(e.target.matches?.('input,select:not(#benchPick),textarea')||document.querySelector('dialog[open],#settingsToggle[aria-expanded=true],[role=menu]:not([hidden])'))return
+  select('')
+ }
+ document.addEventListener('keydown',escape)
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(schedule):null
  observer?.observe(canvas)
  window.addEventListener('resize',schedule)
  function visibility(){
-  if(document.hidden){cancelAnimationFrame(frame);frame=0;pointers.clear()}
+  previousTime=0
+  if(document.hidden){clearTimeout(timer);cancelAnimationFrame(frame);frame=0;pointers.clear()}
   else schedule()
  }
  document.addEventListener('visibilitychange',visibility)
- refresh()
- return ()=>{
+ window.addEventListener('scroll',schedule,{passive:true})
+ preference.addEventListener('change',schedule)
+ function dispose(){
   disposed=true
+  clearTimeout(timer)
+  window.removeEventListener('scroll',schedule)
+  preference.removeEventListener('change',schedule)
   cancelAnimationFrame(frame)
   observer?.disconnect()
   window.removeEventListener('resize',schedule)
   document.removeEventListener('visibilitychange',visibility)
+  document.removeEventListener('keydown',escape)
+  sky.dispose()
   panel.remove()
  }
+ refresh()
+ return Object.assign(dispose,{select,focus,filter,clear,relation(name){
+  relation.value=name===relation.value?'':name
+  refresh()
+ }})
 }

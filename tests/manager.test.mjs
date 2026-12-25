@@ -1,5 +1,6 @@
 import {knowledgeManager} from '../plugins/turing-manager/knowledge.mjs'
 import {localView} from '../plugins/turing-manager/local.mjs'
+import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
@@ -16,6 +17,7 @@ const root=fileURLToPath(new URL('../',import.meta.url))
 const list=JSON.parse(fs.readFileSync(path.join(root,'.agents/plugins/marketplace.json'))).plugins
 const pkg=name=>path.join(root,'plugins',name)
 const agent='restart-toolset'
+const scoped=runInNewContext(fs.readFileSync(path.join(pkg('turing-manager'),'workbench.js'),'utf8')+'\n;managerLocalScope')
 function isolate(t,install=true){
  const dir=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'toolset-manager-')))
  const codex=path.join(dir,'codex'),repo=path.join(codex,'.tmp/marketplaces',agent)
@@ -86,7 +88,7 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.3.0')
+ assert.equal(rows[0].serverInfo.version,'0.4.0')
  assert.equal(rows[1].tools.length,4)
  assert.deepEqual(JSON.parse(rows[2].content[0].text),{running:false,sessions:0})
  assert.ok(rows[3].isError)
@@ -115,7 +117,8 @@ test('one-time bootstrap, exact browser session, same origin, idle expiry and no
  assert.equal(fs.existsSync(codex),false)
  await assert.rejects(d.open({page:'external'}),/INPUT/)
  await assert.rejects(d.open({currentId:randomUUID()}),/SIDEBAR/)
- await d.open({page:'matrix'})
+ assert.equal((await d.open({})).page,'graph')
+ for(const page of ['workbench','graph','matrix'])assert.equal((await d.open({page})).page,page)
  assert.equal(d.status().sessions,1)
  advance(3600001)
  assert.equal(d.status().sessions,0)
@@ -382,12 +385,21 @@ test('only a linked and granted project can request its own saved index, refresh
  fs.unlinkSync(definition)
  const visible=await post('local',{index})
  assert.equal(visible.index,index)
+ const own=scoped(visible,true)
+ assert.equal(own.nodes.find(n=>n.id===index).indexable,false)
+ assert.ok(own.nodes.some(n=>n.market===agent&&n.label==='turing-sync'))
+ assert.ok(own.edges.some(e=>e.from===index&&e.label==='整包分配'))
+ assert.equal(own.nodes.filter(n=>n.kind==='project').length,1)
+ assert.equal(own.index,'')
+ assert.equal(own.indexNote,'')
+ assert.ok(!own.nodes.some(n=>n.label==='project-only'))
  assert.ok(visible.nodes.some(n=>n.label==='project-only'))
  assert.ok(visible.edges.some(e=>e.from===index&&e.label==='已保存的索引'))
  assert.doesNotMatch(JSON.stringify(visible),/NEVER_EXPORT|workspace-0|\.agents\/skills/)
  await manual({action:'authorize',projectId,grants:[]})
  const revoked=await post('local',{index})
  assert.equal(revoked.index,'')
+ assert.ok(!scoped(revoked,true).nodes.some(n=>n.id===index))
  assert.ok(!revoked.edges.some(e=>e.from===index))
  assert.ok(!revoked.nodes.some(n=>n.label==='project-only'))
 })
@@ -528,4 +540,47 @@ test('explicit read-only connectivity check pins a saved profile and hides raw r
  assert.deepEqual(calls,['git_profile','git_profile','git_probe','git_profile'])
  failed=true
  await assert.rejects(manager.probe(revision),{message:'KNOWLEDGE_TEST'})
+})
+
+test('local views restrict ownership to exact market, containment and direct package assignments',()=>{
+ const nodes=[
+  {id:'ours',kind:'plugin',market:agent,label:'turing-keeper'},
+  {id:'other',kind:'plugin',market:'other',label:'turing-keeper'},
+  {id:'alias',kind:'plugin',source:agent,label:'turing-keeper'},
+  {id:'a',kind:'hook',label:'UserPromptSubmit'},{id:'b',kind:'hook',label:'UserPromptSubmit'},
+  ...['p','q','r','s','t','u'].map(id=>({kind:'project',label:'Demo',id}))
+ ]
+ const edges=[
+  {from:'ours',to:'a',label:'包含组件'},{from:'other',to:'b',label:'包含组件'},
+  {from:'p',to:'ours',label:'整包分配'},{from:'q',to:'ours',label:'单项分配'},
+  {from:'p',to:'other',label:'整包分配'},{from:'r',to:'other',label:'整包分配'},
+  {from:'p',to:'b',label:'登记引用'},{from:'s',to:'ours',label:'版本要求'},
+  {from:'t',to:'alias',label:'单项分配'},{from:'u',to:'ours',label:'排除操作'}
+ ]
+ const data={nodes,edges,focus:'r',index:'r',indexNote:'local only'}
+ const before=JSON.stringify(data)
+ const own=scoped(data,true)
+ assert.deepEqual(own.nodes.map(n=>n.id),['ours','a','p','q'])
+ assert.deepEqual(own.edges,[edges[0],edges[2],edges[3]])
+ assert.doesNotMatch(JSON.stringify(own),/local only|other/)
+ assert.equal(scoped(data,false),data)
+ assert.equal(JSON.stringify(data),before)
+ assert.equal(scoped({nodes:nodes.slice(1),edges},true).nodes.length,0)
+})
+
+test('the graph is Manager home and its settings dropdown keeps the seven configuration pages in order',()=>{
+ const html=fs.readFileSync(path.join(pkg('turing-manager'),'index.html'),'utf8')
+ const tabs=html.match(/<nav id="tabs"[\s\S]+?<\/nav>/)[0]
+ assert.deepEqual([...tabs.matchAll(/data-page="([^"]+)"/g)].map(m=>m[1]),
+  ['projects','matrix','roots','knowledge','assets','plugins','settings'])
+ assert.match(html,/本地可视化/)
+ const localPage=fs.readFileSync(path.join(pkg('turing-manager'),'workbench.js'),'utf8')
+ assert.match(localPage,/<h1>项目星图<\/h1>/)
+ const commands=fs.readFileSync(path.join(pkg('turing-manager'),'skills/turing-manager/SKILL.md'),'utf8')
+ for(const phrase of ['打开项目星图','打开本地可视化','打开 3D 关联网络','打开离线工作台']){
+  assert.ok(commands.split('\n').some(line=>line.includes(phrase)&&line.includes('→ page "graph"')))
+ }
+ assert.match(html,/id="settingsToggle" aria-expanded="false" aria-controls="tabs"/)
+ assert.match(tabs,/ hidden>/)
+ assert.doesNotMatch(tabs,/离线工作台/)
 })

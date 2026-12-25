@@ -1,7 +1,36 @@
 'use strict'
 
-function localWorkbench({post,act,showPage}){
+// Only a plugin identified by its cache/config market can seed this scope.
+// Follow containment and explicit plugin assignments once, never every neighbour of a project.
+function managerLocalScope(view,marketOnly){
+ if(!marketOnly)return view
+ const byId=new Map(view.nodes.map(n=>[n.id,n]))
+ const plugins=new Set(view.nodes.filter(n=>n.kind==='plugin'&&n.market==='restart-toolset').map(n=>n.id))
+ const keep=new Set(plugins)
+ const edges=view.edges.filter(({from,to,label})=>{
+  if(plugins.has(from)&&label==='包含组件'&&byId.has(to)){
+   keep.add(to)
+   return true
+  }
+  if(plugins.has(to)&&byId.get(from)?.kind==='project'&&(label==='整包分配'||label==='单项分配')){
+   keep.add(from)
+   return true
+  }
+  return false
+ })
+ const nodes=view.nodes.filter(n=>keep.has(n.id)).map(n=>n.indexable?{...n,indexable:false}:n)
+ return {...view,nodes,edges,focus:'',index:'',indexNote:''}
+}
+
+function localWorkbench({post,act}){
  const names={project:'项目',plugin:'插件',skill:'技能',agent:'Agent',tool:'工具',mcp:'MCP',hook:'Hook',asset:'登记工程',script:'脚本',template:'模板',data:'数据'}
+ const families=['双臂旋涡','棒旋','多臂旋涡','絮状旋涡','尘带薄盘','弥散椭圆','潮汐星系','不规则星团']
+ function appearance(id){
+  if(!projectCounts.get(id))return '星核'
+  const {family,variant}=managerGalaxyProfile(id)
+  const number=String(variant*families.length+family+1).padStart(2,'0')
+  return families[family]+' · 样式 '+number+'/40'
+ }
  const paths={
   workbench:'M3 4h18v16H3z M3 9h18 M10 9v11',
   graph:'M5 6l14 5-10 8-4-13 M8 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M22 11a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M12 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -15,17 +44,16 @@ function localWorkbench({post,act,showPage}){
  }
  const icon=k=>'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="'+(paths[k]||paths.data)+'"/></svg>'
  const button=(key,label,cls='',pressed)=>'<button type="button" data-local="'+esc(key)+'" class="'+cls+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+(Object.hasOwn(paths,key)?icon(key):'')+esc(label)+'</button>'
- let selected='',index='',dispose,view,rows,edges,kind='',query='',offset=0,page,first=true
+ let selected='',index='',dispose,rows,edges,view,kind='',query='',marketOnly=false
+ let visible=[],offset=0,collapsed,lastFilters,scopeHint,degree=new Map(),projectCounts=new Map()
+ const narrow=matchMedia('(max-width:1099px)')
  const size=24
- function leave(next){
+ function leave(){
+  narrow.removeEventListener('change',responsive)
   dispose?.()
   dispose=view=rows=edges=undefined
-  if(!['workbench','graph'].includes(next))index=''
-  if(next==='workbench'&&page==='graph'){kind='';query='';offset=0}
- }
- function go(next,id){
-  if(id!==undefined)selected=id
-  act(()=>showPage(next))
+  selected=index=kind=query=''
+  visible=[]
  }
  function groups(n){
   const grouped=new Map()
@@ -44,107 +72,201 @@ function localWorkbench({post,act,showPage}){
   }
   return grouped
  }
- function card(n,label){
-  return '<button data-local="node:'+n.id+'" class="benchRow" data-kind="'+n.kind+'" aria-pressed="'+(n.id===selected)+'">'+icon(n.kind)+'<span>'+esc(n.label)+'</span><small>'+esc(label)+'</small></button>'
+ function card(n,description,badge=''){
+  return '<button data-local="node:'+n.id+'" class="benchRow" data-kind="'+n.kind+'" aria-pressed="'+(n.id===selected)+'">'+icon(n.kind)+'<span>'+esc(n.label)+'</span><small>'+esc(description)+'</small>'+badge+'</button>'
  }
  function details(){
-  const n=rows.get(selected)
-  if(!n){$('benchDetail').innerHTML='<p>选择项目或资源，查看来源和关联。</p>';return}
-  const grouped=groups(n)
-  const links=[...grouped].sort(([a],[b])=>Number(a.startsWith('整包内'))-Number(b.startsWith('整包内'))).map(([key,list])=>'<details '+(!key.startsWith('整包内')&&list.size<=8?'open':'')+'><summary>'+esc(key)+' · '+list.size+'</summary><div class="benchLinks">'+[...list.values()].map(v=>card(v,names[v.kind]+' · '+v.source)).join('')+'</div></details>').join('')
-  $('benchDetail').innerHTML='<div class="between"><span class="pill" data-kind="'+n.kind+'">'+icon(n.kind)+names[n.kind]+'</span><small>'+esc(n.source)+'</small></div><h2>'+esc(n.label)+'</h2>'+
-   (n.identifier?'<small>编号 · '+esc(n.identifier)+'</small>':'')+'<p>'+esc(n.detail)+'</p>'+
-   '<div class="line">'+button('graph','在 3D 网络中查看','accent')+(n.indexable?button('index','读取已保存的索引'):'')+'</div>'+
-   (n.indexable?'<small>不扫描项目。只读前 4 个目录的已保存索引，每个目录最多 500 条，共不超过 800 条。</small>':'')+
-   (links||'<small>'+(n.kind==='project'?'当前没有可展示的分配或引用。请在「工程配置」核对关联和授权。':'没有可展示的直接关联。')+'</small>')
+  const panel=$('benchDetail'),n=rows.get(selected)
+  if(!n){
+   panel.innerHTML='<small>'+esc(scopeHint)+'</small>'
+   return
+  }
+  const links=[...groups(n)].sort(([a],[b])=>Number(a.startsWith('整包内'))-Number(b.startsWith('整包内'))).map(([key,list])=>'<details '+(!key.startsWith('整包内')&&list.size<=8?'open':'')+'><summary>'+esc(key)+' · '+list.size+'</summary><div class="benchLinks">'+[...list.values()].map(v=>card(v,names[v.kind]+' · '+v.source)).join('')+'</div></details>').join('')
+  panel.innerHTML='<div class="between"><div class="line"><span class="pill" data-kind="'+n.kind+'">'+icon(n.kind)+names[n.kind]+'</span><h2>'+esc(n.label)+'</h2></div>'+
+   '<div class="line">'+button('focus','聚焦此项','accent')+button('deselect','取消选择')+'</div></div>'+
+   '<small>来源 · '+esc(n.source)+(n.identifier?'　编号 · '+esc(n.identifier):'')+'</small><p>'+esc(n.detail)+'</p>'+
+   (n.kind==='project'?'<p class="benchWeight">'+appearance(n.id)+'　关联资源 <b>'+projectCounts.get(n.id)+'</b>　直接关系 <b>'+(degree.get(n.id)||0)+'</b><small>只统计当前图中的资源，包含已分配的插件及其组件。同一资源在每个所属项目只计一次。版本要求和排除操作不计入资源数。</small></p>':'')+
+   ((degree.get(n.id)||0)<edges.get(n.id).length?'<small>部分关联已隐藏。点「重置」恢复。</small>':'')+
+   (n.indexable?'<div class="line">'+button('index','读取已保存的索引')+'<small>不扫描项目。只读前 4 个目录的已保存索引，每个目录最多 500 条，共不超过 800 条。</small></div>':'')+
+   (links||'<small>'+(n.kind==='project'?'当前范围内没有可展示的分配或引用。可在「设置 → 工程配置」核对关联、分配和授权。':'当前范围内没有可展示的直接关联。')+'</small>')
  }
- function list(reset=false){
-  const q=query.trim().toLowerCase()
-  const items=[...rows.values()].filter(n=>(!kind||n.kind===kind)&&(!q||[n.label,n.identifier,n.source,n.detail,names[n.kind]].some(s=>s?.toLowerCase().includes(q))))
-  const pos=items.findIndex(n=>n.id===selected)
-  if(reset||pos===-1){selected=items[0]?.id||'';offset=0}
-  else offset=Math.floor(pos/size)*size
-  $('benchCount').textContent=items.length?(offset+1)+'–'+Math.min(offset+size,items.length)+' / '+items.length:'0 项'
-  $('benchList').innerHTML=items.length?items.slice(offset,offset+size).map(n=>card(n,names[n.kind]+' · '+n.source)).join(''):'<small>未找到匹配项。请换个关键词或重置筛选。</small>'
-  $('benchPager').innerHTML=(offset?button('prev','上一页'):'')+(offset+size<items.length?button('next','下一页'):'')
-  $('benchFilters').querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.local==='filter:'+kind)))
-  details()
-  return items
+ function list(){
+  $('benchCount').textContent=visible.length?(offset+1)+'–'+Math.min(offset+size,visible.length)+' / '+visible.length:'0 项'
+  $('benchList').innerHTML=visible.length?visible.slice(offset,offset+size).map(id=>{
+   const n=rows.get(id),count=degree.get(id)||0
+   return card(n,names[n.kind]+' · '+n.source,count?'<b aria-label="当前图中 '+count+' 条关联">'+count+'</b>':'')
+  }).join(''):'<small>'+(!rows.size&&marketOnly?'未发现 RestArtToolSet 插件。切换到「全局」可查看其他本机资源。':'没有匹配项。请换个关键词或重置筛选。')+'</small>'
+  $('benchPager').innerHTML=(offset?button('prev','上一页'):'')+(offset+size<visible.length?button('next','下一页'):'')
+  $('benchList').scrollTop=0
  }
- function bench(host){
+ function responsive(){
+  collapsed=undefined
+  showStats(!narrow.matches)
+ }
+ function showStats(show){
+  $('benchFloat').hidden=!show
+  $('benchToggle').setAttribute('aria-expanded',String(show))
+ }
+ function statistics(lines,relation){
   const counts=new Map()
-  for(const n of view.nodes)counts.set(n.kind,(counts.get(n.kind)||0)+1)
-  const filters=Object.keys(names).filter(k=>counts.has(k)).map(k=>'<button data-kind="'+k+'" data-local="filter:'+k+'">'+names[k]+' <b>'+counts.get(k)+'</b></button>').join('')
-  host.innerHTML='<div id="benchFilters" class="line">'+button('filter:','全部 '+rows.size)+filters+'</div>'+
-   '<div class="benchColumns"><section class="panel benchBrowse"><label>搜索项目和资源<input id="benchQuery" type="search" autocomplete="off" placeholder="名称、编号、来源或状态" value="'+esc(query)+'"></label>'+
-   '<div class="between"><small id="benchCount" role="status"></small>'+button('clear','重置筛选')+'</div><div id="benchList"></div><div id="benchPager" class="line"></div></section>'+
-   '<section class="panel" id="benchDetail" aria-label="来源与关联"></section></div>'
-  if(kind&&!counts.has(kind))kind=''
+  degree=new Map()
+  for(const {from,to,label} of lines){
+   counts.set(label,(counts.get(label)||0)+1)
+   degree.set(from,(degree.get(from)||0)+1)
+   if(to!==from)degree.set(to,(degree.get(to)||0)+1)
+  }
+  const picker=$('benchPick')
+  picker.innerHTML='<option value="">选择节点查看关联</option>'+visible.map(id=>{
+   const n=rows.get(id)
+   return '<option value="'+id+'">'+names[n.kind]+' · '+esc(n.label)+' · '+esc(n.source)+'</option>'
+  }).join('')
+  picker.disabled=!visible.length
+  const totals=[...counts].map(([label,total])=>'<button data-local="relation:'+esc(label)+'" aria-pressed="'+(relation===label)+'"><span>'+esc(label)+'</span><b>'+total+'</b></button>').join('')
+  const ranking=visible.filter(id=>degree.has(id)).sort((a,b)=>degree.get(b)-degree.get(a)).slice(0,6).map(id=>{
+   const n=rows.get(id)
+   return '<button data-kind="'+n.kind+'" data-local="node:'+id+'"><span>'+esc(n.label)+'</span><b>'+degree.get(id)+'</b></button>'
+  }).join('')
+  $('benchTypes').innerHTML=totals||'<small>当前图中没有直接关联。</small>'
+  $('benchRank').innerHTML=ranking
+  $('benchRankTitle').hidden=!ranking
+ }
+ function onView(ids,term,type,lines,relation,weights,base){
+  projectCounts=weights||new Map()
+  const subset=base&&(base.center||base.relation)?managerGraphView(view,base).points:view.nodes
+  const counts=new Map()
+  for(const n of subset)counts.set(n.kind,(counts.get(n.kind)||0)+1)
+  const filters=Object.keys(names).filter(k=>counts.has(k)||k===type).map(k=>'<button data-kind="'+k+'" data-local="filter:'+k+'">'+names[k]+' <b>'+(counts.get(k)||0)+'</b></button>').join('')
+  const controls=$('benchFilters')
+  const html=button('filter:','全部 '+subset.length)+filters
+  if(lastFilters!==html){
+   controls.innerHTML=html
+   lastFilters=html
+  }
+  query=term
+  kind=type
+  if($('benchQuery').value!==query)$('benchQuery').value=query
+  $('benchFilters').querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.local==='filter:'+kind)))
+  visible=ids
+  statistics(lines,relation)
+  offset=0
   list()
-  const active=$('benchList').querySelector('[aria-pressed=true]')
-  if(active)$('benchList').scrollTop=active.getBoundingClientRect().top-$('benchList').getBoundingClientRect().top-4
-  $('benchQuery').oninput=e=>{query=e.target.value;list(true)}
+ }
+ function onSelect(id){
+  selected=id
+  $('benchPick').value=id
+  for(const item of $('benchRank').children)item.setAttribute('aria-pressed',String(item.dataset.local==='node:'+id))
+  const pos=visible.indexOf(id)
+  if(pos!==-1&&Math.floor(pos/size)*size!==offset){offset=Math.floor(pos/size)*size;list()}
+  const box=$('benchList')
+  for(const el of box.querySelectorAll('button')){
+   const active=el.dataset.local==='node:'+id
+   el.setAttribute('aria-pressed',String(active))
+   if(active){
+    const b=box.getBoundingClientRect(),r=el.getBoundingClientRect()
+    if(r.top<b.top||r.bottom>b.bottom)box.scrollTop+=r.top-b.top-4
+   }
+  }
+  details()
  }
  function choose(action){
   const [op,id]=action.split(':')
-  if(op==='graph'||op==='workbench')return go(op)
+  if(op==='scope'){
+   if(marketOnly===(id==='market'))return
+   return act(()=>{
+    marketOnly=id==='market'
+    selected=index=''
+    return open()
+   })
+  }
   if(op==='refresh'||op==='index'||op==='unload'){
-   if(op==='unload')index=''
-   if(op==='index')index=selected
-   return act(()=>showPage(page))
+   return act(()=>{
+    if(op==='unload')index=''
+    if(op==='index'&&rows.get(selected)?.indexable)index=selected
+    return open()
+   })
   }
-  if(op==='clear'||op==='filter'){
-   kind=id||''
-   if(op==='clear')query=$('benchQuery').value=''
-   list(true)
-  }else if(op==='node'){
-   if(!rows.has(id))return
-   const currentList=$('benchList'),top=currentList.scrollTop
-   if(!currentList.querySelector('[data-local="node:'+id+'"]')){kind='';query=$('benchQuery').value=''}
-   selected=id
-   list()
-   currentList.scrollTop=top
-   if(innerWidth<=820)$('benchDetail').scrollIntoView({block:'start'})
+  if(op==='toggle'){
+   collapsed=!$('benchFloat').hidden
+   showStats(!collapsed)
+  }else if(op==='relation')dispose.relation(id)
+  else if(op==='filter')dispose.filter(query,id===kind?'':id)
+  else if(op==='clear')dispose.clear()
+  else if(op==='deselect')dispose.select('')
+  else if(op==='focus'&&selected){
+   dispose.focus(selected,1)
+   $('benchGraph').scrollIntoView({block:'nearest'})
+  }else if(op==='node'&&rows.has(id)){
+   if(!visible.includes(id))dispose.clear()
+   dispose.select(id)
+   if(narrow.matches)showStats(false)
+   if(innerWidth<=820)$('benchDetail').scrollIntoView({block:'nearest'})
   }else if(op==='prev'||op==='next'){
-   const items=list()
-   selected=items[offset+(op==='prev'?-size:size)]?.id||''
+   const target=offset+(op==='prev'?-size:size)
+   if(target<0||target>=visible.length)return
+   dispose.select('')
+   offset=target
    list()
   }
-  if(op!=='node')$('benchList').scrollTop=0
  }
- async function open(next){
-  page=next
-  const graph=page==='graph'
+ async function open(){
   const host=$('overview')
-  host.innerHTML='<section class="panel" role="status">正在读取本机清单…</section>'
-  try{view=await post('local',index?{index}:{})}
+  dispose?.()
+  for(const kind of Object.keys(names))host.style.setProperty('--star-'+kind,managerStarColor(kind))
+  dispose=undefined
+  host.innerHTML='<section role="status">正在读取本机清单…</section>'
+  try{view=managerLocalScope(await post('local',index?{index}:{}),marketOnly)}
   catch(e){host.innerHTML='<section class="panel">未能读取本机清单。请重新打开此页。</section>';throw e}
   index=view.index
   rows=new Map(view.nodes.map(n=>[n.id,n]))
   edges=new Map(view.nodes.map(n=>[n.id,[]]))
+  const counts=new Map()
+  for(const n of view.nodes)counts.set(n.kind,(counts.get(n.kind)||0)+1)
   for(const {from,to,label} of view.edges){
    edges.get(from).push({other:rows.get(to),out:true,label})
    edges.get(to).push({other:rows.get(from),out:false,label})
   }
-  if(!rows.has(selected))selected=first&&rows.has(view.focus)?view.focus:''
-  if(!graph&&selected&&kind&&rows.get(selected).kind!==kind){kind='';query=''}
-  first=false
-  const count=view.nodes.filter(n=>n.kind==='project').length
-  const context=view.sidebar?'侧栏快照 · '+new Date(view.sidebarAt).toLocaleString('zh-CN')+'。刷新不会重读侧栏。':'未收到侧栏快照。请在支持读取项目列表的 Codex 新任务中说「打开离线工作台」。'
-  const notes=[!view.sync?'Sync 不可用，只展示侧栏和本机资源。':!view.assets?'未能读取本机资产登记。':'',view.truncated?'已达到读取上限，只展示部分条目。':'',view.indexNote].filter(Boolean)
+  if(!rows.has(selected))selected=''
+  if(!counts.has(kind))kind=''
+  const total=counts.get('project')||0
+  const assigned=view.edges.some(e=>rows.get(e.from)?.kind==='project'&&managerMembership.has(e.label))
+  scopeHint='点选一颗星，可在这里查看来源与直接关联。'
+  if(total&&!assigned)scopeHint='还没找到项目与资源的关联。可在「设置 → 工程配置」核对项目关联、分配和授权。'
+  else if(!total&&marketOnly&&rows.size)scopeHint='当前只显示本市场的插件和组件。要查找项目，可在「设置 → 工程配置」核对项目关联、插件分配和授权。'
+  else if(total)scopeHint='项目位于各自星系的中心。'+scopeHint
+  const context=view.sidebar?'侧栏快照 '+new Date(view.sidebarAt).toLocaleString('zh-CN')+'。':'未收到侧栏快照。'
+  const notes=[!view.sync?'Sync 不可用，无法显示项目分配。':!marketOnly&&!view.assets?'未能读取本机资产登记。':'',view.truncated?'已达到读取上限，只展示部分条目。':'',view.indexNote].filter(Boolean)
   const metric=(value,label)=>'<div><strong>'+value+'</strong><small>'+label+'</small></div>'
-  host.innerHTML='<section class="panel benchHead"><div class="benchLine"><div class="benchTitle">'+icon(page)+'<div><h1>'+(graph?'3D 关联网络':'离线工作台')+'</h1><small>读取于 '+new Date().toLocaleTimeString('zh-CN',{hour12:false})+'</small></div></div>'+
-   '<div class="benchMetrics">'+metric(count,'项目')+metric(rows.size-count,'资源')+metric(view.edges.length,'关联')+'</div><div class="line">'+(index?button('unload','收起索引'):'')+button('refresh','刷新本机数据')+button(graph?'workbench':'graph',graph?'返回工作台':'查看 3D 网络')+'</div></div>'+
-   '<small>'+esc(context)+' 文件、配置和分配记录不代表实际调用。本页不上传数据。</small>'+
-   (notes.length?'<p class="warn" role="status">'+esc(notes.join(' '))+'</p>':'')+'</section><div id="benchContent"></div>'
-  host.querySelector('.benchHead').onclick=handle
-  const body=$('benchContent')
-  if(graph)dispose=managerGraph({host:body,data:view,selected,onSelect:id=>{selected=id},onWorkbench:id=>go('workbench',id)})
-  else{bench(body);body.onclick=handle}
- }
- function handle(e){
-  const b=e.target.closest('button[data-local]')
-  if(b)choose(b.dataset.local)
+  host.innerHTML='<div id="benchContent"><section class="benchHead"><div class="benchLine"><div class="benchTitle"><h1>项目星图</h1></div>'+
+   '<div class="benchMetrics"><small>范围内</small>'+metric(total,'项目')+metric(rows.size-total,'资源')+metric(view.edges.length,'关联')+'</div>'+
+   '<div class="line"><div class="benchScope" role="group" aria-label="数据范围">'+button('scope:all','全局','',!marketOnly)+button('scope:market','RestArtToolSet 相关','',marketOnly)+'</div>'+
+   (index?button('unload','收起索引'):'')+button('refresh','刷新本机数据')+'</div></div>'+
+   (notes.length?'<p class="warn" role="status">'+esc(notes.join(' '))+'</p>':'')+'</section>'+
+   '<div class="benchColumns"><section id="benchGraph" aria-label="项目星图"><div id="benchStage"></div>'+
+   '<button type="button" data-local="toggle" id="benchToggle" aria-controls="benchFloat">关联概览</button>'+
+   '<aside id="benchFloat" aria-label="关联概览" hidden><select id="benchPick" aria-label="选择节点查看关联"></select>'+
+   '<small>点选一颗星，只看它的直接关联。箭头指向记录中的目标。</small><h3>关系类型</h3><div id="benchTypes"></div>'+
+   '<h3 id="benchRankTitle">关联较多的节点</h3><div id="benchRank"></div></aside></section>'+
+   '<aside class="benchBrowse"><div class="between"><h2>本机资源</h2><small id="benchCount" role="status"></small></div>'+
+   '<input id="benchQuery" aria-label="搜索项目和资源" type="search" autocomplete="off" placeholder="搜索名称、编号、来源或说明">'+
+   '<div id="benchFilters" class="line" role="group" aria-label="当前项目和关系下的资源类型"></div>'+
+   '<small class="benchLegend">星点颜色区分类型，条目右侧是直接关系数</small><div id="benchList"></div><div id="benchPager" class="line"></div></aside>'+
+   '<section id="benchDetail" aria-label="来源与关联"></section></div>'+
+   '<small class="benchNote">'+esc(marketOnly?'仅显示本市场的插件、包内组件和明确分配了这些插件的项目。缓存不代表已安装或已授权。':context+' 刷新不会重读侧栏。配置和分配记录不代表实际调用。本页不上传数据。')+'</small></div>'
+  $('benchContent').onclick=e=>{
+   const b=e.target.closest('button[data-local]')
+   if(b)choose(b.dataset.local)
+  }
+  lastFilters=undefined
+  const previous={query,kind}
+  narrow.addEventListener('change',responsive)
+  showStats(collapsed===undefined?!narrow.matches:!collapsed)
+  $('benchPick').onchange=e=>{
+   dispose.select(e.target.value)
+   if(narrow.matches){showStats(false);$('benchToggle').focus({preventScroll:true})}
+  }
+  dispose=managerGraph({host:$('benchStage'),data:view,selected,onView,onSelect})
+  if(previous.query||previous.kind)dispose.filter(previous.query,previous.kind)
+  $('benchQuery').oninput=e=>dispose.filter(e.target.value,kind)
  }
  return {leave,open}
 }

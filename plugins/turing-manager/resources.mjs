@@ -145,7 +145,7 @@ export function hostResources({node,edge,limit,verified}){
   const exact=market==='restart-toolset'&&verified.find(r=>r.id===name&&['ready','disabled'].includes(r.status))
   const state=exact?'已安装 '+exact.version+' · '+(exact.status==='ready'?'已启用':'已停用'):
    flags.has(key)?flags.get(key)+(versions.length?' · 发现缓存，生效版本待核实':' · 未找到匹配缓存'):'只有缓存，未核实安装状态'
-  const id=node('plugin:'+key,'plugin',name,market,state+(versions.length?' · 缓存 '+versions.join('、'):''))
+  const id=node('plugin:'+key,'plugin',name,market,state+(versions.length?' · 缓存 '+versions.join('、'):''),{market})
   if(!id)break
   for(const ver of versions){
    if(exact&&ver!==exact.version)continue

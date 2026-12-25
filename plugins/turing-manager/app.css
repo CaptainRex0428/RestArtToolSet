@@ -65,3 +65,20 @@ summary{cursor:pointer;color:#ffb987}
 .rootCard code:not(.rootPath){font-size:12px;color:#ffb784;padding:3px 7px;width:fit-content}
 @media(max-width:420px){.rootCard{padding:12px}}
 #moveInputs>small{display:block;margin-bottom:14px}
+
+/* Shared navigation frame. Configuration forms keep their own layout. */
+:root{--amber:#ff994b;--aqua:#6ce0de;--mono:Consolas,"SFMono-Regular",monospace;background:#0d0d12}
+header{background:linear-gradient(105deg,#19181d,#10131a 70%);border-bottom:1px solid #303642}
+.mast{padding-block:14px;letter-spacing:.02em}
+.brand{border-radius:3px;background:var(--amber);clip-path:polygon(0 0,100% 0,100% 76%,76% 100%,0 100%)}
+.tag{border-radius:3px;border:1px solid #494039;background:#27211e;color:#ffc591;font-variant-numeric:tabular-nums}
+.mast .sub{display:inline-flex;align-items:center;gap:9px;color:#c1cbd7;font-family:var(--mono)}
+.mast .sub:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--aqua);box-shadow:0 0 9px #6ce0de88}
+#tabs{padding:15px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 1.28fr repeat(3,minmax(0,1fr));gap:5px}
+#tabs button{padding-inline:5px;white-space:nowrap;background:#181b23;border:1px solid #303641;border-radius:4px;font-weight:550;color:#c2cad8}
+#tabs button:hover{color:#fff;border-color:#8b6a50}
+#tabs button[aria-current=true]{box-shadow:inset 0 -3px var(--amber);background:linear-gradient(#2c2321,#3b2b20);color:#ffb477;border-color:#99603a}
+#tabs button[aria-current=true] #updateCount{background:#ffbe89;color:#342419}
+@media(max-width:940px){#tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:720px){.mast .sub{display:none}#tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:390px){#tabs button{font-size:13px}.mast .tag{letter-spacing:0}}

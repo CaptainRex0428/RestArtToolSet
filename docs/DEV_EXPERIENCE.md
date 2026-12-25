@@ -55,3 +55,17 @@
 - Cause. The inner project switch did not update the outer page. Each status refresh replaced the entire form. Sync resolves environment overrides and normalizes effective paths.
 - Fix. Keep project selection in the top-level page. Retain only edited settings groups in memory and clear only the applied group. Display the resolved roots and recheck the current directory before opening. Compare Windows paths with path.relative in tests.
 - Boundary. Never retain a review ticket or automatic consent with drafts. Check current permissions, directory identity and migration status independently of path equivalence. Use isolated homes and a fake folder launcher in tests.
+
+## Manager 0.2.0 · local resource views
+
+- Symptom. Cache versions looked like active installs, host and external rows could appear under a project, and two-line list labels overlapped.
+- Cause. Files alone cannot establish a grant. A saved Sync snapshot can include several workspaces, aliases and host entries. CSS grid shrank rows to fit the scroll container.
+- Fix. Keep identifiers scoped by source and version. Read saved indexes only on request via the current Sync gate, restrict rows to the requested primary workspace, recheck the revision and discard stale results. Use max-content rows and collapse package contents. Fade dense background links separately from selected links.
+- Boundary. No source scans, uploads or execution from the inventory. Explicit assignments, registered references and observed metadata carry different meanings. Show truncation and keep the detail list accessible without Canvas.
+
+## Manager 0.2.0 · isolated executable paths
+
+- Symptom. The integrity check reported a missing Sync script despite a successful isolated index test.
+- Cause. A filename nested inside the process arguments was resolved relative to the test file. The script exists in the fixture cache.
+- Fix. Resolve the cache entry first and verify it is a regular file before starting the test command.
+- Boundary. Only the test fixture provides the path. Do not modify the checker or launch a user's installed plugin.

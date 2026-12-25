@@ -1,3 +1,4 @@
+import {localView} from './local.mjs'
 import {createUpdater} from './updates.mjs'
 import {inspectManifest,requirementsStatus} from './requirements.mjs'
 import {text} from './installed.mjs'
@@ -14,7 +15,7 @@ import {inventory,safeInfo,runtime,cli,sync,installPlan,install} from './market.
 const nonce=()=>randomBytes(32).toString('hex')
 const check=(ok,message='INPUT')=>{if(!ok)throw Error(message)}
 const only=(v,keys)=>check(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>keys.includes(k)))
-const pages=['projects','matrix','plugins','settings','assets','roots']
+const pages=['projects','matrix','plugins','settings','assets','roots','workbench','graph']
 const host='127.0.0.1'
 const idle=60*60*1000
 const safeErrors=['FOLDER_OPEN','PINNED','RECOVERY','NETWORK','MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
@@ -89,11 +90,20 @@ function controller(input,now,updater,openFolder){
    if(data.action==='check')return updater.check()
    return updater.status()
   }
+  if(op==='local'){
+   only(data,['index'])
+   check(data.index===undefined||typeof data.index==='string'&&/^[a-f0-9]{24}$/.test(data.index))
+   const {sidebar}=await ws.run({op:'sidebar'})
+   let verified=[]
+   try{verified=inventory().rows}catch{}
+   return localView({sidebar,focus:input.currentId,index:data.index,verified,
+    sync:verified.some(r=>r.id==='turing-sync'&&r.status==='ready')?sync:null})
+  }
   if(op==='summary')return summarize()
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.1.2')]
+   const reports=[requirementsStatus('turing-manager','0.2.0')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -189,7 +199,7 @@ function controller(input,now,updater,openFolder){
 }
 
 export function dashboard({openBrowser=launch,openFolder=launch,now=Date.now,updaterFactory=createUpdater}={}){
- const assets=new Map(['index.html','app.js','workspace.js','moves.js','app.css','workspace.css'].map(n=>[n,readFileSync(new URL(n,import.meta.url))]))
+ const assets=new Map(['index.html','app.js','workspace.js','moves.js','app.css','workspace.css','workbench.js','workbench.css','graph.js','graph.css'].map(n=>[n,readFileSync(new URL(n,import.meta.url))]))
  const pagesById=new Map(),invites=new Map()
  let server,origin,timer,busy=false,opening,updater,usingPackages=false
  function prune(){

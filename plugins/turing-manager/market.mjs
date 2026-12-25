@@ -51,7 +51,7 @@ export function child(file,args,input,timeout=60000){
   p.stdin.end(input===undefined?'':JSON.stringify(input))
  })
 }
-export async function cli(file,args,input){
+export async function cli(file,args,input,timeout){
  const name=path.basename(args[0],'.mjs')
  if(file!==process.execPath||!['sync','keeper'].includes(name))throw Error('SOURCE')
  const tool=runtime(name)
@@ -63,12 +63,12 @@ export async function cli(file,args,input){
    if(status.user?.canRollback!==true)throw Error('ACCESS')
   }
  }
- return child(file,args,input)
+ return child(file,args,input,timeout)
 }
-export async function sync(op,data){
+export async function sync(op,data,timeout){
  const t=runtime('sync')
  if(!t)throw Error('SYNC')
- return JSON.parse(await cli(process.execPath,[t.file,op],data))
+ return JSON.parse(await cli(process.execPath,[t.file,op],data,timeout))
 }
 export function installPlan(op,ids=[]){
  const info=inventory()

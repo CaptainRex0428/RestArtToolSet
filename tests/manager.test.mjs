@@ -1,3 +1,4 @@
+import {localView} from '../plugins/turing-manager/local.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
@@ -84,7 +85,7 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.1.2')
+ assert.equal(rows[0].serverInfo.version,'0.2.0')
  assert.equal(rows[1].tools.length,4)
  assert.deepEqual(JSON.parse(rows[2].content[0].text),{running:false,sessions:0})
  assert.ok(rows[3].isError)
@@ -312,4 +313,129 @@ test('one updater per dashboard, reviewed settings, exact update set, stale isol
  assert.deepEqual(calls.slice(-2),['close','start'])
  d.close()
  assert.equal(calls.at(-1),'close')
+})
+
+test('local views work without Sync, omit private contents and update from bounded host metadata',async t=>{
+ const {dir,codex,home}=isolate(t,false)
+ const file=(name,body='NEVER_EXPORT')=>{
+  fs.mkdirSync(path.dirname(name),{recursive:true})
+  fs.writeFileSync(name,body)
+ }
+ const label='Example',projectId=randomUUID(),base=path.join(dir,'private-workspace')
+ file(path.join(base,'.agents/skills/unapproved/SKILL.md'))
+ const side={label,projectKind:'local',hostId:'local',projectId,path:base,rootPaths:[base]}
+ file(path.join(codex,'config.toml'),'[plugins."sample@studio"]\nenabled = false\n[mcp_servers.editor]\ncommand="NEVER_EXPORT"\n')
+ file(path.join(codex,'hooks.json'),JSON.stringify({hooks:{Example:[{command:'NEVER_EXPORT'}]}}))
+ file(path.join(home,'.agents/skills/painting/SKILL.md'))
+ file(path.join(codex,'agents/artist.toml'))
+ const plugin=path.join(codex,'plugins/cache/studio/sample')
+ for(const version of ['1.0.0','2.0.0']){
+  file(path.join(plugin,version,'.codex-plugin/plugin.json'),JSON.stringify({name:'sample',version,skills:base}))
+  file(path.join(plugin,version,'skills/layout/SKILL.md'))
+ }
+ fs.symlinkSync(path.join(base,'.agents/skills/unapproved'),path.join(home,'.agents/skills/linked'),'junction')
+ fs.linkSync(path.join(codex,'agents/artist.toml'),path.join(codex,'agents/hard.toml'))
+ const {post,d}=await fixture(t,{page:'workbench',snapshot:{schemaVersion:2,projects:[side]},currentId:projectId})
+ await d.open({page:'graph'})
+ const before=await post('local')
+ assert.equal(before.sync,false)
+ assert.equal(before.nodes.find(n=>n.id===before.focus).label,label)
+ assert.equal(before.nodes.filter(n=>n.label==='layout').length,2)
+ assert.match(before.nodes.find(n=>n.label==='sample').detail,/配置已关闭.*1\.0\.0.*2\.0\.0/)
+ assert.equal(before.edges.length,2)
+ for(const n of ['editor','painting','Example'])assert.ok(before.nodes.some(x=>x.label===n))
+ assert.doesNotMatch(JSON.stringify(before),/NEVER_EXPORT|unapproved|linked|private-workspace|artist|hard\.toml/)
+ await post('local',{root:base},false)
+ await post('local',{index:'../'},false)
+ fs.unlinkSync(path.join(codex,'agents/hard.toml'))
+ fs.unlinkSync(path.join(home,'.agents/skills/painting/SKILL.md'))
+ file(path.join(codex,'skills/huge/SKILL.md'),'x'.repeat(1048577))
+ const after=await post('local')
+ assert.equal(after.truncated,true)
+ assert.ok(after.nodes.some(n=>n.label==='artist'))
+ assert.doesNotMatch(JSON.stringify(after),/painting|NEVER_EXPORT|huge/)
+ assert.deepEqual(fs.readdirSync(base),['.agents'])
+})
+test('only a linked and granted project can request its own saved index, refresh drops revoked data',async t=>{
+ const {dir,cache}=isolate(t)
+ const project=path.join(dir,'managed'),other=path.join(dir,'other')
+ const definition=path.join(project,'.agents/skills/project-only/SKILL.md')
+ fs.mkdirSync(path.dirname(definition),{recursive:true})
+ fs.writeFileSync(definition,'# NEVER_EXPORT')
+ fs.mkdirSync(other)
+ const snapshot={schemaVersion:2,projects:[project,other].map(p=>({projectId:randomUUID(),label:'Shared',hostId:'local',projectKind:'local',path:p,rootPaths:[p]}))}
+ const {post,manual}=await fixture(t,{page:'graph',snapshot})
+ const projectId='art-project'
+ await manual({action:'link',projectId,sidebarId:snapshot.projects[0].projectId,name:'Shared',roots:[project],packages:['turing-sync'],items:[]})
+ const bare=await post('local')
+ assert.equal(bare.nodes.filter(n=>n.kind==='project').length,2)
+ const index=bare.nodes.find(n=>n.identifier===projectId).id
+ assert.equal((await post('local',{index})).index,'')
+ await manual({action:'authorize',projectId,grants:['sync']})
+ const syncEntry=path.join(cache['turing-sync'],'sync.mjs')
+ assert.ok(fs.statSync(syncEntry).isFile())
+ const cmd=(op,body)=>JSON.parse(execFileSync(process.execPath,[syncEntry,op],{input:JSON.stringify(body),encoding:'utf8'}))
+ const scope={root:project,projectId}
+ const {previewId}=cmd('preview',scope)
+ cmd('apply',{...scope,previewId,confirm:true})
+ fs.unlinkSync(definition)
+ const visible=await post('local',{index})
+ assert.equal(visible.index,index)
+ assert.ok(visible.nodes.some(n=>n.label==='project-only'))
+ assert.ok(visible.edges.some(e=>e.from===index&&e.label==='已保存的索引'))
+ assert.doesNotMatch(JSON.stringify(visible),/NEVER_EXPORT|workspace-0|\.agents\/skills/)
+ await manual({action:'authorize',projectId,grants:[]})
+ const revoked=await post('local',{index})
+ assert.equal(revoked.index,'')
+ assert.ok(!revoked.edges.some(e=>e.from===index))
+ assert.ok(!revoked.nodes.some(n=>n.label==='project-only'))
+})
+
+test('local index pages stay inside the requested workspace and never mix revisions or stale grants',async t=>{
+ const {dir}=isolate(t,false)
+ const root=path.join(dir,'example')
+ const p={linked:true,projectId:'fixture',name:'Fixture',roots:[root],packages:['turing-sync'],items:[],grants:['sync','assets']}
+ const logs=[]
+ const source='workspace-0/example'
+ const items=['codex/skills','personal/skills','workspace-1/example/.agents/skills',source+'/projects/foreign/.agents/skills',source+'-2/.agents/skills'].map((source,i)=>({id:'external-'+i,kind:'skill',source,refs:[source]}))
+ for(let i=0;i<350;i++)items.push({kind:'skill',id:'local-'+i,source:source+'/.agents/skills',refs:['never-export']})
+ let changing=false,revoke=false
+ const sync=async (op,args,timeout)=>{
+  if(op==='private_status')return {revision:revoke&&logs.length?2:1,projects:[p]}
+  if(op==='asset_status')return {revision:1,assets:[{kind:'tool',name:'Test',id:'ref',version:'v1'}],references:[{id:'ref',projectIds:['fixture']}]}
+  assert.equal(op,'status')
+  assert.equal(args.root,root)
+  assert.equal(args.projectId,p.projectId)
+  assert.equal(args.query,source)
+  assert.equal(args.limit,100)
+  assert.ok(timeout>0&&timeout<=4000)
+  logs.push(args.offset)
+  return {revision:changing&&args.offset?2:1,total:items.length,items:items.slice(args.offset,args.offset+100)}
+ }
+ const load=index=>localView({verified:[],sync,index})
+ const view=await load(),index=view.nodes.find(n=>n.kind==='project').id
+ assert.deepEqual(logs,[])
+ assert.ok(view.edges.some(e=>e.label==='登记引用'))
+ const read=await load(index)
+ assert.deepEqual(logs,[0,100,200,300])
+ assert.equal(read.nodes.filter(n=>n.kind==='skill').length,350)
+ assert.doesNotMatch(JSON.stringify(read),/external-|never-export/)
+ assert.equal(read.truncated,false)
+ changing=true
+ assert.ok(!(await load(index)).nodes.some(n=>n.kind==='skill'))
+ changing=false
+ for(let i=0;i<200;i++)items.push({kind:'skill',id:'more-'+i,source:source+'/.agents/skills'})
+ const bounded=await load(index)
+ assert.equal(bounded.truncated,true)
+ assert.equal(bounded.nodes.filter(n=>n.kind==='skill').length,495)
+ logs.length=0
+ revoke=true
+ const stale=await load(index)
+ assert.equal(stale.sync,false)
+ assert.ok(!stale.nodes.some(n=>n.kind==='skill'))
+ logs.length=0
+ revoke=false
+ p.items=['exclude:sync_status']
+ assert.equal((await load(index)).index,'')
+ assert.deepEqual(logs,[])
 })

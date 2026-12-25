@@ -98,16 +98,22 @@ async function assetsPage(){
  $('assetProject').onchange=e=>act(async()=>{assetProject=e.target.value;await assetsPage()})
  cards()
 }
+const localPages=localWorkbench({post,act,showPage})
 const roots=rootsPanel({post,msg,btn,esc,chip})
 $('firstRoots').onclick=()=>act(()=>showPage('roots'))
 async function showPage(next,focus=''){
  if(workspace.reading)return msg('正在读取或保存配置，请稍后再切换。')
  roots.leave()
+ localPages.leave(next)
  page=next
  $('updates').hidden=next!=='plugins'
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.page===page)))
  $('workspace').hidden=true
  $('overview').replaceChildren()
+ if(next==='workbench'||next==='graph'){
+  $('guide').hidden=true
+  return localPages.open(next)
+ }
  await refresh()
  if(latest)drawUpdates(latest)
  $('guide').hidden=info.bound!==false||page==='roots'
@@ -196,7 +202,7 @@ $('approve').onclick=()=>act(async()=>{
  msg(result.failed?'未全部完成。请先核对已安装的插件和版本，不会自动重试。':'已完成。请核对结果，插件变化请在新任务中检查。',!!result.failed)
 })
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)act(()=>{selected='';assetProject='';return showPage(b.dataset.page)})}
-$('overview').onclick=e=>{const b=e.target.closest('button');if(b)act(()=>click(b))}
+$('overview').onclick=e=>{const b=e.target.closest('button[data-act]');if(b)act(()=>click(b))}
 const workspace=workspaceUI({post,refresh})
 let latest,watchTimer,policyDirty=false,reading=false
 const frequency=n=>n?'每 '+Number(n)+' 小时':'关闭'

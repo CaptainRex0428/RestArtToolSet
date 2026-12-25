@@ -36,7 +36,24 @@ function gitPath(){
    if(fs.statSync(bin).isFile())return fs.realpathSync.native(bin)
   }catch{}
  }
- throw Error('CLI')
+ throw Error('GIT')
+}
+// Never expose Git stderr or command lines. Only a transient clone failure
+// qualifies for a second read, not a local Git command or an install.
+function failure(e,command){
+ if(e.killed||e.code==='ABORT_ERR'||e.code==='ETIMEDOUT')return 'TIMEOUT'
+ if(e.code==='ERR_CHILD_PROCESS_STDIO_MAXBUFFER')return 'SOURCE'
+ if(typeof e.code==='string')return 'GIT'
+ const msg=e.stderr||''
+ if(/permission denied|access is denied|read-only file system|no space left|disk quota|could not create work tree|unable to create .*\.lock/i.test(msg))return 'STORAGE'
+ if(command!=='clone')return command==='show'&&/does not exist in|exists on disk, but not in/i.test(msg)?'SOURCE':'FAILED'
+ if(/certificate|cert_|sec_e_|unknown ca|self.signed|issuer|revocation|trust failure|public key|curl (?:51|60|77|90)\b/i.test(msg))return 'TLS'
+ if(/repository .*not found|authentication failed|could not read username|requested URL returned error: 4\d\d|HTTP 4\d\d|proxy authentication/i.test(msg))return 'REMOTE'
+ if(/remote branch .*not found/i.test(msg))return 'SOURCE'
+ if(/timed out|timeout/i.test(msg))return 'TIMEOUT'
+ if(/connection (?:reset|refused|aborted|closed)|failed to connect|could not resolve (?:host|proxy)|early EOF|unexpected EOF|empty reply|recv failure|send failure|HTTP\/2 stream .*not closed cleanly|SSL_ERROR_SYSCALL|failed to receive handshake|TLS connection was non-properly terminated|curl (?:18|52|55|56|92)\b/i.test(msg))return 'NETWORK'
+ if(/schannel|SSL|TLS/i.test(msg))return 'TLS'
+ return 'FAILED'
 }
 async function snapshot(dest,signal){
  const exe=gitPath()
@@ -44,22 +61,23 @@ async function snapshot(dest,signal){
  const empty=join(path.dirname(dest),'empty')
  fs.mkdirSync(empty)
  Object.assign(env,{HOME:empty,USERPROFILE:empty,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:join(empty,'gitconfig'),
-  GIT_ALLOW_PROTOCOL:'https',GIT_TERMINAL_PROMPT:'0',GCM_INTERACTIVE:'never',GIT_LFS_SKIP_SMUDGE:'1'})
+  GIT_ALLOW_PROTOCOL:'https',GIT_TERMINAL_PROMPT:'0',GCM_INTERACTIVE:'never',GIT_LFS_SKIP_SMUDGE:'1',LC_ALL:'C'})
  // Do not inherit arbitrary Git rewrites, filters, cookies or credential helpers.
  // Only a pre-existing loopback proxy with no userinfo may be carried over.
  const url='https://github.com/'+repo+'.git'
  try{
   const proxy=(await run(exe,['config','--global','--get-urlmatch','http.proxy',url],
-   {cwd:empty,timeout:2000,maxBuffer:1024,windowsHide:true})).stdout.trim()
+   {cwd:empty,signal,timeout:2000,maxBuffer:1024,windowsHide:true})).stdout.trim()
   if(/^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d{1,5}\/?$/i.test(proxy))env.HTTPS_PROXY=proxy
  }catch{}
  const git=async(cwd,...args)=>{
+  if(signal?.aborted)throw Error('TIMEOUT')
   try{
    return (await run(exe,['-c','core.hooksPath='+empty,'-c','http.followRedirects=false','-c','credential.helper=',
     ...args],{cwd,env,signal,timeout:60000,maxBuffer:2_000_000,windowsHide:true})).stdout
-  }catch(e){throw Error(e.killed?'TIMEOUT':'NETWORK')}
+  }catch(e){throw Error(failure(e,args[0]))}
  }
- await git(path.dirname(dest),'clone','--template='+empty,'--no-checkout','--depth=1','--single-branch','--branch','main',
+ await git(path.dirname(dest),'clone','--quiet','--template='+empty,'--no-checkout','--depth=1','--single-branch','--branch','main',
   '--no-tags','https://github.com/'+repo+'.git',dest)
  const revision=(await git(dest,'rev-parse','HEAD')).trim()
  valid(/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(revision))
@@ -75,7 +93,16 @@ async function snapshot(dest,signal){
 }
 // Read JSON blobs from one immutable main snapshot, without checking out
 // packages, importing modules, invoking plugin commands or following links.
-export async function discover(signal){
+export async function discover(signal=AbortSignal.timeout(30000)){
+ try{return await discoverOnce(signal)}catch(e){
+  if(signal.aborted)throw Error('TIMEOUT')
+  if(e.message!=='NETWORK')throw e
+  // A fresh directory and the original deadline; never reuse a partial clone.
+  return discoverOnce(signal)
+ }
+}
+async function discoverOnce(signal){
+ if(signal.aborted)throw Error('TIMEOUT')
  const tmp=fs.mkdtempSync(join(os.tmpdir(),'restart-toolset-check-'))
  const dest=join(tmp,'main')
  try{

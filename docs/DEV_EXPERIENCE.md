@@ -69,3 +69,17 @@
 - Cause. A filename nested inside the process arguments was resolved relative to the test file. The script exists in the fixture cache.
 - Fix. Resolve the cache entry first and verify it is a regular file before starting the test command.
 - Boundary. Only the test fixture provides the path. Do not modify the checker or launch a user's installed plugin.
+
+## Manager 0.3.0 · marketplace diagnostics
+
+- Symptom. An intermittent Git transport failure, an unusable Git executable and unreadable cache files could all produce the same network warning.
+- Cause. Marketplace discovery discarded the error category before the dashboard could distinguish a retryable read from a local or persistent failure.
+- Fix. Classify safe error categories, keep the last verified result and retry a transient discovery read once in a fresh directory within the original deadline.
+- Boundary. Do not retry authentication, certificate verification, validation, checkout, installation or writes. Keep raw diagnostics and credentials out of the page.
+
+## Sync 0.5.4 · selecting a knowledge repository
+
+- Symptom. A new user inherited the old implicit destination. Treating a previously saved marketplace URL as a fatal parsing error also prevented its correction.
+- Cause. Missing settings and an explicit selection produced identical profiles. Approval validity depended on both the profile and its epoch.
+- Fix. Return an unconfigured status until selection, retain existing valid profiles and rotate the epoch on first selection or change. A legacy marketplace address stays inactive until explicitly replaced. Recheck the expected profile under the save lock.
+- Boundary. Manager reviews one local Sync profile. No automatic probe, initialization, grant or queue transfer. Use isolated local repositories to verify pending items cannot reactivate.

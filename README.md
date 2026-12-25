@@ -4,10 +4,10 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| Turing Manager 0.2.0 | 浏览离线工作台和 3D 关联网络，检查并更新插件，管理工程授权、资产和目录 |
+| Turing Manager 0.3.0 | 浏览离线工作台和 3D 关联网络，更新插件，配置知识库、工程授权、资产和目录 |
 | [Turing Keeper 0.3.3](plugins/turing-keeper/README.md) | 记灵感，整理项目经验，提炼和查找有文件依据的设计决定 |
-| [Turing Sync 0.5.3](plugins/turing-sync/README.md) | 管理工程分配、资产引用和本机目录，跨设备交换设置与记录 |
-| [Turing MCP 0.1.1](plugins/turing-mcp/README.md) | 统一查询已授权的项目记录和资源，预览通用能力的修改建议 |
+| [Turing Sync 0.5.4](plugins/turing-sync/README.md) | 管理工程分配、资产引用和本机目录，跨设备交换设置与记录 |
+| [Turing MCP 0.1.2](plugins/turing-mcp/README.md) | 统一查询已授权的项目记录和资源，预览通用能力的修改建议 |
 
 ## 第一次安装
 
@@ -24,11 +24,11 @@ codex plugin add turing-manager@restart-toolset
 
 ## 旧版先升级一次
 
-在 Codex 打开 **插件 → 管理 → 市场 → RestArtToolSet → 升级**。有的界面显示「升级市场」。如果出现主机选择，先选「本地」。还没装 Turing Manager 或 Turing MCP 时，回到市场，点对应插件旁的「＋」。
+已安装 Manager 的用户可以在 Codex 里说「管理我的插件」。进入 **插件管理 → 市场更新 → 立即检查**。看到「可更新」后，核对版本，点「更新全部已装插件」并确认。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.2.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.3.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
-找不到图形入口时，也可以运行以下命令。第二、三行只用于补装缺少的插件。
+如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 
 ```powershell
 codex plugin marketplace upgrade restart-toolset
@@ -162,9 +162,13 @@ Career 计划按求职过程组织材料，从分析岗位要求、针对岗位�
 
 ## GitHub 公开知识库
 
-默认知识库位于 [CaptainRex0428.github.io](https://github.com/CaptainRex0428/CaptainRex0428.github.io) 的独立分支 `codex/knowledge`，网页从这个分支读取 `hub/index.json`。插件市场和知识库各自更新。私有目录里的收件、电脑配置和项目源文件不随知识库发布。
+在 Codex 里说「配置知识库地址」，或打开 **Manager → 知识库**。每个人都可以在自己的电脑上选择仓库。使用同一份 Sync 配置的工程共用这个地址。知识库、插件市场和私有备份各自独立。
 
-- **选仓库**。用 `sync_git_profile` 查看当前地址。可以换成自己的 GitHub 仓库，通过 SSH 或 HTTPS 连接。换仓库后，待发条目留在原配置下。请在本机管理凭据，别把私钥或令牌发到对话里。
+1. 请先启用 Sync 0.5.4 或更高版本。首次使用没有默认地址。升级后会保留曾经明确保存的有效地址。之前沿用旧版默认仓库的用户，请手动填入地址并确认。
+2. 填写 `https://github.com/owner/repo.git` 或 `git@github.com:owner/repo.git`，将 owner 和 repo 换成自己的账号或组织名、仓库名。SSH 可以指定本机密钥文件路径。请勿输入令牌、密码或密钥内容。
+3. 点「预览更改」，核对新旧地址和认证方式，再点「确认执行」。保存只改本机设置。切换地址或密钥后，待发布内容留在原配置下，切回后要重新审核。
+4. 需要验证时，点「测试连接」。这一步只读取已保存仓库的分支和标签，不建库、不推送。公开索引位于 `codex/knowledge` 分支的 `hub/index.json`。空仓库初始化和内容发布都要单独确认。
+
 - **查看公开内容**。用 `sync_git_refresh` 刷新本机公开索引。此操作不发送项目记录。需要定时检查时，让已获授权的管理器调用它。
 - **发布项目记录**。先用 `sync_git_preview` 核对目标、项目编号、摘要和证据路径。要包含资源信息时，再选择 `includeAssets`。只有明确同意公开的条目才可用 `sync_git_queue` 加入待发列表。授权同步后，`sync_git_run` 先检查远端，再提交仍符合条件的条目。两边同号异文时暂停发布该条。
 - **换电脑继续**。在另一台电脑绑定同一项目编号，核对仓库后运行项目同步。如果那台电脑已有获批的待发条目，这一步也会发送它们。用 `sync_git_query` 查询本机保存的公开项目记录，使用前请核对来源和本地文件。

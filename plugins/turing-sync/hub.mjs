@@ -9,7 +9,7 @@ import {withHub,decode,oid,probe,bootstrap} from './hub-git.mjs'
 const idPattern=/^[a-f0-9]{64}$/
 const validatedId=id=>typeof id==='string' && idPattern.test(id)
 const fields={
-  git_profile:[],git_configure:['url','keyPath','confirm'],git_probe:[],git_init:['profile','confirm','public'],
+  git_profile:[],git_configure:['url','keyPath','confirm','expectedProfile'],git_probe:['expectedProfile'],git_init:['profile','confirm','public'],
   git_status:[],
   git_preview:['includeAssets','includeKnowledge','previewId','offset','limit'],
   git_queue:['profile','includeAssets','includeKnowledge','previewId','ids','confirm','public'],
@@ -88,7 +88,7 @@ function sync(file,state,source,o,config) {
     const sort=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0
     if (batch.length) {
       head=push([...remote,...batch].sort(sort),()=>{
-        check(currentProfile().config.profile===config.profile,'Hub profile changed')
+        check(currentProfile().config?.profile===config.profile,'Hub profile changed')
         const current=approvedSource({...o,includeAssets:true,includeKnowledge:true})
         check(digest([currentProfile().epoch,current.epoch,config.profile])===source.grant,'Publication approval changed')
         check(digest(load(file,projectId))===digest(state) && current.root===source.root &&
@@ -162,22 +162,27 @@ export function hub(op,o,page,gitPath) {
   check(o.history===undefined || typeof o.history==='boolean','Expected history boolean')
   const write=fields[op].includes('confirm')
   if (write) check(o.confirm===true,'Explicit Hub confirmation required')
-  const {base,file:profileFile,config,epoch}=currentProfile()
-  if (op==='git_profile') return config
+  const {base,file:profileFile,config,epoch,needsCorrection}=currentProfile()
+  if (op==='git_profile') return config?{configured:true,...config}:{configured:false,branch,...(needsCorrection?{needsCorrection:true}:{})}
+  const expected=active=>check(o.expectedProfile===undefined || o.expectedProfile===(active?.profile??''),'Hub profile changed')
   if (op==='git_configure') {
     const next=profileFor(base,o.url,o.keyPath)
     checkKey(next.keyPath)
     return exclusive(profileFile,()=>{
-      save(profileFile,{url:next.url,keyPath:next.keyPath,epoch:next.profile===config.profile?epoch:randomUUID()})
+      const active=currentProfile()
+      expected(active.config)
+      save(profileFile,{url:next.url,keyPath:next.keyPath,epoch:next.profile===active.config?.profile?active.epoch:randomUUID()})
       return next
     })
   }
+  check(config,'Configure the GitHub knowledge repository first')
+  expected(config)
   if (gitPath) config.gitPath=gitPath
   if (op==='git_probe') return probe(config)
   if (fields[op].includes('profile')) check(o.profile===config.profile,'Hub profile changed')
   if (op==='git_init') {
     check(o.public===true,'Confirm public repository initialization')
-    return bootstrap(config,()=>check(currentProfile().config.profile===config.profile,'Hub profile changed'))
+    return bootstrap(config,()=>check(currentProfile().config?.profile===config.profile,'Hub profile changed'))
   }
   const dir=directory(path.dirname(config.mirror))
   if (global) return exclusive(config.mirror,()=>refresh(config.mirror,config))

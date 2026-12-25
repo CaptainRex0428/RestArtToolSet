@@ -1,4 +1,4 @@
-# Turing Sync 0.5.3
+# Turing Sync 0.5.4
 
 Turing Sync maintains a local inventory and can exchange selected project notes and asset metadata through a private folder. It runs on Node.js 22.13+ without npm dependencies. It never installs software or executes inventory instructions. A separately approved scope change can edit a project's `.codex/config.toml`. A reviewed Manager migration can relocate an entire development or tools directory. Inventory and private exchange use local files. A separate client transfers private folders. The optional public Hub uses Git and requires separate publication approval.
 
@@ -117,16 +117,18 @@ Use `exchange_query` or `git_query` to find previously received entries. Both de
 
 ## Public GitHub Hub
 
-Use Git, an approved GitHub account and trusted local storage. Run commands from the marketplace checkout with the PowerShell helper above. Never paste secrets into tool arguments or chat. The default repository is `git@github.com:CaptainRex0428/CaptainRex0428.github.io.git`. Sync reads and appends only `hub/index.json` on the isolated `codex/knowledge` branch. No checkout occurs.
+Use Git, an approved GitHub account and trusted local storage. Run commands from the marketplace checkout with the PowerShell helper above. Never paste secrets into tool arguments or chat. There is no default repository. Save an explicit GitHub URL in Manager 0.3.0 or later under 知识库 or use the CLI below. Existing valid saved profiles survive upgrades. Users of the former implicit target must configure it explicitly and review any pending items again. Sync reads and appends only `hub/index.json` on the isolated `codex/knowledge` branch. No checkout occurs.
 
 ### Select a repository
 
-`git_profile {}` returns the saved URL, optional SSH key file path, profile ID, branch and mirror location. To change targets use `git_configure` with a GitHub.com URL and `confirm=true`. Supported formats are `git@github.com:owner/repo.git` and `https://github.com/owner/repo.git`. For SSH use your agent or supply an existing local absolute key file path as `keyPath`. Host keys must be trusted beforehand. HTTPS requires Git Credential Manager, a matching generic credential scoped to the GitHub repository path and username `x-access-token`. Windows uses Credential Manager. No interactive authentication runs. Keep `TURING_SYNC_HOME` private and outside repositories or synced storage.
+`git_profile {}` returns `configured=false` and the branch until a target is saved. If a previous version saved the plugin marketplace as a target, it is inert until corrected. Once configured, the command returns the saved URL, optional SSH key file path, profile ID, branch and mirror location. To change targets use `git_configure` with a GitHub.com URL and `confirm=true`. Supported formats are `git@github.com:owner/repo.git` and `https://github.com/owner/repo.git`. For SSH use your agent or supply an existing local absolute key file path as `keyPath`. Host keys must be trusted beforehand. HTTPS requires Git Credential Manager, a matching generic credential scoped to the GitHub repository path and username `x-access-token`. Windows uses Credential Manager. No interactive authentication runs. Keep `TURING_SYNC_HOME` private and outside repositories or synced storage.
 
 ```powershell
 $hub = Invoke-TuringAssetIndex git_profile @{}
-$hub
-Invoke-TuringAssetIndex git_probe @{}
+# To save a reviewed target, replace owner/repo and run the next line only after approval.
+# $hub = Invoke-TuringAssetIndex git_configure @{url="https://github.com/owner/repo.git"; expectedProfile=[string]$hub.profile; confirm=$true}
+# An approved connection check uses the saved target only.
+if ($hub.profile) { Invoke-TuringAssetIndex git_probe @{expectedProfile=$hub.profile} }
 ```
 
 Probe only lists references. To initialize a **completely empty** repository, first confirm the address and verify that the probe reports `empty=true`. Only with separate explicit approval, invoke `git_init` with `profile=$hub.profile`, `public=$true` and `confirm=$true`. One atomic push creates two independent root commits, a blank data index and a `gh-pages` site with `index.html` and `.nojekyll`. Enable GitHub Pages separately from the root of `gh-pages`. Public raw access requires an accessible repository. Initialization refuses nonempty repositories. Existing sites require a separately reviewed integration.

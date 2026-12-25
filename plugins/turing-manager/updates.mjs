@@ -8,7 +8,8 @@ import {home,compare,applyRelease} from './update-transaction.mjs'
 const check=(ok,key='INPUT')=>{if(!ok)throw Error(key)}
 const defaults={intervalHours:6,autoUpdate:false}
 const valid=p=>[0,1,6,12,24].includes(p?.intervalHours)&&typeof p.autoUpdate==='boolean'&&(p.intervalHours||!p.autoUpdate)
-const reasons=['SOURCE','NETWORK','TIMEOUT','BUSY','STALE','PINNED','RECOVERY','CLI','FAILED']
+const reasons=['SOURCE','NETWORK','TIMEOUT','BUSY','STALE','PINNED','RECOVERY','CLI','FAILED','STORAGE','GIT','TLS','REMOTE']
+const storage=['EACCES','EPERM','ENOENT','ENOSPC','EROFS','ENOTDIR','EISDIR','ENAMETOOLONG','EMFILE','ENFILE','EDQUOT','EBUSY','ENOTEMPTY','EIO']
 function load(file){
  if(!fs.lstatSync(file,{throwIfNoEntry:false}))return {...defaults}
  const p=JSON.parse(text(file,2048))
@@ -66,7 +67,7 @@ export function createUpdater({now=Date.now,isBusy=()=>false,read=discover,stage
   state.lastError=null
   controller=new AbortController()
   job=Promise.resolve().then(fn).catch(e=>{
-   state.lastError=reasons.includes(e.message)?e.message:'FAILED'
+   state.lastError=storage.includes(e.code)?'STORAGE':reasons.includes(e.message)?e.message:'FAILED'
    if(e.message==='RECOVERY')state.blocked='RECOVERY'
   }).finally(()=>{
    job=null
@@ -98,10 +99,14 @@ export function createUpdater({now=Date.now,isBusy=()=>false,read=discover,stage
   state.checkedAt=now()
   return launch('check',async()=>{
    const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(timeout)])
-   try{release=await read(signal)}catch(e){
-    throw Error(signal.aborted?'TIMEOUT':e.message==='SOURCE'||e.message==='CLI'?e.message:'NETWORK')
+   let candidate
+   try{candidate=await read(signal)}catch(e){
+    if(signal.aborted)throw Error('TIMEOUT')
+    throw e
    }
    if(closed)return
+   if(signal.aborted)throw Error('TIMEOUT')
+   release=candidate
    refresh()
    state.lastChecked=now()
    if(fs.existsSync(home()))save(history,{lastChecked:state.lastChecked})

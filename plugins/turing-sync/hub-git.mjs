@@ -45,7 +45,7 @@ function runner(cwd,config) {
     GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:path.join(cwd,'empty.gitconfig'),GIT_TERMINAL_PROMPT:'0',
     GIT_ALLOW_PROTOCOL:config.url.startsWith('https:')?'https':'ssh',GIT_SSH_VARIANT:'ssh',
     GIT_AUTHOR_NAME:'RestArtToolSet',GIT_COMMITTER_NAME:'RestArtToolSet',
-    GIT_AUTHOR_EMAIL:'CaptainRex0428@users.noreply.github.com',GIT_COMMITTER_EMAIL:'CaptainRex0428@users.noreply.github.com'
+    GIT_AUTHOR_EMAIL:'toolset@restart.invalid',GIT_COMMITTER_EMAIL:'toolset@restart.invalid'
   })
   let ssh='ssh'
   if (process.platform==='win32' && process.env.ProgramFiles) {

@@ -98,7 +98,7 @@ function workspaceUI({post,refresh}){
   current=s;sidebar=source
   if(!selected())chosen=''
   if(!sidebar?.projects.some(p=>p.projectId===candidate))candidate=''
-  packs=[{id:'turing-keeper',name:'Keeper',sources:[{version:'0.3.3'}]},{id:'turing-sync',name:'Sync',sources:[{version:'0.5.3'}]},{id:'turing-mcp',name:'Turing MCP',sources:[{version:'0.1.1'}]}]
+  packs=[{id:'turing-keeper',name:'Keeper',sources:[{version:'0.3.3'}]},{id:'turing-sync',name:'Sync',sources:[{version:'0.5.4'}]},{id:'turing-mcp',name:'Turing MCP',sources:[{version:'0.1.2'}]}]
   if(focus){
    chosen=s.projects.find(p=>p.projectId===focus||p.sidebarId===focus)?.projectId||''
    candidate=!chosen&&sidebar?.projects.some(p=>p.projectId===focus)?focus:''

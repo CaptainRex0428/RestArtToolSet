@@ -1,20 +1,20 @@
 {
   "name": "turing-mcp",
-  "version": "0.1.1",
-  "description": "Find authorized Keeper and Sync capabilities, search one project's local memory and prepare changes for review.",
+  "version": "0.1.2",
+  "description": "查看项目可用的 Keeper 和 Sync 功能，搜索项目记录，预览修改。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Turing MCP",
-    "shortDescription": "Search project memory and review proposed changes.",
-    "longDescription": "Check access to installed local tools. Search project evidence, review a private knowledge draft, or propose a reusable asset. Saving stays with the original plugin.",
+    "shortDescription": "查项目记录、核对权限、预览修改。",
+    "longDescription": "查看本机装了哪些插件、当前项目能用哪些功能。可以搜索笔记和设计依据，预览知识草稿或资产变更。保存时请回到原插件确认。",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools",
     "brandColor": "#157B78",
     "defaultPrompt": [
-      "Which Turing tools can I use here?",
-      "Search this project's local notes and design choices.",
-      "Review proposed skill, agent and hook changes."
+      "这个项目能用哪些图灵工具？",
+      "查一下项目记忆和设计决策。",
+      "预览技能、智能体和钩子的改动。"
     ]
   }
 }

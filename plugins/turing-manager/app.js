@@ -1,9 +1,20 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
-const errors={PINNED:'有工程指定了插件版本。请先核对工程分配。',RECOVERY:'上次更新未完成。请保留 CODEX_HOME 中的 .restart-toolset-update 目录，核对文件后再操作。',NETWORK:'暂时无法访问 GitHub。请检查网络和代理。',TIMEOUT:'操作超时。请先核对当前版本。',ROOTS_REQUIRED:'请先在「工具与开发目录」核对并设置两处有效目录。',ASSET_UNSAFE:'请使用不含凭据或参数的来源。安装与验证只填写文字说明。',ASSET_INVALID_PATH:'工具路径从 ${TOOLS_ROOT}/ 开始，工程路径从 ${DEV_ROOT}/ 开始。请用正斜杠。',ASSET_INVALID_INPUT:'请检查编号、类别、版本和必填项。',ASSET_DUPLICATE_ID:'该编号已经登记。',ASSET_DUPLICATE_LOCATION:'该逻辑路径已经登记。',ASSET_DUPLICATE_SOURCE:'同名同来源的资产已登记，请直接引用。',ASSET_UNAVAILABLE:'资产或授权已变化，请重新打开登记页。',ASSET_ALREADY_ATTACHED:'该工程已引用这项资产。',SYNC:'请在「插件管理」安装或启用 Sync。',BUSY:'请等本机当前操作结束后重试。',INPUT:'请重新选择要操作的项目。',STALE:'配置或预览已变化，请重新核对。',SOURCE:'市场来源或缓存不匹配。请在 Codex 核对来源和版本。',CLI:'未找到 Codex 命令。可回到插件目录点「＋」安装。',ACCESS:'当前权限或配置不允许这项操作，请先核对授权和配置冲突。'}
+const errors={
+ GIT:'无法启动 Git。请检查本机是否已安装 Git，并确认能在终端运行 git --version。',
+ STORAGE:'无法读写更新缓存。请检查磁盘空间和目录权限。',
+ REMOTE:'GitHub 或代理拒绝了请求。请核对仓库访问权限。如遇限流，请稍后再试。',
+ TLS:'GitHub 安全连接失败。请检查系统时间、证书和代理设置。',
+ KNOWLEDGE_URL:'请填写 GitHub 仓库的 SSH 或 HTTPS 地址，不要附带凭据或参数。',
+ KNOWLEDGE_MARKET:'这是插件市场。请填写自己的知识库仓库地址。',
+ KNOWLEDGE_KEY:'请选择 SSH 认证方式。指定文件时请填写本机密钥文件的绝对路径。',
+ KNOWLEDGE_READ:'无法读取知识库设置。请核对本机 Sync 配置。',
+ KNOWLEDGE_SAVE:'未能确认保存结果。请重新读取，核对地址、密钥文件和本机权限。',
+ KNOWLEDGE_TEST:'未能连接到已保存的仓库。请核对 Git、网络、仓库权限和本机认证。',
+ PINNED:'有工程指定了插件版本。请先核对工程分配。',RECOVERY:'上次更新未完成。请保留 CODEX_HOME 中的 .restart-toolset-update 目录，核对文件后再操作。',NETWORK:'暂时无法访问 GitHub。请检查网络和代理。',TIMEOUT:'操作超时。请先核对当前版本。',ROOTS_REQUIRED:'请先在「工具与开发目录」核对并设置两处有效目录。',ASSET_UNSAFE:'请使用不含凭据或参数的来源。安装与验证只填写文字说明。',ASSET_INVALID_PATH:'工具路径从 ${TOOLS_ROOT}/ 开始，工程路径从 ${DEV_ROOT}/ 开始。请用正斜杠。',ASSET_INVALID_INPUT:'请检查编号、类别、版本和必填项。',ASSET_DUPLICATE_ID:'该编号已经登记。',ASSET_DUPLICATE_LOCATION:'该逻辑路径已经登记。',ASSET_DUPLICATE_SOURCE:'同名同来源的资产已登记，请直接引用。',ASSET_UNAVAILABLE:'资产或授权已变化，请重新打开登记页。',ASSET_ALREADY_ATTACHED:'该工程已引用这项资产。',SYNC:'请在「插件管理」安装或启用 Sync。',BUSY:'请等本机当前操作结束后重试。',INPUT:'请重新选择要操作的项目。',STALE:'配置或预览已变化，请重新核对。',SOURCE:'市场来源或缓存不匹配。请在 Codex 核对来源和版本。',CLI:'未找到 Codex 命令。可回到插件目录点「＋」安装。',ACCESS:'当前权限或配置不允许这项操作，请先核对授权和配置冲突。'}
 const pluginNames={'turing-mcp':'Turing MCP','turing-keeper':'Keeper','turing-sync':'Sync','turing-manager':'Manager'}
-const titles={register:'登记到本机',attach:'为此工程添加引用',detach:'解除此工程的引用',strict:'更改未授权工程的处理方式',project:'写入当前目录的插件开关',rollback:'回退当前目录的插件开关',defaultOff:'默认关闭用户层的受管插件',restoreDefaults:'恢复用户级插件开关',install:'安装所选插件',updateAll:'更新全部已装插件',newPlugin:'安装新插件',policy:'核对本机更新设置',add:'添加 RestArtToolSet 市场'}
+const titles={knowledge:'核对知识库设置',register:'登记到本机',attach:'为此工程添加引用',detach:'解除此工程的引用',strict:'更改未授权工程的处理方式',project:'写入当前目录的插件开关',rollback:'回退当前目录的插件开关',defaultOff:'默认关闭用户层的受管插件',restoreDefaults:'恢复用户级插件开关',install:'安装所选插件',updateAll:'更新全部已装插件',newPlugin:'安装新插件',policy:'核对本机更新设置',add:'添加 RestArtToolSet 市场'}
 const status={ready:'已启用',disabled:'已关闭',missing:'未安装',unverified:'待核对'}
 const reason={SCOPE_OVERLAP:'多个工程共用或嵌套此目录，无法单独写入。',SCOPE_TOML_CONFLICT:'该配置有手动改动或格式冲突。',SCOPE_DRIFT:'范围设置已变化，请先核对手动修改。',SCOPE_UNSAFE_PATH:'目录或配置文件不符合安全要求。',SCOPE_NOT_INSTALLED:'请先安装并启用 Manager、Keeper 和 Sync。',SCOPE_STRICT_REQUIRED:'请先启用严格模式。'}
 const flag=v=>v===true?'明确开启':v===false?'明确关闭':'沿用上级'
@@ -99,6 +110,7 @@ async function assetsPage(){
  cards()
 }
 const localPages=localWorkbench({post,act,showPage})
+const knowledge=knowledgePanel({post,btn,chip,esc,msg})
 const roots=rootsPanel({post,msg,btn,esc,chip})
 $('firstRoots').onclick=()=>act(()=>showPage('roots'))
 async function showPage(next,focus=''){
@@ -116,7 +128,8 @@ async function showPage(next,focus=''){
  }
  await refresh()
  if(latest)drawUpdates(latest)
- $('guide').hidden=info.bound!==false||page==='roots'
+ $('guide').hidden=info.bound!==false||page==='roots'||page==='knowledge'
+ if(page==='knowledge')return knowledge.render()
  if(page==='roots')return roots.render({available:info.available,managed:info.managed})
  if(page==='plugins'||!info.available){
   $('overview').innerHTML=(page==='plugins'?'':'<section class="panel"><h1>先准备 Sync</h1><p>项目授权和设置恢复需要启用匹配的 Sync。管理器已能独立运行，不需要开发目录。</p></section>')+inventory()
@@ -131,6 +144,7 @@ async function showPage(next,focus=''){
  await workspace.open(page,focus)
 }
 function describe(v){
+ if(v.action==='knowledge')return knowledge.describe(v)
  if(v.action==='policy')return '<p>自动检查　'+frequency(v.before.intervalHours)+' → '+frequency(v.after.intervalHours)+'</p><p>自动更新已装插件　'+onOff(v.before.autoUpdate)+' → '+onOff(v.after.autoUpdate)+'</p><p>'+(v.after.autoUpdate?'允许 Manager 运行时自动下载并更新已安装的 RestArtToolSet 插件。这会影响本机使用它们的工程。新上架的插件仍需手动选择。':'Manager 不会自动安装更新。')+'</p><small>仅保存在这台电脑。可随时关闭，不影响 Codex 自身的更新设置。</small>'
  if(v.targets)return '<p>来源　CaptainRex0428/RestArtToolSet · main</p><code>'+esc(v.revision)+'</code>'+v.targets.map(x=>'<div class="root">'+esc(pluginLabel(x.id))+'　'+esc(x.installed||'未安装')+' → '+esc(x.version)+'</div>').join('')+'<p>确认后将下载以上版本，并影响本机使用这些插件的工程。不会为工程分配新权限。完成后请新开任务。</p>'
  if(v.asset)return '<p>'+esc(v.projectId?'目标工程 · '+v.projectId:'只登记在本机。请核对来源和路径。')+'</p>'+metadata(v.asset)+'<p>不运行命令，不上传，也不移动文件。</p>'
@@ -140,14 +154,15 @@ function describe(v){
 }
 async function click(b){
  const action=b.dataset.act,i=Number(b.dataset.idx)
- if(page==='roots'&&action==='manageSync')return showPage('plugins')
+ if(page==='knowledge'&&action==='probe')return knowledge.probe()
+ if(['knowledge','roots'].includes(page)&&action==='manageSync')return showPage('plugins')
  if(page==='roots'&&action.endsWith('Move'))return roots.click(action)
  if(action==='configure'){selected='';return showPage('projects',b.dataset.id)}
  if(action==='inspect'){selected=b.dataset.id;await matrix();$('overview').querySelector('.root')?.scrollIntoView({block:'center'});return}
  if(action==='requirements')return checkTools()
  if(action==='refresh'){selected='';return showPage(page)}
- const type=['register','attach','detach'].includes(action)?'asset':['add','install'].includes(action)?'market':['policy','newPlugin','updateAll'].includes(action)?'updates':'scope'
- const args={action}
+ const type=action==='knowledge'?'knowledge':['register','attach','detach'].includes(action)?'asset':['add','install'].includes(action)?'market':['policy','newPlugin','updateAll'].includes(action)?'updates':'scope'
+ const args=action==='knowledge'?knowledge.draft():{action}
  if(action==='policy'){
   args.intervalHours=Number($('updateInterval').value)
   args.autoUpdate=$('autoUpdate').checked
@@ -173,15 +188,24 @@ async function click(b){
  if(action==='project'||action==='rollback')Object.assign(args,{projectId:selected,root:matrixData.scope.targets[i].root})
  if(action==='orphan')Object.assign(args,{action:'rollback',...matrixData.scope.orphaned[i]})
  review=await post('preview',{type,args})
- $('prompt').textContent=titles[args.action]
+ if(type==='knowledge')review.draft=JSON.stringify(args)
+ $('prompt').textContent=titles[action]
  $('change').innerHTML=describe(review.view)
  $('approve').disabled=review.view.changes?.length===0
  $('review').showModal()
 }
-$('review').onclose=()=>{review=null}
+function cancelKnowledge(){
+ if(review?.draft)post('knowledge',{action:'cancel',ticket:review.ticket}).catch(()=>{})
+}
+$('review').onclose=()=>{cancelKnowledge();review=null}
 $('cancel').onclick=()=>$('review').close()
 $('approve').onclick=()=>act(async()=>{
  const ticket=review?.ticket,action=review?.view?.action
+ if(review?.draft&&review.draft!==JSON.stringify(knowledge.draft())){
+  $('review').close()
+  throw Error('STALE')
+ }
+ review=null
  $('review').close()
  document.dispatchEvent(new Event('managementchange'))
  const result=await post('confirm',{ticket,confirm:true})
@@ -194,6 +218,7 @@ $('approve').onclick=()=>act(async()=>{
   if(action==='policy')msg('已保存这台电脑的更新设置。')
   return
  }
+ if(result.saved&&action==='knowledge')return msg('已保存知识库设置。点「测试连接」可以检查能否读取仓库。')
  if(result.saved&&page==='assets')return msg({
   register:'已在本机登记。请选择工程并确认引用。',
   attach:'已完成引用。可在资产卡片上查看关联工程。',

@@ -4,7 +4,7 @@ import {preflight,requirementsStatus} from './requirements.mjs'
 import {reason,check} from './access.mjs'
 import {run,tools} from './gateway.mjs'
 
-const name='turing-mcp',version='0.1.1'
+const name='turing-mcp',version='0.1.2'
 function call(key,data){
   preflight(name,version,key)
   return run(key,data)

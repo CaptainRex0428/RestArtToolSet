@@ -7,9 +7,10 @@ import os from 'node:os'
 import child from 'node:child_process'
 import {keeper} from '../plugins/turing-keeper/core.mjs'
 import {run} from '../plugins/turing-sync/sync.mjs'
-import {branch,target} from '../plugins/turing-sync/hub-profile.mjs'
+import {branch} from '../plugins/turing-sync/hub-profile.mjs'
 import {decode} from '../plugins/turing-sync/hub-git.mjs'
 
+const target='git@github.com:CaptainRex0428/CaptainRex0428.github.io.git'
 const profile='github-v1',ref='refs/heads/'+branch
 const https='https://github.com/example/notes.git'
 function setup(t) {
@@ -51,7 +52,7 @@ function setup(t) {
     if (result.status && !flags.quiet) console.error(result.stderr)
     return result
   })
-  function machine(name,projectId='demo') {
+  function machine(name,projectId='demo',configure=true) {
     const root=path.join(base,name)
     fs.mkdirSync(root)
     const local=path.join(base,name+'-keeper')
@@ -60,6 +61,7 @@ function setup(t) {
       process.env.TURING_KEEPER_HOME=local
       return run('git_'+op,args)
     }
+    if(configure)exec('configure',{url:target,confirm:true})
     const call=(op,args={})=>exec(op,{root,projectId,...args})
     const note=(eventId,summary='Approved summary')=>{
       keeper('bind',{root,projectId},local)
@@ -83,6 +85,7 @@ test('empty remote initializes two orphan branches only, no project needed to re
   assert.equal(a.exec('probe').empty,true)
   assert.throws(()=>a.exec('init',{profile,confirm:true}))
   const started=init()
+  assert.equal(inspect('show','-s','--format=%ae %ce',ref),'toolset@restart.invalid toolset@restart.invalid')
   assert.equal(inspect('rev-list','--count',ref),'1')
   assert.equal(inspect('ls-tree','-r','--name-only',ref),'hub/index.json')
   assert.equal(inspect('show',ref+':hub/index.json'),'{"schema":1,"items":[]}')
@@ -332,4 +335,56 @@ test('knowledge queue rechecks revisions, pause, private transitions and concurr
   approveKnowledge(b)
   assert.equal(b.sync().pushed,1)
   assert.equal(b.call('query').total,1)
+})
+
+test('fresh profiles stay offline and cannot implicitly select the legacy destination',t=>{
+  const {machine,flags}=setup(t)
+  const c=machine('fresh','demo',false)
+  assert.deepEqual(c.exec('profile'),{configured:false,branch})
+  const file=path.join(process.env.TURING_SYNC_HOME,'hub-profile.json')
+  assert.equal(fs.existsSync(file),false)
+  for(const op of ['probe','init','refresh'])assert.throws(()=>c.exec(op,op==='probe'?{}:op==='init'?{profile,confirm:true,public:true}:{profile,confirm:true}),/Configure/)
+  assert.throws(()=>c.exec('configure',{url:https,confirm:true,expectedProfile:profile}),/changed/)
+  assert.equal(c.exec('configure',{url:target,confirm:true,expectedProfile:''}).profile,profile)
+  const first=JSON.parse(fs.readFileSync(file))
+  assert.ok(first.epoch)
+  assert.equal(c.exec('profile').configured,true)
+  assert.throws(()=>c.exec('probe',{expectedProfile:'stale'}),/changed/)
+  assert.throws(()=>c.exec('configure',{url:https,confirm:true,expectedProfile:''}),/changed/)
+  c.exec('configure',{url:target,confirm:true,expectedProfile:profile})
+  assert.deepEqual(JSON.parse(fs.readFileSync(file)),first)
+  assert.equal(flags.pushes,0)
+  assert.equal(flags.https,false)
+})
+
+test('legacy implicit approval expires when the same target is first saved explicitly',t=>{
+  const {a,init,flags}=setup(t)
+  init()
+  const file=path.join(process.env.TURING_SYNC_HOME,'hub-profile.json')
+  fs.writeFileSync(file,JSON.stringify({url:target}))
+  a.note('legacy')
+  a.queue()
+  assert.equal(a.call('status').stale,0)
+  fs.unlinkSync(file)
+  assert.throws(a.sync,/Configure/)
+  a.exec('configure',{url:target,confirm:true})
+  assert.equal(a.sync().stale,1)
+  assert.equal(flags.pushes,1)
+})
+
+test('an old marketplace address stays inert and can be corrected explicitly',t=>{
+  const {a,flags}=setup(t)
+  a.exec('profile')
+  const file=path.join(process.env.TURING_SYNC_HOME,'hub-profile.json')
+  for(const url of ['git@github.com:CaptainRex0428/RestArtToolSet.git','https://github.com/captainrex0428/restarttoolset.GIT']){
+    const raw=JSON.stringify({url,epoch:'legacy'})
+    fs.writeFileSync(file,raw)
+    assert.deepEqual(a.exec('profile'),{configured:false,branch,needsCorrection:true})
+    assert.throws(()=>a.exec('probe'),/Configure/)
+    assert.throws(()=>a.exec('configure',{url,confirm:true}),/marketplace/)
+    assert.equal(fs.readFileSync(file,'utf8'),raw)
+    a.exec('configure',{url:https,confirm:true,expectedProfile:''})
+    assert.equal(a.exec('profile').url,https)
+  }
+  assert.equal(flags.pushes,0)
 })

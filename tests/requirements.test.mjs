@@ -127,6 +127,9 @@ test('runtime comparison, unknown versions, authorization and connectivity are d
     version=v
     assert.equal(run('requirements_status').ready,true)
   }
+  assert.throws(()=>run('git_probe'),/Configure/)
+  assert.equal(calls,0)
+  run('git_configure',{url:'https://github.com/example/notes.git',confirm:true})
   for(const [stderr,code] of [['Authentication failed','GIT_AUTH'],['Could not resolve host','GIT_NETWORK'],['something else','GIT_FAILED']]) {
     problem=stderr
     assert.throws(()=>run('git_probe'),e=>e.message.startsWith(code) && !e.message.includes('SENSITIVE_OUTPUT'))
@@ -157,4 +160,15 @@ test('a hypothetical package can verify a plain file without executing any decla
   }
   assert.throws(()=>inspect({...doc,plugin:'wrong'}))
   assert.throws(()=>inspect({...doc,requirements:[item,item]}))
+})
+
+test('fresh Sync CLI and MCP return no implicit GitHub location',t=>{
+  const {invoke,settings}=setup(t)
+  const expected={configured:false,branch:'codex/knowledge'}
+  assert.deepEqual(JSON.parse(invoke([cli,'git_profile'],'{}').stdout),expected)
+  const request=JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'sync_git_profile',arguments:{}}})
+  const row=JSON.parse(invoke([cli,'mcp'],request+'\n').stdout).result
+  assert.equal(row.isError,false)
+  assert.deepEqual(JSON.parse(row.content[0].text),expected)
+  assert.equal(fs.existsSync(settings),false)
 })

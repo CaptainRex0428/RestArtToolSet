@@ -99,14 +99,14 @@ test('a fifth package is new to the market, an existing uninstalled package is n
  const u=updater()
  u.start()
  const result=await u.idle()
- assert.deepEqual(result.newPlugins.map(r=>[r.id,r.localVersion]),[[mcp,'0.1.1'],[id,null]])
+ assert.deepEqual(result.newPlugins.map(r=>[r.id,r.localVersion]),[[mcp,'0.1.2'],[id,null]])
  assert.equal(result.updates.length,0)
  assert.equal(result.restart,false)
 })
 test('checks coalesce, offline state preserves last success, disabling survives restart and manual checks stay read-only',async t=>{
  const {release,updater}=fixture(t)
  let calls=0
- const u=updater({read:async()=>{if(++calls>1)throw Error('offline');return release}})
+ const u=updater({read:async()=>{if(++calls>1)throw Error('NETWORK');return release}})
  assert.equal(u.start().busy,'check')
  u.check()
  const first=await u.idle()
@@ -194,10 +194,10 @@ test('policy revocation, shutdown and post-switch verification failure leave the
 })
 test('private project pins and nonlocal entries fail closed',async t=>{
  const {updater,remote,release}=fixture(t)
- release.plugins.find(p=>p.id===sync).version='0.5.4'
+ release.plugins.find(p=>p.id===sync).version='0.5.5'
  const dir=join(process.env.TURING_SYNC_HOME,'private')
  fs.mkdirSync(dir,{recursive:true})
- fs.writeFileSync(join(dir,'state.json'),JSON.stringify({schema:1,preferences:{items:[]},projects:[{items:['version:'+sync+'@0.5.3']}]}))
+ fs.writeFileSync(join(dir,'state.json'),JSON.stringify({schema:1,preferences:{items:[]},projects:[{items:['version:'+sync+'@0.5.4']}]}))
  const u=updater()
  u.start()
  assert.equal((await u.idle()).blocked,'PINNED')
@@ -239,7 +239,7 @@ for(const adding of [true,false])test('isolated native Codex reads '+(adding?'th
  assert.equal(result.restart,true)
  const r=inventory().rows.find(r=>r.id===(adding?mcp:manager))
  assert.equal(r.status,'ready')
- assert.equal(r.version,adding?'0.1.1':nextVersion)
+ assert.equal(r.version,adding?'0.1.2':nextVersion)
 })
 
 for(const mode of ['transient','persistent','revoked','changed','occupied']){

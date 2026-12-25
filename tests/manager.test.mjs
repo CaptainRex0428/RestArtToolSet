@@ -1,3 +1,4 @@
+import {knowledgeManager} from '../plugins/turing-manager/knowledge.mjs'
 import {localView} from '../plugins/turing-manager/local.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -85,7 +86,7 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.2.0')
+ assert.equal(rows[0].serverInfo.version,'0.3.0')
  assert.equal(rows[1].tools.length,4)
  assert.deepEqual(JSON.parse(rows[2].content[0].text),{running:false,sessions:0})
  assert.ok(rows[3].isError)
@@ -438,4 +439,93 @@ test('local index pages stay inside the requested workspace and never mix revisi
  p.items=['exclude:sync_status']
  assert.equal((await load(index)).index,'')
  assert.deepEqual(logs,[])
+})
+
+test('knowledge editor previews, binds and verifies saved Sync targets without binding an engineering root',async t=>{
+ const {dir,cache,codex}=isolate(t)
+ const {post,advance}=await fixture(t,{page:'knowledge'})
+ const status=()=>post('knowledge',{action:'status'})
+ const preview=(url,revision='',auth='default',args={},ok=true)=>post('preview',{type:'knowledge',args:{url,revision,auth,...args}},ok)
+ const accept=(v,ok=true)=>post('confirm',{ticket:v.ticket,confirm:true},ok)
+ const file=path.join(dir,'sync','hub-profile.json')
+ const config=path.join(codex,'config.toml')
+ const original=fs.readFileSync(config,'utf8')
+ const repo='https://github.com/example/handbook'
+ const next='git@github.com:example/notes.git'
+ const key=path.join(dir,'fake-key')
+ const syncEntry=path.join(cache['turing-sync'],'sync.mjs')
+ assert.ok(fs.existsSync(syncEntry))
+ const sync=(op,args={})=>JSON.parse(execFileSync(process.execPath,[syncEntry,op],{input:JSON.stringify(args)}))
+ assert.equal((await status()).configured,false)
+ assert.equal((await post('knowledge',{action:'probe',revision:'',confirm:true},false)).error,'STALE')
+ assert.equal((await post('knowledge',{action:'probe',revision:''},false)).error,'INPUT')
+ for(const invalid of ['https://credential@github.com/a/b','https://gitlab.com/a/b','https://github.com/example/notes?secret=1','file:///tmp/data','https://github.com/example/notes#token','git@github.com:example/notes/tags']){
+  assert.deepEqual(await preview(invalid,'','default',{},false),{error:'KNOWLEDGE_URL'})
+ }
+ assert.deepEqual(await preview('git@github.com:CaptainRex0428/RestArtToolSet.git','','default',{},false),{error:'KNOWLEDGE_MARKET'})
+ assert.deepEqual(await preview(repo,'','file',{keyPath:key},false),{error:'KNOWLEDGE_KEY'})
+ assert.deepEqual(await preview(next,'','file',{keyPath:'relative/file'},false),{error:'KNOWLEDGE_KEY'})
+ assert.deepEqual(await preview(repo,'','default',{secret:'dummy'},false),{error:'INPUT'})
+ const first=await preview(repo)
+ assert.equal(first.view.url,repo+'.git')
+ await post('knowledge',{action:'cancel',ticket:first.ticket})
+ assert.deepEqual(await accept(first,false),{error:'STALE'})
+ const expiring=await preview(repo)
+ advance(120001)
+ assert.deepEqual(await accept(expiring,false),{error:'STALE'})
+ assert.equal(fs.existsSync(file),false)
+ const ready=await preview(repo)
+ assert.deepEqual(await accept(ready),{saved:true})
+ assert.deepEqual(await accept(ready,false),{error:'STALE'})
+ const active=await status()
+ assert.equal(active.url,repo+'.git')
+ assert.equal(active.revision,sync('git_profile').profile)
+ assert.equal((await post('knowledge',{action:'probe',revision:'other',confirm:true},false)).error,'STALE')
+ fs.writeFileSync(key,'NOT_A_KEY')
+ const pending=await preview(next,active.revision,'file',{keyPath:key})
+ assert.doesNotMatch(JSON.stringify(pending),/fake-key|NOT_A_KEY|keyPath/)
+ sync('git_configure',{url:'https://github.com/example/other',confirm:true})
+ assert.deepEqual(await accept(pending,false),{error:'STALE'})
+ const expected=await status()
+ assert.notEqual(expected.revision,active.revision)
+ await accept(await preview(next,expected.revision,'file',{keyPath:key}))
+ const ssh=await status()
+ assert.equal(ssh.hasKey,true)
+ assert.doesNotMatch(JSON.stringify(ssh),/fake-key|NOT_A_KEY|keyPath|mirror/)
+ await accept(await preview('git@github.com:example/studio',ssh.revision,'keep'))
+ assert.equal(sync('git_profile').keyPath,key)
+ assert.equal(fs.readFileSync(config,'utf8'),original)
+ assert.deepEqual(fs.readdirSync(path.dirname(file)),['hub-profile.json'])
+})
+
+test('knowledge settings block missing, managed and pre-0.5.4 Sync before asking for a target',async t=>{
+ isolate(t,false)
+ const {post}=await fixture(t,{page:'knowledge'})
+ assert.deepEqual(await post('knowledge',{action:'status'}),{blocked:'SYNC'})
+ for(const [tool,blocked] of [[undefined,'SYNC'],[{version:'0.5.3'},'UPGRADE'],[{version:'0.5.4',managed:true},'MANAGED']]){
+  const manager=knowledgeManager(()=>tool,()=>assert.fail('blocked Sync must never be called'))
+  assert.deepEqual(await manager.status(),{blocked})
+  await assert.rejects(manager.probe(''),/STALE/)
+  await assert.rejects(manager.preview({url:'https://github.com/example/notes',auth:'default',revision:''}),/STALE/)
+ }
+})
+
+test('explicit read-only connectivity check pins a saved profile and hides raw results',async()=>{
+ const revision='github-'+'1'.repeat(64)
+ const calls=[]
+ let failed=false
+ const manager=knowledgeManager(()=>({version:'0.5.4'}),async(op,args)=>{
+  calls.push(op)
+  if(op==='git_profile')return {configured:true,profile:revision,keyPath:'',url:'https://github.com/example/notes.git',branch:'codex/knowledge'}
+  assert.equal(op,'git_probe')
+  assert.deepEqual(args,{expectedProfile:revision})
+  if(failed)throw Error('RAW_PRIVATE_ERROR')
+  return {profile:revision,empty:false,hub:true,internal:'RAW_DATA'}
+ })
+ await manager.status()
+ assert.deepEqual(calls,['git_profile'])
+ assert.deepEqual(await manager.probe(revision),{hub:true,empty:false})
+ assert.deepEqual(calls,['git_profile','git_profile','git_probe','git_profile'])
+ failed=true
+ await assert.rejects(manager.probe(revision),{message:'KNOWLEDGE_TEST'})
 })

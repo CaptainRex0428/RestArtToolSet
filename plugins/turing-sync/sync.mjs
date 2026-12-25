@@ -62,7 +62,7 @@ function snapshot(file) {
     throw e
   }
 }
-const VERSION='0.5.3'
+const VERSION='0.5.4'
 export function run(op,o={}) {
   if(op==='requirements_status')return requirementsStatus('turing-sync',VERSION)
   const gitPath=preflight('turing-sync',VERSION,op)
@@ -145,9 +145,9 @@ const ids={type:'array',items:string,minItems:1,maxItems:100,uniqueItems:true}
 const tools=[
   ...privateTools(tool),
   tool('requirements_status','Check local Node and Git versions. No network access or installation.',{}),
-  tool('git_profile','Read current GitHub target and local mirror path. Never include secrets.'),
-  tool('git_configure','Save a GitHub repository URL and optional local SSH key file path after confirmation. Never accept tokens or key contents.',{url:string,keyPath:string,confirm:bool},['url','confirm']),
-  tool('git_probe','Check refs of the configured GitHub repository without modifying it.'),
+  tool('git_profile','Check whether a GitHub target has been configured. No default target. Never include secrets.'),
+  tool('git_configure','Save a GitHub repository URL and optional local SSH key file path after confirmation. Never accept tokens or key contents.',{url:string,keyPath:string,expectedProfile:string,confirm:bool},['url','confirm']),
+  tool('git_probe','Check refs of the configured GitHub repository without modifying it.',{expectedProfile:string}),
   tool('git_init','Only after explicit approval, initialize two public branches on a completely empty GitHub target.',{profile:string,confirm:bool,public:bool},['profile','confirm','public']),
   tool('git_refresh','Fetch the configured public Hub index into a local read-only mirror. Never uploads.',{profile:string,confirm:bool},['profile','confirm']),
   tool('git_status','Check this project’s local public queue and last Hub receipt.',{projectId:string},['projectId']),

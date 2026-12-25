@@ -98,6 +98,13 @@
 - Fix — Keep camera state independent of selection. Blend old and new direct links, use stable world-space bends and preserve the graph frame while replacing the detail panel or revealing a hidden neighbour.
 - Boundary — Zoom, explicit focus, filter and reset remain user controls. Respect manual pause and reduced motion. Check the canvas rectangle, scroll position and camera at non-default zoom in both renderers.
 
+## 2026-12-26 · Project star map hover and viewport
+
+- Symptom — Links required a click. Zooming cut off stars and links inside the window, while the dust continued to its edges.
+- Cause — Rendering depended on the inspector selection. WebGL scissored data to the stage and the 2D overlay used stage dimensions.
+- Fix — Use viewport coordinates across both renderers and hit testing, keeping the stage as the initial camera frame. Draw quiet dashed arcs between visible records. Recheck hover while the sky moves and pin the inspector independently on click.
+- Boundary — Check mouse leave, touch selection, manual pause, reduced motion and wheel zoom in both renderers. Controls and the resource list must remain interactive over the sky.
+
 ## 2026-12-25 · Project centres and stable connection tiers
 
 - Symptom — A snapshot with two sidebar projects and 49 package-component links could show bright plugin galaxies beside two bare project stars.
@@ -209,3 +216,17 @@
 - Cause — Each local command rehashed even unrelated packages after the initial inventory.
 - Fix — Preserve full entry and exit checks. Re-read configuration, grants, relevant installed bytes and sources before each call. Recheck the full set for cross-package skill searches.
 - Boundary — No persistent cache. Reject drift or revocation, even when the changed package was unrelated to the last lookup. Unlinked folders exit before any companion process starts.
+
+## 2026-12-26 · Project declarations in Manager
+
+- Symptom — Locally declared skills were missing from the project graph. A shared directory could make two distinct projects look identical.
+- Cause — The graph drew assignments and host components without resolving project declarations. A folder identifies a location, while grants and assignments belong to a project ID.
+- Fix — Keep the directory warning separate from project editing. Inspect fixed declaration locations under the exact live Sync preview grant. Retain evidence labels and join saved skills only on project, root, folder and ID. Traverse visible edges by depth without crossing another project's private scope.
+- Boundary — A declaration is evidence of a reference or configuration only. Never infer execution, scan a sidebar path without authorization, follow links, or write shared native settings. Keep unavailable, denied and empty results distinct.
+
+## 2026-12-26 · Sidebar privacy regression fixture
+
+- Symptom — The no-Sync privacy test rejected the serialized sidebar graph.
+- Cause — The proposed discovery status contained the forbidden junction name as a substring.
+- Fix — Use the precise status `unmapped` on both sides of the API. Keep the original privacy assertion intact.
+- Boundary — A sidebar record alone supplies no permission to read a directory. Exercise the entire serialized response with links and hard links present.

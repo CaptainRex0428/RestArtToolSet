@@ -1,6 +1,7 @@
 html:has(#benchContent){background:#070911;scrollbar-gutter:stable}
 body:has(#benchContent){isolation:isolate}
-body:has(#benchContent) header{border-color:#e5e8ff17}
+body:has(#benchContent) header{border-color:#e5e8ff17;position:relative;z-index:5}
+.benchHead,.benchNote,.benchBrowse,#benchDetail,#benchToggle{z-index:1}
 body:has(#benchContent) #settingsToggle{background:#13131a80}
 main.wrap:has(#benchContent),body:has(#benchContent) header .wrap{max-width:1920px;padding-inline:clamp(16px,2vw,38px)}
 #benchContent{display:grid;gap:16px;min-width:0;align-content:start;overflow-anchor:none}
@@ -145,3 +146,59 @@ main.wrap:has(#benchContent),body:has(#benchContent) header .wrap{max-width:1920
 .benchColumns .benchRow{padding:8px 6px}
 @media(max-width:1110px){.benchMetrics>small{display:none}}
 @media(min-width:1100px){#benchGraph .mg-filters select{flex:0 1 200px}}
+
+
+/* Keep the project directory in its own scroll area, above the full-window canvas. */
+.benchLine .drOpen{background:#251b12;color:var(--accent-light);border-color:#805224}
+#benchList .benchRow[data-distance]{background:#ffffff0d}
+#benchList .benchRow[data-distance="0"]{color:var(--accent-light);background:var(--accent-glow)}
+#projectDirectory{width:min(980px,96vw);padding:clamp(14px,2vw,28px);max-height:92dvh;background:#17171b;box-shadow:0 20px 90px #0009}
+#projectDirectory[open]{display:flex;flex-direction:column;gap:14px}
+#projectDirectory::backdrop{background:#06060bbd;backdrop-filter:blur(6px)}
+#projectDirectory h2{font-size:21px}
+#projectDirectory small{font-size:13px;color:#aeafbb}
+#projectDirectory button{font-size:13px}
+#projectDirectory :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.drControls,.drHeading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#directoryQuery{flex:1 1 210px;min-width:0;border:1px solid #38383e;border-radius:8px;padding:8px 12px;font-size:14px;color:inherit;background:#101014}
+#directoryGroups{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#53535e transparent;padding-right:6px;min-height:min(50dvh,430px)}
+#directoryPages:empty{display:none}
+.drGroup{padding-block:8px 14px}
+.drGroup+.drGroup{border-top:1px solid #ffffff10;padding-top:16px}
+.drHeading{gap:3px 10px}
+.drHeading button{padding:3px 8px;background:transparent;min-height:30px;color:#c6c5d2;font-weight:500}
+#projectDirectory .drHeading button:first-child{display:flex;gap:9px;align-items:center;color:inherit;font-size:16px;border:0;padding-left:0;text-align:left;max-width:100%;overflow-wrap:anywhere}
+.drHeading button:first-child span{font-size:20px;color:var(--text-secondary)}
+.drHeading button:first-child:hover strong{color:var(--accent-light)}
+.drHeading small:first-of-type{font-family:var(--mono);margin-right:auto}
+#projectDirectory .drHint{display:block;color:#dab27e;margin-block:4px}
+.drGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 24px;margin-top:8px}
+.drGrid .drItem{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:2px 12px;text-align:left;background:transparent;border:0;min-width:0;padding:10px 6px;border-radius:8px}
+.drItem :is(strong,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drItem strong{font-size:14px;font-weight:600}
+.drItem small{grid-column:2}
+.drIcon{grid-column:1;grid-row:1/3;border-radius:10px;background:#101014;color:var(--ink);display:grid;place-items:center;height:40px}
+.drIcon svg{width:21px;height:21px}
+.drState{grid-column:3;grid-row:1/3;font-size:12px;color:#b7bbc9;max-width:106px;overflow-wrap:anywhere;text-align:right}
+.drItem:hover{background:#ffffff0b}
+.drItem:hover .drState{color:var(--text-primary)}
+@media(max-width:800px){
+ .drGrid{grid-template-columns:minmax(0,1fr)}
+ .drControls{gap:8px}
+ #directoryQuery{flex-basis:100%}
+ .drControls .mg-depth{flex:1}
+ .drControls .mg-depth input{width:70px}
+ #directoryGroups{min-height:min(37dvh,320px)}
+}
+@media(max-width:460px){
+ #projectDirectory[open]{gap:8px}
+ #projectDirectory h2{font-size:18px}
+ #projectDirectory .drKey{font-size:12px}
+ #directoryTypes button{padding:4px 8px}
+ .drControls .mg-depth{flex-basis:100%}
+ .drGrid .drItem{grid-template-columns:34px minmax(0,1fr) auto;gap:2px 8px}
+ .drIcon{height:34px}
+ .drState{max-width:76px}
+ .drHeading small:first-of-type{flex-basis:100%;order:3}
+ .drHeading button:first-child{margin-right:auto}
+}

@@ -1,4 +1,4 @@
-# Turing Manager 0.6.0
+# Turing Manager 0.7.0
 
 在 Codex 里说「打开管理器」。首页显示本机项目星图，点右上角「设置」可以管理插件、目录和项目。
 

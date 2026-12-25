@@ -139,7 +139,7 @@ function controller(input,now,updater,openFolder,pickFolder){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.6.0')]
+   const reports=[requirementsStatus('turing-manager','0.7.0')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))

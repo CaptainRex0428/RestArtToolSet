@@ -8,9 +8,8 @@ const valid=s=>typeof s==='string'&&/^[\p{L}\p{N}][\p{L}\p{N} _+().-]{0,95}$/u.t
 const fields=(obj)=>obj&&typeof obj==='object'&&!Array.isArray(obj)?Object.keys(obj).filter(valid).slice(0,128):[]
 const same=(a,b)=>path.relative(a,b)===''
 
-// Only inspect fixed locations under the two host roots. Never resolve a
-// project, a path from TOML/JSON or a caller-supplied directory.
-function reader(limit){
+// Callers construct fixed paths only. Enforce project boundaries before IO.
+export function reader(limit,allowed=()=>true){
  let remaining=8*1024*1024,entries=9000,checks=18000
  function inspect(p,file=false,max=262144){
   if(!path.isAbsolute(p)||/^[\\/]{2}/.test(p)||p.length>1024)return
@@ -31,7 +30,7 @@ function reader(limit){
  }
  function safe(p,file,max){
   if(--checks<0){limit();return}
-  try{return inspect(p,file,max)}catch{return}
+  try{return allowed(p)?inspect(p,file,max):undefined}catch{limit();return}
  }
  function names(dir,cap=512){
   if(!safe(dir))return []
@@ -62,11 +61,11 @@ function reader(limit){
   return ''
  }
  function json(p){try{return JSON.parse(read(p,131072))}catch{return null}}
- return {names,json,read,file:p=>!!safe(p,true,1048576)}
+ return {names,json,read,file:p=>!!safe(p,true,1048576),directory:p=>!!safe(p)}
 }
 
-function settings(raw,limit){
- const flags=new Map(),servers=new Map()
+export function settings(raw,limit){
+ const flags=new Map(),servers=new Map(),skills=[]
  let table,multiline
  for(const line of raw.split(/\r?\n/)){
   if(multiline){
@@ -82,6 +81,12 @@ function settings(raw,limit){
   }
   if(/^\s*\[/.test(line)){
    table=null
+   if(/^\s*\[\[skills\.config\]\]\s*(?:#.*)?$/.test(line)){
+    if(skills.length>=512){limit();break}
+    table={skill:true,flag:'已配置'}
+    skills.push(table)
+    continue
+   }
    const m=line.match(/^\s*\[(plugins|mcp_servers)\.(["']?)([\w.@+-]{1,160})\2\]\s*(?:#.*)?$/)
    if(!m)continue
    const [,kind,,key]=m,parts=key.split('@')
@@ -92,30 +97,58 @@ function settings(raw,limit){
    table={map,key}
   }else if(table){
    const enabled=line.match(/^\s*enabled\s*=\s*(true|false)\s*(?:#.*)?$/)
-   if(enabled)table.map.set(table.key,enabled[1]==='true'?'配置已开启':'配置已关闭')
+   const flag=enabled?.[1]==='true'?'配置已开启':'配置已关闭'
+   if(table.skill){
+    const value=line.match(/^\s*path\s*=\s*(['"])([^'"]{1,300})\1\s*(?:#.*)?$/)
+    if(value)table.path=value[2].replaceAll('\\','/')
+    if(enabled)table.flag=flag
+   }else if(enabled)table.map.set(table.key,flag)
   }
  }
- return {flags,servers}
+ return {flags,servers,skills}
 }
 
-export function hostResources({node,edge,limit,verified}){
+export {valid,fields}
+
+// Read short public UI fields only. Never surface instructions, descriptions
+// from arbitrary Markdown, credentials, file locations, URLs or commands.
+export function skillInfo(io,dir){
+ const text=io.read(join(dir,'agents/openai.yaml'),32768)
+ const out={}
+ let active=false
+ for(const line of text.split(/\r?\n/)){
+  if(/^\S/.test(line))active=/^interface:\s*$/.test(line)
+  if(!active)continue
+  const m=/^  (display_name|short_description):[ \t]*(["']?)([^"'\r\n]{1,160}?)\2[ \t]*$/.exec(line)
+  if(!m)continue
+  const value=m[3].trim()
+  if(!/^[\p{L}\p{N}][\p{L}\p{N} ,，。()（）.+·、-]*$/u.test(value)||bad.test(value)||
+     /[a-z0-9]{30}|password|bearer|secret|token|credential|api.?key|密码|密钥|凭据|令牌/i.test(value))continue
+  if(m[1]==='display_name'&&value.length<=96)out.displayName=value
+  if(m[1]==='short_description')out.shortDescription=value
+ }
+ return out
+}
+
+export function hostResources({node,edge,limit,verified,onSkill=()=>{}}){
  const home=os.homedir(),codex=process.env.CODEX_HOME||join(home,'.codex')
  if([home,codex].some(r=>!path.isAbsolute(r)||/^[\\/]{2}/.test(r)||path.resolve(r)===path.parse(r).root||r.split(/[\\/]/).includes('..'))){limit();return}
  const io=reader(limit)
  const {flags,servers}=settings(io.read(join(codex,'config.toml'),2000000),limit)
- function component(owner,kind,name,source,detail){
+ function component(owner,kind,name,source,detail,extra={}){
   if(!valid(name))return
   let purpose=''
   if(kind==='skill'&&source.startsWith('turing-keeper@restart-toolset · ')){
    if(name==='keeper-design-distill')purpose='记录项目设计决策'
    if(name==='keeper-design-context')purpose='回顾项目设计依据'
   }
-  const id=node('file:'+source+':'+kind+':'+name,kind,name,source,purpose?purpose+' · '+detail:detail,purpose?{purpose}:{})
+  const id=node('file:'+source+':'+kind+':'+name,kind,name,source,purpose?purpose+' · '+detail:detail,purpose?{purpose}:extra)
   if(owner)edge(owner,id,'包含组件')
+  if(id&&kind==='skill')onSkill(name,id,owner&&source.split('@')[0])
  }
  function skills(dir,source,owner){
   for(const name of io.names(dir)){
-   if(io.file(join(dir,name,'SKILL.md')))component(owner,'skill',name,source,'发现 SKILL.md')
+   if(io.file(join(dir,name,'SKILL.md')))component(owner,'skill',name,source,'发现 SKILL.md',skillInfo(io,join(dir,name)))
   }
  }
  function agents(dir,source,owner){

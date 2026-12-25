@@ -252,3 +252,108 @@ test('arc bends ignore screen coordinates, stay perpendicular and keep parallel 
  }
  assert.ok(bend(a,{...a,id:'overlap'},label).every(Number.isFinite))
 })
+
+test('hover previews links while the sky moves, then restores hairlines without changing the inspector',()=>{
+ const noop=()=>{}
+ let overlay,stage,points,pose,frame,now=100,curves=0,lines=0
+ const selected=[]
+ const ctx=new Proxy({
+  measureText:()=>({width:40}),
+  createRadialGradient:()=>({addColorStop:noop}),
+  quadraticCurveTo(){curves++},
+  lineTo(){lines++}
+ },{get:(o,k)=>o[k]??noop})
+ const events={addEventListener:noop,removeEventListener:noop}
+ const element=()=>({
+  ...events,dataset:{},classList:{add:noop,toggle:noop,remove:noop},
+  clientWidth:1200,clientHeight:850,
+  getBoundingClientRect:()=>({x:180,y:200,left:180,top:200,right:880,bottom:670,width:700,height:470}),
+  getContext:()=>ctx,setAttribute:noop,setPointerCapture:noop,remove:noop,
+  append(el){
+   if(el.className==='mg-stage')stage=el
+   if(el.className==='mg-overlay')overlay=el
+  }
+ })
+ const graph=runInNewContext(source+'\n;managerSky=sky;managerGraph',{
+  window:{...events,matchMedia:()=>({...events,matches:false})},
+  document:{...events,createElement:element,querySelectorAll:()=>[]},
+  performance:{now:()=>now},clearTimeout:noop,setTimeout:noop,
+  requestAnimationFrame:cb=>{frame=cb;return 1},cancelAnimationFrame:noop,
+  sky:()=>({update(p,projection){points=p;pose=projection},dispose:noop})
+ })
+ const dispose=graph({host:element(),data,onSelect:id=>selected.push(id),onView:noop})
+ function paint(){
+  curves=lines=0
+  now+=400
+  frame(now)
+ }
+ paint()
+ assert.equal(curves,4)
+ assert.deepEqual([pose.x,pose.y],[530,435])
+ const clock=pose.clock
+ const star=points.find(n=>n.id==='a')
+ const mouse=()=>({clientX:star.px,clientY:star.py,pointerType:'mouse',pointerId:1,button:0})
+ overlay.onpointermove(mouse())
+ paint()
+ assert.ok(pose.clock>clock)
+ assert.deepEqual(selected,[''])
+ assert.equal(stage.dataset.lines,'2')
+ assert.equal(curves,2)
+ assert.ok(lines>20)
+ overlay.onpointerdown(mouse())
+ overlay.onpointerup(mouse())
+ overlay.onpointerleave()
+ paint()
+ assert.equal(stage.dataset.selected,'true')
+ assert.equal(stage.dataset.lines,'0')
+ assert.equal(curves,4)
+ assert.deepEqual(selected,['','a'])
+ dispose()
+})
+
+
+test('project focus traverses one through ten levels without cycling, duplicating or crossing projects',()=>{
+ const nodes=[{id:'p',kind:'project'},{id:'q',kind:'project'},{id:'other',kind:'agent',sourceProject:'q'},
+  ...Array.from({length:11},(_,i)=>({id:String(i+1),kind:'skill',sourceProject:i?'p':undefined}))]
+ const edges=Array.from({length:11},(_,i)=>({from:i?String(i):'p',to:String(i+1),label:i?'依赖':'项目引用'}))
+ edges.push({...edges[0]},{from:'p',to:'1',label:'项目发现'},{from:'2',to:'1',label:'依赖'},
+  {from:'q',to:'1',label:'项目引用'},{from:'other',to:'1',label:'项目引用'})
+ const graph={nodes,edges}
+ assert.equal(view(graph,{center:'p',hops:0}).lines.length,2)
+ for(let hops=1;hops<=11;hops++){
+  const focused=view(graph,{center:'p',hops})
+  const depth=Math.min(hops,10)
+  assert.equal(focused.points.length,depth+1)
+  assert.ok(focused.points.some(n=>n.id===String(depth)))
+  assert(!focused.points.some(n=>n.id==='q'||n.id==='other'))
+ }
+ assert(!view(graph,{center:'2',hops:10}).points.some(n=>n.id==='q'||n.id==='other'))
+ assert.equal(stats(graph).get('p').directCount,1)
+})
+
+test('resource groups use stable projects, current scope, direct evidence and a separate layer for components',()=>{
+ const workbench=readFileSync(new URL('../plugins/turing-manager/workbench.js',import.meta.url),'utf8')
+ const {groups,scope}=runInNewContext(source+'\n'+workbench+'\n;({groups:managerResourceGroups,scope:managerLocalScope})')
+ const nodes=[
+  {id:'p',kind:'project',label:'Twin',identifier:'west',sharedRoots:1},
+  {id:'q',kind:'project',label:'Twin',identifier:'east',sharedRoots:1,discovery:'denied'},
+  {id:'s',kind:'skill',displayName:'Draft',shortDescription:'Typography',sourceProject:'p'},
+  {id:'x',kind:'plugin',market:'restart-toolset'},{id:'y',kind:'skill'},
+  {id:'m',kind:'mcp'}
+ ]
+ const edges=[
+  ['p','s','项目发现'],['p','s','项目引用'],['p','x','整包分配'],['x','y','包含组件'],
+  ['q','m','配置停用']
+ ].map(([from,to,label])=>({from,to,label}))
+ const graph=view({nodes,edges})
+ assert.equal(groups(graph,1).length,2)
+ assert.equal(groups(graph,1,'east')[0].resources[0].status,'配置停用')
+ assert.equal(groups(graph,1,'typography')[0].resources[0].status,'项目发现 · 项目引用')
+ assert.equal(groups(graph,1,'Draft').length,1)
+ assert.equal(groups(graph,1,'west','skill')[0].resources.length,1)
+ assert.equal(groups(graph,2,'west','skill')[0].resources.length,2)
+ assert.equal(groups(graph,2,'east','skill')[0].resources.length,0)
+ const market=groups(view(scope({nodes,edges},true)),2)
+ assert.equal(market.length,1)
+ assert.deepEqual(Array.from(market[0].resources,x=>x.node.id),['x','y'])
+})

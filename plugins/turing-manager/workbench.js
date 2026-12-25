@@ -28,13 +28,41 @@ function managerLocalScope(view,marketOnly,stats){
  return {...view,nodes,edges,focus:'',index:'',indexNote:'',lineage:'',lineageNote:'',sourceRoot:undefined}
 }
 
-function localWorkbench({post,act}){
+// Build each group from the currently allowed snapshot. Labels and folder
+// names are presentation only. Never use either as a project or resource key.
+function managerResourceGroups(graph,hops,query='',filter=''){
+ const term=query.trim().toLowerCase()
+ const matches=n=>[n.label,n.displayName,n.shortDescription,n.identifier,n.purpose,n.detail,n.source].some(v=>v?.toLowerCase().includes(term))
+ const groups=[]
+ for(const project of graph.points){
+  if(project.kind!=='project')continue
+  const whole=!term||matches(project)
+  const resources=[]
+  const near=managerReach(project,hops)
+  for(const [node,depth] of near){
+   if(!depth||filter==='skill'&&node.kind!=='skill'||filter==='other'&&node.kind==='skill')continue
+   const evidence=new Set()
+   for(const {node:prev,label} of node.links){
+    if(near.get(prev)===depth-1)evidence.add(label)
+   }
+   const status=[...evidence].join(' · ')
+   if(!whole&&!matches(node)&&!status.toLowerCase().includes(term))continue
+   resources.push({node,depth,status})
+  }
+  if(!whole&&!resources.length)continue
+  resources.sort((a,b)=>a.depth-b.depth||Number(b.node.kind==='skill')-Number(a.node.kind==='skill'))
+  groups.push({project,resources})
+ }
+ return groups
+}
+
+function localWorkbench({post,act,showPage}){
  const names={project:'项目',plugin:'插件',skill:'技能',agent:'Agent',tool:'工具',mcp:'MCP',hook:'Hook',asset:'登记工程',script:'脚本',template:'模板',data:'数据'}
  function summary(id){
   const {weight,directCount}=projectStats.get(id)
   const {name,range,number}=managerGalaxyProfile(id,directCount)
   const label=esc(name)+' · 样式 '+String(number).padStart(2,'0')+'/40'
-  const note=directCount?'分配、登记引用、已读取的索引和项目能力中，同一资源只算一次。插件里的组件计入资源总数，单独关联到项目时才算直连。':
+  const note=directCount?'同一资源有多条分配、引用或配置记录时，只计一次。插件里的组件计入资源总数，单独关联到项目时才算直连。':
    '本次没读到直连资源，项目仍有自己的小星云。可在「设置 → 工程配置」核对项目关联、分配和授权。'
   return '<div class="benchWeight"><p>'+label+'　直连分档 '+esc(range)+'</p>'+
    '<p>本次快照　直连资源 <b data-total="direct">'+directCount+'</b>　资源总数 <b data-total="resources">'+weight+'</b>　当前可见关系 <b data-total="visible">'+(degree.get(id)||0)+'</b></p>'+
@@ -67,7 +95,57 @@ function localWorkbench({post,act}){
   const content=$('benchContent')
   if(scrollY>0)content.style.minHeight=Math.ceil(innerHeight-content.getBoundingClientRect().top)+'px'
  }
- let revealing=false
+ let revealing=false,hops=1,selectedLevels,groupGraph,resourceFilter='',groupPage=0
+ const expanded=new Set()
+ function projectStatus(n){
+  if(marketOnly)return ''
+  const notes={read:'',unmapped:'项目尚未关联，未读取目录。',denied:'未获 Sync 项目预览权限，未读取目录。',unavailable:'未能核对目录权限，未读取项目声明。',partial:'仅读取了部分目录的声明。'}
+  return [n.sharedRoots?n.sharedRoots+' 个目录与其他项目重叠。你仍可单独配置此项目。':'',Object.hasOwn(notes,n.discovery)?notes[n.discovery]:''].filter(Boolean).join(' ')
+ }
+ const editProject=n=>view.sync&&n.identifier&&showPage?button('edit:'+n.id,'配置项目'):''
+ function directory(){
+  groupGraph??=managerGraphView(view)
+  const query=$('directoryQuery').value
+  const groups=managerResourceGroups(groupGraph,hops,query,resourceFilter)
+  const size=20
+  groupPage=Math.min(groupPage,Math.max(0,Math.ceil(groups.length/size)-1))
+  $('directoryTotal').textContent=groups.length+' 个项目'
+  $('directoryDepth').value=String(hops)
+  $('directoryOutput').textContent=hops+' 层'
+  for(const b of $('directoryTypes').children)b.setAttribute('aria-pressed',String(b.dataset.local==='show:'+resourceFilter))
+  $('directoryGroups').innerHTML=groups.slice(groupPage*size,(groupPage+1)*size).map(({project:n,resources})=>{
+   const note=projectStatus(n)
+   const count=expanded.has(n.id)?resources.length:32
+   const items=resources.slice(0,count).map(({node:m,depth,status})=>{
+    const name=m.displayName||m.label
+    const summary=m.shortDescription||m.purpose||m.detail||m.source
+    const state=(depth===1?'':'第 '+depth+' 层 · ')+status+(m.unresolved?' · 未核实':'')
+    return '<button class="drItem" data-local="inspect:'+m.id+'" data-kind="'+m.kind+'" title="'+esc([name,m.identifier||m.label,summary,state].join(' · '))+'">'+
+     '<span class="drIcon">'+icon(m.kind)+'</span><strong>'+esc(name)+'</strong><small>'+esc(summary)+'</small><span class="drState">'+esc(state)+'</span></button>'
+   }).join('')
+   return '<section class="drGroup"><div class="drHeading"><button data-local="project:'+n.id+'" title="在星图中聚焦"><strong>'+esc(n.label)+'</strong><span aria-hidden="true">›</span></button>'+
+    '<small>'+esc(n.identifier||n.id)+'</small><small>'+resources.length+' 项</small>'+editProject(n)+'</div>'+
+    (note?'<small class="drHint">'+esc(note)+'</small>':'')+
+    (items?'<div class="drGrid">'+items+'</div>':'<small class="drHint">当前范围内没有匹配的资源。</small>')+
+    (resources.length>count?button('expand:'+n.id,'显示其余 '+(resources.length-count)+' 项'):'')+'</section>'
+  }).join('')||'<p>没找到匹配的项目。请换个关键词，或回到星图切换范围。</p>'
+  $('directoryPages').innerHTML=(groupPage?button('groups:prev','上一页'):'')+((groupPage+1)*size<groups.length?button('groups:next','下一页'):'')
+ }
+ function resetDirectory(){
+  groupPage=0
+  expanded.clear()
+  directory()
+  $('directoryGroups').scrollTop=0
+ }
+ function projectDialog(){
+  return '<dialog id="projectDirectory" aria-labelledby="directoryTitle">'+
+   '<div class="between"><div class="line"><h2 id="directoryTitle">项目资源</h2><small id="directoryTotal" role="status"></small></div>'+button('closeDirectory','关闭')+'</div>'+
+   '<div class="drControls"><input type="search" id="directoryQuery" autocomplete="off" aria-label="搜索项目和关联资源" placeholder="搜索项目、技能、编号或关系" autofocus>'+
+   '<div id="directoryTypes" class="benchScope" role="group" aria-label="资源类别">'+button('show:','全部')+button('show:skill','技能')+button('show:other','其他')+'</div>'+
+   '<label class="mg-depth">关联层数<input id="directoryDepth" type="range" min="1" max="10" step="1" aria-label="项目资源关联层数"><output id="directoryOutput"></output></label></div>'+
+   '<small class="drKey">'+(marketOnly?'仅显示 RestArtToolSet 相关项目。':'')+'第 1 层显示项目直接关联的资源。向右拖动可展开组件和依赖。发现、引用和配置记录不代表已调用或已授权。</small>'+
+   '<div id="directoryGroups"></div><div id="directoryPages" class="line"></div></dialog>'
+ }
  function leave(){
   window.removeEventListener('scroll',releaseFloor)
   narrow.removeEventListener('change',responsive)
@@ -75,6 +153,8 @@ function localWorkbench({post,act}){
   dispose=view=rows=edges=undefined
   selected=index=lineage=kind=query=''
   rootIndex=0
+  selectedLevels=groupGraph=undefined
+  hops=1
   visible=[]
   projectStats.clear()
  }
@@ -86,21 +166,17 @@ function localWorkbench({post,act}){
    grouped.get(key).set(m.id,m)
   }
   for(const {label,other,out} of edges.get(n.id)){
+   if(selectedLevels&&!selectedLevels.has(other.id))continue
    const reverse={'项目能力':'来源项目','整包分配':'分配此包的项目','单项分配':'分配此项的项目','登记引用':'引用此项的项目','依赖':'依赖此项','提炼方法':'使用此方法','提炼自':'基于此项提炼','替代':'替代此项','历史版本':'后续版本','经验来源':'关联经验的能力','引用母版':'引用此母版','项目覆盖':'采用此规则'}
    add(out?'→ '+label:'← '+(reverse[label]||label),other)
-   if(!out&&other.kind==='plugin'&&label==='包含组件'){
-    for(const ref of edges.get(other.id))if(!ref.out&&ref.other.kind==='project'&&ref.label==='整包分配')add('经整包分配 · 非调用记录',ref.other)
-   }
-   if(n.kind==='project'&&other.kind==='plugin'&&label==='整包分配'){
-    for(const item of edges.get(other.id)){
-     if(item.out&&item.label==='包含组件')add('整包内发现的组件',item.other)
-    }
-   }
+  }
+  for(const [id,depth] of selectedLevels||[]){
+   if(depth>1)add('第 '+depth+' 层',rows.get(id))
   }
   return grouped
  }
  function card(n,description,badge=''){
-  return '<button data-local="node:'+n.id+'" class="benchRow" data-kind="'+n.kind+'" aria-pressed="'+(n.id===selected)+'">'+icon(n.kind)+'<span>'+esc(n.label)+'</span><small>'+esc(description)+'</small>'+badge+'</button>'
+  return '<button data-local="node:'+n.id+'" class="benchRow" data-kind="'+n.kind+'" aria-pressed="'+(n.id===selected)+'">'+icon(n.kind)+'<span>'+esc(n.displayName||n.label)+'</span><small>'+esc(description)+'</small>'+badge+'</button>'
  }
  function sourceControl(n){
   if(!n.sourceRoots)return ''
@@ -115,20 +191,20 @@ function localWorkbench({post,act}){
    panel.innerHTML='<small>'+esc(scopeHint)+'</small>'
    return
   }
-  const links=[...groups(n)].sort(([a],[b])=>Number(a.startsWith('整包内'))-Number(b.startsWith('整包内'))).map(([key,list])=>'<details '+(!key.startsWith('整包内')&&list.size<=8?'open':'')+'><summary>'+esc(key)+' · '+list.size+'</summary><div class="benchLinks">'+[...list.values()].map(v=>card(v,names[v.kind]+' · '+(v.purpose||v.source))).join('')+'</div></details>').join('')
-  panel.innerHTML='<div class="between"><div class="line"><span class="pill" data-kind="'+n.kind+'">'+icon(n.kind)+names[n.kind]+'</span><h2>'+esc(n.label)+'</h2></div>'+
+  const links=[...groups(n)].map(([key,list])=>'<details '+(list.size<=8?'open':'')+'><summary>'+esc(key)+' · '+list.size+'</summary><div class="benchLinks">'+[...list.values()].map(v=>card(v,names[v.kind]+' · '+(v.purpose||v.source))).join('')+'</div></details>').join('')
+  panel.innerHTML='<div class="between"><div class="line"><span class="pill" data-kind="'+n.kind+'">'+icon(n.kind)+names[n.kind]+'</span><h2>'+esc(n.displayName||n.label)+'</h2></div>'+
    '<div class="line">'+button('focus','聚焦此项','accent')+button('deselect','取消选择')+'</div></div>'+
-   '<small>来源 · '+esc(n.source)+(n.identifier?'　编号 · '+esc(n.identifier):'')+'</small><p>'+esc(n.detail)+'</p>'+
-   (n.kind==='project'?summary(n.id)+sourceControl(n):'')+
+   '<small>来源 · '+esc(n.source)+(n.identifier||n.displayName?'　编号 · '+esc(n.identifier||n.label):'')+'</small><p>'+esc(n.detail)+'</p>'+(n.shortDescription?'<p>'+esc(n.shortDescription)+'</p>':'')+
+   (n.kind==='project'?summary(n.id)+'<div class="line">'+editProject(n)+'<small>'+esc(projectStatus(n))+'</small></div>'+sourceControl(n):'')+
    ((degree.get(n.id)||0)<edges.get(n.id).length?'<small>部分关联已隐藏。点「重置」恢复。</small>':'')+
-   (n.indexable?'<div class="line">'+button('index','读取已保存的索引')+'<small>只读前 4 个目录的已保存索引，每个目录最多 500 条，共不超过 800 条。不会扫描项目。读取后，切换范围会重新核对权限。索引条目只在「全局」显示。</small></div>':'')+
+   (n.indexable?'<div class="line">'+button('index','读取已保存的索引')+'<small>索引来自已保存的快照。只读前 4 个目录，每个目录最多 500 条，共不超过 800 条。切换范围时会重新核对权限。索引只在「全局」显示。项目声明按授权另行读取。</small></div>':'')+
    (links||(n.kind==='project'?'':'<small>当前范围内没有可展示的直接关联。</small>'))
  }
  function list(){
   $('benchCount').textContent=visible.length?(offset+1)+'–'+Math.min(offset+size,visible.length)+' / '+visible.length:'0 项'
   $('benchList').innerHTML=visible.length?visible.slice(offset,offset+size).map(id=>{
    const n=rows.get(id),count=degree.get(id)||0
-   return card(n,names[n.kind]+' · '+(n.purpose||n.source),count?'<b aria-label="当前图中 '+count+' 条关联">'+count+'</b>':'')
+   return card(n,names[n.kind]+' · '+(n.shortDescription||n.purpose||n.source),count?'<b aria-label="当前图中 '+count+' 条关联">'+count+'</b>':'')
   }).join(''):'<small>'+(!rows.size&&marketOnly?'未发现 RestArtToolSet 插件。切换到「全局」可查看其他本机资源。':'没有匹配项。请换个关键词或重置筛选。')+'</small>'
   $('benchPager').innerHTML=(offset?button('prev','上一页'):'')+(offset+size<visible.length?button('next','下一页'):'')
   $('benchList').scrollTop=0
@@ -152,19 +228,29 @@ function localWorkbench({post,act}){
   const picker=$('benchPick')
   picker.innerHTML='<option value="">选择节点查看关联</option>'+visible.map(id=>{
    const n=rows.get(id)
-   return '<option value="'+id+'">'+names[n.kind]+' · '+esc(n.label)+' · '+esc(n.source)+'</option>'
+   return '<option value="'+id+'">'+names[n.kind]+' · '+esc(n.displayName||n.label)+' · '+esc(n.source)+'</option>'
   }).join('')
   picker.disabled=!visible.length
   const totals=[...counts].map(([label,total])=>'<button data-local="relation:'+esc(label)+'" aria-pressed="'+(relation===label)+'"><span>'+esc(label)+'</span><b>'+total+'</b></button>').join('')
   const ranking=visible.filter(id=>degree.has(id)).sort((a,b)=>degree.get(b)-degree.get(a)).slice(0,6).map(id=>{
    const n=rows.get(id)
-   return '<button data-kind="'+n.kind+'" data-local="node:'+id+'"><span>'+esc(n.label)+'</span><b>'+degree.get(id)+'</b></button>'
+   return '<button data-kind="'+n.kind+'" data-local="node:'+id+'"><span>'+esc(n.displayName||n.label)+'</span><b>'+degree.get(id)+'</b></button>'
   }).join('')
   $('benchTypes').innerHTML=totals||'<small>当前图中没有直接关联。</small>'
   $('benchRank').innerHTML=ranking
   $('benchRankTitle').hidden=!ranking
  }
+ function onReach(near){
+  const linked=new Map()
+  for(const [point,depth] of near)linked.set('node:'+point.id,depth)
+  for(const el of $('benchList').children){
+   const depth=linked.get(el.dataset.local)
+   if(depth===undefined)delete el.dataset.distance
+   else el.dataset.distance=String(depth)
+  }
+ }
  function onView(ids,term,type,lines,relation,weights,base){
+  hops=base.hops
   if(!revealing)$('benchGraph').style.removeProperty('--reveal-gap')
   const subset=base&&(base.center||base.relation)?managerGraphView(view,base).points:view.nodes
   const counts=new Map()
@@ -185,7 +271,8 @@ function localWorkbench({post,act}){
   offset=0
   list()
  }
- function onSelect(id){
+ function onSelect(id,levels){
+  selectedLevels=levels&&new Map(Array.from(levels,([n,d])=>[n.id,d]))
   if(closeOtherProject(id))return
   if(selected!==id)holdViewport()
   selected=id
@@ -225,6 +312,38 @@ function localWorkbench({post,act}){
  }
  function choose(action){
   const [op,id]=action.split(':')
+  if(op==='directory'){
+   resetDirectory()
+   $('projectDirectory').showModal()
+   return
+  }
+  if(op==='closeDirectory')return $('projectDirectory').close()
+  if(op==='show'){
+   resourceFilter=id
+   return resetDirectory()
+  }
+  if(op==='groups'){
+   groupPage+=id==='prev'?-1:1
+   directory()
+   $('directoryGroups').scrollTop=0
+   return
+  }
+  if(op==='expand'){
+   expanded.add(id)
+   return directory()
+  }
+  if(op==='edit'||op==='inspect'||op==='project'){
+   const n=rows.get(id)
+   if(!n)return
+   $('projectDirectory').close()
+   if(op==='edit')return act(()=>showPage('projects',{id:n.identifier,sidebar:n.source!=='Sync 项目'}))
+   if(op==='project'){
+    if(!closeOtherProject(id,true))dispose.focus(id,hops)
+   }else if(visible.includes(id))dispose.select(id)
+   else reveal(id)
+   $('benchGraph').scrollIntoView({block:'nearest'})
+   return
+  }
   if(op==='scope'){
    if(marketOnly===(id==='market'))return
    return act(()=>{
@@ -254,7 +373,7 @@ function localWorkbench({post,act}){
   else if(op==='clear')dispose.clear()
   else if(op==='deselect')dispose.select('')
   else if(op==='focus'&&selected){
-   dispose.focus(selected,1)
+   dispose.focus(selected,hops)
    $('benchGraph').scrollIntoView({block:'nearest'})
   }else if(op==='node'&&rows.has(id)){
    if(visible.includes(id))dispose.select(id)
@@ -290,6 +409,7 @@ function localWorkbench({post,act}){
    host.innerHTML='<section class="panel">未能读取本机清单。请重新打开此页。</section>'
    throw e
   }
+  groupGraph=undefined
   rows=new Map(view.nodes.map(n=>[n.id,n]))
   edges=new Map(view.nodes.map(n=>[n.id,[]]))
   const counts=new Map()
@@ -302,8 +422,8 @@ function localWorkbench({post,act}){
   if(!counts.has(kind))kind=''
   const total=counts.get('project')||0
   const assigned=view.edges.some(e=>rows.get(e.from)?.kind==='project'&&managerMembership.has(e.label))
-  scopeHint='点选一颗星，可在这里查看来源与直接关联。'
-  if(total&&!assigned)scopeHint='本次快照中没有项目直连。小星云以项目为中心，插件和组件单独显示。可在「设置 → 工程配置」核对关联、分配和授权。'
+  scopeHint='悬停查看关联，点选查看来源。'
+  if(total&&!assigned)scopeHint='当前快照没有显示项目的直接关联。请在「设置 → 工程配置」核对分配和授权。'
   else if(!total&&marketOnly&&rows.size)scopeHint='当前只显示本市场的插件和组件。要查找项目，可在「设置 → 工程配置」核对项目关联、插件分配和授权。'
   else if(total)scopeHint='项目位于各自星系的中心。'+scopeHint
   const context=view.sidebar?'侧栏快照 '+new Date(view.sidebarAt).toLocaleString('zh-CN')+'。':'未收到侧栏快照。'
@@ -311,24 +431,29 @@ function localWorkbench({post,act}){
   const metric=(value,label)=>'<div><strong>'+value+'</strong><small>'+label+'</small></div>'
   host.innerHTML='<div id="benchContent"><section class="benchHead"><div class="benchLine"><div class="benchTitle"><h1>项目星图</h1></div>'+
    '<div class="benchMetrics"><small>范围内</small>'+metric(total,'项目')+metric(rows.size-total,'资源')+metric(view.edges.length,'关联')+'</div>'+
-   '<div class="line"><div class="benchScope" role="group" aria-label="数据范围">'+button('scope:all','全局','',!marketOnly)+button('scope:market','RestArtToolSet 相关','',marketOnly)+'</div>'+
+   '<div class="line">'+button('directory','项目资源','drOpen')+'<div class="benchScope" role="group" aria-label="数据范围">'+button('scope:all','全局','',!marketOnly)+button('scope:market','RestArtToolSet 相关','',marketOnly)+'</div>'+
    (view.index?button('unload','收起索引'):'')+button('refresh','刷新本机数据')+'</div></div>'+
    (view.lineage?'<div class="line benchSource"><small>能力来源 · '+esc(rows.get(view.lineage)?.label)+' · 目录 '+(view.sourceRoot+1)+'</small>'+button('hideSources','收起来源')+'</div>':'')+
    (notes.length?'<p class="warn" role="status">'+esc(notes.join(' '))+'</p>':'')+'</section>'+
    '<div class="benchColumns"><section id="benchGraph" aria-label="项目星图"><div id="benchStage"></div>'+
    '<button type="button" data-local="toggle" id="benchToggle" aria-controls="benchFloat">关联概览</button>'+
    '<aside id="benchFloat" aria-label="关联概览" hidden><select id="benchPick" aria-label="选择节点查看关联"></select>'+
-   '<small>点选一颗星，只看它的直接关联。箭头指向记录中的目标。</small><h3>关系类型</h3><div id="benchTypes"></div>'+
+   '<small>拖动滑块调整关联层数。箭头指向记录中的目标。</small><h3>关系类型</h3><div id="benchTypes"></div>'+
    '<h3 id="benchRankTitle">关联较多的节点</h3><div id="benchRank"></div></aside></section>'+
    '<aside class="benchBrowse"><div class="between"><h2>本机资源</h2><small id="benchCount" role="status"></small></div>'+
    '<input id="benchQuery" aria-label="搜索项目和资源" type="search" autocomplete="off" placeholder="搜索名称、编号、来源或说明">'+
    '<div id="benchFilters" class="line" role="group" aria-label="当前项目和关系下的资源类型"></div>'+
    '<small class="benchLegend">星点颜色区分类型，条目右侧是直接关系数</small><div id="benchList"></div><div id="benchPager" class="line"></div></aside>'+
    '<section id="benchDetail" aria-label="来源与关联"></section></div>'+
-   '<small class="benchNote">'+esc(marketOnly?'仅显示本市场的插件、包内组件和明确分配了这些插件的项目。缓存不代表已安装或已授权。':context+' 刷新不会重读侧栏。配置和分配记录不代表实际调用。本页不上传数据。')+'</small></div>'
+   '<small class="benchNote">'+esc(marketOnly?'仅显示本市场的插件、包内组件和明确分配了这些插件的项目。缓存不代表已安装或已授权。':context+' 刷新不会重读侧栏。配置和分配记录不代表实际调用。本页不上传数据。')+'</small>'+projectDialog()+'</div>'
   $('benchContent').onclick=e=>{
    const b=e.target.closest('button[data-local]')
    if(b)choose(b.dataset.local)
+  }
+  $('directoryQuery').oninput=resetDirectory
+  $('directoryDepth').oninput=e=>{
+   dispose.setDepth(e.target.value)
+   resetDirectory()
   }
   lastFilters=undefined
   const previous={query,kind}
@@ -339,7 +464,7 @@ function localWorkbench({post,act}){
    dispose.select(e.target.value)
    if(narrow.matches){showStats(false);$('benchToggle').focus({preventScroll:true})}
   }
-  dispose=managerGraph({host:$('benchStage'),data:view,selected,onView,onSelect,pose,focusProject,onProject:id=>closeOtherProject(id,true)})
+  dispose=managerGraph({host:$('benchStage'),data:view,selected,onView,onSelect,onReach,pose,focusProject,onProject:id=>closeOtherProject(id,true)})
   if(previous.query||previous.kind)dispose.filter(previous.query,previous.kind)
   $('benchQuery').oninput=e=>dispose.filter(e.target.value,kind)
  }

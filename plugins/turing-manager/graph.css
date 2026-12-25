@@ -13,10 +13,11 @@
 .mg-network button[aria-pressed=true]{background:var(--accent-glow,#38281c);color:var(--accent-light,#ffa733);font-weight:600}
 .mg-scope strong{margin-right:auto;color:var(--mg-accent);font-size:14px;overflow-wrap:anywhere}
 .mg-body{min-width:0}
-.mg-stage{height:var(--mg-height,clamp(490px,65vh,760px));position:relative;isolation:isolate;min-width:0}
+.mg-stage{height:var(--mg-height,clamp(490px,65vh,760px));position:relative;min-width:0}
 canvas.mg-space{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:-1;pointer-events:none}
-.mg-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.mg-overlay{z-index:1;cursor:grab;touch-action:none}
+.mg-stage canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.mg-overlay{z-index:0;cursor:grab;touch-action:none}
+.mg-filters,.mg-scope{position:relative;z-index:1}
 .mg-network .mg-overlay.mg-pointer:focus-visible{outline:none}
 .mg-gl{pointer-events:none}
 .mg-stage canvas.mg-hit{cursor:pointer}.mg-stage canvas:active{cursor:grabbing}
@@ -36,4 +37,13 @@ canvas.mg-space{position:fixed;inset:0;width:100%;height:100%;display:block;z-in
  .mg-camera{right:0;top:auto;bottom:0}
  .mg-camera button{min-width:32px;padding:4px}
  .mg-camera button:nth-child(2){width:49px}
+}
+
+.mg-depth{display:flex;align-items:center;gap:8px;flex:none;font-size:13px;color:#c7cbdd;white-space:nowrap}
+.mg-depth input[type=range]{width:clamp(72px,8vw,138px);margin:0;padding:0;border:0;accent-color:var(--accent,#ffa733);cursor:pointer}
+.mg-depth output{min-width:34px;font-variant-numeric:tabular-nums;color:var(--accent-light,#ffa733)}
+@media(max-width:1040px){
+ .mg-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+ .mg-depth{grid-column:1/-1}
+ .mg-depth input[type=range]{width:auto;min-width:0;flex:1}
 }

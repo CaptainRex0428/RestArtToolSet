@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto'
 import path from 'node:path'
 import {hostResources} from './resources.mjs'
+import {declarations,declarationStatus,definitionKey} from './declarations.mjs'
 import {approvedItems} from './pack-state.mjs'
 import {assigned,packageName,skillIds,featurePackages,packSelection} from './project-policy.mjs'
 
@@ -54,6 +55,26 @@ const sourceRelations=new Set(['提炼自','引用母版','依赖','提炼方法
 const canReadSources=p=>linked(p)&&p.grants.includes('distill')&&assigned(p,'distill','status')
 const sourceId=v=>typeof v==='string'&&/^[a-zA-Z0-9_.:-]{1,120}$/.test(v)
 
+// Paths are a warning signal only, never a lookup key for project identity.
+function sharedDirectories(projects,unmapped){
+ const owners=new Map(),descendants=new Map()
+ const entries=[...projects.map(p=>[p,p.roots]),...unmapped.map(p=>[p,p.rootPaths])]
+ const key=r=>process.platform==='win32'?path.resolve(r).toLowerCase():path.resolve(r)
+ const add=(map,dir,p)=>map.set(dir,map.has(dir)&&map.get(dir)!==p?null:p)
+ const other=(map,dir,p)=>map.has(dir)&&map.get(dir)!==p
+ for(const [p,dirs] of entries)for(const r of dirs){
+  const dir=key(r)
+  add(owners,dir,p)
+  for(let d=dir;path.dirname(d)!==d;d=path.dirname(d))add(descendants,d,p)
+ }
+ return new Map(entries.map(([p,dirs])=>[p,dirs.filter(r=>{
+  const dir=key(r)
+  if(other(descendants,dir,p))return true
+  for(let d=dir;path.dirname(d)!==d;d=path.dirname(d))if(other(owners,d,p))return true
+  return false
+ }).length]))
+}
+
 export async function localView({sidebar,focus,index,verified,sync,distill,lineage,rootIndex=0}){
  const nodes=new Map(),edges=[],seen=new Set()
  const out={truncated:false,sidebar:sidebar?.source||null,sidebarAt:sidebar?.at||null,sync:false,assets:false,focus:'',index:'',indexNote:''}
@@ -98,27 +119,36 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
  out.assets=!!listing
  if(index&&!saved)out.indexNote='当前项目没有可读取的索引权限，或配置已变化。'
  if(lineage&&!sources)out.lineageNote='没有读到能力来源。请核对项目授权、目录和 Distill 版本。'
- const projects=state?.projects||[],mapped=new Set()
+ const projects=state?.projects||[],mapped=new Set(projects.map(p=>p.sidebarId))
+ const unmapped=(sidebar?.projects||[]).filter(p=>!mapped.has(p.projectId))
+ const shared=sharedDirectories(projects,unmapped)
+ const evidence=declarations(state,limit)
  for(const p of projects){
-  if(p.sidebarId)mapped.add(p.sidebarId)
   const detail=!linked(p)?'待关联':p.grants.length?'已授权 · '+p.grants.filter(k=>Object.hasOwn(grants,k)).map(k=>grants[k]).join('、'):'已关联 · 未授权'
-  const id=node(projectKey(p),'project',p.name,'Sync 项目',detail,{indexable:indexAllowed(p),sourceRoots:canDistill&&canReadSources(p)?p.roots.length:0,identifier:clean(p.projectId)?p.projectId:''})
+  const id=node(projectKey(p),'project',p.name,'Sync 项目',detail,{indexable:indexAllowed(p),sourceRoots:canDistill&&canReadSources(p)?p.roots.length:0,identifier:clean(p.projectId)?p.projectId:'',sharedRoots:shared.get(p),discovery:declarationStatus(p,evidence)})
   if(focus&&focus===p.sidebarId)out.focus=id
  }
- for(const p of sidebar?.projects||[]){
-  if(mapped.has(p.projectId))continue
-  const id=node('side:'+p.projectId,'project',p.label,sidebar.source==='paste'?'手动导入的侧栏':'Codex 侧栏','侧栏概况 · '+p.rootPaths.length+' 个目录')
+ for(const p of unmapped){
+  const id=node('side:'+p.projectId,'project',p.label,sidebar.source==='paste'?'手动导入的侧栏':'Codex 侧栏','侧栏概况 · '+p.rootPaths.length+' 个目录',{identifier:clean(p.projectId)?p.projectId:'',sharedRoots:shared.get(p),discovery:'unmapped'})
   if(focus===p.projectId)out.focus=id
  }
  if(saved){
   out.index=index
-  out.indexNote=saved.unavailable?'部分目录的索引不可用。':saved.rows.length?'已读取该项目保存的索引，未扫描项目。':'本次没找到这个项目的索引记录。'
+  const current=new Map((evidence.get(selected.projectId)?.rows||[]).filter(r=>r.kind==='skill'&&r.link==='项目发现').map(r=>[r.key,r]))
+  out.indexNote=saved.unavailable?'部分目录的索引不可用。':saved.rows.length?'索引来自已保存的快照。项目声明按当前权限另行读取。':'本次没找到这个项目的索引记录。'
   for(const row of saved.rows){
-   const id=node([index,row.i,row.kind,row.suffix,row.id].join(':'),row.kind,row.id,'Sync 已保存的索引','目录 '+(row.i+1)+' · 快照 v'+row.revision+' · '+(clean(selected.name)?selected.name:'名称已隐藏'))
+   const live=current.get(definitionKey(selected.roots[row.i],row.suffix.slice(1),row.kind,row.id))
+   const key=live?'definition:'+index+':'+live.key:[index,row.i,row.kind,row.suffix,row.id].join(':')
+   const id=node(key,row.kind,row.id,'Sync 已保存的索引','目录 '+(row.i+1)+' · 快照 v'+row.revision+' · '+(clean(selected.name)?selected.name:'名称已隐藏'),
+    live?{sourceProject:index,displayName:live.displayName,shortDescription:live.shortDescription}:{})
    edge(index,id,'已保存的索引')
   }
  }
- hostResources({node,edge,limit,verified})
+ const hostSkills=new Map()
+ hostResources({node,edge,limit,verified,onSkill(name,id,plugin){
+  for(const key of plugin?[name,plugin+':'+name]:[name])
+   hostSkills.set(key,hostSkills.has(key)?null:id)
+ }})
  if(sources){
   const refs=new Map()
   let incomplete=false
@@ -203,6 +233,24 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
   for(const key of refs.get(a.id)||[]){
    const from=allowed.get(key)
    if(nodes.has(from))edge(from,id,'登记引用')
+  }
+ }
+ for(const [projectId,{rows}] of evidence){
+  const from=idFor(projectKey({projectId}))
+  if(!nodes.has(from))continue
+  const ids=new Map()
+  for(const row of rows){
+   const plugin=row.market&&idFor('plugin:'+row.name+'@'+row.market)
+   const match=hostSkills.get(row.lookup)
+   if(row.lookup&&!row.explicit&&!hostSkills.has(row.lookup))continue
+   const detail=row.unresolved?'只找到引用，未确认对应的技能。':row.link==='项目发现'?'在项目目录中找到定义。':'来自项目配置。'
+   const id=match||(plugin&&nodes.has(plugin)?plugin:node('definition:'+from+':'+row.key,row.kind,row.name,
+    row.where+(row.market?' · '+row.market:row.origin&&row.kind==='skill'?' · '+row.origin:''),detail,
+    {sourceProject:from,displayName:row.displayName,shortDescription:row.shortDescription,unresolved:row.unresolved}))
+   ids.set(row.key,id)
+   edge(from,id,row.link)
+   if(row.parent)edge(ids.get(row.parent.key),id,'包含组件')
+   if(row.via)edge(ids.get(row.via.key),id,'项目引用')
   }
  }
  return {...out,nodes:[...nodes.values()],edges}

@@ -136,8 +136,11 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   if(!sidebar?.projects.some(p=>p.projectId===candidate))candidate=''
   readMenu()
   if(focus){
-   chosen=s.projects.find(p=>p.projectId===focus||p.sidebarId===focus)?.projectId||''
-   candidate=!chosen&&sidebar?.projects.some(p=>p.projectId===focus)?focus:''
+   const exact=typeof focus==='object',id=exact?focus.id:focus
+   const direct=exact&&focus.sidebar?null:s.projects.find(p=>p.projectId===id)
+   const sidebarId=exact&&!focus.sidebar?'':id
+   chosen=direct?.projectId||s.projects.find(p=>p.sidebarId===sidebarId)?.projectId||''
+   candidate=!chosen&&sidebar?.projects.some(p=>p.projectId===sidebarId)?sidebarId:''
    linking=!!candidate
    focus=''
   }
@@ -403,6 +406,13 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    '<details '+(manual?'open':'')+'><summary>手动导入项目列表</summary><label>粘贴 list_projects 返回的 JSON<textarea id="wsPaste" rows="4" placeholder="schemaVersion 2 · projects"></textarea></label>'+button('import','读取列表')+'</details>')
   const unbound=list.filter(s=>!current.projects.some(p=>p.sidebarId===s.projectId))
   const p=selected()
+  const overlap=p=>{
+   const normal=r=>r.replaceAll(String.fromCharCode(92),'/').replace(/\/$/,'').toLowerCase()
+   return current.projects.some(q=>q!==p&&q.roots.some(r=>p.roots.some(t=>{
+    const a=normal(r),b=normal(t)
+    return a===b||a.startsWith(b+'/')||b.startsWith(a+'/')
+   })))
+  }
   const entries=current.projects.map(r=>'<button class="ws-project" data-id="'+esc(r.projectId)+'" aria-pressed="'+(r===p)+'"><b>'+esc(r.name)+'</b><small>'+esc(r.linked?(r.grants.length?'已关联':'未授权')+' · '+r.roots.length+' 个目录':'待关联')+'</small><small>'+esc(r.projectId)+'</small></button>').join('')
   const candidates=unbound.map(r=>'<button class="ws-project" data-side="'+esc(r.projectId)+'" aria-pressed="'+(!p&&candidate===r.projectId)+'"><b>'+esc(r.label)+'</b><small>'+r.rootPaths.length+' 个目录 · 未管理</small><small>'+esc(r.path)+'</small></button>').join('')
   const left=block('已管理 · '+current.projects.length,(entries||caption('还没有已管理的项目。'))+'<h4>本机候选 · '+unbound.length+'</h4>'+(candidates||caption('列表中暂无未关联项目。')))
@@ -410,6 +420,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   if(p){
    const roots=p.roots.map(root=>'<div class="ws-root">'+esc(root)+'</div>').join('')
    right=block(p.name,caption('稳定编号 · '+p.projectId)+caption('本机侧边栏编号 · '+(p.sidebarId||'待关联'))+roots+
+    (overlap(p)?caption('目录与其他项目重叠。你仍可修改此项目的分配和授权。'):'')+
     caption('功能 · '+assigned(p))+caption('授权 · '+grants(p))+
     '<div class="ws-row">'+button('relink',p.linked?'更换关联':'选择本机项目',!p.linked)+(p.grants.length?button('pause','暂停全部授权'):'')+'</div>')
    if(!linking&&p.linked)right+=structurePanel(p)+automation(p)+packagesPanel.render(p,packs)

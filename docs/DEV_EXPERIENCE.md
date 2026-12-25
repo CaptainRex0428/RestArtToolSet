@@ -90,3 +90,10 @@
 - Cause — The shared selection inherited the host focus or the first list result. Graph selection also fell back to its first visible point on a miss.
 - Fix — Pass a target only from an explicit detail action. Reset ordinary graph entry and never substitute the first visible node. Use a single graph and list, matching market identity plus direct component and plugin assignments. Count distinct recorded resources per project and apply relation filters within the project membership set.
 - Boundary — A matching name, version constraint, neighbouring project, cached component or saved index does not establish installation, access or use. Local browsing cannot grant permissions.
+
+## 2026-12-25 · Keep graph selections separate from camera controls
+
+- Symptom — Picking or clearing a resource moved a zoomed view, stopped the star field and could flip links while rotating.
+- Cause — Selection drove the camera offset and motion state. Link bends depended on the current projection. Detail expansion, narrow-screen auto-scroll and clearing filters could independently move the viewport.
+- Fix — Keep camera state independent of selection. Blend old and new direct links, use stable world-space bends and preserve the graph frame while replacing the detail panel or revealing a hidden neighbour.
+- Boundary — Zoom, explicit focus, filter and reset remain user controls. Respect manual pause and reduced motion. Check the canvas rectangle, scroll position and camera at non-default zoom in both renderers.

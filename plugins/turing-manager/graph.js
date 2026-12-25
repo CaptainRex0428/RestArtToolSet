@@ -639,6 +639,49 @@ const managerStarPalette=new Map([
 ])
 function managerStarColor(kind){return managerStarPalette.get(kind)||'#d9dee9'}
 
+// Selection is a mixture of neighbours, independent of the camera and the
+// orbit clock. Retarget from the last displayed mix, even mid-transition.
+function managerFadeWeights(start,target,t){
+ const x=Math.max(0,Math.min(1,t)),ease=x*x*(3-2*x)
+ const mix=new Map()
+ for(const [node,weight] of start){
+  const value=weight*(1-ease)
+  if(value>.0001)mix.set(node,value)
+ }
+ if(target&&ease>0)mix.set(target,(mix.get(target)||0)+ease)
+ return mix
+}
+
+// Fix each arc in world space. Project its displacement with the same
+// orthographic matrix as the changing endpoints. Screen-space obstacle
+// routing would otherwise flip sides when a star crosses the chord.
+function managerEdgeOffset(a,b,label,lane=0){
+ const [p,q]=a.id<b.id?[a,b]:[b,a]
+ const dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z
+ const length=Math.hypot(dx,dy,dz)
+ const key=p.id+'\0'+q.id+'\0'+(lane?'':label)
+ let hash=2166136261
+ for(const ch of key)hash=Math.imul(hash^ch.codePointAt(0),16777619)
+ const random=managerSeed(hash)
+ const x=random()-.5,y=random()-.5,z=random()-.5
+ const u=dy*z-dz*y,v=dz*x-dx*z,w=dx*y-dy*x
+ const scale=(lane?lane*Math.min(.079,length*.25):Math.min(.086,length*.094))/(Math.hypot(u,v,w)||1)
+ return [u*scale,v*scale,w*scale]
+}
+
+function managerPrepareArcs(lines){
+ const pairs=new Map()
+ for(const line of lines){
+  const {a,b}=line
+  const key=a.id<b.id?a.id+'\0'+b.id:b.id+'\0'+a.id
+  if(!pairs.has(key))pairs.set(key,[])
+  pairs.get(key).push(line)
+ }
+ for(const parallel of pairs.values())parallel.forEach((line,i)=>{
+  line.bend=managerEdgeOffset(line.a,line.b,line.label,i-(parallel.length-1)*.5)
+ })
+}
+
 let managerOrbitPaused
 function managerGraph({host,data,selected='',onSelect,onView}){
  const color=n=>managerStarColor(n.kind)
@@ -709,7 +752,9 @@ function managerGraph({host,data,selected='',onSelect,onView}){
  const help=make(stage,'small','mg-help','拖动旋转 · 滚轮或双指缩放 · 点空白处取消选择')
  let view,current,hover,frame=0,disposed=false,labels=[]
  const home=.393
- let clock=0
+ let clock=0,flow=0
+ let weights=new Map(),from,fadeStart=0
+ let oldLabels=[]
  let yaw=0,pitch=home,zoom=1,previousTime=0,timer=0
  function clear(){
   center=selected=''
@@ -724,8 +769,11 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   project.value=projects.some(n=>n.id===id)?id:''
   refresh()
  }
- function refresh(){
+ function refresh(keepCamera=false){
   labels=[]
+  oldLabels=[]
+  weights.clear()
+  from=current=undefined
   view=managerGraphView(data,{query,kind,relation:relation.value,center,hops})
   const {points,lines}=view
   managerGraphLayout(view)
@@ -741,11 +789,27 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   empty.hidden=!canvas.hidden
   empty.textContent=points.length?'无法绘图。请从列表选择节点查看关联。':
    data.nodes.length?'没找到匹配项。请换个关键词或重置筛选。':'当前范围内暂无项目或资源。'
-  resetCamera()
+  if(keepCamera!==true)resetCamera()
   select(selected)
  }
+ function reveal(id){
+  center=kind=query=relation.value=project.value=''
+  selected=id
+  refresh(true)
+ }
  function select(id){
-  current=view.points.find(n=>n.id===id)
+  const next=view.points.find(n=>n.id===id)
+  if(next!==current){
+   from=weights
+   fadeStart=performance.now()
+   // Outgoing text remains attached to its moving star until it fades.
+   oldLabels=[...oldLabels,...labels].filter(box=>box.alpha>.01)
+    .map(box=>({...box,start:box.alpha}))
+   // Bound interrupted fades to three screens of the most visible labels.
+   if(oldLabels.length>72)oldLabels.sort((a,b)=>b.alpha-a.alpha).length=72
+   labels=[]
+   current=next
+  }
   hover=null
   selected=current?.id||''
   stage.dataset.selected=String(!!current)
@@ -762,7 +826,7 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   clearTimeout(timer)
   if(!disposed && !frame && !document.hidden)frame=requestAnimationFrame(draw)
  }
- function resetCamera(){yaw=0;pitch=home;clock=0;previousTime=0;zoom=1;zoomBy(1)}
+ function resetCamera(){yaw=0;pitch=home;clock=0;flow=0;previousTime=0;zoom=1;zoomBy(1)}
  function zoomBy(factor){
   zoom=Math.min(6,Math.max(.45,zoom*factor))
   ratio.textContent=Math.round(zoom*100)+'%'
@@ -778,8 +842,7 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   if(disposed||document.hidden)return
   const {points,lines}=view
   const paused=managerOrbitPaused??preference.matches
-  const state=!ctx||points.length<2?'idle':paused?managerOrbitPaused?'paused':'reduced':
-   current||hover||pointers.size?'locked':'running'
+  const state=!ctx||points.length<2?'idle':paused?managerOrbitPaused?'paused':'reduced':'running'
   if(stage.dataset.motion!==state){
    stage.dataset.motion=state
    const name=paused?'继续转动星系':'暂停星系转动'
@@ -790,10 +853,25 @@ function managerGraph({host,data,selected='',onSelect,onView}){
    motion.setAttribute('aria-pressed',String(paused))
   }
   if(state==='running'){
-   if(previousTime)clock+=Math.min(70,now-previousTime)*.000013
+   const dt=previousTime?Math.min(70,Math.max(0,now-previousTime)):0
+   clock+=dt*.000013
+   flow=(flow+dt/1640)%1
    previousTime=now
-   timer=setTimeout(schedule,32)
   }else previousTime=0
+  let enter=1
+  if(from){
+   const t=preference.matches||!ctx?1:Math.min(1,Math.max(0,(now-fadeStart)/350))
+   enter=t*t*(3-2*t)
+   weights=managerFadeWeights(from,current,t)
+   if(t>=1){
+    from=undefined
+    oldLabels=[]
+   }
+  }
+  const status=from?'fading':'stable'
+  if(stage.dataset.transition!==status)stage.dataset.transition=status
+  if(from)schedule()
+  else if(state==='running')timer=setTimeout(schedule,16)
   const w=canvas.clientWidth,h=canvas.clientHeight
   const gpu=sky.gpu
   const mode=ctx?gpu?'webgl':'canvas':'list'
@@ -812,10 +890,20 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   ctx.setTransform(density,0,0,density,0,0)
   ctx.clearRect(0,0,w,h)
   const friends=new Set(current?.links.map(l=>l.node))
+  const active=new Map()
+  let selection=0
+  for(const [root,weight] of weights){
+   selection+=weight
+   for(const n of new Set(root.links.map(l=>l.node))){
+    if(n!==root)active.set(n,(active.get(n)||0)+weight)
+   }
+  }
+  selection=Math.min(1,selection)
   const spanX=Math.max(1,Math.min(w*.455,h*.54)),spanY=spanX
   const layout=w+'/'+h
   if(view.layout!==layout){
    managerGraphLayout(view,w*.45/spanX,h*.415/spanY)
+   managerPrepareArcs(lines)
    view.layout=layout
   }
   const size=Math.max(1.2,Math.min(2.7,Math.sqrt(spanX*spanY/points.length)*.108))
@@ -836,16 +924,11 @@ function managerGraph({host,data,selected='',onSelect,onView}){
    n.px=w/2+x*spanX*zoom
    n.py=h/2+y*spanY*zoom
    const weight=n.kind==='project'?(points.length===1?4:2.16):n.kind==='plugin'?1.51:1.29
-   n.r=size*weight*(.92+.22*Math.sin(i*2.4))*(n===current?1.9:friends.has(n)?1.38:1)*Math.sqrt(zoom)
-  }
-  const pan=zoom>1&&current?1-1/zoom:0
-  const dx=pan?(current.px-w/2)*pan:0,dy=pan?(current.py-h/2)*pan:0
-  for(const n of points){
-   n.px-=dx;n.py-=dy
+   n.r=size*weight*(.92+.22*Math.sin(i*2.4))*(1+.9*(weights.get(n)||0)+.38*(active.get(n)||0))*Math.sqrt(zoom)
    n.visible=n.px+n.r>=0&&n.px-n.r<=w&&n.py+n.r>=0&&n.py-n.r<=h
   }
-  const power=Math.min(1.13,Math.sqrt(spanX*spanY)/286)*(current ? .16:1)
-  const cameraFrame={x:w/2-dx,y:h/2-dy,sx,cx,sy,cy,matrix,layout,kx:spanX*zoom,ky:spanY*zoom,power,clock}
+  const power=Math.min(1.13,Math.sqrt(spanX*spanY)/286)*(1-.38*selection)
+  const cameraFrame={x:w/2,y:h/2,sx,cx,sy,cy,matrix,layout,kx:spanX*zoom,ky:spanY*zoom,power,clock}
   const ordered=points.slice().sort((a,b)=>a.depth-b.depth)
   let z1,z2
   function ribbon(x1,y1,x2,y2,width,c1,c2,opacity){
@@ -884,77 +967,59 @@ function managerGraph({host,data,selected='',onSelect,onView}){
     ctx.fill()
    }
   }
-  const large=lines.length>600
-  const counts=new Map()
-  const pair=({a,b})=>a.id<b.id?[a.id,b.id].join('\0'):[b.id,a.id].join('\0')
-  if(current)for(const l of lines){const key=pair(l);counts.set(key,(counts.get(key)||0)+1)}
-  const drawn=new Map()
-  // Reserve a clear corridor around unrelated nodes. Pick the least curved
-  // feasible route in screen space, respecting each recorded endpoint.
-  function route(a,b,ux,uy,d,aim){
-   if(large||points.length>300||d<36)return aim
-   const blocked=[]
-   for(const n of points){
-    if(n===a||n===b||!n.visible)continue
-    const x=n.px-a.px,y=n.py-a.py,t=(x*ux+y*uy)/d
-    if(t<=.02||t>=.98)continue
-    const side=y*ux-x*uy
-    const scale=4*t*(1-t)
-    const pad=n.r+5
-    if(Math.abs(side)>d*.39*scale+pad)continue
-    blocked.push([(side-pad)/scale,(side+pad)/scale])
-   }
-   let left=aim,right=aim
-   blocked.sort((a,b)=>a[0]-b[0])
-   for(const [lo,hi] of blocked)if(lo<=right&&hi>=right)right=hi+.7
-   for(let i=blocked.length-1;i>=0;i--){
-    const [lo,hi]=blocked[i]
-    if(lo<=left&&hi>=left)left=lo-.7
-   }
-   const best=aim-left<right-aim?left:right
-   return Math.abs(best)<d*.39?best:aim
-  }
   const milestones=[]
-  function edge(l,hot){
-   const {a,b}=l
-   const key=pair(l)
-   const ordinal=drawn.get(key)||0
-   drawn.set(key,ordinal+1)
+  function edge({a,b,bend},strength){
    const x=b.px-a.px,y=b.py-a.py,d=Math.hypot(x,y)
-   if(d<=a.r+b.r)return
-   const ux=x/d,uy=y/d
-   const aim=(counts.get(key)>1?(ordinal-(counts.get(key)-1)*.5)*14*(a.id<b.id?1:-1):Math.min(11,d*.065))
-   const curve=!large||hot&&friends.size<80
-   const bend=curve?route(a,b,ux,uy,d,aim):0
-   const steps=curve?12:1
+   const [bx,by,bz]=bend
+   const u=(matrix[0]*bx+matrix[3]*by+matrix[6]*bz)*spanX*zoom
+   const v=(matrix[1]*bx+matrix[4]*by+matrix[7]*bz)*spanY*zoom
+   const z=matrix[2]*bx+matrix[5]*by+matrix[8]*bz
+   // The projected chord can shrink to zero and reverse. Fade into the
+   // star cores before that singularity instead of reversing the arrow.
+   const clear=Math.max(0,d-a.r-b.r)
+   if(!clear)return
+   const alpha=strength*Math.min(1,clear/10)
    const c1=color(a),c2=color(b)
-   const depth=(a.depth+b.depth)*.5
-   const alpha=hot?Math.min(1,80/friends.size):Math.min(1,280/lines.length)*(current ? .14 : Math.min(.96,.79+.2*depth))
-   const width=hot?2.3:large?1:w<420?1.1:1.6
+   const degree=Math.max(a.links.length,b.links.length)
+   const steps=degree<90?28:degree<400?12:6
+   const width=w<420?1.55:1.9
    let ax=a.px,ay=a.py
+   z1=a.depth
    for(let i=1;i<=steps;i++){
-    const s=i/steps,h=4*bend*s*(1-s)
-    z1=a.depth+(b.depth-a.depth)*(i-1)/steps
-    z2=a.depth+(b.depth-a.depth)*s
-    const bx=a.px+x*s-uy*h,by=a.py+y*s+ux*h
-    if(curve&&i%2===0&&(!current||hot))milestones.push([bx,by])
-    if(hot&&curve)ribbon(ax,ay,bx,by,7,c1,c2,.095)
-    ribbon(ax,ay,bx,by,width,i<=steps*.5?c1:c2,i<steps*.5?c1:c2,alpha)
-    ax=bx;ay=by
+    // t always runs in the recorded from -> to direction. A periodic
+    // highlight travels along the arc without shifting its geometry.
+    const t=i/steps,h=4*t*(1-t)
+    const px=a.px+x*t+u*h,py=a.py+y*t+v*h
+    z2=a.depth+(b.depth-a.depth)*t+z*h
+    const phase=(i-.5)/steps-flow
+    const lag=phase-Math.round(phase)
+    const pulse=Math.exp(-lag*lag*(lag>0?420:88))
+    const start=i<=steps/2?c1:c2,end=i<steps/2?c1:c2
+    if(degree<400)ribbon(ax,ay,px,py,width+4,start,end,alpha*(.065+.17*pulse))
+    ribbon(ax,ay,px,py,width,start,end,alpha*(.67+.33*pulse))
+    if(pulse>.005)ribbon(ax,ay,px,py,width,'#fff7e7','#fff7e7',alpha*.84*pulse)
+    if(i%4===0&&(a===current||b===current))milestones.push([px,py])
+    ax=px;ay=py;z1=z2
    }
-   if(curve&&d>a.r+b.r+(hot?10:17)){
-    const t=.5+.5*(a.r-b.r)/d
-    const v=4*bend*t*(1-t),slope=4*bend*(1-2*t)/d,len=Math.hypot(slope,1)
-    z1=a.depth+(b.depth-a.depth)*t
-    arrow(a.px+x*t-uy*v,a.py+y*t+ux*v,(ux-uy*slope)/len,(uy+ux*slope)/len,hot?4.3:3.35,hot?'#fff4e2':'#e2e2ec',alpha)
+   const t=.5+.5*(a.r-b.r)/d,h=4*t*(1-t)
+   const tx=x+4*u*(1-2*t),ty=y+4*v*(1-2*t)
+   const len=Math.hypot(tx,ty)
+   if(len>0){
+    z1=a.depth+(b.depth-a.depth)*t+z*h
+    arrow(a.px+x*t+u*h,a.py+y*t+v*h,tx/len,ty/len,4,'#fff4e2',alpha*Math.min(1,clear/20,len/12))
    }
   }
-  if(current)for(const l of lines)if(l.a===current||l.b===current)edge(l,true)
+  const opacity=n=>(weights.get(n)||0)*Math.min(1,80/n.links.length)
+  if(weights.size)for(const line of lines){
+   const strength=opacity(line.a)+(line.a===line.b?0:opacity(line.b))
+   if(strength>0)edge(line,strength)
+  }
   gpu?.finishEdges()
   function dot(n){
    if(!n.visible)return
    const ink=color(n)
-   const alpha=n===current||n===hover?1:friends.has(n) ? .91:current ? .15:Math.min(1,.92+n.depth*.23)
+   const base=Math.min(1,.92+n.depth*.23)
+   const alpha=base*(1-.58*selection)+(weights.get(n)||0)*(1-.42*base)+(active.get(n)||0)*(.91-.42*base)
    if(gpu)gpu.vertex(0,0,0,ink,alpha,n)
    else{
     ctx.globalAlpha=alpha
@@ -975,19 +1040,55 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   if(current)dot(current)
   sky.update(points,cameraFrame)
   ctx.globalAlpha=1
-  // Hover is only a ring. It never displaces labels, redirects the camera
-  // or changes the set of active edges underneath a moving pointer.
-  for(const n of new Set([current,hover])){
-   if(!n?.visible)continue
-   ctx.lineWidth=n===current?2:1.2
-   ctx.strokeStyle=n===current?'#fff5df':color(n)
+  // The hover ring is independent of the selected stars and their labels.
+  function ring(n,selected,alpha){
+   if(!n?.visible||alpha<=0)return
+   ctx.globalAlpha=Math.min(1,alpha)
+   ctx.lineWidth=selected?2:1.2
+   ctx.strokeStyle=selected?'#fff5df':color(n)
    ctx.beginPath()
    ctx.arc(n.px,n.py,n.r+4,0,Math.PI*2)
    ctx.stroke()
   }
+  for(const [n,weight] of weights)ring(n,true,weight)
+  ring(hover,false,1-(weights.get(hover)||0))
+  ctx.globalAlpha=1
   ctx.textBaseline='middle'
   ctx.font='500 12px "Noto Sans SC", Inter, system-ui, sans-serif'
+  const previous=new Map(labels.map(box=>[box.node,box]))
   labels=[]
+  function paintLabel({node:n,dx,dy,name,width,alpha,hot}){
+   if(!n.visible||alpha<=0)return
+   ctx.globalAlpha=alpha
+   const x=n.px+dx,y=n.py+dy
+   const ex=Math.min(x+width,Math.max(x,n.px)),ey=Math.min(y+22,Math.max(y,n.py))
+   const gap=Math.hypot(ex-n.px,ey-n.py)-n.r
+   if(gap>9){
+    const angle=Math.atan2(ey-n.py,ex-n.px)
+    ctx.strokeStyle=color(n)+'95'
+    ctx.setLineDash([2,3])
+    ctx.lineWidth=1
+    ctx.beginPath()
+    ctx.moveTo(n.px+Math.cos(angle)*(n.r+3),n.py+Math.sin(angle)*(n.r+3))
+    ctx.lineTo(ex,ey)
+    ctx.stroke()
+    ctx.setLineDash([])
+   }
+   ctx.fillStyle=hot?color(n):'#090e1ac7'
+   ctx.strokeStyle=hot?color(n):color(n)+'6a'
+   ctx.lineWidth=1
+   ctx.beginPath()
+   if(ctx.roundRect)ctx.roundRect(x,y,width,22,5)
+   else ctx.rect(x,y,width,22)
+   ctx.fill()
+   ctx.stroke()
+   ctx.fillStyle=hot?'#0a0a0f':'#ebebf1'
+   ctx.fillText(name,x+7,y+11)
+  }
+  for(const box of oldLabels){
+   box.alpha=box.start*(1-enter)
+   paintLabel(box)
+  }
   const zones=[stats,camera,help].filter(el=>el.offsetWidth)
   const boxes=zones.map(el=>({x:el.offsetLeft,y:el.offsetTop,right:el.offsetLeft+el.offsetWidth,bottom:el.offsetTop+el.offsetHeight}))
   const limit=current?Math.max(9,Math.min(24,Math.floor(w*h/17500))):Math.max(3,Math.min(10,Math.ceil(w*h/42000)))
@@ -1003,6 +1104,7 @@ function managerGraph({host,data,selected='',onSelect,onView}){
    const name=text.length>max?text.slice(0,max).join('')+'…':n.label
    const length=ctx.measureText(name).width+14
    if(length>w-12)continue
+   const prior=previous.get(n)
    const pad=n.r+(n===current?10:n.kind==='project'&&n.system.weight?Math.min(74,n.system.r*spanY*.52):8)
    const aim=n.px>(friends.has(n)?current.px:w/2)?1:-1
    const anchor=n===current||labels.length<5
@@ -1028,37 +1130,21 @@ function managerGraph({host,data,selected='',onSelect,onView}){
       return true
      }))continue
      let cost=gap+Math.abs(vy)*3-vx*aim
+     // Prefer the existing anchor while a slow rotation passes through a tie.
+     if(prior)cost+=Math.min(20,Math.hypot(x-n.px-prior.dx,y-n.py-prior.dy)*.5)
      for(const [u,v] of milestones)if(u>x-3&&u<right+3&&v>y-3&&v<bottom+3)cost+=19
-     if(cost<best){best=cost;chosen={x,y,right,bottom,endX,endY,gap}}
+     if(cost<best){best=cost;chosen={x,y,right,bottom}}
     }
    }
    if(chosen){
-    const {x,y,right,bottom,endX,endY,gap}=chosen
-    boxes.push({x,y,right,bottom})
-    labels.push({x,y,right,bottom,node:n})
-    if(gap>9){
-     const angle=Math.atan2(endY-n.py,endX-n.px)
-     ctx.strokeStyle=color(n)+'95'
-     ctx.setLineDash([2,3])
-     ctx.lineWidth=1
-     ctx.beginPath()
-     ctx.moveTo(n.px+Math.cos(angle)*(n.r+3),n.py+Math.sin(angle)*(n.r+3))
-     ctx.lineTo(endX,endY)
-     ctx.stroke()
-     ctx.setLineDash([])
-    }
-    ctx.fillStyle=n===current?color(n):'#090e1ac7'
-    ctx.strokeStyle=n===current?color(n):color(n)+'6a'
-    ctx.lineWidth=1
-    ctx.beginPath()
-    if(ctx.roundRect)ctx.roundRect(x,y,length,22,5)
-    else ctx.rect(x,y,length,22)
-    ctx.fill()
-    ctx.stroke()
-    ctx.fillStyle=n===current?'#0a0a0f':'#ebebf1'
-    ctx.fillText(name,x+7,y+11)
+    const {x,y}=chosen
+    boxes.push(chosen)
+    const box={...chosen,node:n,dx:x-n.px,dy:y-n.py,name,width:length,alpha:enter,hot:n===current}
+    labels.push(box)
+    paintLabel(box)
    }
   }
+  ctx.globalAlpha=1
  }
  function hit(e){
   const bounds=canvas.getBoundingClientRect()
@@ -1161,7 +1247,7 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   panel.remove()
  }
  refresh()
- return Object.assign(dispose,{select,focus,filter,clear,relation(name){
+ return Object.assign(dispose,{select,focus,filter,clear,reveal,relation(name){
   relation.value=name===relation.value?'':name
   refresh()
  }})

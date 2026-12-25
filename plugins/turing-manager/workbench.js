@@ -48,7 +48,19 @@ function localWorkbench({post,act}){
  let visible=[],offset=0,collapsed,lastFilters,scopeHint,degree=new Map(),projectCounts=new Map()
  const narrow=matchMedia('(max-width:1099px)')
  const size=24
+ // A shorter detail panel must not clamp scrollY when a user is at the bottom.
+ // Keep only the visible part of the document, releasing it on the way up.
+ function releaseFloor(){
+  const content=$('benchContent')
+  if(content?.style.minHeight&&scrollY<=0)content.style.removeProperty('min-height')
+ }
+ function holdViewport(){
+  const content=$('benchContent')
+  if(scrollY>0)content.style.minHeight=Math.ceil(innerHeight-content.getBoundingClientRect().top)+'px'
+ }
+ let revealing=false
  function leave(){
+  window.removeEventListener('scroll',releaseFloor)
   narrow.removeEventListener('change',responsive)
   dispose?.()
   dispose=view=rows=edges=undefined
@@ -131,6 +143,7 @@ function localWorkbench({post,act}){
   $('benchRankTitle').hidden=!ranking
  }
  function onView(ids,term,type,lines,relation,weights,base){
+  if(!revealing)$('benchGraph').style.removeProperty('--reveal-gap')
   projectCounts=weights||new Map()
   const subset=base&&(base.center||base.relation)?managerGraphView(view,base).points:view.nodes
   const counts=new Map()
@@ -152,6 +165,7 @@ function localWorkbench({post,act}){
   list()
  }
  function onSelect(id){
+  if(selected!==id)holdViewport()
   selected=id
   $('benchPick').value=id
   for(const item of $('benchRank').children)item.setAttribute('aria-pressed',String(item.dataset.local==='node:'+id))
@@ -167,6 +181,18 @@ function localWorkbench({post,act}){
    }
   }
   details()
+  $('benchDetail').scrollTop=0
+ }
+ function reveal(id){
+  // A hidden neighbour may require removing the project focus toolbar.
+  // Preserve its occupied height until the next explicit view change.
+  const scope=$('benchGraph').querySelector('.mg-scope')
+  if(!scope.hidden){
+   const height=scope.getBoundingClientRect().height+parseFloat(getComputedStyle(scope.parentElement).rowGap)
+   $('benchGraph').style.setProperty('--reveal-gap',height+'px')
+  }
+  revealing=true
+  try{dispose.reveal(id)}finally{revealing=false}
  }
  function choose(action){
   const [op,id]=action.split(':')
@@ -196,10 +222,9 @@ function localWorkbench({post,act}){
    dispose.focus(selected,1)
    $('benchGraph').scrollIntoView({block:'nearest'})
   }else if(op==='node'&&rows.has(id)){
-   if(!visible.includes(id))dispose.clear()
-   dispose.select(id)
+   if(visible.includes(id))dispose.select(id)
+   else reveal(id)
    if(narrow.matches)showStats(false)
-   if(innerWidth<=820)$('benchDetail').scrollIntoView({block:'nearest'})
   }else if(op==='prev'||op==='next'){
    const target=offset+(op==='prev'?-size:size)
    if(target<0||target>=visible.length)return
@@ -259,6 +284,7 @@ function localWorkbench({post,act}){
   lastFilters=undefined
   const previous={query,kind}
   narrow.addEventListener('change',responsive)
+  window.addEventListener('scroll',releaseFloor,{passive:true})
   showStats(collapsed===undefined?!narrow.matches:!collapsed)
   $('benchPick').onchange=e=>{
    dispose.select(e.target.value)

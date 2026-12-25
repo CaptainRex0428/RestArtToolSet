@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
 const source=readFileSync(new URL('../plugins/turing-manager/graph.js',import.meta.url),'utf8')
-const api=source+'\n;({view:managerGraphView,layout:managerGraphLayout,profile:managerGalaxyProfile,color:managerStarColor})'
-const {view,layout,profile,color}=runInNewContext(api)
+const api=source+'\n;({view:managerGraphView,layout:managerGraphLayout,profile:managerGalaxyProfile,color:managerStarColor,fade:managerFadeWeights,bend:managerEdgeOffset,arcs:managerPrepareArcs})'
+const {view,layout,profile,color,fade,bend,arcs}=runInNewContext(api)
 const data={
  nodes:[
   {id:'a',kind:'project',label:'Example'},
@@ -134,6 +134,11 @@ test('40 deterministic galaxy profiles preserve sizing across families, reloads 
  layout(graph)
  const reload=runInNewContext(api)
  const styles=new Set(),radii=new Set()
+ const filters=[{kind:'project'},{query:'Example'}].map(options=>{
+  const filtered=view({nodes,edges},options)
+  layout(filtered)
+  return filtered
+ })
  for(const n of graph.points.filter(n=>n.kind==='project')){
   const {family,variant}=n.system.profile
   styles.add(family+'-'+variant)
@@ -144,9 +149,9 @@ test('40 deterministic galaxy profiles preserve sizing across families, reloads 
   const expected=JSON.stringify(n.system.profile)
   assert.equal(JSON.stringify(profile(n.id)),expected)
   assert.equal(JSON.stringify(reload.profile(n.id)),expected)
-  for(const options of [{center:n.id,hops:2},{kind:'project'},{query:'Example'}]){
-   const filtered=view({nodes,edges},options)
-   layout(filtered)
+  const focused=view({nodes,edges},{center:n.id,hops:2})
+  layout(focused)
+  for(const filtered of [focused,...filters]){
    const current=filtered.points.find(p=>p.id===n.id)
    assert.equal(JSON.stringify(current.system.profile),expected)
   }
@@ -164,4 +169,52 @@ test('each resource type shares its deterministic color across every galaxy',()=
  const palette=kinds.map(k=>color(k))
  assert.equal(new Set(palette).size,kinds.length)
  for(const value of palette)assert.match(value,/^#[0-9a-f]{6}$/i)
+})
+
+test('a selection interrupted by another click or Escape fades from its current weights',()=>{
+ const [a,b,c]=data.nodes
+ const pairs=map=>Array.from(map,([node,value])=>[node,value])
+ const initial=new Map([[a,1]])
+ const partial=fade(initial,b,.5)
+ assert.deepEqual(pairs(partial),[[a,.5],[b,.5]])
+ assert.deepEqual(pairs(initial),[[a,1]])
+ assert.deepEqual(pairs(fade(partial,c,0)),pairs(partial))
+ assert.deepEqual(pairs(fade(partial,c,.5)),[[a,.25],[b,.25],[c,.5]])
+ assert.deepEqual(pairs(fade(partial,a,.5)),[[a,.75],[b,.25]])
+ const exit=fade(partial,null,.5)
+ assert.deepEqual(pairs(exit),[[a,.25],[b,.25]])
+ assert.deepEqual(pairs(fade(exit,null,1)),[])
+ assert.deepEqual(pairs(fade(exit,b,1)),[[b,1]])
+ assert.deepEqual(pairs(fade(new Map(),a,0)),[])
+ let last=0
+ for(let i=0;i<=120;i++){
+  const weights=fade(initial,b,i/120)
+  const next=weights.get(b)||0
+  assert.ok(next>=last&&next-last<.013)
+  assert.ok([...weights.values()].reduce((sum,n)=>sum+n,0)<=1.000001)
+  last=next
+ }
+})
+
+test('arc bends ignore screen coordinates, stay perpendicular and keep parallel records separate',()=>{
+ const graph=view(data)
+ layout(graph)
+ arcs(graph.lines)
+ const [first,second,third]=graph.lines
+ assert.notDeepEqual(first.bend,second.bend)
+ const {a,b,label}=third
+ const before=bend(a,b,label)
+ assert.deepEqual(before,bend(b,a,label))
+ assert.ok(Math.hypot(...before)>0)
+ assert.ok(Math.abs(before[0]*(a.x-b.x)+before[1]*(a.y-b.y)+before[2]*(a.z-b.z))<1e-10)
+ for(let i=0;i<=360;i++){
+  const angle=i*Math.PI/180
+  for(const n of graph.points){
+   n.px=n.x*Math.cos(angle)+n.z*Math.sin(angle)
+   n.py=n.y
+   n.depth=n.z*Math.cos(angle)-n.x*Math.sin(angle)
+  }
+  assert.deepEqual(bend(a,b,label),before)
+ }
+ assert.ok(bend(a,{...a,id:'overlap'},label).every(Number.isFinite))
 })

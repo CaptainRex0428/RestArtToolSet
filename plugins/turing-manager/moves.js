@@ -1,11 +1,11 @@
 'use strict'
 function rootsPanel({post,msg,btn,esc,chip}){
  const api=(action,params={})=>post('roots',{action,...params})
- const names={DEV_ROOT:'开发目录',TOOLS_ROOT:'工具目录'}
+ const names={TOOLS_ROOT:'工具目录 Tool Root',DEV_ROOT:'开发目录 Dev Root'}
  const origin={environment:'环境变量',file:'本机绑定',unbound:'尚未绑定'}
  const phases={scan:'核对文件与引用',copy:'转移文件',verify:'校验文件',references:'更新引用',switch:'切换绑定',done:'已结束',rollback:'回退中',idle:'等待操作'}
  const status={idle:'暂无迁移',running:'进行中',completed:'已完成',failed:'未完成',recovery:'需要恢复',cancelled:'已取消'}
- const errors={MOVE_BUSY:'本机已有迁移任务。',MOVE_INVALID:'请填写两个不同的本机绝对路径。',MOVE_UNSAFE:'路径不可用。请避开受保护目录、同步目录和目录链接。',MOVE_OVERRIDE:'环境变量优先。请先核对本机的环境变量，再重开 Codex。',MOVE_OVERLAP:'两个目录不能相同，也不能互相包含。',MOVE_STALE:'预览已过期或现场有变化。请重新预览。',MOVE_BLOCKED:'存在阻塞项，请逐项核对。',MOVE_CANCELLED:'已请求取消。',MOVE_RECOVERY:'上次迁移需要处理，请核对状态和保留位置。',MOVE_NO_SPACE:'目标磁盘空间不足。',MOVE_CONFIRM:'请重新核对迁移预览。',MOVE_LOCKED:'文件正在使用或其他迁移未结束。'}
+ const errors={FOLDER_OPEN:'无法启动文件管理器。请复制当前路径，手动打开文件夹。',SYNC:'Sync 不可用。请在插件管理中检查是否已安装并启用。',ACCESS:'当前权限不允许操作目录。请检查 Sync 的管理设置。',MOVE_BUSY:'本机已有迁移任务。',MOVE_INVALID:'请填写两个不同的本机绝对路径。',MOVE_UNSAFE:'路径不可用。请避开受保护目录、同步目录和目录链接。',MOVE_OVERRIDE:'环境变量优先。请先核对本机的环境变量，再重开 Codex。',MOVE_OVERLAP:'两个目录不能相同，也不能互相包含。',MOVE_STALE:'预览已过期或现场有变化。请重新预览。',MOVE_BLOCKED:'存在阻塞项，请逐项核对。',MOVE_CANCELLED:'已请求取消。',MOVE_RECOVERY:'上次迁移需要处理，请核对状态和保留位置。',MOVE_NO_SPACE:'目标磁盘空间不足。',MOVE_CONFIRM:'请重新核对迁移预览。',MOVE_LOCKED:'文件正在使用或其他迁移未结束。'}
  const why=e=>errors[e]||'未能核实操作结果。请重新读取本机状态，避免重复提交。'
  const location=v=>esc(v||'未设置')
  const bytes=n=>Number.isSafeInteger(n)?n.toLocaleString('zh-CN')+' 字节':'待统计'
@@ -62,27 +62,56 @@ function rootsPanel({post,msg,btn,esc,chip}){
    lines(j.warnings)+(j.backups?.length?'<h3>保留位置</h3>'+lines(j.backups):'')+
    '<div class="line">'+(j.canCancel?btn('cancelMove','请求取消'):'')+(j.canResume&&!busy?btn('resumeMove','核对并恢复'):'')+btn('readMove','重新读取')+'</div>'
  }
- async function render(){
+ const reasons={missing:'找不到这个文件夹。请检查路径和磁盘。',unbound:'尚未绑定。请填写目标绝对路径。',incomplete:'请先补齐或修正另一个目录，再打开文件夹。',invalid:'目录未通过校验。请检查路径、权限及两个目录是否重叠。',busy:'请等预览或迁移结束，或先处理未完成的迁移。'}
+ const keyFor={Tools:'TOOLS_ROOT',Dev:'DEV_ROOT'}
+ let displayed
+ function cards(res,unavailable){
+  return Object.entries(names).map(([k,label])=>{
+   const p=res?.roots[k],locked=p?.source==='environment',folder=res?.folders[k]
+   const id=k==='TOOLS_ROOT'?'Tools':'Dev'
+   const hint=unavailable||reasons[folder?.reason]
+   const tag=unavailable?'无法读取':origin[p.source]
+   const purpose=id==='Tools'?'存放共享工具、模型和运行环境。':'存放开发项目和 Git 工作副本。'
+   return '<article class="card rootCard"><div class="between"><h3>'+label+'</h3>'+chip(tag,folder?.ticket?'good':'warn')+'</div>'+
+    '<code>'+k+'</code><p>'+purpose+'</p><small>当前生效路径</small><code class="rootPath" dir="auto">'+(unavailable?'无法读取':location(p.effective))+'</code>'+
+    '<div class="line rootActions">'+btn('open'+id+'Move','打开文件夹','aria-label="打开'+label+'文件夹" '+(folder?.ticket?'':'disabled'))+
+    btn('copy'+id+'Move','复制路径','aria-label="复制'+label+'当前路径" '+(p?.effective?'':'disabled'))+'</div>'+
+    (hint?'<small class="warn">'+esc(hint)+'</small>':'')+
+    (p?.overridden?'<small>环境变量已覆盖本机绑定</small><code class="rootPath">'+location(p.stored)+'</code>':'')+
+    '<label>目标绝对路径<input id="root'+k+'" value="'+esc(p?.effective??'')+'" autocomplete="off" '+(unavailable?'disabled':locked?'readonly':'')+'></label>'+
+    (locked?'<small>路径由环境变量决定。要更改，请修改 '+k+' 后重启 Codex。</small>':'')+'</article>'
+  }).join('')
+ }
+ async function render({available=true,managed=false}={}){
   leave()
+  displayed=null
   const e=epoch
-  const res=await api('status')
+  let res,unavailable
+  try{
+   if(managed)throw Error('ACCESS')
+   if(!available)throw Error('SYNC')
+   res=await api('status')
+  }catch(err){
+   unavailable=err.message==='ACCESS'?'Sync 由工程权限管理。当前会话无法读取或更改目录。':err.message==='SYNC'?errors.SYNC:'无法读取本机目录。请检查 Sync 和本机绑定，然后重新读取。'
+  }
   if(e!==epoch)return
+  const title='<section class="panel"><h1>工具与开发目录</h1>'
+  const form='<div class="fields rootCards">'+cards(res,unavailable)+'</div>'
+  if(unavailable){
+   $('overview').innerHTML=title+'<div class="line">'+btn('manageSync','插件管理')+btn('readMove','重新读取')+'</div></section>'+form
+   return
+  }
+  displayed=res
   const {roots,job:j,notice,pending:phase}=res
   job=j
   const running=j.status==='running'||phase==='apply'
   pending=phase==='preview'
   const missing=roots.valid!==true
-  const form=Object.entries(names).map(([k,label])=>{
-   const p=roots[k],locked=p.source==='environment'
-   return '<article class="card"><div class="between"><h3>'+label+'</h3>'+chip(origin[p.source],p.effective?'good':'warn')+'</div><small>'+k+'　'+location(p.effective)+'</small>'+
-    (p.overridden?'<small>被覆盖的本机绑定　'+location(p.stored)+'</small>':'')+
-    '<label>目标绝对路径<input id="root'+k+'" value="'+esc(p.effective)+'" autocomplete="off" '+(locked?'readonly':'')+'></label>'+
-    '<small>'+(locked?'由环境变量决定，面板不会修改环境变量。':k==='DEV_ROOT'?'放开发项目及 Git 工作副本。':'放共享工具、模型与运行环境。')+'</small></article>'
-  }).join('')
-  $('overview').innerHTML='<section class="panel"><h1>工具与开发目录</h1><p>'+(missing?'这台电脑需要两处目录。请分别指定绝对路径，再点预览。':'调整已有路径时，请先查看要移动的文件和工程引用。')+'</p><small>不要使用同步盘、系统目录或盘符根目录。目标的父目录需要已存在。两个目录不能相互包含。绑定不代表授权扫描、安装或同步。</small></section>'+
-   '<section class="panel" id="moveStatus" role="status">'+summary(j,notice,phase)+'</section>'+
-   '<fieldset id="moveInputs" '+(running||pending||j.canResume?'disabled':'')+'><div class="fields">'+form+'</div>'+btn('previewMove','预览目录变更','',true)+'</fieldset>'+
-   '<section class="panel" id="moveReview" hidden></section>'
+  $('overview').innerHTML=title+'<p>'+(missing?'请核对两个目录，填好路径后预览变更。':'打开和复制使用当前生效的路径。新路径需先预览，确认执行后才会生效。')+'</p></section>'+
+   '<fieldset id="moveInputs" '+(running||pending||j.canResume?'disabled':'')+'>'+form+
+   '<small>请选择两个互不包含的本机目录，确保上级目录已存在。请避开同步盘、系统目录和盘符根目录。绑定目录不会授予扫描、安装或同步权限。</small>'+btn('previewMove','预览目录变更',Object.keys(names).every(key=>roots[key].source==='environment')?'disabled':'',true)+'</fieldset>'+
+   '<section class="panel" id="moveReview" hidden></section>'+
+   '<section class="panel" id="moveStatus" role="status">'+summary(j,notice,phase)+'</section>'
   if(running)watch(render,e)
   if(pending)scan(e)
  }
@@ -94,6 +123,21 @@ function rootsPanel({post,msg,btn,esc,chip}){
  }
  async function click(action){
   try{
+   const command=/^(open|copy)(Tools|Dev)Move$/.exec(action)
+   if(command){
+    const key=keyFor[command[2]],path=displayed?.roots[key].effective
+    if(!path)return
+    if(command[1]==='copy'){
+     try{await navigator.clipboard.writeText(path);msg('已复制当前路径。')}
+     catch{msg('无法复制。请选中当前路径，手动复制。',true)}
+     return
+    }
+    const ticket=displayed.folders[key].ticket
+    if(!ticket)return
+    try{await api('open',{key,ticket});msg('已请求文件管理器打开'+names[key]+'。')}
+    catch(err){msg(err.message==='MOVE_STALE'?'目录或迁移状态已变化。请重新读取，核对当前路径。':why(err.message),true)}
+    return
+   }
    if(action==='previewMove'){
     const args=Object.fromEntries(Object.keys(names).map(k=>[k,$('root'+k).value.trim()]))
     if(!args.DEV_ROOT||!args.TOOLS_ROOT)return msg('请分别填写开发目录和工具目录。',true)

@@ -47,7 +47,8 @@ function offlineUpdates(){
 }
 async function fixture(t,input={},updaterFactory=offlineUpdates){
  let time=Date.now(),entry
- const d=dashboard({now:()=>time,updaterFactory,openBrowser:async url=>{entry=url;return true}})
+ const openedFolders=[]
+ const d=dashboard({now:()=>time,updaterFactory,openFolder:async dir=>{openedFolders.push(dir);return true},openBrowser:async url=>{entry=url;return true}})
  t.after(()=>d.close())
  const result=await d.open(input)
  assert.equal(result.opened,true)
@@ -70,7 +71,7 @@ async function fixture(t,input={},updaterFactory=offlineUpdates){
   const view=await post('workspace',{op:'preview',revision:state.revision,body})
   return post('workspace',{op:'apply',confirm:true,ticket:view.ticket})
  }
- return {d,entry,url,headers,post,manual,advance:n=>time+=n}
+ return {d,entry,url,headers,post,manual,openedFolders,advance:n=>time+=n}
 }
 test('MCP runs from a standalone cache without a development root, secrets, network or sibling packages',t=>{
  const {dir,home}=isolate(t,false)
@@ -83,7 +84,7 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.1.1')
+ assert.equal(rows[0].serverInfo.version,'0.1.2')
  assert.equal(rows[1].tools.length,4)
  assert.deepEqual(JSON.parse(rows[2].content[0].text),{running:false,sessions:0})
  assert.ok(rows[3].isError)
@@ -94,7 +95,14 @@ test('one-time bootstrap, exact browser session, same origin, idle expiry and no
  const {d,entry,url,headers,post,advance}=await fixture(t,{page:'plugins'})
  assert.equal((await fetch(entry,{redirect:'manual'})).status,404)
  assert.equal((await fetch(url)).status,403)
- assert.equal((await fetch(url,{headers})).status,200)
+ const response=await fetch(url,{headers})
+ assert.equal(response.status,200)
+ const html=await response.text()
+ assert.match(html,/<button data-page="roots">工具与开发目录<\/button>/)
+ assert.equal(html.match(/data-page="projects"/g).length,1)
+ const privateNav=html.match(/<div id="wsNav"[^>]*>([\s\S]+?)<\/div>/)[1]
+ assert.deepEqual([...privateNav.matchAll(/data-page="([^"]+)">([^<]+)/g)].map(m=>m.slice(1)),
+  [['settings','私有同步'],['restore','换机与回退']])
  for(const change of [{cookie:''},{origin:'https://example.invalid'},{'sec-fetch-site':'cross-site'},{'x-manager':'0'}]){
   const response=await fetch(url+'api',{headers:{...headers,...change},method:'POST',body:'{}'})
   assert.equal(response.status,403)
@@ -128,7 +136,7 @@ test('an authorized root can opt in, roll back, and restore the user switches wh
  fs.mkdirSync(project);fs.mkdirSync(common)
  const side=(label,roots)=>({label,projectKind:'local',hostId:'local',projectId:randomUUID(),path:roots[0],rootPaths:roots})
  const p=side('Example',[project,common])
- const {post,manual}=await fixture(t,{page:'matrix',snapshot:{schemaVersion:2,projects:[p,side('Other',[common])]},currentId:p.projectId})
+ const {post,manual,openedFolders}=await fixture(t,{page:'matrix',snapshot:{schemaVersion:2,projects:[p,side('Other',[common])]},currentId:p.projectId})
  const {reports}=await post('requirements')
  assert.equal(reports.length,4)
  assert.ok(reports.every(r=>r.items.some(x=>x.id==='node')))
@@ -167,6 +175,22 @@ test('an authorized root can opt in, roll back, and restore the user switches wh
  const result=await wait(()=>request('status'))
  assert.equal(result.job.status,'completed')
  assert.ok(fs.existsSync(DEV_ROOT)&&fs.existsSync(TOOLS_ROOT))
+ assert.deepEqual(openedFolders,[])
+ const open={key:'TOOLS_ROOT',ticket:result.folders.TOOLS_ROOT.ticket}
+ assert.ok(open.ticket)
+ await request('open',{...open,path:DEV_ROOT},false)
+ await request('open',{...open,key:'DEV_ROOT'},false)
+ await request('open',open)
+ assert.equal(path.relative(TOOLS_ROOT,result.roots.TOOLS_ROOT.effective),'')
+ assert.deepEqual(openedFolders,[result.roots.TOOLS_ROOT.effective])
+ process.env.TOOLS_ROOT=common
+ try{
+  await request('open',open,false)
+  const current=await request('status')
+  assert.equal(current.roots.TOOLS_ROOT.overridden,true)
+  await request('open',{...open,ticket:current.folders.TOOLS_ROOT.ticket})
+  assert.deepEqual(openedFolders,[result.roots.TOOLS_ROOT.effective,common])
+ }finally{process.env.TOOLS_ROOT=''}
  await request('apply',{ticket:preview.ticket,confirm:true},false)
  assert.equal((await post('summary')).bound,true)
  const change=await view({action:'project',root:roots[0],projectId})
@@ -177,7 +201,11 @@ test('an authorized root can opt in, roll back, and restore the user switches wh
  await confirm((await view({action:'rollback',root:roots[0],projectId})).ticket)
  assert.equal(fs.existsSync(config),false)
  const file=path.join(codex,'config.toml'),original=fs.readFileSync(file,'utf8')
+ const beforeOff=await request('status')
  await confirm((await view({action:'defaultOff'})).ticket)
+ assert.equal((await request('open',{...open,ticket:beforeOff.folders.TOOLS_ROOT.ticket},false)).error,'ACCESS')
+ assert.equal((await request('status',{},false)).error,'ACCESS')
+ assert.equal(openedFolders.length,2)
  assert.equal(enabled('sync'),undefined)
  assert.equal(enabled('keeper'),undefined)
  assert.equal(runtime('keeper'),undefined)
@@ -191,6 +219,7 @@ test('an authorized root can opt in, roll back, and restore the user switches wh
  await confirm((await view({action:'restoreDefaults'})).ticket)
  assert.equal(fs.readFileSync(file,'utf8'),original)
  assert.ok(enabled('sync'))
+ assert.ok((await request('status')).folders.TOOLS_ROOT.ticket)
 })
 
 test('local registration and per-project references remain separate from installation',async t=>{

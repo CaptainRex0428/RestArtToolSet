@@ -51,3 +51,14 @@
 @media(max-width:600px){.ws-panel,#wsDialog{padding:13px}#wsDialog{padding-bottom:0}#wsNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#wsNav button{width:100%}.ws-diff{grid-template-columns:1fr;gap:3px}.ws-diff dt{margin-top:7px}#workspace .ws-row{gap:8px}#workspace button{padding:8px 10px}}
 
 @media(min-width:981px){.ws-anchor.ws-last{display:none}}
+
+.ws-sync{display:grid;gap:16px;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+#workspace [data-edit],.ws-scope{display:grid;gap:12px;min-width:0}
+#workspace .ws-scope label{padding:10px 12px;border:1px solid #34363e;background:#14161a;border-radius:9px}
+#workspace .ws-scope label:has(:checked){border-color:#735038;background:#2a221e}
+#workspace .ws-scope label:focus-within{outline:1px solid #ffb784}
+.ws-saved span{flex:1 1 240px;font-size:14px;user-select:text}
+.ws-draft{font-size:13px;color:#ffbd8c}
+#workspace .ws-draft button{min-height:32px;padding:4px 10px;font-size:13px}
+#workspace .ws-pref>summary{font-size:16px}
+@media(max-width:820px){.ws-sync{grid-template-columns:minmax(0,1fr)}}

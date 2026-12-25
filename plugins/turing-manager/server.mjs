@@ -1,6 +1,7 @@
 import {createUpdater} from './updates.mjs'
 import {inspectManifest,requirementsStatus} from './requirements.mjs'
 import {text} from './installed.mjs'
+import {folderController} from './folders.mjs'
 import {moveController} from './moves.mjs'
 import {createServer} from 'node:http'
 import {randomBytes} from 'node:crypto'
@@ -16,7 +17,7 @@ const only=(v,keys)=>check(v&&typeof v==='object'&&!Array.isArray(v)&&Object.key
 const pages=['projects','matrix','plugins','settings','assets','roots']
 const host='127.0.0.1'
 const idle=60*60*1000
-const safeErrors=['PINNED','RECOVERY','NETWORK','MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
+const safeErrors=['FOLDER_OPEN','PINNED','RECOVERY','NETWORK','MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
 function launch(url){
  const [exe,args]=process.platform==='win32'?[path.join(process.env.SystemRoot||'C:\\Windows','explorer.exe'),[url]]:process.platform==='darwin'?['/usr/bin/open',[url]]:['/usr/bin/xdg-open',[url]]
  return new Promise(resolve=>{
@@ -52,8 +53,9 @@ function updateView(updater,args){
  return {action,revision,targets}
 }
 
-function controller(input,now,updater){
+function controller(input,now,updater,openFolder){
  const moves=moveController({now})
+ const folders=folderController(moves,openFolder)
  const ws=workspaceManager({runtime,cli,now})
  if(input.snapshot)ws.receive(input.snapshot)
  async function overlap(projectId,root){
@@ -91,7 +93,7 @@ function controller(input,now,updater){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.1.1')]
+   const reports=[requirementsStatus('turing-manager','0.1.2')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -102,7 +104,7 @@ function controller(input,now,updater){
   if(op==='workspace')return ws.run(data)
   if(op==='roots'){
    if(['apply','resume'].includes(data.action))ws.invalidate()
-   return moves.request(data)
+   return folders(data)
   }
   if(op==='assets'){
    only(data,['projectId','management'])
@@ -186,7 +188,7 @@ function controller(input,now,updater){
  return {request,isUpdate:()=>review?.type==='updates',expire(){ws.invalidate();moves.expire();review=null}}
 }
 
-export function dashboard({openBrowser=launch,now=Date.now,updaterFactory=createUpdater}={}){
+export function dashboard({openBrowser=launch,openFolder=launch,now=Date.now,updaterFactory=createUpdater}={}){
  const assets=new Map(['index.html','app.js','workspace.js','moves.js','app.css','workspace.css'].map(n=>[n,readFileSync(new URL(n,import.meta.url))]))
  const pagesById=new Map(),invites=new Map()
  let server,origin,timer,busy=false,opening,updater,usingPackages=false
@@ -212,7 +214,7 @@ export function dashboard({openBrowser=launch,now=Date.now,updaterFactory=create
    invites.delete(entry[1])
    const id=nonce().slice(0,24),key=nonce()
    const base='/panel/'+id+'/'
-   pagesById.set(id,{app:controller(invite.input,now,updater),until:now()+idle,key})
+   pagesById.set(id,{app:controller(invite.input,now,updater,openFolder),until:now()+idle,key})
    res.writeHead(303,{Location:base,'Set-Cookie':'tm_'+id+'='+key+'; HttpOnly; SameSite=Strict; Path='+base})
    return res.end()
   }
@@ -242,7 +244,7 @@ export function dashboard({openBrowser=launch,now=Date.now,updaterFactory=create
    if(body?.op==='updates'&&body.data?.action==='status')return json(await entryData.app.request(body))
    check(!busy,'BUSY')
    const updateOperation=body?.op==='updates'||body?.op==='confirm'&&entryData.app.isUpdate()
-   const changing=body?.op==='confirm'||body?.op==='workspace'&&['apply','autoStart','autoCommit'].includes(body.data?.op)||body?.op==='roots'&&['apply','resume'].includes(body.data?.action)
+   const changing=body?.op==='confirm'||body?.op==='workspace'&&['apply','autoStart','autoCommit'].includes(body.data?.op)||body?.op==='roots'&&['apply','resume','open'].includes(body.data?.action)
    if(changing&&!updateOperation)check(!['install','update'].includes(updater.status().busy),'BUSY')
    busy=true
    usingPackages=changing&&!updateOperation

@@ -11,6 +11,8 @@ import {verifySnapshot} from '../plugins/turing-manager/update-source.mjs'
 const {join}=path
 const root=fileURLToPath(new URL('../',import.meta.url))
 const manager='turing-manager',sync='turing-sync',mcp='turing-mcp'
+const installedVersion=JSON.parse(fs.readFileSync(join(root,'plugins',manager,'.codex-plugin/plugin.json'))).version
+const nextVersion=installedVersion.replace(/\d+$/,n=>String(Number(n)+1))
 const listing='.agents/plugins/marketplace.json'
 const meta='.codex-plugin/plugin.json'
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'))
@@ -43,7 +45,7 @@ function fixture(t,upgrade=true){
  }
  fs.writeFileSync(cfg,lines.join('\n')+'\n')
  copy(current,remote)
- if(upgrade)for(const f of [meta,'requirements.json'])edit(join(remote,'plugins',manager,f),{version:'0.1.2'})
+ if(upgrade)for(const f of [meta,'requirements.json'])edit(join(remote,'plugins',manager,f),{version:nextVersion})
  const release={revision:'a'.repeat(64),plugins:read(join(remote,listing)).plugins.map(({name:id})=>{
   const info=read(join(remote,'plugins',id,meta))
   return {id,version:info.version,description:info.interface?.shortDescription??info.description}
@@ -144,7 +146,7 @@ test('explicit automatic policy updates installed packages only and retains sett
  assert.equal(result.updates.length,0)
  assert.deepEqual(result.newPlugins.map(r=>r.id),[mcp])
  assert.equal(fs.existsSync(join(cache,mcp)),false)
- assert.ok(fs.existsSync(join(cache,manager,'0.1.1')))
+ assert.ok(fs.existsSync(join(cache,manager,installedVersion)))
  assert.deepEqual(fs.readFileSync(cfg),original)
  const backups=join(codex,'.restart-toolset-backups')
  assert.ok(fs.existsSync(join(backups,fs.readdirSync(backups)[0],'restart-toolset/local.txt')))
@@ -170,7 +172,7 @@ test('stale version, unrequested ids, changed same-version package, cache drift,
  u.check()
  assert.equal((await u.idle()).blocked,'SOURCE')
  fs.writeFileSync(cfg,before)
- fs.appendFileSync(join(cache,manager,'0.1.1/manager.mjs'),'// drift')
+ fs.appendFileSync(join(cache,manager,installedVersion,'manager.mjs'),'// drift')
  u.check()
  assert.equal((await u.idle()).blocked,'SOURCE')
 })
@@ -186,8 +188,8 @@ test('policy revocation, shutdown and post-switch verification failure leave the
   u.configure(enable)
   u.start()
   assert.equal((await u.idle()).lastError,action==='fail'?'FAILED':'STALE')
-  assert.equal(inventory().rows.find(r=>r.id===manager).version,'0.1.1')
-  assert.ok(!fs.existsSync(join(cache,manager,'0.1.2')))
+  assert.equal(inventory().rows.find(r=>r.id===manager).version,installedVersion)
+  assert.ok(!fs.existsSync(join(cache,manager,nextVersion)))
  }
 })
 test('private project pins and nonlocal entries fail closed',async t=>{
@@ -237,7 +239,7 @@ for(const adding of [true,false])test('isolated native Codex reads '+(adding?'th
  assert.equal(result.restart,true)
  const r=inventory().rows.find(r=>r.id===(adding?mcp:manager))
  assert.equal(r.status,'ready')
- assert.equal(r.version,adding?'0.1.1':'0.1.2')
+ assert.equal(r.version,adding?'0.1.1':nextVersion)
 })
 
 for(const mode of ['transient','persistent','revoked','changed','occupied']){
@@ -267,8 +269,8 @@ for(const mode of ['transient','persistent','revoked','changed','occupied']){
    assert.equal(result.restart,mode==='transient')
    assert.equal(result.lastError,mode==='transient'?null:mode==='persistent'?'BUSY':mode==='occupied'?'RECOVERY':'STALE')
    if(mode==='occupied')assert.ok(fs.existsSync(join(codex,'.restart-toolset-update','previous')))
-   assert.ok(fs.existsSync(join(cache,manager,'0.1.1')))
-   assert.equal(read(join(current,'plugins',manager,meta)).version,mode==='transient'?'0.1.2':'0.1.1')
+   assert.ok(fs.existsSync(join(cache,manager,installedVersion)))
+   assert.equal(read(join(current,'plugins',manager,meta)).version,mode==='transient'?nextVersion:installedVersion)
   }finally{mock.mock.restore()}
  })
 }

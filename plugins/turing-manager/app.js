@@ -101,6 +101,7 @@ async function assetsPage(){
 const roots=rootsPanel({post,msg,btn,esc,chip})
 $('firstRoots').onclick=()=>act(()=>showPage('roots'))
 async function showPage(next,focus=''){
+ if(workspace.reading)return msg('正在读取或保存配置，请稍后再切换。')
  roots.leave()
  page=next
  $('updates').hidden=next!=='plugins'
@@ -110,13 +111,10 @@ async function showPage(next,focus=''){
  await refresh()
  if(latest)drawUpdates(latest)
  $('guide').hidden=info.bound!==false||page==='roots'
+ if(page==='roots')return roots.render({available:info.available,managed:info.managed})
  if(page==='plugins'||!info.available){
   $('overview').innerHTML=(page==='plugins'?'':'<section class="panel"><h1>先准备 Sync</h1><p>项目授权和设置恢复需要启用匹配的 Sync。管理器已能独立运行，不需要开发目录。</p></section>')+inventory()
   return
- }
- if(page==='roots'){
-  if(info.managed){$('overview').innerHTML='<section class="panel">请先在授权矩阵中核对用户默认开关。Sync 默认关闭时不能迁移目录。</section>';return}
-  return roots.render()
  }
  if(page==='matrix')return matrix()
  if(page==='assets'){
@@ -124,7 +122,7 @@ async function showPage(next,focus=''){
   return assetsPage()
  }
  $('workspace').hidden=false
- document.dispatchEvent(new CustomEvent('workspaceopen',{detail:{page,focus}}))
+ await workspace.open(page,focus)
 }
 function describe(v){
  if(v.action==='policy')return '<p>自动检查　'+frequency(v.before.intervalHours)+' → '+frequency(v.after.intervalHours)+'</p><p>自动更新已装插件　'+onOff(v.before.autoUpdate)+' → '+onOff(v.after.autoUpdate)+'</p><p>'+(v.after.autoUpdate?'允许 Manager 运行时自动下载并更新已安装的 RestArtToolSet 插件。这会影响本机使用它们的工程。新上架的插件仍需手动选择。':'Manager 不会自动安装更新。')+'</p><small>仅保存在这台电脑。可随时关闭，不影响 Codex 自身的更新设置。</small>'
@@ -136,6 +134,7 @@ function describe(v){
 }
 async function click(b){
  const action=b.dataset.act,i=Number(b.dataset.idx)
+ if(page==='roots'&&action==='manageSync')return showPage('plugins')
  if(page==='roots'&&action.endsWith('Move'))return roots.click(action)
  if(action==='configure'){selected='';return showPage('projects',b.dataset.id)}
  if(action==='inspect'){selected=b.dataset.id;await matrix();$('overview').querySelector('.root')?.scrollIntoView({block:'center'});return}
@@ -198,7 +197,7 @@ $('approve').onclick=()=>act(async()=>{
 })
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)act(()=>{selected='';assetProject='';return showPage(b.dataset.page)})}
 $('overview').onclick=e=>{const b=e.target.closest('button');if(b)act(()=>click(b))}
-workspaceUI({post,refresh})
+const workspace=workspaceUI({post,refresh})
 let latest,watchTimer,policyDirty=false,reading=false
 const frequency=n=>n?'每 '+Number(n)+' 小时':'关闭'
 const onOff=v=>v?'开启':'关闭'

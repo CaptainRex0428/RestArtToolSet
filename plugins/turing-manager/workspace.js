@@ -1,5 +1,5 @@
 'use strict'
-function workspaceUI({post,refresh,focus}){
+function workspaceUI({post,refresh}){
  const api=(op,data={})=>post('workspace',{op,...data})
  const operationLabels={
   turing_capabilities:'MCP · 查看授权能力',turing_search:'MCP · 查询项目资料',turing_knowledge_preview:'MCP · 预览知识',turing_contribution_preview:'MCP · 预览项目改动',turing_asset_check:'MCP · 核对引用资产',turing_asset_preview:'MCP · 预览登记',sync_asset_status:'Sync · 查看资产',sync_asset_preview:'Sync · 预览资产',sync_contribution_preview:'Sync · 预览项目改动',
@@ -45,7 +45,7 @@ function workspaceUI({post,refresh,focus}){
  const error=e=>messages[e.message]||'操作未完成。请核对本机的插件版本和连接状态，再试一次。'
  const alert=(msg,bad=false)=>show($('wsDialog').open?'wsReviewError':'wsAlert',msg,bad)
  const alertProject=()=>document.dispatchEvent(new CustomEvent('workspaceproject',{detail:page==='projects'&&selected()?structuredClone(selected()):null}))
- let current,sidebar,packs=[],page='projects',chosen='',candidate='',linking=false,manual=false,mode='preferences',remote=[],reading=false,lastReview,checkTimer,checkRevision,checkMinutes=0
+ let focus,current,sidebar,packs=[],page='projects',chosen='',candidate='',linking=false,manual=false,mode='preferences',remote=[],reading=false,lastReview,checkTimer,checkRevision,checkMinutes=0
  const selected=()=>current?.projects.find(p=>p.projectId===chosen)
  const available=()=>sidebar?.projects.filter(s=>!current.projects.some(p=>p.sidebarId===s.projectId&&p.projectId!==chosen))||[]
  function lock(on){
@@ -76,10 +76,12 @@ function workspaceUI({post,refresh,focus}){
  }
  function render(){
   if(!current)return
+  $('wsNav').hidden=page==='projects'
   for(const b of $('wsNav').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.page===page))
-  $('wsTitle').textContent='本机配置 · v'+current.revision
+  $('wsTitle').textContent=(page==='projects'?'工程配置':'私有设置')+' · 本机 v'+current.revision
   $('wsSummary').textContent=current.projects.filter(p=>p.linked).length+' 个已关联 · '+current.projects.filter(p=>!p.linked).length+' 个待关联 · '+(current.target?label(providers,current.target.type):'未设私有位置')+(current.pending?' · 有待同步的配置':'')
-  $('wsBody').innerHTML=({projects,settings,exchange,restore})[page]()
+  $('wsBody').innerHTML=({projects,settings,restore})[page]()
+  if(page==='settings')restoreDrafts()
   $('workspaceExtras').hidden=page!=='projects'||!selected()
   alertProject()
  }
@@ -228,13 +230,44 @@ function workspaceUI({post,refresh,focus}){
   const anchor=active?'<div class="ws-anchor"><b>当前项目 · '+esc(active)+'</b>'+button('backlist','返回项目列表')+'</div>':''
   return top+'<div class="ws-columns"><div id="wsList">'+left+'</div><div>'+anchor+right+(active?'<div class="ws-anchor ws-last">'+button('backlist','返回项目列表')+'</div>':'')+'</div></div>'
  }
+ // Only keep edited controls in this tab. Never retain an approval, timer or auto consent.
+ const drafts=new Map()
+ function editable(key,html){
+  return '<div data-edit="'+key+'">'+html+'<div class="ws-draft ws-row" hidden>尚未保存'+button('discard','放弃本栏修改')+'</div></div>'
+ }
+ function changed(group){
+  if(!group)return
+  const key=group.dataset.edit
+  const dirty=[...group.querySelectorAll('input,textarea,select')].some(el=>{
+   if(el.type==='checkbox')return el.checked!==el.defaultChecked
+   if(el.tagName==='SELECT')return el.selectedIndex!==Math.max(0,[...el.options].findIndex(o=>o.defaultSelected))
+   return el.value!==el.defaultValue
+  })
+  // Switching back to the stored provider rebuilds its original fields.
+  if(dirty)drafts.set(key,group)
+  else drafts.delete(key)
+  group.querySelector('.ws-draft').hidden=!dirty
+ }
+ function restoreDrafts(){
+  for(const group of $('wsBody').querySelectorAll('[data-edit]')){
+   const draft=drafts.get(group.dataset.edit)
+   if(!draft)continue
+   // Detached controls can outlive the task that locked them.
+   if(!reading)for(const el of draft.querySelectorAll('[data-ws-lock]')){el.disabled=false;delete el.dataset.wsLock}
+   group.replaceWith(draft)
+   if(draft.closest('details'))draft.closest('details').open=true
+  }
+ }
  function settings(){
   const p=current.preferences
-  return block('独立选择同步范围','<div class="ws-checks">'+Object.entries(scopes).map(([k,v])=>tick('wsSwitch',k,v,current.switches[k])).join('')+'</div>'+
-   caption('偏好默认开启。项目分配只带名称、稳定编号和选项，不带目录、凭据、执行授权或计划。知识开关只控制授权资格，知识正文不进入私有配置。')+
-   button('switches','预览范围'))+
-   block('偏好与常用功能包','<div class="ws-row">'+select('wsTheme','主题偏好',[['system','跟随系统'],['dark','深色'],['light','浅色']],p.theme)+select('wsLanguage','语言偏好',[['zh','中文'],['en','English']],p.language)+'</div>'+
-    caption('偏好只供支持这些设置的客户端读取，不会改动 Codex 的界面。')+assignment(p)+button('preferences','预览偏好',true))
+  const scope=block('同步范围',editable('switches',
+   '<div class="ws-scope">'+Object.entries(scopes).map(([k,v])=>tick('wsSwitch',k,v,current.switches[k])).join('')+'</div>'+
+   caption('项目清单只带名称、编号和分配选项，不带本机目录、凭据、执行授权或计划。开启知识同步后还需逐个项目授权，知识正文另行同步。')+
+   button('switches','预览范围')))
+  const preferences='<details class="ws-panel ws-pref"><summary>偏好与常用功能包</summary>'+editable('preferences',
+   '<div class="ws-row">'+select('wsTheme','主题偏好',[['system','跟随系统'],['dark','深色'],['light','浅色']],p.theme)+select('wsLanguage','语言偏好',[['zh','中文'],['en','English']],p.language)+'</div>'+
+   caption('偏好只供支持这些设置的客户端读取，不会改动 Codex 的界面。')+assignment(p)+button('preferences','预览偏好',true))+'</details>'
+  return '<div class="ws-sync">'+scope+locationForm()+'</div>'+exchange()+preferences+autoForm()
  }
  function address(t){
   if(!t)return '未设置'
@@ -260,7 +293,7 @@ function workspaceUI({post,refresh,focus}){
   const content=auto?'本次自动同步已开启。可在页面上方随时停止。':
    !fields?'没有可选范围。请先核对同步范围及本机授权。':
    !autoSeed||autoSeed.expires<=Date.now()?'先点「预览同步差异」，核对并手动确认一次同步。两端一致且没有隐藏、取消管理或删除记录时，十分钟内可在这里选择范围。':''
-  return block('本标签页自动同步 · '+(auto?'运行中':'已关闭'),
+  return '<details class="ws-panel ws-pref" '+(auto||!content?'open':'')+'><summary>本标签页自动同步 · '+(auto?'运行中':'已关闭')+'</summary>'+
    caption('只同步所选私有设置。项目必须已在两端存在，已关联本机且没有执行授权。安装、知识、凭据、授权和定时任务都不参与。')+
    caption('遇到冲突、增删项目，或修改版本要求、匹配指纹、MCP 单项和排除规则时，会转为手动处理。两次检查之间连续保存多次本机设置，也会停止。')+
    (content?caption(content):
@@ -271,7 +304,7 @@ function workspaceUI({post,refresh,focus}){
     select('wsAutoLifetime','有效期',[10,30,60].map(n=>[String(n),n+' 分钟']),'30')+'</div>'+
     caption('间隔要短于有效期。页面休眠时检查可能延迟，过期后不会补做。关闭或刷新标签页即停止，已经发出的写入可能完成。')+
     tick('wsAutoConsent','yes','我同意在本标签页有效期内，按所选方向自动写入上述明文设置。')+
-    button('autostart','核对并开启自动同步',true)))
+    button('autostart','核对并开启自动同步',true))+'</details>'
  }
  function autoMessage(text,active=false){
   $('wsAutoStatus').hidden=false
@@ -286,7 +319,7 @@ function workspaceUI({post,refresh,focus}){
   if(close)autoSeed=null
   if(!a)return
   autoMessage(reason+' 不会再发起同步。已发出的写入可能完成，请核对两端状态。')
-  if(!close&&page==='exchange')render()
+  if(!close&&page==='settings')render()
  }
  $('wsAutoStop').onclick=()=>stopAuto('已停止自动同步。')
  window.addEventListener('pagehide',()=>stopAuto('已离开页面。',true))
@@ -331,15 +364,21 @@ function workspaceUI({post,refresh,focus}){
    scheduleAuto(a,reply)
   }catch(e){if(auto===a)stopAuto('未启用自动同步。'+error(e))}
  }
+ function locationForm(){
+  const t=current.target
+  return block('私有位置',editable('target',
+   select('wsProvider','存储方式',Object.entries(providers),t?.type||'folder')+'<div id="wsFields">'+providerFields(t?.type||'folder')+'</div>'+
+   caption('配置以明文保存，请限制访问。不要粘贴口令或带参数的地址。更换位置会撤销项目授权，并重置同步基准和删除标记。')+
+   button('target','预览位置')))
+ }
  function exchange(){
   const t=current.target
-  return block('私有位置',caption('当前 · '+address(t))+select('wsProvider','存储方式',Object.entries(providers),t?.type||'folder')+'<div id="wsFields">'+providerFields(t?.type||'folder')+'</div>'+
-   caption('未设置位置时，配置仅留在本机。私有配置文件为明文，请限制访问。不要粘贴口令或带参数的地址。更换位置会撤销项目授权，并重置同步基准和删除标记。')+
-   '<div class="ws-row">'+button('target','预览位置',true)+(t?button('disconnect','断开此位置'):'')+'</div>')+
-   (t?block('检查与同步',caption('测试连接只读取已保存位置的配置，不会上传。首次在新电脑上使用时，先点「换机恢复」。连接中断后，请重新预览差异。')+
-   '<div class="ws-row">'+button('probe','测试连接')+button('torestore','换机恢复')+button('sync','预览同步差异',true)+'</div>'+
-   select('wsInterval','定时检查变化',[['0','关闭'],...['5','15','30','60','120'].map(m=>[m,'每 '+m+' 分钟'])],String(checkMinutes))+
-   caption('仅当前标签打开期间生效。检查只给出提醒，不会推送、恢复或修改项目。')):caption('先保存私有位置，再测试连接或预览差异。'))+autoForm()
+  return block('检查与同步',!t?caption('配置目前只保存在本机。保存私有位置后，可以测试连接、预览同步差异。'):
+   '<div class="ws-row ws-saved"><span>已保存 · '+esc(address(t))+'</span>'+button('disconnect','断开此位置')+'</div>'+
+   caption('检查和同步只使用已保存的位置、范围和偏好。测试连接只读不写。新电脑请先点「换机恢复」。')+
+   '<div class="ws-row">'+button('sync','预览同步差异',true)+button('probe','测试连接')+button('torestore','换机恢复')+'</div>'+
+   '<div class="ws-row">'+select('wsInterval','定时检查变化',[['0','关闭'],...['5','15','30','60','120'].map(m=>[m,'每 '+m+' 分钟'])],String(checkMinutes))+
+   caption('只在当前标签页打开时提醒，不会推送、恢复或修改项目。')+'</div>')
  }
  function restore(){
   const choices=mode==='selective'?'<div id="wsRemote">'+button('remote','读取远端清单')+
@@ -349,7 +388,7 @@ function workspaceUI({post,refresh,focus}){
   const past=current.history.slice().reverse()
   return block('换机恢复',caption('当前私有位置 · '+address(current.target))+caption(current.target?'新电脑不必先开启项目同步。自选或全量恢复会读取远端项目，确认恢复时才开启项目分配同步。':'要读取远端项目，请先到「私有同步」保存私有位置。全新开始无需连接。')+
    select('wsRestoreMode','模式',Object.entries(modeLabels).slice(3),mode)+caption(why[mode])+choices+
-   caption('恢复不带回路径、凭据、授权或计划。未匹配项目保留为「待关联」，请到项目页核对并重新授权。')+button('restore','预览恢复',true))+
+   caption('恢复不带回路径、凭据、授权或计划。未匹配项目保留为「待关联」，请到「工程配置」核对并重新授权。')+button('restore','预览恢复',true))+
    block('本机回退',past.length?select('wsRevision','变更前的版本',past.map(h=>[String(h.revision),'v'+h.revision+' · '+label(names,h.action)+' · '+fmt(h.at)]),String(past[0].revision))+
     caption('只回退本机配置。不会恢复已删除的编号、原凭据或执行授权，也不会撤回已公开的知识。')+button('rollback','预览回退'):caption('保存后可在这里查看最近的本机版本。'))
  }
@@ -386,6 +425,7 @@ function workspaceUI({post,refresh,focus}){
    if(Object.hasOwn(actionNames,kind))lines.push(dt(actionNames[kind],id==='$preferences'?'偏好':id||'本机'))
   }
   const warnings=[]
+  if(body.action==='sync'&&drafts.size)warnings.push('这次同步只用已保存的配置。本页未保存的修改不参与同步。')
   if(r.changes.includes('strict:on'))warnings.push('确认后会在这台电脑启用严格模式。未授权的项目将无法使用受管操作。')
   if(body.action==='sync'&&!current.projects.length&&r.remoteProjects.length)warnings.push('远端已有项目。换机时请先返回，选择「换机恢复」，核对要接收的内容。')
   if(body.action==='restore'&&body.mode==='fresh')warnings.push('将清空本机映射、偏好与授权，停用私有定时检查。保留私有位置、已有历史和删除标记，不会删除原文件或远端内容。')
@@ -430,13 +470,17 @@ function workspaceUI({post,refresh,focus}){
   if(!r.ticket||Date.now()>r.until)throw Error('STALE')
   if(auto&&(!['assign','settings'].includes(body.action)||body.target!==undefined||body.switches!==undefined))stopAuto('手动修改已停止自动同步。')
   const saved=await api('apply',{ticket:r.ticket,confirm:true})
+  if(body.action==='settings'&&body.target!==null){
+   for(const key of drafts.keys())if(Object.hasOwn(body,key))drafts.delete(key)
+  }
   autoSeed=saved.autoSeed?{id:saved.autoSeed,expires:saved.seedExpires}:null
   $('wsDialog').close()
   lastReview=null
   if(checkMinutes)stopTimer('配置已变更。需要继续检查时，请重新选择间隔。')
   if(body.action==='link')chosen=saved.projects.find(p=>p.sidebarId===body.sidebarId)?.projectId||''
   linking=false;candidate='';remote=[]
-  if(['restore','remove'].includes(body.action)){chosen='';page='projects'}
+  if(body.action==='remove')chosen=''
+  if(body.action==='restore'){mode='preferences';chosen=''}
   if(body.action==='restore'&&body.mode==='fresh'){await api('forget');sidebar=null}
   await refresh();await reload()
   alert('已完成「'+label(names,body.action)+'」 · 本机 v'+saved.revision+(saved.pending?'。还有待同步的配置。':'。'))
@@ -529,7 +573,7 @@ function workspaceUI({post,refresh,focus}){
    const grants=values('wsGrant'),p=selected()
    for(const k of ['keeper','sync'])if(grants.includes(k)&&!p.packages.includes('turing-'+k)&&!p.items.includes('plugin:turing-'+k)&&!p.items.some(item=>item.startsWith('mcp:'+k+'_')&&!p.items.includes(item.replace('mcp:','exclude:'))))return alert('请先分配 '+(k==='keeper'?'Keeper':'Sync')+' 整包或可用单项，再授权。',true)
    if(grants.includes('mcp')&&!p.packages.includes('turing-mcp')&&!p.items.includes('plugin:turing-mcp')&&!p.items.some(i=>i.startsWith('mcp:turing_')&&!p.items.includes(i.replace('mcp:','exclude:'))))return alert('请先分配 Turing MCP。',true)
-   if(grants.includes('knowledge')&&(!current.switches.knowledge||!['sync','keeper'].every(k=>grants.includes(k))))return alert('请先在同步范围开启知识开关，并同时授权 Keeper 和 Sync。',true)
+   if(grants.includes('knowledge')&&(!current.switches.knowledge||!['sync','keeper'].every(k=>grants.includes(k))))return alert('请先到「私有设置」的「私有同步」开启知识开关，并同时授权 Keeper 和 Sync。',true)
    return preview({action:'authorize',projectId:chosen,grants})
   },
   pause:()=>preview({action:'authorize',projectId:chosen,grants:[]}),
@@ -568,19 +612,23 @@ function workspaceUI({post,refresh,focus}){
  $('wsBody').onclick=e=>{
   const b=e.target.closest('button')
   if(!b||reading)return
+  if(b.dataset.ws==='discard'){drafts.delete(b.closest('[data-edit]').dataset.edit);render();return}
   if(b.dataset.id){chosen=b.dataset.id;candidate='';linking=false;render()}
   else if(b.dataset.side){chosen='';candidate=b.dataset.side;linking=true;render()}
   else if(Object.hasOwn(actions,b.dataset.ws))task(actions[b.dataset.ws])
+  if(['additem','includeop','excludeop','keeperread','syncread'].includes(b.dataset.ws))changed(b.closest('[data-edit]'))
   if(b.dataset.side||b.dataset.id){
    alert('')
    if(innerWidth<=980)$('wsBody').querySelector('.ws-columns>div:last-child')?.scrollIntoView({block:'start'})
   }
  }
+ $('wsBody').oninput=e=>changed(e.target.closest('[data-edit]'))
  $('wsBody').onchange=e=>{
   if(e.target.id==='wsRefRoot'||e.target.name==='wsRefKind')$('wsRefResult').replaceChildren()
   if(e.target.id==='wsSearchRoot')$('wsResult').replaceChildren()
   if(e.target.id==='wsLocal'){candidate=e.target.value;render()}
   if(e.target.id==='wsProvider')$('wsFields').innerHTML=providerFields(e.target.value)
+  changed(e.target.closest('[data-edit]'))
   if(e.target.id==='wsRestoreMode'){mode=e.target.value;render()}
   if(e.target.id==='wsInterval')interval()
  }
@@ -590,12 +638,20 @@ function workspaceUI({post,refresh,focus}){
  $('wsDialog').onclose=()=>{lastReview=null;$('wsReview').replaceChildren()}
  $('wsDialog').oncancel=e=>{if(reading)e.preventDefault()}
  $('wsReload').onclick=()=>task(reload)
- document.addEventListener('workspaceopen',e=>task(async()=>{
-  focus=e.detail?.focus||''
-  page=e.detail?.page||'projects'
-  if(focus){chosen=candidate='';linking=false}
-  await reload(true)
- }))
+ function open(next,id){
+  return task(async()=>{
+   focus=id
+   page=next
+   if(focus){chosen=candidate='';linking=false}
+   $('wsBody').replaceChildren()
+   $('workspaceExtras').hidden=true
+   $('wsNav').hidden=true
+   $('wsTitle').textContent='正在读取本机配置…'
+   $('wsSummary').textContent=''
+   await reload(true)
+  })
+ }
  document.addEventListener('managementchange',()=>{stopAuto('已进入插件或原生设置操作。');autoSeed=null;stopTimer()})
  document.addEventListener('workspacechanged',()=>task(async()=>{await refresh();await reload()}))
+ return {open,get reading(){return reading}}
 }

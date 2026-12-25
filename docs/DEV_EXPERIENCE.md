@@ -48,3 +48,10 @@
 - Cause. Filesystem instrumentation showed EPERM when renaming the original marketplace to its recovery location.
 - Fix. On Windows, wait 250 ms after a sharing error and retry that rename once only after rechecking directory identity, policy, cancellation, the installed and staged content and the absent destination. Keep modified cache data for review during rollback.
 - Boundary. Never repeat a plugin installation, cleanup or an ambiguous switch. Persistent contention leaves the original market in place. Changed data, a revoked approval or a recovery journal must stop the operation.
+
+## Manager 0.1.2 · private settings and local folders
+
+- Symptom. The same project appeared under two navigation paths. After combining private settings, applying one change could erase unrelated edits. Windows also returned root paths with different casing from the input.
+- Cause. The inner project switch did not update the outer page. Each status refresh replaced the entire form. Sync resolves environment overrides and normalizes effective paths.
+- Fix. Keep project selection in the top-level page. Retain only edited settings groups in memory and clear only the applied group. Display the resolved roots and recheck the current directory before opening. Compare Windows paths with path.relative in tests.
+- Boundary. Never retain a review ticket or automatic consent with drafts. Check current permissions, directory identity and migration status independently of path equivalence. Use isolated homes and a fake folder launcher in tests.

@@ -1,8 +1,10 @@
 # Private settings and sidebar project protocol
 
-Use Keeper 0.3.3 and Sync 0.5.3 with Manager 0.1.1 and optional Turing MCP 0.1.1. Sync exposes 36 tools. Open a new task after upgrading. This protocol controls operations inside these versions. Host visibility depends on trusted local configuration and a new task. These controls cannot disable old executables or revoke another plugin's access. A person with write access to local settings or the plugin code can change the policy. Protect the user profile.
+Use Keeper 0.3.3 and Sync 0.5.3 with Manager 0.1.2 and optional Turing MCP 0.1.1. Sync exposes 36 tools. Open a new task after upgrading. This protocol controls operations inside these versions. Host visibility depends on trusted local configuration and a new task. These controls cannot disable old executables or revoke another plugin's access. A person with write access to local settings or the plugin code can change the policy. Protect the user profile.
 
 ## Review a change
+
+In Manager, use the top-level project page to assign and grant access and the matrix to inspect permissions. Private settings has two views, private sync and recovery. Preview scope, destination and preferences separately. Other unsaved edits remain in the tab until discarded, reloaded in the browser or closed. Sync and connection checks use the saved configuration. A draft never grants approval.
 
 Use the Sync package CLI with a JSON object on standard input, or prefix its commands with `sync_` for MCP. Start with `private_status` and an empty object. Read `projects`, `target`, `switches`, `preferences`, `pending`, the local `revision`, `remoteVersion` and `history`. The first read creates no files. Keep this response local. It includes machine paths.
 

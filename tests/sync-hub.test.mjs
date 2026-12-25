@@ -249,7 +249,7 @@ test('unexpected Git trees and credential injection attempts fail closed',t=>{
 function writeKnowledge(m,patch={}) {
   const root=m.root, projectId=m.projectId
   keeper('bind',{root,projectId},m.local)
-  const input={root,knowledgeId:'portfolio',title:'作品集叙事',summary:'按任务、选择、结果整理案例。',version:1,
+  const input={root,knowledgeRequested:true,knowledgeId:'portfolio',title:'作品集叙事',summary:'按任务、选择、结果整理案例。',version:1,
     section:'作品与案例库',scenario:'简历与求职',assetType:'知识与规范',body:'先写目标，再给出修改前后的对比。',
     source:'https://example.org/portfolio',level:'reviewed',visibility:'public',validation:'verified',
     capabilities:['brush'],...patch}

@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {run} from '../plugins/turing-sync/sync.mjs'
 import {canonical} from '../plugins/turing-sync/scan.mjs'
-import {withinProject,readRegistry} from '../plugins/turing-sync/project-policy.mjs'
+import {projectEnabled,withinProject,readRegistry} from '../plugins/turing-sync/project-policy.mjs'
 import {keeper} from '../plugins/turing-keeper/core.mjs'
 
 const plugins=['keeper','sync']
@@ -285,4 +285,41 @@ test('project config requires two valid roots at preview and apply, rollback rem
   await accept(args)
   delete process.env.DEV_ROOT
   await accept(rollback(a))
+})
+
+test('optional package flags honor local grants, preserve unrelated data and roll back successive edits',async t=>{
+  const {a,cfg,file}=fixture(t)
+  const program=userToml+config('distill','catalog','three-d')
+  fs.writeFileSync(cfg,program)
+  const previous=fake+config('catalog')
+  fs.mkdirSync(path.dirname(file),{recursive:true})
+  fs.writeFileSync(file,previous)
+  await save({...link('A',a),packages:['turing-sync','three-d','turing-distill']})
+  await save(authorize('A','sync','packs'))
+  const first=await accept(project(a))
+  assert.equal(first.after['three-d'],true)
+  const disabled={id:'turing-three-d',status:'disabled'},ready={...disabled,status:'ready'}
+  assert.equal(projectEnabled(disabled,a,'A'),true)
+  const baseline=read(file)
+  fs.appendFileSync(file,'# manual edit')
+  assert.equal(projectEnabled(ready,a,'A'),false)
+  fs.writeFileSync(file,baseline)
+  assert.equal(first.after.catalog,false)
+  assert.equal(first.after.distill,false)
+  assert.equal(read(cfg),program)
+  assert.ok(!read(file).includes('turing-writing'))
+  await save({action:'assign',projectId:'A',packages:['turing-sync','web','turing-distill'],items:[]})
+  await save(authorize('A','distill'))
+  const next=await accept(project(a))
+  assert.equal(next.after['three-d'],false)
+  assert.equal(projectEnabled(ready,a,'A'),false)
+  assert.equal(next.after.web,undefined)
+  assert.equal(next.after.development,undefined)
+  assert.equal(next.after.distill,true)
+  await accept(rollback(a))
+  assert.equal(read(file),previous)
+  await accept(off)
+  assert.deepEqual(readRegistry().nativeDefaults.disabled,['turing-keeper','turing-sync','turing-distill','turing-catalog','turing-three-d'])
+  await accept(restore)
+  assert.equal(read(cfg),program)
 })

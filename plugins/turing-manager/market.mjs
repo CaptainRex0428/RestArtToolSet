@@ -2,11 +2,13 @@ import {execFile} from 'node:child_process'
 import os from 'node:os'
 import path from 'node:path'
 import fs from 'node:fs'
+import {packErrors} from './pack-service.mjs'
 import {workspaceErrors} from './workspace.mjs'
+import {packageIds,packageName,featurePackages,skillIds} from './project-policy.mjs'
 import {inventory as inspect,fold,text} from './installed.mjs'
 const win=process.platform==='win32'
 const join=path.join
-const plugins=['turing-keeper','turing-sync','turing-mcp']
+const plugins=packageIds.filter(id=>id!=='turing-manager')
 const origin='CaptainRex0428/RestArtToolSet'
 const exact=p=>path.isAbsolute(p)&&fold(fs.realpathSync.native(p))===fold(path.resolve(p))
 export function executable(){
@@ -27,10 +29,29 @@ export function inventory(){
  if(rows[2].status==='ready'&&rows[1].status==='disabled'&&rows.slice(0,2).every(r=>r.marked)){
   try{
    const record=JSON.parse(text(stateFile(),16_000_000)).nativeDefaults
-   managed=record.file===fold(path.resolve(cfg))&&[2,3].includes(record.disabled.length)&&rows.slice(0,2).every(r=>record.disabled.includes(r.id))&&record.disabled.every(id=>plugins.includes(id)&&rows.some(r=>r.id===id&&r.marked))
+   managed=record.file===fold(path.resolve(cfg))&&record.disabled.length>=2&&record.disabled.length<=plugins.length&&rows.slice(0,2).every(r=>record.disabled.includes(r.id))&&record.disabled.every(id=>plugins.includes(id)&&rows.some(r=>r.id===id&&r.marked))
   }catch{}
  }
  return {market,rows,managed}
+}
+// Use approved category labels only from the verified, installed Sync.
+export function packageMenu({rows}){
+ const byId=new Map(),labels=new Map()
+ const sync=rows.find(r=>r.id==='turing-sync'&&['ready','disabled'].includes(r.status))
+ if(sync)try{
+  const {categories}=JSON.parse(text(join(path.dirname(sync.file),'catalog.json'),65536))
+  for(const category of categories)for(const entry of category.items){
+   const id=packageName(entry.id)
+   if(!packageIds.includes(id)||entry.status==='entry'||typeof entry.name!=='string')continue
+   const name=entry.name.slice(0,72),description=String(entry.description||'').slice(0,200)
+   if(entry.id===id||'turing-'+entry.id===id)byId.set(id,{category:String(category.name).slice(0,48),name,description})
+   if(featurePackages.includes(id))labels.set('turing-'+entry.id,{name,description})
+  }
+ }catch{}
+ return rows.filter(row=>plugins.includes(row.id)&&row.version&&row.hash&&row.status!=='unverified').map(({id,version,status})=>({
+  id,version,status,feature:featurePackages.includes(id),skills:skillIds(id),...byId.get(id),
+  labels:Object.fromEntries(skillIds(id).filter(k=>labels.has(k)).map(k=>[k,labels.get(k)]))
+ }))
 }
 export function safeInfo(info){
  return {market:info.market,managed:info.managed,rows:info.rows.map(({id,version,status})=>({id,status,version:version||null}))}
@@ -45,7 +66,7 @@ export function child(file,args,input,timeout=60000){
    if(!e)return resolve(out)
    let key=''
    try{key=JSON.parse(err).error.split(/[^A-Z_]/)[0]}catch{}
-   reject(Error(e.killed?'TIMEOUT':workspaceErrors.includes(key)?key:/^SCOPE_|^PROJECT_|^PACKAGE_/.test(key)?'ACCESS':/^PRIVATE_/.test(key)?'PRIVATE':'FAILED'))
+   reject(Error(e.killed?'TIMEOUT':workspaceErrors.includes(key)||packErrors.includes(key)?key:/^SCOPE_|^PROJECT_|^PACKAGE_/.test(key)?'ACCESS':/^PRIVATE_/.test(key)?'PRIVATE':'FAILED'))
   })
   p.stdin.on('error',()=>{})
   p.stdin.end(input===undefined?'':JSON.stringify(input))
@@ -53,7 +74,9 @@ export function child(file,args,input,timeout=60000){
 }
 export async function cli(file,args,input,timeout){
  const name=path.basename(args[0],'.mjs')
- if(file!==process.execPath||!['sync','keeper'].includes(name))throw Error('SOURCE')
+ if(file!==process.execPath||!['sync','keeper','distill','catalog'].includes(name))throw Error('SOURCE')
+ if(name==='catalog'&&(args.length!==2||!['status','preview','apply'].includes(args[1])))throw Error('SOURCE')
+ if(name==='distill'&&(args.length!==2||args[1]!=='status'))throw Error('SOURCE')
  const tool=runtime(name)
  if(!tool||tool.file!==args[0])throw Error('SOURCE')
  if(tool.managed){
@@ -64,6 +87,16 @@ export async function cli(file,args,input,timeout){
   }
  }
  return child(file,args,input,timeout)
+}
+export async function catalogQuery(op,input){
+ const t=runtime('catalog')
+ if(!t)throw Error('ACCESS')
+ return JSON.parse(await cli(process.execPath,[t.file,op],input,15000))
+}
+export async function distillStatus(op,data,timeout){
+ const t=runtime('distill')
+ if(!t||op!=='status')throw Error('ACCESS')
+ return JSON.parse(await cli(process.execPath,[t.file,op],data,timeout))
 }
 export async function sync(op,data,timeout){
  const t=runtime('sync')
@@ -77,7 +110,7 @@ export function installPlan(op,ids=[]){
  if(!Array.isArray(ids)||new Set(ids).size!==ids.length)throw Error('INPUT')
  if(op==='add'&&info.market==='absent'&&!ids.length)return {exe,info,args:[['plugin','marketplace','add',origin,'--ref','main']]}
  if(info.market!=='verified'||info.managed||info.rows.some(r=>r.marked||r.status==='unverified'))throw Error('SOURCE')
- if(op!=='install'||!ids.length||!ids.every(id=>plugins.includes(id)&&info.rows.some(r=>r.id===id&&r.hash&&r.status==='missing')))throw Error('SOURCE')
+ if(op!=='install'||!ids.length||!ids.every(id=>plugins.includes(id)&&!featurePackages.includes(id)&&info.rows.some(r=>r.id===id&&r.hash&&r.status==='missing')))throw Error('SOURCE')
  return {exe,info,args:ids.map(id=>['plugin','add',id+'@restart-toolset'])}
 }
 export async function install(op,ids,before){

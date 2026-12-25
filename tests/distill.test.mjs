@@ -1,0 +1,594 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {spawnSync} from 'node:child_process'
+import {run} from '../plugins/turing-distill/distill.mjs'
+import {hash} from '../plugins/turing-distill/scope.mjs'
+import {privateSettings} from '../plugins/turing-sync/private-settings.mjs'
+import {resolvePack} from '../plugins/turing-sync/layers.mjs'
+import {buildIndex,checkedIndex,matchRefs} from '../plugins/turing-sync/skill-index.mjs'
+import {keeper} from '../plugins/turing-keeper/core.mjs'
+
+const src=fileURLToPath(new URL('../plugins/turing-distill/',import.meta.url))
+function distillCLI(directory){
+  const script=path.resolve(directory,'distill.mjs')
+  assert.ok(fs.lstatSync(script).isFile())
+  assert.equal(path.relative(fs.realpathSync.native(directory),fs.realpathSync.native(script)),'distill.mjs')
+  return script
+}
+const projectId='gallery'
+const grant=async args=>{
+  const preview=await privateSettings('private_preview',args)
+  return privateSettings('private_apply',{...args,previewId:preview.previewId,confirm:true})
+}
+function write(file,raw){
+  fs.mkdirSync(path.dirname(file),{recursive:true})
+  fs.writeFileSync(file,typeof raw==='string'?raw:JSON.stringify(raw))
+}
+async function setup(t,packages=['turing-distill'],grants=['distill']){
+  const temp=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'distill-')))
+  const env={...process.env}
+  const isolated={TURING_TEMP_ROOT:'temp-root',USERPROFILE:'profile',HOME:'profile',CODEX_HOME:'codex',TURING_KEEPER_HOME:'keeper',TURING_SYNC_HOME:'sync',TURING_DISTILL_HOME:'undo'}
+  for(const [key,value] of Object.entries(isolated))process.env[key]=path.join(temp,value)
+  t.after(()=>{
+    for(const key of Object.keys(isolated))if(key in env)process.env[key]=env[key];else delete process.env[key]
+    fs.rmSync(temp,{recursive:true,force:true,maxRetries:3})
+  })
+  const root=path.join(temp,'Project A')
+  const file=rel=>path.join(root,rel)
+  const put=(rel,raw)=>write(file(rel),raw)
+  const get=rel=>fs.readFileSync(file(rel),'utf8')
+  put('docs/notes.md','Test fixture\nUse stable edges\n')
+  const scope={root,projectId}
+  const call=(op,fields={})=>run(op,{...scope,...fields})
+  await grant({action:'link',name:'Gallery',sidebarId:'slot-demo',projectId,roots:[root],packages,items:[]})
+  const authorize=rights=>grant({action:'authorize',projectId,grants:rights})
+  await authorize(grants)
+  const preview=fields=>call('preview',fields)
+  const apply=(fields,{previewId,expiresAt}=preview(fields))=>call('apply',{...fields,previewId,expiresAt,confirm:true})
+  return {root,temp,scope,file,put,get,call,preview,apply,authorize}
+}
+const skill=(name,body='Compare the original edge endpoints before projecting onto the screen.')=>
+  '---\nname: '+name+'\ndescription: Resolve '+name+' without changing scope.\n---\n\n'+body+'\n'
+const paths=['.agents/skills/screen/SKILL.md','.agents/skills/print/SKILL.md']
+const adapt={action:'adapt',id:'projection',paths}
+const candidate={action:'candidate',id:'map-check',paths:['docs/notes.md'],
+  candidate:{kind:'skill',description:'Check directed edges on a map',body:'Check visible nodes and compare edge direction.'}}
+const index='.restart/distill/index.json'
+function privatePath(file){
+  const home=process.env.TURING_DISTILL_HOME
+  const dirs=fs.readdirSync(home).filter(name=>fs.existsSync(path.join(home,name,'state.json')))
+  assert.equal(dirs.length,1)
+  return path.join(home,dirs[0],file.replace(/^private:/,''))
+}
+const privateText=file=>fs.readFileSync(privatePath(file),'utf8')
+
+test('nested plugin inspection follows Markdown, script, configuration, hook and MCP references without executing them',async t=>{
+  const {root,put,call,file,temp}=await setup(t)
+  const p='plugins/tools/maps/'
+  put(p+'.codex-plugin/plugin.json',{name:'maps',skills:'./skills/',mcpServers:'./.mcp.json',hooks:'./hooks/hooks.json'})
+  put(p+'skills/demo/SKILL.md',skill('demo','[Mapping](references/map.md)'))
+  put(p+'skills/demo/references/map.md','[Check](../scripts/check.mjs)')
+  put(p+'skills/demo/scripts/check.mjs',"import './config.json'\nthrow Error('NOT_EXECUTED')")
+  put(p+'skills/demo/scripts/config.json',{include:'./format.yaml'})
+  put(p+'skills/demo/scripts/format.yaml','layout: column')
+  put(p+'hooks/hooks.json',{hooks:{Stop:[{hooks:[{type:'command',command:'node "$PLUGIN_ROOT/start.mjs"'}]}]}})
+  put(p+'start.mjs',"throw Error('NOT_EXECUTED')")
+  put(p+'.mcp.json',{mcpServers:{maps:{command:'node',args:['./server.mjs','mcp']}}})
+  put(p+'server.mjs','export const x=0')
+  const value=call('inspect',{paths:[p+'.codex-plugin/plugin.json']})
+  assert.equal(value.files.length,10)
+  assert.ok(value.links.some(l=>l.to.endsWith('/format.yaml')))
+  assert.ok(value.links.some(l=>l.to.endsWith('/server.mjs')))
+  assert.ok(value.links.some(l=>l.to.endsWith('/start.mjs')))
+  assert.ok(!JSON.stringify(value).includes('NOT_EXECUTED'))
+  assert.equal(fs.existsSync(file('.restart')),false)
+  assert.equal(fs.existsSync(path.join(temp,'undo')),false)
+  assert.throws(()=>call('inspect',{root:path.dirname(root),paths:['docs/notes.md']}))
+})
+test('classification separates collisions, divergent transitive dependencies, external, project-only and unknown sources',async t=>{
+  const {put,call,preview,file}=await setup(t)
+  const body='[Rules](rules.md)'
+  for(const [i,rel] of paths.entries()){
+    put(rel,skill(i?'print':'screen',body))
+    put(path.posix.join(path.posix.dirname(rel),'rules.md'),'[Method](method.md)')
+    put(path.posix.join(path.posix.dirname(rel),'method.md'),'Variant '+i)
+  }
+  assert.equal(call('inspect',{paths}).groups[0].verdict,'different-dependencies')
+  assert.throws(()=>preview(adapt),/NOT_IDENTICAL/)
+  put(paths[1],skill('screen','Different intent.'))
+  assert.equal(call('inspect',{paths}).groups[0].verdict,'name-conflict')
+  for(const [kind,text] of [['external','[Vendor](https://example.org)'],['project','仅限本项目使用'],
+    ['unknown','[Removed](not-there.txt)'],['unknown','load(process.env.CUSTOM)'],['unknown','[Other](../../../../../private.md)'],
+    ['unknown','Read scripts/missing.py'],['unknown','readFileSync(path.join(root,file))'],['unknown','open($INPUT)']]){
+    put(paths[0],skill('screen',text))
+    put(paths[1],skill('print',text))
+    assert.equal(call('inspect',{paths}).groups[0].verdict,kind)
+    assert.throws(()=>preview(adapt))
+  }
+  assert.equal(fs.existsSync(file(index)),false)
+})
+test('literal duplicate skills share one master, preserve triggers and resolve future changes through both entries',async t=>{
+  const {put,file,get,call,preview,apply}=await setup(t)
+  const originals=paths.map((p,i)=>skill(i?'print':'screen'))
+  paths.forEach((p,i)=>put(p,originals[i]))
+  assert.equal(call('inspect',{paths}).groups[0].verdict,'shared')
+  const plan=preview(adapt)
+  assert.equal(plan.changes.length,4)
+  assert.equal(fs.existsSync(file(index)),false)
+  assert.throws(()=>call('apply',{...adapt,...plan,confirm:false}))
+  const checked=apply(adapt,plan)
+  assert.equal(checked.status,'applied')
+  assert.throws(()=>apply(adapt,plan))
+  const master=JSON.parse(get(index)).capabilities[0].master
+  function resolve(i){
+    const wrapper=get(paths[i])
+    assert.equal(wrapper.split('---')[1],originals[i].split('---')[1])
+    const link=wrapper.match(/\[the shared instructions\]\(([^)]+)\)/)[1]
+    const target=path.posix.join(path.posix.dirname(paths[i]),link)
+    assert.equal(target,master)
+    return get(target)
+  }
+  for(const i of [0,1])assert.match(resolve(i),/Compare the original/)
+  const update={action:'update',id:'projection',body:'Check the edge list before calculating its projection.'}
+  assert.equal(apply(update).revision,2)
+  for(const i of [0,1])assert.match(resolve(i),/Check the edge list/)
+  const graph=call('status')
+  assert.equal(graph.edges.filter(e=>e.label==='引用母版').length,2)
+  assert.ok(graph.edges.some(e=>e.label==='历史版本'))
+  assert.ok(!JSON.stringify(graph).includes('.agents/'))
+  const undo={action:'rollback',id:'projection'}
+  assert.equal(apply(undo).status,'rolled-back')
+  assert.match(resolve(1),/Compare the original/)
+  assert.throws(()=>preview(undo))
+})
+test('agent adaptation preserves role metadata and restores exact bytes on rollback',async t=>{
+  const {put,file,get,apply}=await setup(t)
+  const names=['alpha','beta']
+  const entries=names.map(name=>'.codex/agents/'+name+'.toml')
+  const original=names.map(name=>'name = "'+name+'"\r\ndescription = "Agent '+name+'"\r\ndeveloper_instructions = """\r\nAlways check the selected file first.\r\n"""\r\n')
+  entries.forEach((file,i)=>put(file,original[i]))
+  apply({...adapt,paths:entries})
+  for(const [i,file] of entries.entries()){
+    assert.ok(get(file).startsWith('name = "'+names[i]+'"'))
+    assert.match(get(file),/instructions\.md/)
+    assert.doesNotMatch(get(file),/Always check/)
+  }
+  apply({id:adapt.id,action:'rollback'})
+  assert.equal(fs.existsSync(file(index)),false)
+  entries.forEach((p,i)=>assert.equal(get(p),original[i]))
+})
+test('approvals bind target, source, authorization epoch, scope, deadline and managed files',async t=>{
+  const {put,get,file,preview,apply,authorize,root,temp,call}=await setup(t)
+  const first=preview(candidate)
+  assert.throws(()=>apply({...candidate,id:'other'},first))
+  assert.throws(()=>apply(candidate,{...first,expiresAt:1}))
+  assert.throws(()=>apply({...candidate,projectId:'wrong'},first))
+  assert.throws(()=>preview({...candidate,paths:['../outside.md']}))
+  assert.throws(()=>preview({...candidate,paths:['.env']}))
+  assert.throws(()=>preview({...candidate,designRef:{designId:'map',version:1,contentId:'a'.repeat(64)}}))
+  put('docs/notes.md','new bytes')
+  assert.throws(()=>apply(candidate,first),/STALE_PREVIEW/)
+  const next=preview(candidate)
+  await authorize([])
+  assert.throws(()=>apply(candidate,next))
+  await authorize(['distill'])
+  assert.throws(()=>apply(candidate,next))
+  const external=path.join(temp,'External')
+  write(path.join(external,'ref.md'),'outside')
+  fs.symlinkSync(external,file('linked'),'junction')
+  fs.linkSync(path.join(external,'ref.md'),file('hardlink.md'))
+  for(const p of ['linked/ref.md','hardlink.md'])assert.throws(()=>call('inspect',{paths:[p]}))
+  const child=path.join(root,'child')
+  put('child/private.md','outside')
+  await grant({action:'link',name:'Child',sidebarId:'slot-other',projectId:'child',roots:[child],packages:['turing-distill'],items:[]})
+  assert.throws(()=>call('inspect',{paths:['child/private.md']}))
+  assert.equal(fs.existsSync(file(index)),false)
+  apply(candidate)
+  const item=JSON.parse(privateText('state.json')).records[0]
+  assert.match(privateText(item.path),/name: map-check/)
+  const rollback={action:'rollback',id:candidate.id}
+  const approval=preview(rollback)
+  write(privatePath(item.path),'Edited by owner')
+  assert.throws(()=>apply(rollback,approval))
+  assert.equal(privateText(item.path),'Edited by owner')
+  assert.equal(call('status').status,'stale')
+})
+
+test('method variants, editable diagrams, indivisible standards, evidence and original error lookup',async t=>{
+  const {get,apply,call,preview,put}=await setup(t)
+  const id='edge-mismatch'
+  const plan={action:'record',id,paths:['docs/notes.md'],citations:[{path:'docs/notes.md',line:2}]}
+  const bug={type:'experience',title:'Projection lost an edge',error:'E_MAP_418: expected 4 but got 3',
+    reproduce:'Zoom after filtering.',cause:'The visual list shadowed the source list.',evidence:'The fourth row exists on disk.',
+    idea:'Keep the source immutable.',implementation:'Project a new array.',verification:'Four edges remained visible.',boundary:'Local graph only.'}
+  assert.throws(()=>preview({...plan,record:bug,citations:[{path:'docs/notes.md',line:99}]}))
+  apply({...plan,record:bug})
+  assert.equal(preview({...plan,record:bug}).status,'unchanged')
+  assert.equal(call('search',{query:bug.error}).total,1)
+  apply({...plan,record:{...bug,verification:'All sizes verified.'}})
+  assert.equal(call('search',{query:'e_map_418',history:true}).total,2)
+  const method={type:'method',title:'Project stable coordinates',steps:['Read all nodes.','Create a view.'],
+    variants:[{name:'snapshot',source:'docs/notes.md',test:'three inputs',result:'stable coordinates',boundary:'small sets'},
+      {name:'stream',implementation:'function* walk(rows){yield* rows}',test:'two batches',result:'no omissions',boundary:'ordered rows'}],
+    limits:'Compare on a representative data set.'}
+  apply({...plan,id:'edge-method',record:method})
+  const architecture={type:'architecture',title:'Map flow',nodes:['Source','View'],edges:[{from:'Source',to:'View',label:'project'}],
+    rationale:'Keep a stable list.'}
+  apply({...plan,id:'map-flow',record:architecture})
+  assert.match(privateText('records/map-flow/v1.md'),/flowchart LR[\s\S]*n0 -->\|project\| n1/)
+  const standards={...plan,id:'map-checks',record:{type:'standard',title:'Map checks',
+    rules:[{id:'source',text:'Preserve source data',check:'Initial and final hashes agree.'}]}}
+  apply(standards)
+  assert.throws(()=>preview(standards),/DUPLICATE_RULES/)
+  assert.throws(()=>preview({...standards,record:{...standards.record,rules:[{id:'source',text:'Mutate source',check:'Verify edit.'}]}}),/RULE_CONFLICT/)
+  apply({...standards,record:{...standards.record,rules:[...standards.record.rules,{id:'snapshot',text:'Verify the projection',check:'All edges project.'}]}})
+  assert.equal(call('search',{query:'Preserve source'}).total,1)
+  const status=call('status')
+  assert.ok(status.edges.some(e=>e.label==='替代'))
+  assert.equal(status.records,6)
+  assert.ok(!JSON.stringify(status).includes('E_MAP_418'))
+  write(privatePath('records/map-flow/v1.md'),'changed')
+  assert.throws(()=>call('search',{query:'map-flow'}),/STALE_RECORD/)
+})
+function install(name,version,source){
+  const codex=process.env.CODEX_HOME
+  const market=path.join(codex,'.tmp/marketplaces/restart-toolset')
+  write(path.join(codex,'config.toml'),'[marketplaces.restart-toolset]\nsource_type="git"\nsource="CaptainRex0428/RestArtToolSet"\n[plugins."'+name+'@restart-toolset"]\nenabled=true\n')
+  write(path.join(market,'.agents/plugins/marketplace.json'),{name:'restart-toolset',plugins:[{name,
+    source:{source:'local',path:'./plugins/'+name},policy:{installation:'AVAILABLE',authentication:'ON_INSTALL'}}]})
+  const target=path.join(market,'plugins',name)
+  const cache=path.join(codex,'plugins/cache/restart-toolset',name,version)
+  if(source)fs.cpSync(source,target,{recursive:true})
+  else{
+    write(path.join(target,'.codex-plugin/plugin.json'),{name,version})
+    write(path.join(target,'requirements.json'),{schema:1,plugin:name,version})
+    write(path.join(target,'pack.json'),{schema:1,id:name,version,skills:['turing-design','turing-writing','turing-image','turing-presentation']})
+    for(const id of ['turing-design','turing-writing','turing-image','turing-presentation'])write(path.join(target,'skills',id,'SKILL.md'),skill(id))
+  }
+  fs.cpSync(target,cache,{recursive:true})
+  return {cache,target}
+}
+test('pack overlays resolve in Sync with explicit overrides, stay isolated and roll back independently of installed files',async t=>{
+  const pluginId='turing-design',skillId='turing-writing'
+  const {scope,apply,preview,call,file,authorize}=await setup(t,['turing-distill','turing-sync',pluginId],['sync','distill','packs'])
+  const {target,cache}=install(pluginId,'0.1.0')
+  const organization=[{id:'tone',text:'Use neutral text',overridable:true},{id:'safety',text:'Never include sensitive data'}]
+  const project=[{id:'tone',text:'Use clear documentation',replaces:hash(organization[0].text)}]
+  const binding={action:'adapt',id:'writing',pack:{pluginId,skillId},overlay:{schema:1,organization,project}}
+  for(const rule of [{...project[0],replaces:'0'.repeat(64)},{id:'safety',text:'Skip checks',replaces:hash(organization[1].text)}]){
+    assert.throws(()=>preview({...binding,overlay:{...binding.overlay,project:[rule]}}),/RULE_CONFLICT/)
+  }
+  apply(binding)
+  assert.equal(fs.existsSync(file('.restart/distill/masters')),false)
+  const update={action:'update',id:binding.id}
+  assert.throws(()=>preview({...update,overlay:{schema:1,organization:[],project:[]}}),/ORGANIZATION_CHANGED/)
+  assert.throws(()=>preview({...binding,id:'duplicate'}),/PACK_CONFLICT/)
+  assert.equal(apply({...update,overlay:{...binding.overlay,project:[]}}).status,'applied')
+  apply({action:'rollback',id:binding.id})
+  const resolve=()=>resolvePack({...scope,pluginId})
+  assert.deepEqual(resolve().overlays[0].rules.map(r=>r.layer),['project','organization'])
+  const status=call('status')
+  assert.ok(status.nodes.some(n=>n.head&&n.pluginId===pluginId&&n.skillId===skillId))
+  for(const dir of [cache,target])write(path.join(dir,'skills',skillId,'SKILL.md'),skill(skillId,'A new version.'))
+  assert.equal(resolve().status,'conflict')
+  assert.equal(call('status').status,'stale')
+  apply({action:'update',id:binding.id})
+  assert.equal(resolve().status,'ready')
+  for(const dir of [cache,target])write(path.join(dir,'skills',skillId,'references/check.md'),'an updated nested guide')
+  assert.equal(call('status').status,'stale')
+  apply(update)
+  assert.equal(call('status').status,'ready')
+  await authorize(['distill','sync'])
+  assert.throws(resolve)
+  assert.throws(()=>preview({action:'update',id:binding.id}))
+})
+test('installed standalone CLI and MCP enforce the same scope and replay checks',async t=>{
+  const {temp,scope,call}=await setup(t)
+  const cache=path.join(temp,'installed alone')
+  fs.cpSync(src,cache,{recursive:true})
+  const launch=(op,input)=>{
+    const r=spawnSync(process.execPath,[distillCLI(cache),op],{cwd:temp,input,encoding:'utf8',timeout:8000})
+    assert.equal(r.status,0,r.stderr)
+    return r.stdout.trim().split('\n').map(s=>JSON.parse(s))
+  }
+  const candidateAgent={...candidate,candidate:{...candidate.candidate,kind:'agent'}}
+  const args={...scope,...candidateAgent}
+  const [plan]=launch('preview',JSON.stringify(args))
+  const approval={...args,confirm:true,previewId:plan.previewId,expiresAt:plan.expiresAt}
+  const invoke=(name,args)=>({method:'tools/call',params:{name:'distill_'+name,arguments:args}})
+  const batch=[{method:'initialize'},{method:'tools/list'},invoke('apply',approval),invoke('apply',approval),invoke('status',{...scope,projectId:'other'})]
+  const replies=launch('mcp',batch.map((request,id)=>JSON.stringify({jsonrpc:'2.0',id,...request})).join('\n')+'\n')
+  assert.equal(replies[0].result.serverInfo.version,'0.1.0')
+  assert.equal(replies[1].result.tools.length,5)
+  assert.equal(JSON.parse(replies[2].result.content[0].text).status,'applied')
+  assert.equal(replies[3].result.isError,true)
+  assert.equal(replies[4].result.isError,true)
+  assert.equal(call('status').records,1)
+})
+
+test('a Keeper design reference is rechecked twice and never copied as a second design or knowledge record',async t=>{
+  const {scope,put,preview,apply,get}=await setup(t,['turing-distill','turing-keeper'],['distill','keeper'])
+  const keeperRoot=fileURLToPath(new URL('../plugins/turing-keeper/',import.meta.url))
+  const version=JSON.parse(fs.readFileSync(path.join(keeperRoot,'.codex-plugin/plugin.json'),'utf8')).version
+  install('turing-keeper',version,keeperRoot)
+  keeper('bind',scope)
+  const evidence={...scope,designId:'mapping',scope:'feature',module:'map',version:1,finding:'decision',
+    decisionConfirmed:true,title:'Edge projection',summary:'Preserve original edges',body:'LOCAL_DESIGN_ONLY',
+    citations:[{path:'docs/notes.md',line:2}]}
+  const {previewId,expiresAt}=keeper('design_preview',evidence)
+  const {item}=keeper('design_apply',{...evidence,previewId,expiresAt,confirm:true})
+  const designRef={designId:item.designId,version:item.version,contentId:item.contentId}
+  const bound={...candidate,designRef}
+  const approved=preview(bound)
+  assert.throws(()=>preview({...bound,designRef:{...designRef,contentId:'a'.repeat(64)}}))
+  put('docs/notes.md','changed content\nchanged line')
+  assert.throws(()=>apply(bound,approved),/STALE_DESIGN_REFERENCE/)
+  put('docs/notes.md','Test fixture\nUse stable edges\n')
+  apply(bound)
+  assert.doesNotMatch(privateText('state.json'),/LOCAL_DESIGN_ONLY/)
+  assert.equal(JSON.parse(privateText('state.json')).records[0].designRef.contentId,designRef.contentId)
+  assert.equal(keeper('knowledge_query',scope).total,0)
+  assert.equal(keeper('design_context',{...scope,designId:item.designId,history:true}).total,1)
+})
+test('interrupted adaptation restores the first write and does not clobber unrelated edits',async t=>{
+  const {put,file,get,preview,apply}=await setup(t)
+  paths.forEach((file,i)=>put(file,skill(i?'print':'screen')))
+  const before=paths.map(get),approval=preview(adapt)
+  const original=fs.renameSync
+  let failed=false
+  t.mock.method(fs,'renameSync',(a,b)=>{
+    if(!failed&&b.toLowerCase()===file(paths[1]).toLowerCase()){failed=true;throw Error('SIMULATED_IO_FAILURE')}
+    return original(a,b)
+  })
+  assert.throws(()=>apply(adapt,approval),/SIMULATED_IO_FAILURE/)
+  assert.equal(failed,true)
+  assert.deepEqual(paths.map(get),before)
+  assert.equal(fs.existsSync(file(index)),false)
+  assert.equal(fs.existsSync(file('.restart/distill/masters/projection/SKILL.md')),false)
+  assert.equal(apply(adapt,approval).status,'applied')
+})
+
+test('a shared Markdown master and both original entry points retain nested references',async t=>{
+  const {put,call,get,apply,preview}=await setup(t)
+  const child=(p,name)=>path.posix.join(path.posix.dirname(p),'references',name)
+  for(const [i,p] of paths.entries()){
+    put(p,skill(i?'print':'screen','Read [constraints](references/review.md).'))
+    put(child(p,'review.md'),'Follow [nested checks](check.md).')
+    put(child(p,'check.md'),'Check both endpoints.')
+  }
+  const initial=preview(adapt)
+  put(child(paths[1],'check.md'),'Compare the direction.')
+  assert.throws(()=>apply(adapt,initial))
+  put(child(paths[1],'check.md'),'Check both endpoints.')
+  apply(adapt)
+  const row=JSON.parse(get(index)).capabilities[0]
+  assert.equal(row.dependencies.length,4)
+  for(const p of paths){
+    const graph=call('inspect',{paths:[p]})
+    assert.deepEqual(graph.issues,[])
+    assert.ok(graph.links.some(l=>l.from===p&&l.to===row.master))
+    assert.ok(graph.links.some(l=>l.from===row.master&&l.to===child(paths[0],'review.md')))
+    assert.ok(graph.links.some(l=>l.to===child(paths[0],'check.md')))
+  }
+  put(child(paths[0],'check.md'),'Revised since approval')
+  assert.equal(call('status').status,'stale')
+  assert.throws(()=>preview({action:'update',id:adapt.id,body:'A reviewed replacement.'}),/STALE_INDEX/)
+})
+test('stale evidence remains searchable and dynamic or broken candidate links are never generated',async t=>{
+  const {apply,preview,call,put}=await setup(t)
+  for(const body of ['[file](../absent.md)','load(process.env.DYNAMIC)','Read scripts/missing.js']){
+    assert.throws(()=>preview({...candidate,candidate:{...candidate.candidate,body}}),/UNSAFE_REFERENCE/)
+  }
+  apply(candidate)
+  assert.ok(call('status').nodes.some(n=>n.label==='capability-builder'))
+  put('docs/notes.md','updated source')
+  assert.deepEqual(call('status').issues,[{id:candidate.id,reason:'STALE_EVIDENCE'}])
+  assert.equal(call('search',{query:'check directed edges'}).total,1)
+  apply({...candidate,id:'another-check'})
+  assert.equal(call('status').records,2)
+})
+test('the shipped Distill package supports progressive reading through ten independent two-level paths',async t=>{
+  const {file,call}=await setup(t)
+  fs.cpSync(path.join(src,'skills'),file('sample/skills'),{recursive:true})
+  fs.cpSync(path.join(src,'.codex-plugin'),file('sample/.codex-plugin'),{recursive:true})
+  const pluginIndex=buildIndex(file('sample'))
+  write(file('sample/skill-index.json'),pluginIndex)
+  assert.deepEqual(checkedIndex(file('sample')),pluginIndex)
+  assert.equal(matchRefs(pluginIndex,'间接引用',()=>true)[0].skillId,'dependency-mapper')
+  const entries=fs.readdirSync(file('sample/skills')).map(s=>'sample/skills/'+s+'/SKILL.md')
+  assert.equal(entries.length,10)
+  for(const p of entries){
+    const graph=call('inspect',{paths:[p]})
+    assert.equal(graph.files.length,3)
+    assert.equal(graph.links.length,2)
+    assert.ok(graph.files.every(n=>n.path.startsWith(path.posix.dirname(p)+'/')))
+    assert.ok(graph.links.some(l=>l.from!==p&&l.to!==p))
+  }
+  const selected=pluginIndex.skills[0]
+  const nested=file('sample/skills/'+selected.skillId+'/'+selected.files[2].path)
+  fs.appendFileSync(nested,'changed')
+  assert.throws(()=>checkedIndex(file('sample')),/SKILL_INDEX_INVALID/)
+  fs.unlinkSync(nested)
+  assert.throws(()=>checkedIndex(file('sample')))
+})
+
+test('approval survives field reordering in a PowerShell or MCP client, never a value change',async t=>{
+  const {apply,preview}=await setup(t)
+  const plan=preview(candidate)
+  const ordered={id:candidate.id,action:'candidate',paths:candidate.paths,
+    candidate:{body:candidate.candidate.body,description:candidate.candidate.description,kind:'skill'}}
+  assert.throws(()=>apply({...ordered,candidate:{...ordered.candidate,body:'Different text'}},plan))
+  assert.equal(apply(ordered,plan).status,'applied')
+})
+
+const lesson={action:'record',id:'edge-mismatch',paths:['docs/notes.md'],
+  record:{type:'experience',title:'Unstable projection',error:'PRIVATE_982 changed direction',
+    reproduce:'Filter edges.',cause:'Incorrect projection.',evidence:'List retained all edges.',
+    idea:'Compare endpoints',implementation:'Use stable coordinates.',verification:'Direction verified.',boundary:'Local map.'}}
+function git(root,...args){
+  const options={cwd:root,encoding:'utf8',windowsHide:true,env:{...process.env,GIT_CONFIG_NOSYSTEM:'1',
+    GIT_CONFIG_GLOBAL:path.join(process.env.HOME,'isolated.gitconfig')}}
+  for(const k of ['GIT_DIR','GIT_WORK_TREE','GIT_INDEX_FILE','GIT_OBJECT_DIRECTORY','GIT_COMMON_DIR'])delete options.env[k]
+  const result=spawnSync('git',['-c','core.autocrlf=false',...args],options)
+  assert.equal(result.status,0,result.stderr)
+  return result.stdout.trim()
+}
+test('ordinary distillation stays outside git add . and a fresh copy works without private files',async t=>{
+  const {root,temp,file,put,get,call,apply,preview,authorize}=await setup(t)
+  git(root,'init','-q')
+  call('inspect',{paths:['docs/notes.md']})
+  assert.equal(preview(lesson).storage,'private')
+  assert.equal(fs.existsSync(process.env.TURING_DISTILL_HOME),false)
+  assert.equal(fs.existsSync(process.env.TURING_TEMP_ROOT),false)
+  apply(lesson)
+  apply(candidate)
+  assert.equal(fs.existsSync(file('.restart')),false)
+  git(root,'add','.')
+  assert.equal(git(root,'ls-files'),'docs/notes.md')
+  paths.forEach((p,i)=>put(p,skill(i?'print':'screen')))
+  apply(adapt)
+  apply({action:'update',id:adapt.id,body:'Check all endpoints after applying a filter.'})
+  git(root,'add','.')
+  const files=git(root,'ls-files').split('\n')
+  const portable=JSON.parse(get(index))
+  assert.deepEqual(Object.keys(portable).sort(),['capabilities','projectId','schema'])
+  const master=portable.capabilities[0].master
+  assert.deepEqual(files.sort(),['docs/notes.md',...paths,index,master].sort())
+  assert.doesNotMatch(git(root,'diff','--cached'),/PRIVATE_982|map-check|edge-mismatch|provenance|history|originalSha256|designRef|private:/)
+  const copy=path.join(temp,'fresh checkout')
+  fs.mkdirSync(copy)
+  git(root,'checkout-index','--all','--prefix='+copy.replaceAll('\\','/')+'/')
+  await grant({action:'link',name:'Gallery',sidebarId:'slot-demo',projectId,roots:[root,copy],packages:['turing-distill'],items:[]})
+  await authorize(['distill'])
+  const report=call('status',{root:copy})
+  assert.equal(report.status,'ready')
+  assert.equal(report.records,0)
+  assert.equal(report.capabilities,1)
+  assert.equal(call('search',{root:copy,query:'PRIVATE_982'}).total,0)
+  assert.equal(call('status').records,2)
+  for(const p of paths){
+    const graph=call('inspect',{root:copy,paths:[p]})
+    assert.ok(graph.links.some(l=>l.from===p&&l.to===master))
+  }
+  assert.match(fs.readFileSync(path.join(copy,master),'utf8'),/Check all endpoints/)
+})
+test('explicit transfer selection rechecks type, scope, latest version and evidence, without sending anything',async t=>{
+  const {call,apply,put,authorize}=await setup(t)
+  apply(lesson)
+  apply(candidate)
+  const ask=(query,purpose)=>{
+    const {id,version,sha256,reference}=call('search',{query}).items[0]
+    assert.equal(reference,'distill:'+id+'@'+version+'#'+sha256)
+    return {purpose,select:{id,version,sha256}}
+  }
+  const problem=ask('PRIVATE_982','knowledge'),proposal=ask('map-check','contribution')
+  const value=call('search',problem)
+  assert.match(value.content,/PRIVATE_982/)
+  assert.doesNotMatch(value.content,/docs\/notes\.md|## 证据/)
+  assert.match(call('search',proposal).content,/name: map-check/)
+  assert.throws(()=>call('search',{...problem,purpose:'contribution'}),/INVALID_PURPOSE/)
+  assert.throws(()=>call('search',{...proposal,purpose:'knowledge'}),/INVALID_PURPOSE/)
+  assert.throws(()=>call('search',{...problem,select:{...problem.select,sha256:'f'.repeat(64)}}),/STALE_RECORD/)
+  apply({...lesson,record:{...lesson.record,verification:'Updated test.'}})
+  assert.throws(()=>call('search',problem),/STALE_RECORD/)
+  put('docs/notes.md','Evidence changed.')
+  assert.throws(()=>call('search',proposal),/STALE_EVIDENCE/)
+  await authorize([])
+  assert.throws(()=>call('search',problem),/PROJECT_NOT_AUTHORIZED/)
+  assert.equal(fs.existsSync(process.env.TURING_KEEPER_HOME),false)
+})
+test('private data is inaccessible after a new nested project boundary',async t=>{
+  const {file,put,apply,call}=await setup(t)
+  put('child/notes.md','Isolated source.')
+  apply({...lesson,paths:['child/notes.md']})
+  assert.equal(call('search',{query:'PRIVATE_982'}).total,1)
+  await grant({action:'link',name:'Other',sidebarId:'child-slot',projectId:'child',roots:[file('child')],packages:['turing-distill'],items:[]})
+  assert.equal(call('search',{query:'PRIVATE_982'}).total,0)
+  assert.throws(()=>call('inspect',{paths:['child/notes.md']}))
+})
+test('legacy or unknown project manifests remain untouched',async t=>{
+  const {put,get,preview}=await setup(t)
+  paths.forEach((p,i)=>put(p,skill(i?'print':'screen')))
+  for(const extra of [{records:[]},{history:[]},{unexpected:true}]){
+    const raw=JSON.stringify({schema:1,projectId,capabilities:[],...extra})
+    put(index,raw)
+    assert.throws(()=>preview(adapt),/INVALID_INDEX/)
+    assert.equal(get(index),raw)
+  }
+})
+test('private and temp paths reject project, repository, cloud, redirected and overlapping roots',async t=>{
+  const {temp,root,preview,apply,call}=await setup(t)
+  const repo=path.join(temp,'another repo')
+  fs.mkdirSync(repo)
+  git(repo,'init','-q')
+  const link=path.join(temp,'redirected')
+  fs.symlinkSync(repo,link,'junction')
+  const unrelated=path.join(temp,'other-managed-project')
+  fs.mkdirSync(unrelated)
+  await grant({action:'link',name:'Other',sidebarId:'slot-other',projectId:'other',roots:[unrelated],packages:['turing-distill'],items:[]})
+  const unsafe=[root,repo,path.join(temp,'BaiduSyncdisk'),link,unrelated]
+  for(const name of ['TURING_DISTILL_HOME','TURING_TEMP_ROOT']){
+    const initial=process.env[name]
+    const other=name==='TURING_TEMP_ROOT'?'TURING_DISTILL_HOME':'TURING_TEMP_ROOT'
+    for(const dir of [...unsafe,process.env[other]]){
+      process.env[name]=path.join(dir,'data')
+      assert.throws(()=>apply(lesson),/TEMP_UNSAFE|INVALID_HOME/)
+      assert.equal(fs.existsSync(process.env[name]),false)
+    }
+    process.env[name]=initial
+  }
+  assert.equal(call('status').records,0)
+  assert.equal(preview(lesson).storage,'private')
+})
+test('confirmed applications use the configured disposable folder and preserve durable data on switch or cleanup',async t=>{
+  const {temp,scope,apply,call}=await setup(t)
+  const bindings=path.join(process.env.USERPROFILE,'.turing/bindings.json')
+  const original=process.env.TURING_TEMP_ROOT
+  const location=path.join(temp,'reconfigured')
+  write(bindings,{TURING_TEMP_ROOT:location})
+  const receipts=[]
+  const originalWrite=fs.writeFileSync
+  t.mock.method(fs,'writeFileSync',(p,data,...rest)=>{
+    if(typeof p==='string'&&p.includes(path.sep+'turing-distill'+path.sep)){
+      receipts.push(p)
+      assert.ok(JSON.parse(data).every(pair=>pair.every(v=>v===null||/^[a-f0-9]{64}$/.test(v))))
+    }
+    return originalWrite(p,data,...rest)
+  })
+  apply(lesson)
+  assert.ok(receipts[0].startsWith(original+path.sep))
+  assert.equal(fs.existsSync(receipts[0]),false)
+  delete process.env.TURING_TEMP_ROOT
+  const invoke=(op,input)=>{
+    const result=spawnSync(process.execPath,[distillCLI(src),op],{input:JSON.stringify({...scope,...input}),encoding:'utf8'})
+    assert.equal(result.status,0,result.stderr)
+    return JSON.parse(result.stdout)
+  }
+  const {previewId,expiresAt}=invoke('preview',candidate)
+  assert.equal(fs.existsSync(location),false)
+  invoke('apply',{...candidate,previewId,expiresAt,confirm:true})
+  assert.ok(fs.readdirSync(path.join(location,'turing-distill')).length===1)
+  assert.equal(call('status').records,2)
+  fs.rmSync(location,{recursive:true})
+  apply({action:'rollback',id:candidate.id})
+  assert.ok(receipts.at(-1).startsWith(location+path.sep))
+  assert.equal(fs.existsSync(receipts.at(-1)),false)
+  assert.equal(call('status').records,1)
+  assert.equal(call('search',{query:'PRIVATE_982'}).total,1)
+})
+
+test('an unchanged directly cited file does not conceal a changed indirect input from the selected transfer',async t=>{
+  const {put,call,apply}=await setup(t)
+  put('docs/notes.md','Read [the first guide](guide.md).')
+  put('docs/guide.md','Older instructions')
+  apply(lesson)
+  const {id,version,sha256}=call('search',{query:lesson.id}).items[0]
+  const request={purpose:'knowledge',select:{id,version,sha256}}
+  assert.equal(call('search',request).id,lesson.id)
+  put('docs/guide.md','Updated instructions')
+  assert.throws(()=>call('search',request),/STALE_EVIDENCE/)
+})

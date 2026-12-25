@@ -1,6 +1,6 @@
-# Turing Keeper 0.3.3
+# Turing Keeper 0.4.0
 
-项目进度可以附上文件依据，灵感只需正文或出处。首次关联侧边栏项目后，默认只允许已授权项目使用 Keeper。尚未接入管理的旧环境仍可按目录记事。只有编号、目录都相同，才能沿用旧绑定。移动目录后请重新关联，历史不会自动迁移。
+记项目进度时请附上文件依据。随手记个想法，写一条项目笔记就行。首次关联侧边栏项目后，默认只允许已授权项目使用 Keeper。尚未接入管理的旧环境仍可按目录记事。只有编号、目录都相同，才能沿用旧绑定。移动目录后请重新关联，历史不会自动迁移。
 
 ## 查询一个侧栏项目
 
@@ -37,7 +37,15 @@
 
 只分配单项权限时，查询需同时允许 `keeper_design_context` 和 `keeper_knowledge_query`。预览还需两项 `preview` 权限，写入再加两项 `apply` 权限，分别对应 `keeper_design_` 和 `keeper_knowledge_`。排除任一必需操作都会阻止相应请求。
 
-## 保存没有附件的灵感
+## 先分清保存位置
+
+工作成果默认留在项目。你说「把这个想法记在项目里」，助手可用 `keeper_preview` 和 `keeper_apply` 保存本机笔记。此时选 `kind=note`，可以不附文件。笔记只出现在 `keeper_query`，知识查询、设计回顾和 Sync 的私有交换、公开队列都不会带出它。
+
+「记下这次的设计决定」用 Keeper 的设计记录。「提炼成其他项目能用的方法」用另行授权的 Distill。两者各自处理，只保存你选的那份结果。
+
+## 明确要求存入知识库时
+
+只有你指明「把这条放进我的知识库」，助手才可在预览和确认保存时传 `knowledgeRequested=true`。这一步先保存本机知识条目。发往你配置的仓库还要在 Sync 单独核对目标和条目，公开发布需明确同意。旧条目和已批准的队列保持原状。
 
 先绑定当前项目。你可以说「把这个展览导览的想法存进灵感库，只放本机」。助手会整理标题、摘要和正文，给你看预览。你也可以只填资料出处。已有文件的测试记录仍可用原来的 `preview` 和 `apply`。
 
@@ -47,7 +55,7 @@
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 node ./keeper.mjs knowledge_catalog
 $idea = @{
-  root=$project; knowledgeId='map-idea'; version=1
+  root=$project; knowledgeRequested=$true; knowledgeId='map-idea'; version=1
   title='手绘导览'; summary='用观众的路线讲故事'; body='先画一张草图，标出观众停留的位置。'
   section='灵感库'; scenario='设计与创作'; assetType='知识与规范'
   validation='inspiration'
@@ -74,15 +82,16 @@ Invoke-TuringKeeperLocal knowledge_query @{root=$project; section='灵感库'; q
 
 ## 自动提醒
 
-先在 Codex 中审阅并信任 Hook。未绑定、当前目录与绑定目录不符或暂停时，三个 Hook 都保持静默。不开启 Hook 也能用 MCP 或命令行。
+先在 Codex 中审阅并信任 Hook。未绑定、当前目录与绑定目录不符或暂停时，两个 Hook 都保持静默。不开启 Hook 也能用 MCP 或命令行。
 
 | 触发时机 | Keeper 的操作 |
 | --- | --- |
 | `UserPromptSubmit` | 提醒助手按需查阅本项目的记录，不把历史内容直接插入对话。 |
 | `PostToolUse` | 仅匹配本插件的 `keeper_bind`。绑定结果与本机项目、目录、修订号一致后，提醒助手可以查询。 |
-| `Stop` | 临时检查最后一条助手回复中的完成信号。例如「已修复导出错误，测试通过」可能让 Codex 继续一轮，核对文件依据并准备预览。 |
 
-收尾判断依赖中英文关键词，可能误判或漏判。已有预览或入库提示、缺少会话或轮次标识，以及 Hook 已触发续轮时都会跳过相应检查。建议的 `eventId` 来自会话和轮次标识的哈希，已按该编号保存的记录不会再次触发续轮。使用其他编号时请先查重。
+普通完成消息不会触发续轮。已绑定的项目里，助手只在收尾发现原创、已验证、能用于其他项目的实质经验时调用 `keeper_finish`。它会核对证据文件、验证结果和另一处用途。符合条件的新经验合并成一次询问。你可以直接说「仅留项目」或「这次不建议」。设 `TURING_KEEPER_SUGGESTIONS=0` 可关闭这类建议。
+
+去重只在本机保存轮次和摘要的指纹。同一个受管项目的不同目录共用一份，换个会话也不会重复询问相同摘要。改写摘要可能再次触发。助手负责判断经验是否原创、验证是否充分，程序检查字段和文件，无法代替实际测试。
 
 Hook 不打开会话文件，不保存聊天，也不会执行 `keeper_apply`。你可以直接说「这次不要记录」。即使出现提醒，助手也应遵守你的选择。只有你确认具体预览后，助手才可保存记录。
 
@@ -112,11 +121,11 @@ Invoke-TuringKeeperLocal query @{root=$project; query='demo-01'}
 Invoke-TuringKeeperLocal status $base
 ```
 
-用 `Invoke-TuringKeeperLocal pause $base` 暂停，用 `Invoke-TuringKeeperLocal resume $base` 恢复。暂停期间可查状态，不能查记录或新增内容。MCP 的 15 个工具分别在命令名前加 `keeper_`，参数与命令行 JSON 一致。
+用 `Invoke-TuringKeeperLocal pause $base` 暂停，用 `Invoke-TuringKeeperLocal resume $base` 恢复。暂停期间可查状态，不能查记录或新增内容。MCP 的 16 个工具分别在命令名前加 `keeper_`，参数与命令行 JSON 一致。
 
 ## 写入边界
 
-- 记录类型可选 `progress`、`decision`、`test`、`fix` 和 `blocker`。重复提交同一个事件时沿用 `eventId`。内容相同会返回 `unchanged`，同号不同内容会报错。
+- 记录类型可选 `note`、`progress`、`decision`、`test`、`fix` 和 `blocker`。重复提交同一个事件时沿用 `eventId`。内容相同会返回 `unchanged`，同号不同内容会报错。
 - 每次预览有效期 15 分钟。旧式项目记录的证据限项目内 1 至 8 个现有文件，使用正斜杠相对路径。Keeper 只核对文件大小和修改时间，不读取正文或计算内容哈希。大小和修改时间都相同的改动无法识别。项目修订或证据信息变化后需重新预览。
 - 命令行允许使用者自行传入确认参数，无法独立验证是谁批准了预览。请只在可信的本机环境中使用。
 - 记录以明文 JSON 保存在 `~/.turing/toolset/keeper/`，可通过 `TURING_KEEPER_HOME` 指定本机绝对目录。不要选择仓库或同步目录。程序不保存对话，不访问网络，不修改项目文件。摘要限制为 500 个字符，内置筛查只覆盖部分常见敏感格式。提交前请自行去除身份信息、机密和凭据，包括文件名中的敏感内容。

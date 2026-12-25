@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "turing_catalog": {
+      "command": "node",
+      "cwd": ".",
+      "args": [
+        "./catalog.mjs",
+        "mcp"
+      ]
+    }
+  }
+}

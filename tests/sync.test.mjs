@@ -88,10 +88,27 @@ test('stdio MCP and stdin CLI work from an unrelated cwd',t=>{
   const frames=['initialize','tools/list','tools/call'].map((method,i)=>JSON.stringify({jsonrpc:'2.0',id:i,method,params:{name:'sync_preview',arguments:{root}}}))
   const reply=exec('mcp',frames.join('\n')+'\n')
   const answers=reply.stdout.trim().split('\n').map(line=>JSON.parse(line).result)
-  assert.equal(answers[1].tools.length,36)
+  assert.equal(answers[1].tools.length,41)
   assert.deepEqual(answers[1].tools.map(t=>t.name).filter(n=>n.startsWith('sync_asset_')).sort(),
     ['sync_asset_apply','sync_asset_preview','sync_asset_status'])
   assert.deepEqual(answers[1].tools.map(t=>t.name).filter(n=>n.startsWith('sync_scope_')).sort(),
     ['sync_scope_apply','sync_scope_preview','sync_scope_status'])
   assert.equal(JSON.parse(answers[2].content[0].text).target.skill,1)
+})
+
+test('a package index detects indirect file changes without following redirected references',t=>{
+  const {root,put}=fixture(t)
+  put('plugins/demo/.codex-plugin/plugin.json','{"name":"demo","version":"1.0.0"}')
+  put('plugins/demo/skills/check/SKILL.md','entry')
+  const file=put('plugins/demo/skills/check/references/mesh.md','example')
+  const index=ref=>put('plugins/demo/skill-index.json',JSON.stringify({skills:[{skillId:'check',files:[{path:ref}]}]}))
+  index('references/mesh.md')
+  const first=run('preview',{root})
+  run('apply',{root,previewId:first.previewId,confirm:true})
+  fs.writeFileSync(file,'second')
+  assert.equal(run('preview',{root}).diff.changed,1)
+  fs.linkSync(file,path.join(root,'other.md'))
+  assert.throws(()=>run('preview',{root}),/Invalid Skill reference/)
+  index('../other.md')
+  assert.throws(()=>run('preview',{root}),/Invalid Skill reference/)
 })

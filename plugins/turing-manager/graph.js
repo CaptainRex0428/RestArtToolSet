@@ -1,6 +1,6 @@
 'use strict'
 
-const managerMembership=new Set(['整包分配','单项分配','已保存的索引','登记引用'])
+const managerMembership=new Set(['整包分配','单项分配','已保存的索引','登记引用','项目能力'])
 const managerHomePitch=.393
 
 // Count against the full local snapshot. Multiple labels on the same target
@@ -48,7 +48,11 @@ function managerGraphView({nodes,edges},{query='',kind='',relation='',center='',
   for(const {a,b,label} of links)if(a===root&&managerMembership.has(label)&&b.kind!=='project')near.add(b)
   if(hops===2){
    const direct=new Set(near)
-   for(const {a,b,label} of links)if(a.kind==='plugin'&&direct.has(a)&&label==='包含组件'&&b.kind!=='project')near.add(b)
+   for(const {a,b,label} of links){
+    if(a.kind==='plugin'&&direct.has(a)&&label==='包含组件'&&b.kind!=='project')near.add(b)
+    if(direct.has(a)&&b.sourceProject===root.id)near.add(b)
+    if(direct.has(b)&&a.sourceProject===root.id)near.add(a)
+   }
   }
  }else if(root){
   for(const n of root.links) near.add(n)
@@ -217,6 +221,10 @@ function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
   n.owners=new Set()
   n.system=null
   n.orbit=null
+ }
+ for(const n of points){
+  const owner=n.sourceProject&&projects.find(p=>p.id===n.sourceProject)
+  if(owner)n.owners.add(owner)
  }
  for(const {a,b,label} of lines){
   if(a.kind==='project'&&b.kind!=='project'&&managerMembership.has(label))b.owners.add(a)
@@ -774,7 +782,7 @@ function managerPrepareArcs(lines){
 }
 
 let managerOrbitPaused
-function managerGraph({host,data,selected='',onSelect,onView}){
+function managerGraph({host,data,selected='',onSelect,onView,onProject,pose,focusProject}){
  const color=n=>managerStarColor(n.kind)
  const make=(parent,tag,cls='',text='')=>{
   const el=document.createElement(tag)
@@ -800,6 +808,7 @@ function managerGraph({host,data,selected='',onSelect,onView}){
  const panel=make(host,'div','mg-network')
  const filters=make(panel,'div','mg-filters')
  const project=dropdown(filters,'聚焦项目',()=>{
+  if(project.value&&onProject?.(project.value))return
   if(project.value) focus(project.value,2,false)
   else clear()
  })
@@ -1339,8 +1348,10 @@ function managerGraph({host,data,selected='',onSelect,onView}){
   sky.dispose()
   panel.remove()
  }
- refresh()
- return Object.assign(dispose,{select,focus,filter,clear,reveal,relation(name){
+ if(pose)({yaw,pitch,zoom,clock,flow}=pose)
+ if(focusProject&&projects.some(n=>n.id===focusProject))focus(focusProject,2,false)
+ else refresh(!!pose)
+ return Object.assign(dispose,{select,focus,filter,clear,reveal,pose:()=>({yaw,pitch,zoom,clock,flow}),relation(name){
   relation.value=name===relation.value?'':name
   refresh()
  }})

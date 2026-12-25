@@ -1,6 +1,6 @@
 import {projectScope,withinProject} from './project-policy.mjs'
 import {catalog} from './knowledge-contract.mjs'
-import {knowledge} from './knowledge.mjs'
+import {versioned} from './knowledge.mjs'
 import {design} from './design.mjs'
 import { createHash, randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
@@ -61,12 +61,12 @@ function exclusive(base, file, task) {
 const sensitive = /(?:password|passwd|api[-_ ]?key|authorization|secret|token|cookie|密码|密钥|令牌)\s*[:=：]|\bbearer\s+\S+|-----BEGIN |[A-Za-z]:[\\/]|(?:^|\s)\/|https?:\/\/|[\w.+-]+@[\w.-]+\.\w+|\b1[3-9]\d{9}\b|(?:sk-|gh[pousr]_|github_pat_)[\w-]{8,}/i
 
 function recordInput(input) {
-  const { eventId, kind, summary, evidence } = input
+  const { eventId, kind, summary, evidence = [] } = input
   requireThat(identifier(eventId), 'Use a stable eventId (letters, digits, dot, dash or underscore).')
-  requireThat(['progress', 'decision', 'test', 'fix', 'blocker'].includes(kind), 'Unsupported kind.')
+  requireThat(['note','progress', 'decision', 'test', 'fix', 'blocker'].includes(kind), 'Unsupported kind.')
   requireThat(typeof summary === 'string' && summary.trim() && summary.length <= 500
     && !/[\x00-\x1f\x7f]/.test(summary) && !sensitive.test(summary), 'Supply one short, sanitized summary.')
-  requireThat(Array.isArray(evidence) && evidence.length > 0 && evidence.length <= 8, 'Supply 1 to 8 evidence references.')
+  requireThat(Array.isArray(evidence) && (kind==='note'||evidence.length > 0) && evidence.length <= 8, 'Supply 1 to 8 evidence references.')
   const refs = evidence.map(value => {
     requireThat(typeof value === 'string' && value.length <= 240 && !sensitive.test(value)
       && !/[\x00-\x1f\\:*?"<>|]/.test(value)
@@ -92,8 +92,57 @@ function inspect(root, projectId, refs) {
 
 function describe(state) {
   return state
-    ? { bound: true, projectId: state.projectId, paused: state.paused, revision: state.revision, count: state.records.length, knowledgeCount: state.knowledge?.length ?? 0 }
+    ? { bound: true, projectId: state.projectId, paused: state.paused, revision: state.revision, count: state.records.length+(state.notes?.length??0), knowledgeCount: state.knowledge?.length ?? 0 }
     : { bound: false }
+}
+
+// Only this explicit local tool can consume a suggestion. Hooks never modify
+// the binding, store a transcript, prepare knowledge or authorize a transfer.
+const normalized=s=>s.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]+/gu,'')
+function finish(input,state,root,base,scope){
+  const quiet={target:'project',suggest:false}
+  const {eventId,candidates}=input
+  requireThat(input.projectId===state.projectId,'Select the exact project ID.')
+  if(!identifier(eventId)||!Array.isArray(candidates)||candidates.length>8||
+    (input.silent!==undefined&&input.silent!==false)||input.knowledgeRequested===true||process.env.TURING_KEEPER_SUGGESTIONS==='0')return quiet
+  // A decline must not leak the presence of an entry to a caller whose
+  // project excluded either lookup. Denial also suppresses recommendations.
+  if(scope.managed)for(const op of ['query','knowledge_query']){
+    try{if(projectScope(root,input.projectId,'keeper',base,op).epoch!==scope.epoch)return quiet}
+    catch{return quiet}
+  }
+  const valid=new Map()
+  for(const item of candidates){
+    if(!item||item.original!==true||item.reusable!==true||item.validation!=='verified'||
+      !['method','architecture','standard','fix'].includes(item.kind))continue
+    const parts=[item.summary,item.verification,item.reuse]
+    if(!parts.every(s=>typeof s==='string'&&s.length<=500&&normalized(s).length>=10&&
+      !sensitive.test(s)&&!/[\x00-\x1f\x7f]|未验证|待验证|失败|待查|未通过|unverified|pending|failed/i.test(s))||
+      new Set(parts.map(normalized)).size!==3||normalized(item.summary).length<18)continue
+    try{
+      const row=recordInput({kind:'fix',eventId,summary:item.summary,evidence:item.evidence})
+      inspect(root,state.projectId,row.evidence)
+    }catch{continue}
+    const key=normalized(item.summary)
+    if([...(state.knowledge??[]),...(state.notes??[]),...state.records].some(r=>normalized(r.summary)===key))continue
+    const id=digest(key)
+    if(!valid.has(id))valid.set(id,candidates.indexOf(item))
+  }
+  if(!valid.size)return quiet
+  // Never put this ledger in records or knowledge. Managed roots of the same
+  // project share a receipt. Unmanaged directories retain independent ledgers.
+  const directory=join(base,'suggestions')
+  const file=join(directory,digest(scope.managed?['sidebar',state.projectId]:['root',root])+'.json')
+  return exclusive(directory,file,(ledger,save)=>{
+    const seen=new Set(ledger?.records)
+    const turn=digest(['finish',eventId])
+    if(seen.has(turn))return quiet
+    const indices=[...valid].filter(([key])=>!seen.has(key)).map(([,index])=>index)
+    if(!indices.length)return quiet
+    if(scope.managed)requireThat(projectScope(root,input.projectId,'keeper',base,'finish').epoch===scope.epoch,'Project authorization changed.')
+    save({schema:1,projectId:state.projectId,revision:(ledger?.revision??0)+1,records:[...seen,turn,...valid.keys()]})
+    return {target:'project',suggest:true,indices,knowledgeSaved:false}
+  })
 }
 
 export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || join(homedir(), '.turing', 'toolset', 'keeper')) {
@@ -162,6 +211,7 @@ export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || j
       return describe(paused === state.paused ? state : save({ ...state, paused, approvalEpoch: randomUUID(), revision: state.revision + 1 }))
     }
     requireThat(!state.paused, 'Keeper is paused for this project.')
+    if(action==='finish')return finish(input,state,root,base,scope)
     if(isDesign){
       const result=design(action,input,state,project,root,next=>{
         checkDesignScope()
@@ -170,17 +220,17 @@ export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || j
       checkDesignScope()
       return result
     }
-    if (action.startsWith('knowledge_')) return knowledge(action,input,state,project,save)
+    if (action.startsWith('knowledge_')) return versioned(action,input,state,project,save)
     if (action === 'query') {
       const q = String(input.query || '').trim().toLowerCase()
-      const matches = state.records.filter(row => [row.eventId, row.kind, row.summary, ...row.evidence]
+      const matches = [...state.records,...(state.notes??[])].sort((a,b)=>a.savedAt.localeCompare(b.savedAt)).filter(row => [row.eventId, row.kind, row.summary, ...row.evidence]
         .some(s => s.toLowerCase().includes(q)))
       return { ...describe(state), matches: matches.length, records: matches.slice(-20).reverse() }
     }
 
     requireThat(action === 'preview' || action === 'apply', 'Unknown operation.')
     const record = recordInput(input)
-    const previous = state.records.find(r => r.eventId === record.eventId)
+    const previous = [...state.records,...(state.notes??[])].find(r => r.eventId === record.eventId)
     if (previous) {
       const { savedAt, ...original } = previous
       requireThat(digest(original) === digest(record), 'eventId already used for a different record.')
@@ -190,13 +240,14 @@ export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || j
     const now = Date.now()
     const expiresAt = action === 'preview' ? now + 15 * 60_000 : input.expiresAt
     const previewId = digest([project, state.projectId, state.revision, record, inspect(root, state.projectId, record.evidence), expiresAt])
-    if (action === 'preview') return { ...describe(state), status: 'preview', record, previewId, expiresAt }
+    if (action === 'preview') return { ...describe(state), target:'project', status: 'preview', record, previewId, expiresAt }
     requireThat(input.confirm === true && Number.isSafeInteger(expiresAt) && expiresAt > now
       && input.previewId === previewId, 'Missing, stale or changed confirmation. Run preview again.')
     const savedAt = new Date(now).toISOString()
-    const next = save({ ...state, revision: state.revision + 1, records: [...state.records, { ...record, savedAt }] })
-    return { ...describe(next), status: 'saved', eventId: record.eventId, savedAt }
+    const collection=record.kind==='note'?'notes':'records'
+    const next = save({ ...state, revision: state.revision + 1, [collection]: [...(state[collection]??[]), { ...record, savedAt }] })
+    return { ...describe(next), target:'project', status: 'saved', eventId: record.eventId, savedAt }
   }
-  return ['bind', 'pause', 'resume', 'apply', 'knowledge_apply', 'design_apply'].includes(action)
+  return ['bind', 'pause', 'resume', 'apply', 'knowledge_apply', 'design_apply','finish'].includes(action)
     ? exclusive(base, file, execute) : execute(readState(file))
 }

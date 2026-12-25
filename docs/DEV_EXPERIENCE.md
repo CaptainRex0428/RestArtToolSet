@@ -104,3 +104,66 @@
 - Cause — The renderer skipped empty systems and treated installed plugin containment as a separate galaxy. Filtering could also remove evidence used for sizing.
 - Fix — Reserve a distinct centre for every project, including unassigned projects. Use distinct direct targets to choose one of five tiers and the union with immediate package contents to size each system. Carry aggregate counts across filters and revalidate an explicitly requested index on refresh.
 - Boundary — A sidebar entry, a shared name or a cached plugin cannot establish a project assignment. The restricted market view exposes only permitted nodes and links. A changed grant, missing index or truncated snapshot can change the counts.
+
+## 2026-12-26 · Rolling back optional package switches
+
+- Symptom — A second approved change to project plugin switches could make rollback report SCOPE_DRIFT even when nobody edited the file outside Manager.
+- Cause — The original record stored the appended text length once. Later changes between true and false altered that length, and optional packages could add more flags.
+- Fix — Reparse the managed prefix, apply the same edits to the prefix alone, and record the current difference in length. The regression changes two packages before restoring the exact prior bytes.
+- Boundary — Native scope is local and separate from authorization. Shared roots, nested roots, changed files and unreviewed settings still fail closed.
+
+## 2026-12-26 · Assignments across grouped plugins
+
+- Symptom — A legacy assignment could accidentally select every sibling skill. Identical names could also obscure which project supplied a reference.
+- Cause — Package identity and direction identity no longer have a one-to-one relationship. Matching on display name alone loses the origin.
+- Fix — Keep old direction IDs as individual items. Encode whole packages only after explicit selection. Keep exclusions independent. Scope graph sources by project and authorized root, and match package ID, version and skill before merging.
+- Boundary — Discard stale sources on access changes. Assignment does not authorize installation, execution, publishing or synchronization.
+
+## 2026-12-26 · Per-project activation on a fresh profile
+
+- Symptom — Reauthorizing a migrated project failed when the new user profile had no Codex directory yet. A global switch could also disagree with local feature discovery.
+- Cause — Reading optional plugin flags assumed that a user configuration directory existed. Inventory described the device defaults while queries needed the project override.
+- Fix — Treat a missing final user directory as an empty configuration on read. Compare a managed project's recorded file and digest before resolving a package or looking up its references. Exercise rollback with the real project record and a fresh profile.
+- Boundary — Parent directories and existing files still need to pass the physical checks. Ambiguous TOML, stale overrides and absent grants block the affected operation.
+
+## 2026-12-26 · Indirect dependencies and local rules
+
+- Symptom — Two identical skill entries performed different checks.
+- Cause — A second-level reference pointed to different material.
+- Fix — Check bounded references recursively, compare content and dependency digests and preserve the reviewed origin in local proposals. Recheck the package fingerprint even if the entry text is unchanged.
+- Boundary — Dynamic and external references need a separate review. Verify behavior on real inputs before relying on an adaptation.
+
+## 2026-12-26 · Project notes and explicit knowledge capture
+
+- Symptom — Completion reminders could prolong a conversation and turn an ordinary note into a knowledge candidate.
+- Cause — The completion hook and wording heuristics lacked a separate boundary for project notes.
+- Fix — Remove the Stop hook. Deduplicate optional, evidence-based suggestions at wrap-up. Require knowledgeRequested on the explicit knowledge path. Keep project notes local.
+- Boundary — A user can decline reminders. A knowledge draft still needs separate transfer and publication approvals.
+
+## 2026-12-26 · Matching mesh counts across a GLB export
+
+- Symptom — A cube with eight mesh vertices exported as 24 vertices while retaining twelve triangles and the same dimensions.
+- Cause — UV seams and split face normals can require distinct vertex attributes for a shared position.
+- Fix — Compare evaluated triangles, bounds, instances and appearance. Record what the inspection covered before diagnosing a change in geometry.
+- Boundary — Metadata alone cannot verify compressed payloads, shading or the final render.
+
+## 2026-12-26 · Versioned tool directories
+
+- Symptom — An existing program in a versioned subdirectory still appeared unconfigured.
+- Cause — The first missing candidate directory interrupted the search.
+- Fix — Check whether each candidate's parent exists before verifying its physical path and single-link file. Test FFmpeg with a bin directory only under the version.
+- Boundary — Discovery establishes file presence. Verify the version, license and actual execution separately.
+
+## 2026-12-26 · Private Distill material and Git
+
+- Symptom — A blanket Git staging command could include private draft material.
+- Cause — The project index mixed runtime requirements with local evidence, history and candidate records.
+- Fix — Keep a minimal project manifest. Isolate durable records by local project and directory. Use the plugin temporary root only for a disposable list of digests after approval. Test staging and reconstruct another device's working files from the Git index.
+- Boundary — Check the approved adaptation files before sharing them. Existing mixed layouts require an explicit review. Changing local paths never moves or deletes old records.
+
+## 2026-12-26 · Opening a changed temporary directory
+
+- Symptom — An earlier dashboard could display a path that had become a Git checkout or changed effective location.
+- Cause — A settings override and physical directory state can change independently while the page stays open.
+- Fix — Recheck the approved source and physical path before opening. Protect Git worktrees, cloud folders, active projects, durable records and machine roots from overlap.
+- Boundary — A pending directory may be selected but cannot open until it exists. No host environment variable changes.

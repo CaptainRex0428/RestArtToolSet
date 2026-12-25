@@ -1,0 +1,367 @@
+{
+  "schema": 1,
+  "pluginId": "turing-distill",
+  "version": "0.1.0",
+  "skills": [
+    {
+      "skillId": "architecture-distiller",
+      "entry": "SKILL.md",
+      "description": "Derive an editable architecture diagram and its evidence from an authorized project. Use for 架构蒸馏 or 可编辑流程图.",
+      "fingerprint": "38825be94d5b8412b173892307d6d180ae1e2039a218c4f41c2f8f4dfc46aade",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 649,
+          "sha256": "6fd676ee983040642ce45803289bf0946d090f9d4618310b6bfdd2c84789ebdb",
+          "links": [
+            {
+              "label": "Build a Mermaid flowchart",
+              "path": "references/diagram.md"
+            }
+          ]
+        },
+        {
+          "path": "references/diagram.md",
+          "bytes": 762,
+          "sha256": "56d3ca40c8eae03d1360d4fe067e7a36bf163201b827ae84b241d16f08fd542a",
+          "links": [
+            {
+              "label": "the diagram checks",
+              "path": "references/review.md"
+            }
+          ]
+        },
+        {
+          "path": "references/review.md",
+          "bytes": 362,
+          "sha256": "96d9f7b5009c50d0272ba7458b0094b4948eaad85aaa7732f19d40584ffdd16b",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "capability-builder",
+      "entry": "SKILL.md",
+      "description": "Create a reviewable project-local Skill or Agent candidate from selected evidence. Use for 生成技能候选 or 生成代理草案.",
+      "fingerprint": "d9d7289b5f14d584d861e4587cfab47e9652a3dc52bcc6e523408020fa956cc5",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 657,
+          "sha256": "f0b98f9c4a98bad3fbc14fd1aca296399c2c8482c7fc5d59e012368edd9293f5",
+          "links": [
+            {
+              "label": "Prepare an inactive candidate",
+              "path": "references/build.md"
+            }
+          ]
+        },
+        {
+          "path": "references/build.md",
+          "bytes": 1273,
+          "sha256": "562770c92d732da671596c986ea200c5a07590bfd07438be0d2c3e1cc70aa2ac",
+          "links": [
+            {
+              "label": "the candidate checklist",
+              "path": "references/test.md"
+            }
+          ]
+        },
+        {
+          "path": "references/test.md",
+          "bytes": 401,
+          "sha256": "e8de550bb5b8a6251621ae3fb88453e003a51f65fb3742d01801f06cadf2335b",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "capability-dedup",
+      "entry": "SKILL.md",
+      "description": "Compare potential duplicates by trigger, purpose, body and transitive dependencies. Use for 技能去重 or 同名冲突.",
+      "fingerprint": "9239bbc0354d5ea41b9966620bde4a675f86ffa7b16a2eb51e59a169bfd02e8c",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 628,
+          "sha256": "dbe89258f08eb79baaa3ff3b4eee396b08a532d27b9c9bda1b97a4114a0ad19e",
+          "links": [
+            {
+              "label": "Decide whether to share",
+              "path": "references/compare.md"
+            }
+          ]
+        },
+        {
+          "path": "references/compare.md",
+          "bytes": 707,
+          "sha256": "413df9d4d3064fd22fa07a03d8ce8c2eab6e81fda2c6456c334cd30b2dabb890",
+          "links": [
+            {
+              "label": "the equivalence table",
+              "path": "references/equivalence.md"
+            }
+          ]
+        },
+        {
+          "path": "references/equivalence.md",
+          "bytes": 371,
+          "sha256": "49da3d2dbcec46a98922f357f171b3836fff8fc568f41ed7b8530202172fb050",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "dependency-mapper",
+      "entry": "SKILL.md",
+      "description": "Trace nested skill, agent, hook, plugin, MCP and code dependencies from selected files. Use for 依赖链 or 间接引用.",
+      "fingerprint": "14bdf032166cbc2d777d67b005b676c4442209e6ca04f340c136516745d4a5c3",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 625,
+          "sha256": "e7854cb5d32941668e95ca451a04ef852eb5f085e8548e3f98145a54fd55634e",
+          "links": [
+            {
+              "label": "Trace indirect references",
+              "path": "references/trace.md"
+            }
+          ]
+        },
+        {
+          "path": "references/trace.md",
+          "bytes": 768,
+          "sha256": "fa10f4db567f221eee951aba038620e5ba32314f84265ea5dbf671446ff23d41",
+          "links": [
+            {
+              "label": "the missing-edge checks",
+              "path": "references/missing.md"
+            }
+          ]
+        },
+        {
+          "path": "references/missing.md",
+          "bytes": 373,
+          "sha256": "ffbd8367a656a6b66902c68962d9595a4543649949ff9545b6d8cb04ded2af74",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "experience-distiller",
+      "entry": "SKILL.md",
+      "description": "Document or retrieve a verified fix from the original error. Use for 排错经验提炼 or 按原报错查找.",
+      "fingerprint": "aa3c238ddea4415721809fde0576dd9957d12ea90c83f8806d687b0df4a8bd2d",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 635,
+          "sha256": "fcc4065f02513e1b42985153a99497a35b164d6d6fc25ae00ba82b5fe1d1704d",
+          "links": [
+            {
+              "label": "Recover or record a fix",
+              "path": "references/incident.md"
+            }
+          ]
+        },
+        {
+          "path": "references/incident.md",
+          "bytes": 1370,
+          "sha256": "1af431b93f881960234ffddb2c734f3e8f413b329cabadb5501961f0151191f2",
+          "links": [
+            {
+              "label": "the incident form",
+              "path": "references/form.md"
+            }
+          ]
+        },
+        {
+          "path": "references/form.md",
+          "bytes": 526,
+          "sha256": "1b0bacfc1c7e2e0b7e9627438e81e2913b9359a8252f5f4fafc1b0c65bee1680",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "integrity-validator",
+      "entry": "SKILL.md",
+      "description": "Verify current adaptation integrity, provenance and rollback readiness. Use for 完整性复查 or 母版失效检查.",
+      "fingerprint": "984343474b4a26735f013b06ff29ef17894a63c77d66340629fce9f684d4d2a1",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 620,
+          "sha256": "88a70c4df6f17e2a26c1ebd0a5a6641d8d362f75d1d8462f8ceb3f22609a6ed2",
+          "links": [
+            {
+              "label": "Validate the installed result",
+              "path": "references/verify.md"
+            }
+          ]
+        },
+        {
+          "path": "references/verify.md",
+          "bytes": 621,
+          "sha256": "0e9f3192bf6a8b2a83b018c5ffaccc6b49cef0969bbca8732b1a788eca855fe2",
+          "links": [
+            {
+              "label": "the functional test matrix",
+              "path": "references/matrix.md"
+            }
+          ]
+        },
+        {
+          "path": "references/matrix.md",
+          "bytes": 409,
+          "sha256": "fa4f98e64f0d9392b5998a180e01d311c83b38ee9aad8b81d16d7be9158fd0f4",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "method-distiller",
+      "entry": "SKILL.md",
+      "description": "Extract reusable methods and compare source-backed implementations. Use for 提炼通用做法 or 多种实现对照.",
+      "fingerprint": "fc8ce8f18f4dad71bfd33dea7965aa2c65232b268400afc8b983b1af2f05b8a4",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 617,
+          "sha256": "949a57a8ea6c31650ab46f02fcbe8031773c6144023a4ad18de38fdaae874122",
+          "links": [
+            {
+              "label": "Write a reusable method",
+              "path": "references/method.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 859,
+          "sha256": "1ade58535dc7f34e712145d98e22c905bd6e8ab040de1c4d394eafb356fcafc3",
+          "links": [
+            {
+              "label": "the comparison protocol",
+              "path": "references/compare.md"
+            }
+          ]
+        },
+        {
+          "path": "references/compare.md",
+          "bytes": 376,
+          "sha256": "5feb2ef72e0f5ebe43053720ce29ec771a3d5b2797072e357c1a324e38276a83",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "project-adapter",
+      "entry": "SKILL.md",
+      "description": "Review a reversible project-local shared master or a bound feature-pack overlay. Use for 共用母版, 项目适配 or 回滚适配.",
+      "fingerprint": "000bdf749118b00cc073faca1256c44487cabe6cb2d235ad6f1bee4ddc549231",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 676,
+          "sha256": "6f75644e2b96f13b84c675f2e15635e425c1479ccb28db61fb1dd7b15b274b44",
+          "links": [
+            {
+              "label": "Review shared entries and rollback",
+              "path": "references/adapt.md"
+            }
+          ]
+        },
+        {
+          "path": "references/adapt.md",
+          "bytes": 774,
+          "sha256": "84e26c62574938d50104b64ad914951039a649e0342a44344439f079e72a5d4d",
+          "links": [
+            {
+              "label": "the binding contract",
+              "path": "references/overlay.md"
+            }
+          ]
+        },
+        {
+          "path": "references/overlay.md",
+          "bytes": 528,
+          "sha256": "4b6d06d75eeb7ffc505d0c0d94bd1cb5d75c6f340b311194b200fdb6bc24147e",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "project-inspector",
+      "entry": "SKILL.md",
+      "description": "Inspect selected project capabilities and entry points without changing them. Use for 盘点项目能力 or 看项目里有哪些脚本和插件.",
+      "fingerprint": "9835d5cbc0d636cfb3027a6c345259390ba56b69904ef780f7118af830986550",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 644,
+          "sha256": "4f46cdfe3eb97413d679e988d6c52b3993f11014937f46d2d0302dec8c8985b9",
+          "links": [
+            {
+              "label": "Inventory a selected area",
+              "path": "references/inventory.md"
+            }
+          ]
+        },
+        {
+          "path": "references/inventory.md",
+          "bytes": 934,
+          "sha256": "190fe880f9951b6deeea6135bbaa26a614f691a60a65a02598674b0a3c3b6902",
+          "links": [
+            {
+              "label": "the scope checklist",
+              "path": "references/boundaries.md"
+            }
+          ]
+        },
+        {
+          "path": "references/boundaries.md",
+          "bytes": 407,
+          "sha256": "fd07533259097fc451888af827f245fa6d5b2b47984b14a56f901f9b6e7c5a15",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "standard-distiller",
+      "entry": "SKILL.md",
+      "description": "Turn approved project conventions into independently testable checklist rules. Use for 规范提炼 or 检查项冲突.",
+      "fingerprint": "a9e363df521be104f3b8f586df974388bc4cac2b7faf96bd8faab2dad5cba908",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 636,
+          "sha256": "073d42efefa88e8f4b0a90dd6f493ef00b8b09e3cba19a07563a13a5c6ae00e8",
+          "links": [
+            {
+              "label": "Build an auditable checklist",
+              "path": "references/rules.md"
+            }
+          ]
+        },
+        {
+          "path": "references/rules.md",
+          "bytes": 680,
+          "sha256": "a960a5680f769a487d99d9fac17ff7906ec86db9c11aed9ceeca9672b045f985",
+          "links": [
+            {
+              "label": "the conflict procedure",
+              "path": "references/conflict.md"
+            }
+          ]
+        },
+        {
+          "path": "references/conflict.md",
+          "bytes": 316,
+          "sha256": "69c7aa3e8554e79ab4717503a999392d024b0f9e33a0ceee8dedea23dfb61cc8",
+          "links": []
+        }
+      ]
+    }
+  ]
+}

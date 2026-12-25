@@ -1,0 +1,171 @@
+import {local,check,clean,hash,keys,list,slug,outputRead,digest} from './scope.mjs'
+import {references} from './inspect.mjs'
+
+const labels={method:'方法',architecture:'架构',standard:'规范',experience:'故障经验'}
+const md=(name,value)=>'## '+name+'\n\n'+clean(value,5000,true)+'\n\n'
+function reference(file,path,line){
+  check(file&&Number.isSafeInteger(line)&&line>0&&file.raw.split(/\r?\n/)[line-1]?.trim(),'INVALID_EVIDENCE')
+  return {path,line,sha256:file.sha256}
+}
+function citations(input,scan){
+  const values=input.citations??scan.selected.map(file=>({path:file.path,line:1+file.raw.split(/\r?\n/).findIndex(s=>s.trim())}))
+  list(values,32)
+  return values.map(c=>{
+    keys(c,['path','line'])
+    return reference(scan.files.get(c.path),c.path,c.line)
+  })
+}
+// The user may cite a single line while the conclusion depends on several
+// indirect inputs. Recheck exactly those original files without expanding
+// the selection or opening new links when preparing a transfer.
+function evidence(scan,cited){
+  const seen=new Set(cited.map(s=>s.path))
+  return cited.concat(scan.report.files.filter(f=>!seen.has(f.path)).map(({path,sha256})=>({path,sha256})))
+}
+function method(item,scan){
+  keys(item,['type','title','steps','variants','limits'])
+  list(item.steps,24)
+  list(item.variants,8)
+  const steps=item.steps.map((s,i)=>String(i+1)+'. '+clean(s)).join('\n')
+  const variants=item.variants.map(v=>{
+    keys(v,['name','source','implementation','test','result','boundary'])
+    check(v.implementation||v.source,'MISSING_IMPLEMENTATION')
+    if(v.source)check(scan.files.has(v.source),'INVALID_EVIDENCE')
+    return '### '+clean(v.name,100)+'\n\n'+(v.source?'来源 `'+v.source+'`\n\n':'')+
+      (v.implementation?'```text\n'+clean(v.implementation,5000,true)+'\n```\n\n':'')+
+      '验证方式　'+clean(v.test)+'\n\n实测结果　'+clean(v.result)+'\n\n适用边界　'+clean(v.boundary)+'\n\n'
+  })
+  return md('步骤',steps)+'## 实现与对照\n\n'+variants.join('')+md('限制',item.limits)
+}
+function architecture(item){
+  keys(item,['type','title','nodes','edges','rationale'])
+  list(item.nodes,40)
+  list(item.edges,100)
+  const names=new Map()
+  const label=value=>{
+    clean(value,100)
+    check(/^[\p{L}\p{N} _.-]+$/u.test(value),'INVALID_DIAGRAM')
+    return value
+  }
+  const graph=item.nodes.map((n,i)=>{
+    check(!names.has(n),'INVALID_DIAGRAM')
+    names.set(n,'n'+i)
+    return '  n'+i+'["'+label(n)+'"]'
+  })
+  for(const edge of item.edges){
+    keys(edge,['from','to','label'])
+    check(names.has(edge.from)&&names.has(edge.to),'INVALID_DIAGRAM')
+    graph.push('  '+names.get(edge.from)+' -->|'+label(edge.label)+'| '+names.get(edge.to))
+  }
+  return md('设计依据',item.rationale)+'```mermaid\nflowchart LR\n'+graph.join('\n')+'\n```\n\n'
+}
+function experience(item){
+  const fields={error:'错误原文',reproduce:'复现条件与步骤',cause:'根因',evidence:'定位依据',idea:'处理思路',
+    implementation:'实现',verification:'验证与结果',boundary:'适用边界'}
+  keys(item,['type','title',...Object.keys(fields)])
+  return Object.entries(fields).map(([key,title])=>md(title,item[key])).join('')
+}
+function standard(item,history){
+  keys(item,['type','title','rules'])
+  list(item.rules)
+  const rules=[],seen=new Map(history.flatMap(row=>row.rules||[]).map(r=>[r.id,r.sha256]))
+  for(const rule of item.rules){
+    keys(rule,['id','text','check'])
+    check(slug(rule.id),'INVALID_RULE')
+    const sha256=hash(JSON.stringify([clean(rule.text),clean(rule.check)]))
+    if(seen.has(rule.id)){
+      check(seen.get(rule.id)===sha256,'RULE_CONFLICT')
+      continue
+    }
+    seen.set(rule.id,sha256)
+    rules.push({...rule,sha256})
+  }
+  check(rules.length,'DUPLICATE_RULES')
+  return {rules:rules.map(({id,sha256})=>({id,sha256})),content:rules.map(r=>'- [ ] `'+r.id+'`　'+r.text+'\n  - 核对　'+r.check+'\n').join('\n')+'\n'}
+}
+export function recordPlan(input,index,scan,put){
+  const {id,record:item,designRef}=input
+  check(item&&Object.hasOwn(labels,item.type))
+  const {type}=item
+  const sources=citations(input,scan)
+  const rows=index.records.filter(row=>row.id===id),prior=rows.at(-1)
+  check(!prior||prior.type===type,'NAME_CONFLICT')
+  const version=rows.length+1
+  let content='# '+clean(item.title,160)+'\n\n',rules
+  if(type==='method')content+=method(item,scan)
+  else if(type==='architecture')content+=architecture(item)
+  else if(type==='experience')content+=experience(item)
+  else{
+    const result=standard(item,index.records)
+    content+=result.content
+    rules=result.rules
+  }
+  content+='## 证据\n\n'+sources.map(s=>'- `'+s.path+'` L'+s.line+' · `'+s.sha256+'`').join('\n')+'\n'
+  if(designRef)content+='\nKeeper `'+designRef.designId+'` v'+designRef.version+' · `'+designRef.contentId+'`\n'
+  if(prior?.sha256===hash(content))return false
+  const file=local+'records/'+id+'/v'+version+'.md'
+  put(file,content)
+  index.records.push({id,type,path:file,sha256:hash(content),version,provenance:evidence(scan,sources),
+    ...(prior?{supersedes:prior.sha256}:{}),...(designRef?{designRef}:{}),...(rules?{rules}:{})})
+  return true
+}
+export function candidatePlan(input,index,scan,put){
+  const {id,candidate,designRef}=input
+  keys(candidate,['kind','description','body'])
+  const {kind,description,body}=candidate
+  check(['skill','agent'].includes(kind))
+  clean(description,300)
+  clean(body,12000,true)
+  check(!body.includes('"""')&&!body.includes("'''")&&!body.includes('\u0000'),'INVALID_CANDIDATE')
+  const file=local+'candidates/'+id+'/'+(kind==='skill'?'SKILL.md':'agent.toml')
+  const refs=references(file,body,kind)
+  check(!refs.flags.size&&!refs.out.length,'UNSAFE_REFERENCE')
+  const text=kind==='skill'?'---\nname: '+id+'\ndescription: '+JSON.stringify(description)+'\n---\n\n'+body.trim()+'\n':
+    'name = "'+id+'"\ndescription = '+JSON.stringify(description)+'\ndeveloper_instructions = \u0027\u0027\u0027\n'+body.trim()+'\n\u0027\u0027\u0027\n'
+  const prior=index.records.find(row=>row.id===id)
+  if(prior?.sha256===hash(text))return false
+  check(!prior,'NAME_CONFLICT')
+  put(file,text)
+  index.records.push({id,type:kind,version:1,path:file,sha256:hash(text),provenance:evidence(scan,citations(input,scan)),...(designRef?{designRef}:{})})
+  return true
+}
+const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]+/gu,'')
+export function search(ctx,index,{query,history=false,offset=0,limit=12}){
+  clean(query,240)
+  check(typeof history==='boolean'&&Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(limit)&&limit>=1&&limit<=32)
+  const needle=normalize(query)
+  check(needle.length>0)
+  const matches=[],latest=new Set()
+  for(const row of [...index.records].reverse()){
+    if(!history&&row.type!=='standard'&&latest.has(row.id))continue
+    latest.add(row.id)
+    const raw=outputRead(ctx,row.path)
+    check(hash(raw)===row.sha256,'STALE_RECORD')
+    if(!normalize([row.id,row.type,raw].join(' ')).includes(needle))continue
+    const snippet=raw.split('\n').find(line=>normalize(line).includes(needle))?.slice(0,240)??row.id
+    matches.push({id:row.id,type:row.type,reference:referenceId(row),version:row.version,snippet,sha256:row.sha256})
+  }
+  return {projectId:ctx.projectId,total:matches.length,items:matches.slice(offset,offset+limit),next:offset+limit<matches.length?offset+limit:null}
+}
+const referenceId=row=>'distill:'+row.id+'@'+row.version+'#'+row.sha256
+export function selectedRecord(ctx,index,{select,purpose},verifyDesign){
+  keys(select,['id','version','sha256'])
+  check(slug(select.id)&&Number.isSafeInteger(select.version)&&digest(select.sha256),'INVALID_SELECTION')
+  const row=index.records.findLast(r=>r.id===select.id)
+  check(row&&row.version===select.version&&row.sha256===select.sha256,'STALE_RECORD')
+  const {id,type,version,sha256}=row
+  const candidate=['skill','agent'].includes(type)
+  check(purpose===(candidate?'contribution':'knowledge'),'INVALID_PURPOSE')
+  const raw=outputRead(ctx,row.path)
+  check(hash(raw)===sha256,'STALE_RECORD')
+  verifyDesign(ctx,row.designRef)
+  for(const ref of row.provenance)check(hash(ctx.read(ref.path))===ref.sha256,'STALE_EVIDENCE')
+  let content=raw
+  if(!candidate){
+    const offset=raw.lastIndexOf('\n## 证据\n\n')
+    check(offset>0,'STALE_RECORD')
+    content=raw.slice(0,offset).replace(/^来源 `.+`$/gm,'来源已在本机复核').trimEnd()+'\n'
+  }
+  clean(content,1048576,true)
+  return {projectId:ctx.projectId,id,type,version,sha256,reference:referenceId(row),content}
+}

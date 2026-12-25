@@ -1,3 +1,4 @@
+import {featurePackages} from './project-policy.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {randomUUID} from 'node:crypto'
@@ -121,7 +122,7 @@ export function createUpdater({now=Date.now,isBusy=()=>false,read=discover,stage
   check(!state.blocked,state.blocked)
   const items=adding?state.newPlugins:state.updates
   check(Array.isArray(ids)&&ids.length&&ids.length===new Set(ids).size&&ids.every(id=>items.some(row=>row.id===id)))
-  check(adding?!state.updates.length&&ids.length===1:ids.length===items.length)
+  check(adding?!state.updates.length&&ids.length===1&&!featurePackages.includes(ids[0]):ids.length===items.length)
   return launch('update',()=>perform([...ids],adding,false))
  }
  return {status,configure,start:()=>runCheck(true),check:()=>runCheck(),

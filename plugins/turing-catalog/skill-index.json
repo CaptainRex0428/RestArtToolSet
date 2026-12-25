@@ -1,0 +1,287 @@
+{
+  "schema": 1,
+  "pluginId": "turing-catalog",
+  "version": "0.1.0",
+  "skills": [
+    {
+      "skillId": "compatibility-review",
+      "entry": "SKILL.md",
+      "description": "判断系统架构、入口文件、版本锁和宿主兼容性。排查工具已下载但无法复用的问题。",
+      "fingerprint": "83004e54bb91d1b61c5c2e96ffb481672af09069f8bb39a6e1dedf81876142a6",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 489,
+          "sha256": "5c449db2ae4ce9a586b8e70e8e43a835b2966419d39f95ec3ff6a1a2527add0b",
+          "links": [
+            {
+              "label": "目标机器兼容矩阵",
+              "path": "references/platform.md"
+            },
+            {
+              "label": "安装失败和兼容性排查",
+              "path": "references/triage.md"
+            }
+          ]
+        },
+        {
+          "path": "references/platform.md",
+          "bytes": 906,
+          "sha256": "cc2b92de078a6451391da74b68307cc72823924bf17d4408452c0047ac498993",
+          "links": []
+        },
+        {
+          "path": "references/triage.md",
+          "bytes": 945,
+          "sha256": "3046836427f06898a0665191d7cf5907f263960fd723e7178bd1fa55573a78f2",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "dependency-resolution",
+      "entry": "SKILL.md",
+      "description": "梳理业务包、桌面软件、MCP 和便携工具之间的依赖，识别重复安装和缺失条件。",
+      "fingerprint": "4a01278abbc8cc032b5570c655b0239a1833cfac5dc169d9f16c13be37538578",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 465,
+          "sha256": "06fae087dee03636d08d1df5c818fde85dbecc92a4809676ed61b5b949898c13",
+          "links": [
+            {
+              "label": "按交付任务画依赖图",
+              "path": "references/graph.md"
+            },
+            {
+              "label": "复用、冲突与缺项判断",
+              "path": "references/reuse.md"
+            }
+          ]
+        },
+        {
+          "path": "references/graph.md",
+          "bytes": 672,
+          "sha256": "ca15a610006d8663464aee5b9b4904ab35a2fb6667c0974cea166d623747e753",
+          "links": []
+        },
+        {
+          "path": "references/reuse.md",
+          "bytes": 806,
+          "sha256": "d03727582f5de4860266ab4e0f6b8f18e184580cae8cbab9c6a0fe4ab3376ffc",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "installation-planning",
+      "entry": "SKILL.md",
+      "description": "预览一次业务包和配套工具的安装，解释轻量、标准、完整模式与确认后的验证步骤。",
+      "fingerprint": "57db0e0d563938deaa6aa5ef11ad8ed5a0cad664536f3b13278c914903f1b620",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 492,
+          "sha256": "8418e6dab7076c0a7c8d1806f872785e18e4e93955e6fb159c1bebd31d666288",
+          "links": [
+            {
+              "label": "比较模式和预览安装",
+              "path": "references/modes.md"
+            },
+            {
+              "label": "确认、安装与验证",
+              "path": "references/confirm.md"
+            }
+          ]
+        },
+        {
+          "path": "references/modes.md",
+          "bytes": 833,
+          "sha256": "5678dfc0fcde1dd48091cc5fed711c05d6a87b660b99e31c9682aee86789ce4f",
+          "links": []
+        },
+        {
+          "path": "references/confirm.md",
+          "bytes": 851,
+          "sha256": "52b95b95285c83e44e820481ddb8d9741e96bff9605ffc04c4043366c773ad83",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "source-verification",
+      "entry": "SKILL.md",
+      "description": "核验原作者、仓库、发布版本和发行文件 SHA-256。区分仅可收藏的链接与可随包安装的发行件。",
+      "fingerprint": "b416d0e16a5756c1a0324696b9dea444fb06ca76a3c1f93b82be58a5bd015994",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 496,
+          "sha256": "a4378650be53fbaf2679d348f862d4732d89ad0fbb9a8163820198ee4cf917cf",
+          "links": [
+            {
+              "label": "核对原项目与第三方来源",
+              "path": "references/upstream.md"
+            },
+            {
+              "label": "GitHub 发行文件与 SHA-256 核验",
+              "path": "references/release.md"
+            }
+          ]
+        },
+        {
+          "path": "references/upstream.md",
+          "bytes": 747,
+          "sha256": "9f6b0735ca269263f34cbd9c5704655bd6094ea4c2367944fdf8c4076e8b7f3f",
+          "links": []
+        },
+        {
+          "path": "references/release.md",
+          "bytes": 884,
+          "sha256": "360ed97ac60e4e04ab83ec6e2c2842b7b71513bd5472162e5ed5992826d45f39",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "tool-categorization",
+      "entry": "SKILL.md",
+      "description": "把已审核的工具分到对应业务包，区分标准安装、可选配置和解除关联。",
+      "fingerprint": "6b227008fc72b897b525f49f1efd96cd81f10a4d40e6bfbd1751cf244967988d",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 486,
+          "sha256": "342c3358d026a840023be433bee33ae80b151d4640dea2564663d10853d3a393",
+          "links": [
+            {
+              "label": "八个业务包与方向对照",
+              "path": "references/packages.md"
+            },
+            {
+              "label": "关联、必需程度和取消",
+              "path": "references/binding.md"
+            }
+          ]
+        },
+        {
+          "path": "references/packages.md",
+          "bytes": 975,
+          "sha256": "2ddf3d8adf877d3335a568fb64358f79325c6702f5167d7e3346f397b7b22916",
+          "links": []
+        },
+        {
+          "path": "references/binding.md",
+          "bytes": 859,
+          "sha256": "f6e93313267edfa9c4c18d82db6631126acbfa7ebc431e08135ffff91dc1b15a",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "tool-discovery",
+      "entry": "SKILL.md",
+      "description": "在项目内查找已有工具、插件、模型和工作流，按出处去重，或把新链接收为待审条目。",
+      "fingerprint": "f92bf8451f790461e713af35d06983ef9e4366c1d701f0efdda0c3cad87a3ad6",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 487,
+          "sha256": "e4bf9300301c603e821a9fcee0da4b4ec5283b37b474342f51e400cbf544b399",
+          "links": [
+            {
+              "label": "已有线索，先查重",
+              "path": "references/lookup.md"
+            },
+            {
+              "label": "新链接收录示例",
+              "path": "references/collect.md"
+            }
+          ]
+        },
+        {
+          "path": "references/lookup.md",
+          "bytes": 873,
+          "sha256": "621ce5be5447bfee1701009b69e5e67e289a07ee7be5112cadda76c58a48a851",
+          "links": []
+        },
+        {
+          "path": "references/collect.md",
+          "bytes": 934,
+          "sha256": "38e5982313d671bf33ffe1b3a1d8a3afca327c15af578b17a84baf0311895f73",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "tool-maintenance",
+      "entry": "SKILL.md",
+      "description": "维护已收录工具的版本和出处，处理跨项目迁移、解除引用、停用及单步回退。",
+      "fingerprint": "c9f6205b0df9be8e6fe793184bfc4b7ce708b6c49a187bd2482621503fdb4cb3",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 482,
+          "sha256": "da2a65fe91cafa65b92f941ae56e69dcf6904e6302f154b5c6dbdbf134a9d860",
+          "links": [
+            {
+              "label": "升级、解除与回退",
+              "path": "references/lifecycle.md"
+            },
+            {
+              "label": "迁移选中的工具条目",
+              "path": "references/transfer.md"
+            }
+          ]
+        },
+        {
+          "path": "references/lifecycle.md",
+          "bytes": 1016,
+          "sha256": "04d8873c6f69a82e77b7318ff4a545720851e630126a8985415b655f5cbef884",
+          "links": []
+        },
+        {
+          "path": "references/transfer.md",
+          "bytes": 895,
+          "sha256": "3913f3f5c738b3ed0add214d89d3f9bf1b83634e7a80fd204fc4cfe717d807e4",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "tool-review",
+      "entry": "SKILL.md",
+      "description": "评估候选工具的收益、许可和使用条件，判断是否保留待审状态或提出审核。",
+      "fingerprint": "0c92ad09b6abf05674506695b3d18750e1f816a4718fb565b9a30b69f694e6e1",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 453,
+          "sha256": "ffff9f988015df72c6b71af663bb20ee6800a48431098bdb12f22f1f2e0e74d2",
+          "links": [
+            {
+              "label": "比较方案和使用成本",
+              "path": "references/compare.md"
+            },
+            {
+              "label": "核对许可和审核条件",
+              "path": "references/approval.md"
+            }
+          ]
+        },
+        {
+          "path": "references/compare.md",
+          "bytes": 831,
+          "sha256": "335f2ecc2a033a33631213cfe63dd30b9ad4b280cb1d01c188f3e6c607cee037",
+          "links": []
+        },
+        {
+          "path": "references/approval.md",
+          "bytes": 970,
+          "sha256": "892a4111e93eae6a5f2ca2aa86631cf84f542eaacab5a823a3bdb33ed366d802",
+          "links": []
+        }
+      ]
+    }
+  ]
+}

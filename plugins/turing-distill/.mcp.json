@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "turing_distill": {
+      "command": "node",
+      "cwd": ".",
+      "args": [
+        "./distill.mjs",
+        "mcp"
+      ]
+    }
+  }
+}

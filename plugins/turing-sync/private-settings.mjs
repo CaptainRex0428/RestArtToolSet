@@ -4,10 +4,11 @@ import os from 'node:os'
 import {randomUUID} from 'node:crypto'
 import {directory,stat,digest,identifier} from './exchange.mjs'
 import {canonical,check,inside} from './scan.mjs'
-import {privateHome,readRegistry,assigned,knownTool,isStrict} from './project-policy.mjs'
+import {privateHome,readRegistry,assigned,knownTool,isStrict,packageIds,packageName,featurePackages,packSelection,skillIds} from './project-policy.mjs'
 
 const packages=new Set(JSON.parse(fs.readFileSync(new URL('./catalog.json',import.meta.url),'utf8')).categories.flatMap(c=>c.items).filter(i=>i.status!=='entry').map(i=>i.id))
-const grants=['keeper','sync','knowledge','recovery','contribution','mcp','assets']
+for(const id of packageIds)packages.add(id)
+const grants=['keeper','sync','knowledge','recovery','contribution','mcp','assets','packs','install','distill','catalog']
 const empty=()=>({schema:1,revision:0,generation:0,switches:{preferences:true,projects:false,knowledge:false},
   preferences:{theme:'system',language:'zh',packages:[],items:[]},target:null,projects:[],
   protectedRoots:[],ambiguousRoots:[],hidden:[],skipped:[],unmanaged:[],retired:[],tombstones:[],base:{schema:1,version:0,preferences:null,projects:[],tombstones:[]},
@@ -21,15 +22,21 @@ function list(a,test,limit=256){
   return [...a].sort()
 }
 const id=x=>identifier(x) && !/^(AKIA|ASIA)[A-Z0-9]{16}/.test(x) && !['constructor','prototype'].includes(x)
-const pin=/^version:(turing-(?:keeper|sync))@(market|(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2})$/
-const item=x=>typeof x==='string' && /^(?:skill|agent|tool|plugin|hook|mcp|exclude|project|template|script):[^:]+$/.test(x) && id(x.split(':')[1]) && (!x.startsWith('exclude:') || knownTool(x.split(':')[1]))
+const pin=/^version:(turing-[a-z][a-z0-9-]{0,39})@(market|(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2})$/
+const item=x=>typeof x==='string' && /^(?:skill|agent|tool|plugin|hook|mcp|exclude|project|template|script):[^:]+$/.test(x) && id(x.split(':')[1]) && (!x.startsWith('exclude:') || knownTool(x.split(':')[1]) || featurePackages.some(k=>skillIds(k).includes(x.slice(8))))
+function projectSelection(o,previous){
+  const next=selection(o)
+  valid(!next.packages.includes('turing-manager')||previous?.packages.includes('turing-manager'))
+  valid(!next.items.includes('plugin:turing-manager')||previous?.items.includes('plugin:turing-manager'))
+  return next
+}
 function selection(o){
   const result={packages:list(o.packages,x=>packages.has(x)),items:list(o.items,x=>item(x) || (typeof x==='string' && pin.test(x)))}
   const seen=new Set()
   for(const x of result.items){
     const key=pin.exec(x)?.[1]
     if(!key)continue
-    valid(!seen.has(key) && (result.packages.includes(key) || result.items.includes('plugin:'+key) ||
+    valid(packageIds.includes(key) && !seen.has(key) && (result.packages.map(packageName).includes(key) || packSelection(result,key).items.length || result.items.includes('plugin:'+key) ||
       result.items.some(y=>y.startsWith('mcp:'+key.slice(7)+'_') && knownTool(y.slice(4)))),'PRIVATE_INVALID_VERSION')
     seen.add(key)
   }
@@ -135,7 +142,7 @@ async function local(s,o,newId){
       valid(Array.isArray(o.roots) && o.roots.length && o.roots.length<=32)
       const roots=o.roots.map(canonical)
       list(roots,r=>!inside(r,privateHome()) && !inside(privateHome(),r),32)
-      const row={...portable({projectId,name:o.name,packages:o.packages??p?.packages??[],items:o.items??p?.items??[]}),
+      const row={...portable({projectId,name:o.name,...projectSelection({packages:o.packages??p?.packages??[],items:o.items??p?.items??[]},p)}),
         sidebarId:o.sidebarId,roots,linked:true,grants:[],epoch:randomUUID()}
       for(const r of roots)if(s.projects.some(x=>x!==p && x.roots.includes(r)) && !s.ambiguousRoots.includes(r))s.ambiguousRoots.push(r)
       s.skipped=s.skipped.filter(k=>k!==projectId)
@@ -150,15 +157,16 @@ async function local(s,o,newId){
     }
     case 'assign':
       valid(p,'PROJECT_NOT_FOUND')
-      Object.assign(p,selection(o))
+      Object.assign(p,projectSelection(o,p))
       invalidate(p)
       break
     case 'authorize':
       valid(p?.linked && p.roots.every(r=>canonical(r)===r),'PROJECT_LINK_REQUIRED')
       invalidate(p)
       p.grants=list(o.grants,g=>grants.includes(g))
-      for(const grant of p.grants.filter(g=>['keeper','sync','mcp'].includes(g)))
+      for(const grant of p.grants.filter(g=>['keeper','sync','mcp','distill','catalog'].includes(g)))
         valid(assigned(p,grant),'PACKAGE_NOT_ASSIGNED')
+      valid(!p.grants.includes('packs')||featurePackages.some(k=>packSelection(p,k).items.length),'PACKAGE_NOT_ASSIGNED')
       valid(!p.grants.includes('knowledge') || (s.switches.knowledge && ['keeper','sync'].every(g=>p.grants.includes(g))),'KNOWLEDGE_NOT_AUTHORIZED')
       break
     case 'remove':

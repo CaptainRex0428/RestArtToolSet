@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { keeper } from '../plugins/turing-keeper/core.mjs'
 import { privateSettings } from '../plugins/turing-sync/private-settings.mjs'
+import {run as sync} from '../plugins/turing-sync/sync.mjs'
 
 const source=fileURLToPath(new URL('../plugins/turing-keeper/',import.meta.url))
 const projectId='gallery'
@@ -52,6 +53,65 @@ async function fixture(t,managed=true){
   }
   return {dir,root,local,base,run,preview,save,read}
 }
+
+test('private project notes never enter a prior queue, exchange, design, knowledge or a different binding',async t=>{
+  const {root,dir,run}=await fixture(t,false)
+  const peer=path.join(dir,'Other')
+  const folder=path.join(dir,'Exchange')
+  for(const target of [peer,folder])fs.mkdirSync(target)
+  const scope={root,projectId},options={...scope,includeAssets:true,includeKnowledge:true}
+  run('bind')
+  run('bind',{root:peer,projectId:'other'})
+  const proof={eventId:'approved',kind:'test',summary:'Approved fixture',evidence:['map.js']}
+  run('apply',approved(proof,run('preview',proof)))
+  // Configure a disposable profile only. No fetch, publish, probe or Git run.
+  sync('git_configure',{url:'https://github.com/example/isolated-fixture.git',confirm:true})
+  const plan=sync('git_preview',options)
+  const ids=plan.items.map(row=>row.id)
+  assert.equal(ids.length,1)
+  sync('git_queue',{...options,ids,confirm:true,public:true,profile:plan.profile,previewId:plan.previewId})
+  const note={eventId:'private-sketch',kind:'note',summary:'LOCAL_ONLY_SKETCH',evidence:['map.js']}
+  run('apply',approved(note,run('preview',note)))
+  assert.equal(run('query',{query:note.summary}).matches,1)
+  assert.equal(run('query',{root:peer,projectId:'other',query:note.summary}).matches,0)
+  assert.equal(run('knowledge_query',{history:true}).total,0)
+  assert.deepEqual(sync('git_status',scope).pendingIds,ids)
+  for(const filter of [scope,options]){
+    for(const result of [sync('exchange_preview',{...filter,folder}),sync('git_preview',filter)]){
+      assert.deepEqual(result.items.map(row=>row.entry.eventId),[proof.eventId])
+      assert.ok(!JSON.stringify(result).includes(note.summary))
+    }
+  }
+  const exchange=sync('exchange_preview',{...options,folder})
+  assert.equal(sync('exchange_apply',{...options,folder,previewId:exchange.previewId,ids,confirm:true}).pushed,1)
+  for(const name of fs.readdirSync(folder,{recursive:true})){
+    const file=path.join(folder,name)
+    if(fs.statSync(file).isFile())assert.doesNotMatch(fs.readFileSync(file,'utf8'),/private-sketch|LOCAL_ONLY_SKETCH/)
+  }
+  await link(projectId,root)
+  await grant()
+  assert.equal(run('design_context',{query:note.summary}).total,0)
+  assert.equal(run('query',{query:note.summary}).matches,1)
+})
+
+test('the same finding across two roots or sessions yields one suggestion, without bypassing exclusions',async t=>{
+  const {root,dir,run}=await fixture(t,false)
+  const peer=path.join(dir,'Peer')
+  fs.mkdirSync(peer)
+  fs.writeFileSync(path.join(peer,'map.js'),'true')
+  await link(projectId,root,peer)
+  await grant()
+  run('bind')
+  run('bind',{root:peer})
+  const args={eventId:'turn-01',candidates:[{kind:'method',original:true,reusable:true,validation:'verified',
+    summary:'将原始索引与屏幕坐标分开缓存，避免拖动图层改变数据来源',verification:'验证三个缩放档位和反向滚动全部通过',
+    reuse:'另一套跨设备绘图项目同样依赖原始索引',evidence:['map.js']}]}
+  assert.equal(run('finish',args).suggest,true)
+  assert.equal(run('finish',{...args,eventId:'turn-02',root:peer}).suggest,false)
+  await configure({action:'assign',projectId,packages:['turing-keeper'],items:['exclude:keeper_finish']})
+  await grant()
+  assert.throws(()=>run('finish',args),/PACKAGE_NOT_ASSIGNED/)
+})
 
 test('design uses an explicit authorized root, an active binding and both operation permissions',async t=>{
   const {root,run,preview,read}=await fixture(t,false)
@@ -128,7 +188,7 @@ test('a design draft checks scope, cited lines and byte changes, never persistin
   }
   const event={kind:'test',eventId:'event',summary:'Fixture',evidence:['map.js']}
   run('apply',approved(event,run('preview',event)))
-  const idea={knowledgeId:finding.designId,version:1,section:'灵感库',scenario:'设计与创作',
+  const idea={knowledgeRequested:true,knowledgeId:finding.designId,version:1,section:'灵感库',scenario:'设计与创作',
     assetType:'知识与规范',title:'A note',summary:'Private',body:'Independent note'}
   run('knowledge_apply',approved(idea,run('knowledge_preview',idea)))
   assert.deepEqual(read().items[0].contentId,saved.contentId)

@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { contentId, identifier, validKnowledge } from './knowledge-contract.mjs'
-import { knowledge } from './knowledge.mjs'
+import { versioned } from './knowledge.mjs'
 import { withinProject } from './project-policy.mjs'
 
 const check=(ok,reason='Invalid design input.')=>{if(!ok)throw Error(reason)}
@@ -184,8 +184,8 @@ export function design(action,input,state,project,root,save){
   }
   if(apply)for(const k of approval)fields[k]=input[k]
   const local={projectId:state.projectId,revision:state.revision,knowledge:index.rows.map(row=>row.entry)}
-  const result=knowledge(apply?'knowledge_apply':'knowledge_preview',fields,local,'design:'+project,next=>
-    save({...state,revision:next.revision,design:[...(state.design??[]),{entry:next.knowledge.at(-1),meta}]}))
+  const result=versioned(apply?'knowledge_apply':'knowledge_preview',fields,local,'design:'+project,next=>
+    save({...state,revision:next.revision,design:[...(state.design??[]),{entry:next.knowledge.at(-1),meta}]}),'project')
   const {record,...receipt}=result
   const item=view({entry:record,id:receipt.contentId,meta})
   return receipt.status==='preview'?{...receipt,previous:prior?view(prior):null,item}:{...receipt,item}

@@ -5,11 +5,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import {randomUUID} from 'node:crypto'
-import {assigned,isStrict,privateHome,readRegistry} from './project-policy.mjs'
+import {parseNative as parse,assigned,featurePackages,packSelection,isStrict,privateHome,readRegistry} from './project-policy.mjs'
 import {withRegistryLock,saveScope} from './private-settings.mjs'
 import {inside,hash,canonical} from './scan.mjs'
 
-const packages=['keeper','sync','mcp']
+const featureIds=featurePackages.map(id=>id.slice(7))
+const extras=['distill','catalog',...featureIds]
+const packages=['keeper','sync','mcp',...extras]
 const noFlags=()=>({keeper:null,sync:null,mcp:null})
 const targetId=k=>'turing-'+k+'@restart-toolset'
 const header=k=>'[plugins."'+targetId(k)+'"]'
@@ -44,7 +46,7 @@ function literal(dir,missingLast=false){
 }
 function location(root){
   const home=process.env.CODEX_HOME || path.join(os.homedir(),'.codex')
-  if(root===undefined)return path.join(literal(home),'config.toml')
+  if(root===undefined)return path.join(literal(home,true),'config.toml')
   safe(root===literal(root) && root!==fold(os.homedir()))
   const folder=path.join(root,'.codex')
   for(const sensitive of [home,privateHome(),process.env.TURING_KEEPER_HOME||path.join(os.homedir(),'.turing/toolset/keeper')]){
@@ -63,46 +65,6 @@ function snapshot(root){
   return {file,raw,signature,mode:Number(info.mode&0o777n)}
 }
 
-// Only edit an unambiguous boolean in the canonical plugin tables. Unknown
-// plugin encodings, multiline strings or inline tables require manual review.
-// Never deserialize unrelated settings or return TOML lines to a caller.
-function parse(raw){
-  const native=noFlags(), lines=raw.split('\n'), rows={}
-  let section
-  for(let i=0;i<lines.length;i++){
-    const line=lines[i], trimmed=line.trim()
-    if(!trimmed || trimmed.startsWith('#'))continue
-    valid(!/"""|'''/.test(trimmed))
-    if(trimmed.startsWith('[')){
-      section=undefined
-      const primary=trimmed.match(/^\[\s*plugins\s*\.\s*(["'])turing-(keeper|sync|mcp|manager)@restart-toolset\1\s*\]\s*(?:#.*)?$/)
-      if(primary){
-        section=primary[2]
-        valid(!rows[section])
-        rows[section]={}
-      }else{
-        // Refuse disguised table aliases. Subtables of other plugins are unrelated.
-        valid(!/\\[uU][0-9a-fA-F]{4}/.test(trimmed) && !/turing-(keeper|sync|mcp|manager)@restart-toolset/.test(trimmed))
-        valid(!/^\[\s*(?:"plugins"|'plugins'|plugins)\s*\]/.test(trimmed))
-      }
-      continue
-    }
-    const key=trimmed.slice(0,trimmed.indexOf('=')).trim()
-    valid(!/^(?:plugins|"plugins"|'plugins')(?:\s*\.|$)/.test(key) && !/\\[uU][0-9a-fA-F]{4}/.test(key))
-    if(!section)continue
-    if(!/^(?:enabled|"enabled"|'enabled')(?:\s*\.|$)/.test(key))continue
-    const pair=line.match(/^(\s*enabled\s*=\s*)(true|false)([ \t]*(?:#[^\r\n]*)?\r?)$/)
-    valid(pair && rows[section].index===undefined)
-    const [,prefix,value,suffix]=pair
-    const tagged=suffix.startsWith(marker) && /^(?:\s|#|$)/.test(suffix.slice(marker.length))
-    rows[section]={index:i,prefix,suffix,tagged}
-    native[section]=value==='true'
-  }
-  valid(Object.values(rows).every(row=>row.index!==undefined))
-  const manager=native.manager===true
-  delete native.manager
-  return {lines,native,manager,rows}
-}
 function replace(lines,rows,flags,tag=''){
   for(const k of packages){
     const r=rows[k]
@@ -115,19 +77,20 @@ function replace(lines,rows,flags,tag=''){
 function projectText(raw,parsed,flags){
   const eol=raw.includes('\r\n')?'\r\n':'\n'
   let text=replace(parsed.lines,parsed.rows,flags)
-  for(const k of packages)if(parsed.native[k]===null){
+  for(const k of packages)if(parsed.native[k]==null&&flags[k]!=null){
     if(text.length && !text.endsWith('\n'))text+=eol
     text+=header(k)+eol+'enabled = '+flags[k]+eol
   }
   return text
 }
 function matches(record,flags){
-  return packages.every(k=>record[k]===flags[k])
+  return packages.every(k=>(record[k]??null)===(flags[k]??null))
 }
 function projectFlags(p){
   const linked=p.linked && p.roots.length>0 && p.roots.every(r=>{try{return canonical(r)===r}catch{return false}})
   const on=k=>Boolean(linked && p.grants.includes(k) && assigned(p,k))
-  return {projectId:p.projectId,roots:p.roots,linked:Boolean(linked),keeper:on('keeper'),sync:on('sync'),mcp:on('mcp')}
+  const features=Object.fromEntries(extras.map(k=>[k,featureIds.includes(k)?Boolean(linked&&p.grants.includes('packs')&&packSelection(p,'turing-'+k).items.length):on(k)]))
+  return {projectId:p.projectId,roots:p.roots,linked:Boolean(linked),keeper:on('keeper'),sync:on('sync'),mcp:on('mcp'),...features}
 }
 function owned(state,root){
   return (state.nativeProjects||[]).find(r=>r.root===root)
@@ -226,6 +189,7 @@ function plan(state,options){
     }else{
       check(!record,'SCOPE_ALREADY_MANAGED')
       const flags={keeper:false,sync:false,mcp:parsed.native.mcp?false:null}
+      for(const k of extras)if(parsed.native[k])flags[k]=false
       next=replace(parsed.lines,parsed.rows,flags,marker)
       entry={file,before:target.native,applied:{...flags,mcp:parsed.native.mcp===null?null:false},
         disabled:packages.filter(k=>flags[k]===false).map(k=>'turing-'+k)}
@@ -238,13 +202,19 @@ function plan(state,options){
     check(hash(next)===record.originalHash,'SCOPE_DRIFT')
     if(!record.existed)next=null
   }else{
-    const {keeper,sync,mcp}=projectFlags(state.projects.find(p=>p.projectId===projectId))
-    const flags={keeper,sync,mcp}
-    const changed=replace([...parsed.lines],parsed.rows,flags)
+    const {projectId:ignored,roots:folders,linked,...flags}=projectFlags(state.projects.find(p=>p.projectId===projectId))
+    // Write optional switches only for assigned or installed plugins.
+    const installed=parse(snapshot().raw).native
+    for(const k of extras)if(flags[k]!==true&&installed[k]==null&&parsed.native[k]==null)delete flags[k]
+    // A newly written flag may grow by one byte (true -> false).
+    // Recompute the prefix length after every edit instead of assuming
+    // previous appended text is still byte-for-byte the same length.
+    const prefix=parse(record?raw.slice(0,raw.length-record.appended):raw)
+    const changed=replace(prefix.lines,prefix.rows,flags)
     next=projectText(raw,parsed,flags)
     entry={file,root,projectId,existed:record?.existed??(signature!==null),
       originalHash:record?.originalHash??hash(raw),before:record?.before??target.native,
-      appended:record?.appended??(next.length-changed.length),applied:flags,hash:hash(next)}
+      appended:next.length-changed.length,applied:flags,hash:hash(next)}
   }
   check(next===null||Buffer.byteLength(next)<=1048576,'SCOPE_SIZE')
   Object.assign(view.after,parse(next??'').native)

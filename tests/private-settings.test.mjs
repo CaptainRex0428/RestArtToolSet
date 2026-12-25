@@ -252,7 +252,7 @@ test('project-wide reads group duplicate IDs by authorized evidence root, even w
     title:'交互草图',summary:'手绘地图',projectId}
   for(const [root,body] of [[a,'First'],[b,'Second']]){
     keeper('bind',{root,projectId})
-    const record={...idea,root,body}
+    const record={...idea,root,body,knowledgeRequested:true}
     const {expiresAt,previewId}=keeper('knowledge_preview',record)
     keeper('knowledge_apply',{...record,expiresAt,previewId,confirm:true})
   }

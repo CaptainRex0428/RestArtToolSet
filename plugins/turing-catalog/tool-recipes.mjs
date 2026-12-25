@@ -1,0 +1,39 @@
+// Audited delivery metadata. Manager is the runtime owner. Keep the Catalog
+// projection byte-identical. Neither published tools nor user input contain commands.
+export const tools=[
+  {id:'f3d',name:'F3D',kind:'tool',author:'F3D contributors',
+    source:'https://github.com/f3d-app/f3d',license:'BSD-3-Clause (see THIRD_PARTY_LICENSES.md)',version:'4.0.1',
+    purpose:'预览三维模型，检查几何和材质。',features:['模型预览','离屏出图'],
+    releases:[{platform:'win32-x64',format:'zip',tag:'v4.0.1',asset:'F3D-4.0.1-Windows-x86_64-raytracing.zip',
+      entry:'bin/f3d-console.exe',bytes:110967948,sha256:'8df790b42a67904d887f728f974b10fb1a9329967f9467019000c06172e99daf'}]},
+  {id:'jq',name:'jq',kind:'tool',author:'jqlang',
+    source:'https://github.com/jqlang/jq',license:'MIT (see COPYING for third-party notices)',version:'1.8.1',
+    purpose:'按字段筛选和核对 JSON 数据。',features:['结构化筛选','批量数据转换'],
+    releases:[
+      ['win32-x64','jq-windows-amd64.exe','23cb60a1354eed6bcc8d9b9735e8c7b388cd1fdcb75726b93bc299ef22dd9334'],
+      ['linux-x64','jq-linux-amd64','020468de7539ce70ef1bceaf7cde2e8c4f2ca6c3afb84642aabc5c97d9fc2a0d'],
+      ['linux-arm64','jq-linux-arm64','6bc62f25981328edd3cfcfe6fe51b073f2d7e7710d7ef7fcdac28d4e384fc3d4'],
+      ['darwin-x64','jq-macos-amd64','e80dbe0d2a2597e3c11c404f03337b981d74b4a8504b70586c354b7697a7c27f'],
+      ['darwin-arm64','jq-macos-arm64','a9fe3ea2f86dfc72f6728417521ec9067b343277152b114f4e98d8cb0e263603']
+    ].map(([platform,asset,sha256])=>({platform,asset,sha256,tag:'jq-1.8.1',format:'file',entry:platform.startsWith('win32')?'jq.exe':'jq'}))},
+  {id:'blender',name:'Blender',kind:'tool',author:'Blender Foundation and contributors',
+    source:'https://www.blender.org/download/',license:'GPL-3.0-or-later (binaries, see distribution)',version:'manual',
+    purpose:'建模、材质编辑和导出。',features:['三维编辑','资产导出'],
+    manual:'请在 Blender 中核对版本、许可和导出格式。确认可用后，可以继续使用已有安装。'},
+  {id:'blender-mcp',name:'MCP for Blender',kind:'mcp',author:'ahujasid and contributors',
+    source:'https://github.com/ahujasid/mcp-for-blender',license:'GPL-3.0-or-later (2.4.0+), MIT (through 2.3.4)',version:'manual',
+    purpose:'将 Blender 接入已授权的 MCP 工作流。',features:['场景查询','模型操作'],
+    manual:'社区项目。先核对 Blender 与插件的版本，再按原作者说明配置并检查连接。不会自动信任服务。'},
+  {id:'gimp',name:'GIMP',kind:'tool',author:'GIMP team',
+    source:'https://www.gimp.org/downloads/',license:'GPL-3.0-or-later',version:'manual',
+    purpose:'处理图片和分层设计素材。',features:['分层编辑','格式转换'],
+    manual:'核对现有 GIMP 版本和需要的格式支持。'},
+  {id:'ffmpeg',name:'FFmpeg',kind:'tool',author:'FFmpeg developers',
+    source:'https://ffmpeg.org/download.html',license:'LGPL-2.1-or-later or GPL depending on build',version:'manual',
+    purpose:'转码并检查音视频参数。',features:['转码','媒体探测'],
+    manual:'核对本机 ffmpeg 和 ffprobe 的版本及编译选项。不同构建的许可和编码支持可能不同。'}
+]
+export const builtins=new Map(tools.map(t=>[t.id,t]))
+export function artifactUrl(record,pin){
+  return record.source+'/releases/download/'+pin.tag+'/'+pin.asset
+}

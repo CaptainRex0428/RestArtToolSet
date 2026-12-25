@@ -3,7 +3,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {createHash,randomUUID} from 'node:crypto'
-import {withinProject,readRegistry,knownTool} from './project-policy.mjs'
+import {authorizeRows,validateReview,reviewFiles,candidate} from './contribution-review.mjs'
+import {assertProposalHome} from './temp-root.mjs'
+import {adaptations} from './layers.mjs'
+import {withinProject,readRegistry,knownTool,packageIds,packageName,featurePackages,packSelection} from './project-policy.mjs'
 
 const hash=v=>createHash('sha256').update(v).digest('hex')
 const digest=v=>hash(JSON.stringify(v))
@@ -38,7 +41,8 @@ function validate(op,input,c){
   const [type,action]=op.split('_')
   const allowed=['projectId']
   if(type==='recovery')allowed.push('candidateRoot','devicePackages','deviceItems','deviceVersions')
-  else if(action!=='status')allowed.push('ids','destination')
+  else if(action!=='status')allowed.push('ids','destination','review')
+  else allowed.push('proposalId')
   if(action==='apply')allowed.push('previewId','expiresAt','confirm')
   check(input && Object.keys(input).every(k=>allowed.includes(k)) && validId(input.projectId))
   const p=c.projects.find(p=>p.projectId===input.projectId)
@@ -46,19 +50,22 @@ function validate(op,input,c){
   check(Number.isSafeInteger(c.revision) && c.revision>0)
   if(input.ids!==undefined)check(Array.isArray(input.ids) && input.ids.length>0 && input.ids.length<=4096 &&
     input.ids.every(hex) && new Set(input.ids).size===input.ids.length)
+  if(Object.hasOwn(input,'review'))validateReview(input.review,input.ids)
+  if(Object.hasOwn(input,'proposalId'))check(hex(input.proposalId))
   if(type==='contribution'&&action!=='status')check(destinations.includes(input.destination))
   for(const value of [input.devicePackages,input.deviceItems])if(value!==undefined)
     check(Array.isArray(value)&&value.length<=4096 && value.every(x=>typeof x==='string' && /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,160}$/.test(x)))
   if(input.deviceVersions!==undefined){
     const v=input.deviceVersions
     check(v && typeof v==='object' && !Array.isArray(v) && Object.entries(v).every(([k,n])=>
-      ['turing-keeper','turing-sync','turing-manager','turing-mcp'].includes(k) && typeof n==='string' && /^(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}$/.test(n)))
+      packageIds.includes(k) && typeof n==='string' && /^(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}$/.test(n)))
   }
   const home=literalPath(c.home)
   for(const root of p.roots){
     const normalized=fold(path.resolve(root))
     check(!exists(normalized,fold(home))&&!exists(fold(home),normalized),'PRIVATE_UNSAFE')
   }
+  if(input.review||input.proposalId)assertProposalHome(home)
   const binding=digest([c.generation??0,p.projectId,p.sidebarId??null,p.roots])
   return {type,action,p,home,binding,file:path.join(home,'work-'+binding+'.json')}
 }
@@ -91,12 +98,13 @@ function plan(input,c,{home,p}){
   if(candidateRoot)check(!exists(fold(home),fold(candidateRoot)) && !exists(fold(candidateRoot),fold(home)),'PRIVATE_UNSAFE')
   const items=[...(c.items||[]),...(p.items||[])]
   const catalog=JSON.parse(fs.readFileSync(new URL('./catalog.json',import.meta.url),'utf8'))
-  const planned=new Set(catalog.categories.flatMap(g=>g.items).filter(row=>row.status==='planned').map(row=>row.id))
+  const planned=new Set(catalog.categories.flatMap(g=>g.items).filter(row=>row.status==='planned').map(row=>packageName(row.id)))
   const pins=new Map(items.filter(x=>x.startsWith('version:')).map(x=>x.slice(8).split('@')))
-  const operation=x=>/^mcp:(keeper|sync)_/.test(x) || (x.startsWith('mcp:turing_') && knownTool(x.slice(4)))
+  const operation=x=>/^mcp:(keeper|sync|distill|catalog)_/.test(x) || (x.startsWith('mcp:turing_') && knownTool(x.slice(4)))
   const operations=items.filter(operation).map(x=>x.startsWith('mcp:turing_')?'turing-mcp':'turing-'+x.slice(4).split('_')[0])
-  const packages=desired([...operations,...(c.packages||[]),...(p.packages||[]),
-    ...items.filter(id=>id.startsWith('plugin:')).map(id=>id.slice(7))],input.devicePackages)
+  const selected=featurePackages.filter(id=>packSelection(p,id).items.length)
+  const packages=desired([...operations,...selected,...(c.packages||[]),...(p.packages||[]),
+    ...items.filter(id=>id.startsWith('plugin:')).map(id=>id.slice(7))].map(packageName),input.devicePackages)
   for(const row of packages){
     if(planned.has(row.id) && row.status==='missing')row.status='unknown'
     row.baseline=pins.get(row.id)==='market'?null:pins.get(row.id)??null
@@ -146,6 +154,7 @@ function scan(p){
       check(names.length<=8192,'PRIVATE_SIZE')
       return names.filter(safeName).sort()
     }
+    const origins=new Map()
     function add(kind,relative){
       const filename=checkPath(relative,false)
       if(!filename)return
@@ -154,7 +163,41 @@ function scan(p){
       bytesRead+=info.size
       check(bytesRead<=64*1024*1024 && entries.size<4096,'PRIVATE_SIZE')
       const id=digest([rootIndex,relative])
-      entries.set(id,{id,path:relative,rootIndex,kind,after:hash(fs.readFileSync(filename))})
+      const after=hash(fs.readFileSync(filename))
+      const meta=origins.get(relative)
+      entries.set(id,{id,path:relative,rootIndex,kind,after,...(meta?{origin:meta,locallyModified:after!==meta.expected}: {})})
+    }
+    // A proposal compares the local delta with the exact approved source.
+    // Do not treat an overlay as permission to inspect other projects.
+    if(checkPath('.restart/distill/index.json',false)){
+      let layers=[]
+      try{layers=adaptations(root,p.projectId)}catch{omit('.restart/distill')}
+      for(const layer of layers){
+        if(layer.source==='pack'&&(!p.grants.includes('packs')||!packSelection(p,layer.pluginId).items.includes(layer.skillId))){
+          omit('.restart/distill/overlays/'+layer.id+'.json')
+          continue
+        }
+        const base={projectId:p.projectId,capabilityId:layer.id,fingerprint:layer.fingerprint,
+          overlaySha256:layer.overlaySha256??null,...(layer.source==='pack'?{
+            pluginId:layer.pluginId,version:layer.version,skillId:layer.skillId,...(layer.packageFingerprint?{packageFingerprint:layer.packageFingerprint}:{})}:{})}
+        if(layer.overlay){
+          origins.set(layer.overlay,{...base,expected:layer.overlaySha256})
+          add('overlay',layer.overlay)
+        }
+        if(layer.source==='project'&&['skill','agent'].includes(layer.kind)){
+          const dir='.restart/distill/masters/'+layer.id+'/'
+          if(typeof layer.master==='string'&&layer.master.startsWith(dir)&&
+            ['SKILL.md','instructions.md','agent.toml',layer.id+'.toml'].includes(layer.master.slice(dir.length))){
+            origins.set(layer.master,{...base,expected:layer.fingerprint})
+            add(layer.kind,layer.master)
+          }
+        }
+        if(Array.isArray(layer.entries))for(const e of layer.entries){
+          // These paths are matched against the fixed definitions below,
+          // never used for opening arbitrary files.
+          if(e&&typeof e.path==='string'&&hex(e.sha256))origins.set(e.path,{...base,entrySha256:e.sha256,expected:e.sha256})
+        }
+      }
     }
     // Do not walk arbitrary workspaces, dependency trees or host caches.
     for(const dir of ['.agents/skills','.codex/skills'])
@@ -165,6 +208,15 @@ function scan(p){
       for(const name of names(dir))if(/\.(?:m?js|cjs|ps1|sh|py)$/.test(name))add('hook',dir+'/'+name)
     if(checkPath('.codex-plugin/plugin.json',false)||checkPath('plugin.json',false))
       for(const name of names('skills'))add('skill','skills/'+name+'/SKILL.md')
+    // Packaged definitions can live in a marketplace repository. Inspect
+    // only immediate children with an explicit manifest.
+    for(const plugin of names('plugins')){
+      const base='plugins/'+plugin+'/'
+      if(!checkPath(base+'.codex-plugin/plugin.json',false)&&!checkPath(base+'plugin.json',false))continue
+      for(const name of names(base+'skills'))add('skill',base+'skills/'+name+'/SKILL.md')
+      add('hook',base+'hooks/hooks.json')
+      for(const name of names(base+'agents'))if(name.endsWith('.toml'))add('agent',base+'agents/'+name)
+    }
   })
   const blocked=row=>skipped.some(skip=>skip.rootIndex===row.rootIndex &&
     (skip.path===row.path || row.path.startsWith(skip.path+'/')))
@@ -175,7 +227,7 @@ function changes(state,snapshot){
   const rows=[]
   for(const [id,row] of snapshot.entries){
     const before=prior.get(id)?.after??null
-    if(before!==row.after)rows.push({...row,change:before?'modified':'added',before})
+    if(before!==row.after||digest(prior.get(id)?.origin??null)!==digest(row.origin??null))rows.push({...row,change:before?'modified':'added',before})
     prior.delete(id)
   }
   for(const row of prior.values()){
@@ -184,26 +236,38 @@ function changes(state,snapshot){
   return rows
 }
 function contribution(input,s,state){
-  const snapshot=scan(s.p)
-  const rows=changes(state,snapshot)
+  const draft=input.review?.candidate?candidate(s.p,input.review.candidate):null
+  const snapshot=draft?{entries:new Map([[draft.row.id,draft.row]]),omitted:0,blocked:()=>true}:scan(s.p)
+  const rows=changes({...state,baseline:state.baseline.filter(row=>!!draft===(row.origin?.source==='distill'))},snapshot)
   const common={projectId:s.p.projectId,initialized:state.proposals.length>0,omitted:snapshot.omitted}
   if(s.action==='status'){
-    const proposals=state.proposals.slice(-20).reverse().map(proposal=>({...proposal,
+    if(input.proposalId){
+      const found=state.proposals.find(x=>x.id===input.proposalId)
+      check(found?.review,'PRIVATE_INVALID_INPUT')
+      authorizeRows(s.p,found.items,'contribution_status')
+      if(found.candidate)candidate(s.p,found.candidate)
+      return {projectId:s.p.projectId,proposal:found,localOnly:true}
+    }
+    const proposals=state.proposals.filter(v=>!v.candidate).slice(-20).reverse().map(({review,...proposal})=>({...proposal,hasReview:!!review,
       items:proposal.items.map(row=>({...row,current:!snapshot.blocked(row) &&
-        (snapshot.entries.get(row.id)?.after??null)===row.after}))}))
+        (snapshot.entries.get(row.id)?.after??null)===row.after&&(!row.after||digest(snapshot.entries.get(row.id)?.origin??null)===digest(row.origin??null))}))}))
     return {...common,total:state.proposals.length,changes:rows.length,proposals}
   }
   const selected=input.ids?new Set(input.ids):null
   const items=selected?rows.filter(row=>selected.has(row.id)):rows
   check(!selected || selected.size===items.length,'PRIVATE_STALE_PREVIEW')
-  return {...common,destination:input.destination,items,remaining:rows.length-items.length}
+  const extra=input.review?{review:reviewFiles(s.p,items,state.proposals,input.review,draft?.body,'contribution_'+s.action),
+    ...(draft?{candidate:input.review.candidate}:{})}:{}
+  return {...common,...extra,destination:input.destination,items,remaining:rows.length-items.length,
+    localOnly:true,requiresSourceReview:true,
+    checks:[...new Set(items.map(r=>r.kind==='hook'?'event-scope':r.kind==='overlay'?'inheritance-conflict':'definition-contract'))]}
 }
 function capture(state,result,at,id){
-  const proposal={id,destination:result.destination,at,items:result.items}
+  const proposal={id,destination:result.destination,at,items:result.items,...(result.review?{review:result.review}:{}),...(result.candidate?{candidate:result.candidate}:{})}
   const baseline=new Map(state.baseline.map(row=>[row.id,row]))
   for(const row of result.items){
     if(!row.after)baseline.delete(row.id)
-    else baseline.set(row.id,{id:row.id,path:row.path,kind:row.kind,rootIndex:row.rootIndex,after:row.after})
+    else baseline.set(row.id,{id:row.id,path:row.path,kind:row.kind,rootIndex:row.rootIndex,after:row.after,...(row.origin?{origin:row.origin}:{})})
   }
   state.baseline=[...baseline.values()]
   state.proposals.push(proposal)
@@ -252,6 +316,7 @@ export function recovery(op,input,context){
     }finally{fs.closeSync(fd);fs.unlinkSync(lock)}
   }catch(err){
     if(err instanceof PlanError)throw err
+    if(['PROJECT_NOT_AUTHORIZED','PACKAGE_NOT_ASSIGNED','PRIVATE_INVALID_INPUT','PRIVATE_UNSAFE','PRIVATE_SIZE','PRIVATE_STALE_PREVIEW','TEMP_UNSAFE'].includes(err.message))throw new PlanError(err.message)
     throw new PlanError('PRIVATE_STORAGE')
   }
 }

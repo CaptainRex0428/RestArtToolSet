@@ -1,6 +1,6 @@
 {
   "name": "turing-keeper",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "Review private project memory, distill design decisions from selected evidence and check relevant context before changing a feature.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

@@ -1,0 +1,20 @@
+{
+  "name": "turing-distill",
+  "version": "0.1.0",
+  "description": "Inspect approved files, trace dependencies, prepare reusable methods and review reversible project adaptations.",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Turing Distill",
+    "shortDescription": "Trace project evidence and build reusable skills.",
+    "longDescription": "Map linked references, compare similar assets, record tested methods and prepare project-local adaptations with rollback.",
+    "developerName": "RestArtToolSet",
+    "category": "Developer Tools",
+    "brandColor": "#6E8FEA",
+    "defaultPrompt": [
+      "Inspect my selected project files for shared methods.",
+      "Compare these two skills and their dependencies.",
+      "Prepare a reusable candidate without changing existing triggers."
+    ]
+  }
+}

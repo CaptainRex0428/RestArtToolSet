@@ -5,7 +5,7 @@ function rootsPanel({post,msg,btn,esc,chip}){
  const origin={environment:'环境变量',file:'本机绑定',unbound:'尚未绑定'}
  const phases={scan:'核对文件与引用',copy:'转移文件',verify:'校验文件',references:'更新引用',switch:'切换绑定',done:'已结束',rollback:'回退中',idle:'等待操作'}
  const status={idle:'暂无迁移',running:'进行中',completed:'已完成',failed:'未完成',recovery:'需要恢复',cancelled:'已取消'}
- const errors={FOLDER_OPEN:'无法启动文件管理器。请复制当前路径，手动打开文件夹。',SYNC:'Sync 不可用。请在插件管理中检查是否已安装并启用。',ACCESS:'当前权限不允许操作目录。请检查 Sync 的管理设置。',MOVE_BUSY:'本机已有迁移任务。',MOVE_INVALID:'请填写两个不同的本机绝对路径。',MOVE_UNSAFE:'路径不可用。请避开受保护目录、同步目录和目录链接。',MOVE_OVERRIDE:'环境变量优先。请先核对本机的环境变量，再重开 Codex。',MOVE_OVERLAP:'两个目录不能相同，也不能互相包含。',MOVE_STALE:'预览已过期或现场有变化。请重新预览。',MOVE_BLOCKED:'存在阻塞项，请逐项核对。',MOVE_CANCELLED:'已请求取消。',MOVE_RECOVERY:'上次迁移需要处理，请核对状态和保留位置。',MOVE_NO_SPACE:'目标磁盘空间不足。',MOVE_CONFIRM:'请重新核对迁移预览。',MOVE_LOCKED:'文件正在使用或其他迁移未结束。'}
+ const errors={TEMP_INPUT:'请填写本机绝对路径，或选择恢复默认。',TEMP_UNSAFE:'路径不可用。请确认上级目录已存在，避开目录链接、Git 项目、同步盘、开发目录和工具目录。',TEMP_STALE:'预览已过期或目录已变化，请刷新状态后重新预览。',TEMP_PICK:'无法打开文件夹选择器，请手动填写路径。',FOLDER_OPEN:'无法启动文件管理器。请复制当前路径，手动打开文件夹。',SYNC:'Sync 不可用。请在插件管理中检查是否已安装并启用。',ACCESS:'当前权限不允许操作目录。请检查 Sync 的管理设置。',MOVE_BUSY:'本机已有迁移任务。',MOVE_INVALID:'请填写两个不同的本机绝对路径。',MOVE_UNSAFE:'路径不可用。请避开受保护目录、同步目录和目录链接。',MOVE_OVERRIDE:'环境变量优先。请先核对本机的环境变量，再重开 Codex。',MOVE_OVERLAP:'两个目录不能相同，也不能互相包含。',MOVE_STALE:'预览已过期或现场有变化。请重新预览。',MOVE_BLOCKED:'存在阻塞项，请逐项核对。',MOVE_CANCELLED:'已请求取消。',MOVE_RECOVERY:'上次迁移需要处理，请核对状态和保留位置。',MOVE_NO_SPACE:'目标磁盘空间不足。',MOVE_CONFIRM:'请重新核对迁移预览。',MOVE_LOCKED:'文件正在使用或其他迁移未结束。'}
  const why=e=>errors[e]||'未能核实操作结果。请重新读取本机状态，避免重复提交。'
  const location=v=>esc(v||'未设置')
  const bytes=n=>Number.isSafeInteger(n)?n.toLocaleString('zh-CN')+' 字节':'待统计'
@@ -16,7 +16,7 @@ function rootsPanel({post,msg,btn,esc,chip}){
   return '<p>'+esc([Object.hasOwn(notes,key)?notes[key]:key,...rest].join(' · '))+'</p>'
  }).join('')
  let timer,epoch=0,pending=false,review,job
- function leave(){epoch++;clearTimeout(timer);review=null}
+ function leave(){epoch++;clearTimeout(timer);review=null;tempStatus=tempReview=null}
  function watch(fn,e){
   clearTimeout(timer)
   timer=setTimeout(async()=>{
@@ -82,6 +82,109 @@ function rootsPanel({post,msg,btn,esc,chip}){
     (locked?'<small>路径由环境变量决定。要更改，请修改 '+k+' 后重启 Codex。</small>':'')+'</article>'
   }).join('')
  }
+ const tempApi=(action,data={})=>post('temp',{action,...data})
+ let tempStatus,tempReview
+ const tempSource={default:'默认目录',environment:'环境变量',file:'本机绑定'}
+ function tempCard(state){
+  const p=state.TURING_TEMP_ROOT
+  const env=p.source==='environment'
+  const note=!state.valid?errors.TEMP_UNSAFE:state.exists?'':'目录将在首次使用时创建。'
+  const help='蒸馏时这里只暂存操作清单，不含正文。候选草稿、经验和回退记录另存于本机。更改路径不会移动文件、修改系统临时目录或同步到知识库。'
+  return '<div class="between"><h2>插件临时目录</h2>'+chip(tempSource[p.source]||'待核对',state.valid?'good':'warn')+'</div>'+
+   '<code>TURING_TEMP_ROOT</code><p>'+help+'</p><small>当前生效路径</small><code class="rootPath" dir="auto">'+location(p.effective)+'</code>'+
+   '<div class="line">'+btn('openTempMove','打开文件夹','aria-label="打开插件临时目录" '+(state.openTicket?'':'disabled'))+
+   btn('copyTempMove','复制路径')+btn('readTempMove','刷新状态')+'</div>'+
+   (note?'<small class="'+(!state.valid?'warn':'')+'">'+esc(note)+'</small>':'')+
+   (env?'<small>本机会优先使用环境变量。清除已保存的路径后，环境变量仍然生效。</small>'+(p.stored?'<code class="rootPath">'+location(p.stored)+'</code>':''):
+    '<label>自定义临时目录<input id="tempPath" autocomplete="off" placeholder="填写本机绝对路径" value="'+esc(p.stored||'')+'"></label>'+
+    '<small>只在这台电脑生效。请选择独立的本机目录，避开 Git 项目、同步盘、开发目录和工具目录。</small>')+
+   '<div class="line">'+(!env&&state.canPick?btn('pickTempMove','选择文件夹'):'')+(!env?btn('previewTempMove','预览临时目录变更','',true):'')+
+   (p.stored?btn('defaultTempMove',env?'清除已保存的路径':'恢复默认'):'')+'</div>'+
+   '<div id="tempReview" hidden></div><div id="tempNotice" role="status" tabindex="-1"></div>'
+ }
+ function tempMessage(s,bad=false){
+  const out=$('tempNotice')
+  if(!out)return msg(s,bad)
+  out.className=bad?'warn':''
+  out.textContent=s
+ }
+ function forgetTemp(){
+  tempReview=null
+  const review=$('tempReview')
+  if(review){review.hidden=true;review.replaceChildren()}
+ }
+ async function readTemp(e){
+  forgetTemp()
+  tempStatus=null
+  const host=$('tempSection')
+  if(!host)return
+  try{
+   const state=await tempApi('status')
+   if(e!==epoch||host!==$('tempSection'))return
+   tempStatus=state
+   host.innerHTML=tempCard(state)
+   if($('tempPath'))$('tempPath').oninput=()=>{forgetTemp();tempMessage('')}
+  }catch{
+   if(e===epoch)host.innerHTML='<h2>插件临时目录</h2><small>未能读取临时目录。请核对 Sync 版本和本机绑定。</small>'+btn('readTempMove','重新读取')
+  }
+ }
+ async function tempClick(action){
+  const e=epoch
+  tempMessage('')
+  try{
+   if(action==='readTempMove')return await readTemp(e)
+   if(!tempStatus)return
+   const active=tempStatus.TURING_TEMP_ROOT.effective
+   if(action==='openTempMove'){
+    await tempApi('open',{ticket:tempStatus.openTicket})
+    return tempMessage('已请求文件管理器打开当前临时目录。')
+   }
+   if(action==='copyTempMove'){
+    try{await navigator.clipboard.writeText(active);tempMessage('已复制当前路径。')}
+    catch{tempMessage('请选中当前路径，手动复制。',true)}
+    return
+   }
+   if(action==='pickTempMove'){
+    forgetTemp()
+    const choice=await tempApi('pick')
+    if(e===epoch&&choice.path){$('tempPath').value=choice.path;tempMessage('已选文件夹。请预览并确认变更。')}
+    return
+   }
+   if(action==='discardTempMove'){
+    const id=tempReview?.ticket
+    forgetTemp()
+    if(id)await tempApi('discard',{ticket:id})
+    return
+   }
+   if(action==='applyTempMove'){
+    if(!tempReview?.ticket)return
+    const {ticket,path}=tempReview
+    forgetTemp()
+    if(path!==null&&path!==$('tempPath').value.trim())throw Error('TEMP_STALE')
+    await tempApi('apply',{ticket,confirm:true})
+    await readTemp(e)
+    if(e===epoch&&tempStatus)tempMessage('已保存。当前生效路径已刷新。')
+    return
+   }
+   if(!['previewTempMove','defaultTempMove'].includes(action))return
+   forgetTemp()
+   const path=action==='defaultTempMove'?null:$('tempPath').value.trim()
+   if(path==='')throw Error('TEMP_INPUT')
+   const result=await tempApi('preview',{path})
+   if(e!==epoch)return
+   if(!result.changed)return tempMessage('当前设置与目标一致，无需更改。')
+   if(path!==null&&path!==$('tempPath').value.trim())throw Error('TEMP_STALE')
+   const after=result.after.TURING_TEMP_ROOT
+   tempReview={ticket:result.ticket,path}
+   const host=$('tempReview')
+   host.hidden=false
+   host.innerHTML='<h3>核对临时目录</h3><small>当前路径</small><code class="rootPath">'+location(result.before.TURING_TEMP_ROOT.effective)+'</code>'+
+    '<small>确认后 · '+esc(tempSource[after.source])+'</small><code class="rootPath">'+location(after.effective)+'</code>'+
+    (path===null?'<small>清除本机保存的自定义路径。原文件保留。</small>':'')+
+    '<div class="line">'+btn('discardTempMove','取消')+btn('applyTempMove','确认保存','',true)+'</div>'
+   host.querySelector('button').focus()
+  }catch(err){if(e===epoch)tempMessage(why(err.message),true)}
+ }
  async function render({available=true,managed=false}={}){
   leave()
   displayed=null
@@ -111,17 +214,22 @@ function rootsPanel({post,msg,btn,esc,chip}){
    '<fieldset id="moveInputs" '+(running||pending||j.canResume?'disabled':'')+'>'+form+
    '<small>请选择两个互不包含的本机目录，确保上级目录已存在。请避开同步盘、系统目录和盘符根目录。绑定目录不会授予扫描、安装或同步权限。</small>'+btn('previewMove','预览目录变更',Object.keys(names).every(key=>roots[key].source==='environment')?'disabled':'',true)+'</fieldset>'+
    '<section class="panel" id="moveReview" hidden></section>'+
+   '<fieldset class="card rootCard" id="tempSection" '+(running||pending||j.canResume?'disabled':'')+'><h2>插件临时目录</h2><small>正在核对本机设置…</small></fieldset>'+
    '<section class="panel" id="moveStatus" role="status">'+summary(j,notice,phase)+'</section>'
+  if(!running&&!pending&&!j.canResume)await readTemp(e)
+  else $('tempSection').innerHTML='<h2>插件临时目录</h2><small>请先完成或取消目录迁移。</small>'
   if(running)watch(render,e)
   if(pending)scan(e)
  }
  function scan(e){
+  if($('tempSection'))$('tempSection').disabled=true
   $('moveInputs').disabled=true
   $('moveReview').hidden=false
   $('moveReview').innerHTML='<h3>正在核对文件和项目引用</h3><progress></progress><small>预览不会搬动文件。文件较多时需要更久。</small>'+btn('dropMove','取消预览')
   watch(pollPreview,e)
  }
  async function click(action){
+  if(action.endsWith('TempMove'))return tempClick(action)
   try{
    const command=/^(open|copy)(Tools|Dev)Move$/.exec(action)
    if(command){

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "plugin": "turing-three-d",
+  "version": "0.1.0",
+  "category": "数字艺术与技术",
+  "requirements": [
+    {
+      "id": "node",
+      "kind": "runtime",
+      "minVersion": "22.13.0",
+      "when": [
+        "startup"
+      ]
+    }
+  ]
+}

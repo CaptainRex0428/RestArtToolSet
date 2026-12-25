@@ -18,11 +18,11 @@ const fixture=(t,installed=all)=>{
   const codex=make('codex-home'),root=make('sample'),second=make('extra'),home=make('home')
   const env={...process.env,CODEX_HOME:codex,TURING_SYNC_HOME:path.join(home,'sync'),
     TURING_KEEPER_HOME:path.join(home,'keeper'),HOME:home,USERPROFILE:home,GIT_ALLOW_PROTOCOL:'file',
-    DEV_ROOT:'',TOOLS_ROOT:'',GIT_TERMINAL_PROMPT:'0',HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1'}
+    DEV_ROOT:make('dev'),TOOLS_ROOT:make('tools'),TURING_CATALOG_HOME:make('catalog'),TURING_DISTILL_HOME:make('distill'),TURING_TEMP_ROOT:make('work'),GIT_TERMINAL_PROMPT:'0',HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1'}
   const catalog=make('codex-home','.tmp','marketplaces','restart-toolset')
   const entries={}
   fs.cpSync(path.join(repo,'.agents/plugins'),path.join(catalog,'.agents/plugins'),{recursive:true})
-  for(const id of all){
+  for(const {name:id} of JSON.parse(fs.readFileSync(path.join(catalog,'.agents/plugins/marketplace.json'),'utf8')).plugins){
     const source=path.join(repo,'plugins',id)
     const version=JSON.parse(fs.readFileSync(path.join(source,'.codex-plugin','plugin.json'),'utf8')).version
     fs.cpSync(source,path.join(catalog,'plugins',id),{recursive:true})
@@ -69,16 +69,16 @@ const fixture=(t,installed=all)=>{
     grant()
     assert.ok(keeper('bind',scope).bound)
   }
-  return {root,second,scope,call,sync,keeper,env,link,grant,configure,packages,init,entries,native,user,codex}
+  return {root,second,scope,call,sync,keeper,env,link,grant,configure,packages,init,entries,native,user,codex,invoke}
 }
 
-const args={knowledgeId:'map',title:'Map labels',summary:'Check text size',body:'Review the new map labels',
+const args={knowledgeRequested:true,knowledgeId:'map',title:'Map labels',summary:'Check text size',body:'Review the new map labels',
   section:'项目库',scenario:'设计与创作',assetType:'知识与规范',version:1}
 const asset={id:'fixture-pen',kind:'tool',name:'Pen',path:'$'+'{TOOLS_ROOT}/Pen',
   source:'Local fixture',version:'1.0.0',install:'Use local files',verify:'Check version'}
 const approve=({input,preview})=>({...input,previewId:preview.previewId,expiresAt:preview.expiresAt,confirm:true})
 
-test('standalone MCP installs without companions, reports missing packages and exposes only six read-only routes',t=>{
+test('standalone MCP installs without companions, reports missing packages and exposes eleven read-only routes',t=>{
   const {call,env,scope}=fixture(t,[pkg])
   const info=call('capabilities',{})
   assert.equal(info.packages.find(p=>p.id===pkg).userStatus,'ready')
@@ -89,8 +89,8 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.1.2')
-  assert.equal(rpc[1].result.tools.length,6)
+  assert.equal(rpc[0].result.serverInfo.version,'0.2.0')
+  assert.equal(rpc[1].result.tools.length,11)
   assert.ok(rpc[1].result.tools.every(t=>/[\p{Script=Han}]/u.test(t.description)))
   assert.ok(rpc[1].result.tools.every(t=>t.annotations.readOnlyHint&&!t.annotations.openWorldHint))
   assert.deepEqual(JSON.parse(rpc[2].result.content[0].text),info)
@@ -106,7 +106,13 @@ test('standalone MCP installs without companions, reports missing packages and e
 test('closed schemas reject unknown fields, projectless reads, expansion, approval or cross-root switches',t=>{
   const {call,scope}=fixture(t)
   for(const [op,data] of [
+    ['knowledge_preview',{...args,knowledgeRequested:false}],['knowledge_preview',{...args,knowledgeRequested:undefined}],
     ['knowledge_preview',{...args,visibility:'public'}],['knowledge_preview',{...args,confirm:true}],
+    ['distill_preview',{input:{projectId:'other'}}],['distill_preview',{input:{root:scope.root}}],
+    ['catalog_preview',{input:{confirm:true}}],['catalog_preview',{input:{management:true}}],
+    ['install_preview',{pluginId:'turing-three-d',mode:'auto'}],['install_preview',{pluginId:'turing-three-d',action:'remove'}],
+    ['install_preview',{pluginId:'turing-unknown'}],['install_preview',{pluginId:'turing-three-d',confirm:true}],
+    ['pack_resolve',{pluginId:'turing-three-d',allRoots:true}],
     ['capabilities',{token:'no'}],['asset_check',{management:true}],['asset_preview',{action:'delete',id:'x'}],
     ['asset_preview',{action:'register',asset:{...asset,cmd:'echo'}}],
     ['search',{sources:['apply'],query:'x'}],['search',{sources:['design'],query:'x',allRoots:true}],
@@ -128,12 +134,17 @@ nativeTest('installed CLI and stdio MCP search a single authorized root, skip pa
   const report=call('capabilities',scope)
   assert.equal(report.routes?.design,'permitted',JSON.stringify(report))
   fs.writeFileSync(path.join(root,'map.js'),'const text = true')
+  const indexed=call('skill_find',{...scope,query:'keeper-design-context',pluginId:'turing-keeper'})
+  assert.equal(indexed.items?.[0].entry,'skills/keeper-design-context/SKILL.md',JSON.stringify(indexed))
+  assert.equal(indexed.items[0].body,undefined)
+  assert.equal(call('install_preview',{...scope,pluginId:'turing-three-d'}).error,'GRANT_REQUIRED')
+  assert.equal(call('distill_preview',{...scope,input:{action:'candidate',designRef:{designId:'absent',version:1,contentId:'0'.repeat(64)}}}).error,'STALE_DESIGN')
   const note={...scope,kind:'test',eventId:'map',summary:'Map check',evidence:['map.js']}
   const saved=keeper('preview',note)
   keeper('apply',approve({input:note,preview:saved}))
   const design={...scope,scope:'feature',module:'map',finding:'observation',title:'Map',summary:'Current map design',
     body:'Text is visible',version:1,designId:'labels',citations:[{path:'map.js',line:1}]}
-  keeper('design_apply',approve({input:design,preview:keeper('design_preview',design)}))
+  assert.equal(keeper('design_apply',approve({input:design,preview:keeper('design_preview',design)})).status,'saved')
   const draft=call('knowledge_preview',{...scope,...args})
   assert.equal(draft.applyWith,'keeper_knowledge_apply')
   assert.equal(draft.preview.record.visibility,'private')
@@ -265,4 +276,96 @@ test('MCP catalog offers three Chinese prompts and retains its stable display na
   assert.equal(card.defaultPrompt.length,3)
   for(const prompt of card.defaultPrompt)assert.match(prompt,/^[\p{Script=Han}、。，？]+$/u)
   assert.match(card.defaultPrompt[2],/预览/)
+})
+
+nativeTest('a consumer uses the published 3D pack without authoring plugins or an implicit project grant',t=>{
+  const pluginId='turing-three-d'
+  const {scope,packages,link,grant,call,configure,native,user,invoke}=fixture(t,[...all,pluginId])
+  link()
+  grant(projectId,['sync','mcp','install'])
+  const input={...scope,pluginId,mode:'light',action:'install'}
+  const plan=call('install_preview',input)
+  assert.equal(plan.applyWith,'manager_install_apply',JSON.stringify([plan,plan.error&&invoke('turing-manager','install_preview',input)]))
+  assert.equal(plan.preview.mode,'light')
+  assert.deepEqual(plan.input,input)
+  assert.ok(plan.preview.tools.every(tool=>tool.action==='skip'))
+  if(plan.preview.canApply)assert.equal(invoke('turing-manager','install_apply',approve(plan)).status,'unchanged')
+  assert.equal(call('pack_resolve',{...scope,pluginId}).error,'GRANT_REQUIRED')
+  configure({action:'assign',projectId,packages:[...packages,pluginId],items:[]})
+  grant(projectId,['sync','mcp','packs'])
+  const args={...scope,pluginId,query:'材质通道'}
+  const result=call('skill_find',args)
+  assert.equal(result.items?.[0].skillId,'three-d-material-review',JSON.stringify(result))
+  assert.ok(result.items.every(row=>!row.body&&!path.isAbsolute(row.path)))
+  assert.equal(call('pack_resolve',{...scope,pluginId}).status,'ready')
+  user([pluginId])
+  assert.deepEqual(call('skill_find',args).items,[])
+  native(scope.root,{'three-d':true})
+  assert.deepEqual(call('skill_find',args).items,result.items)
+  native(scope.root,{'three-d':false})
+  assert.deepEqual(call('skill_find',args).items,[])
+})
+
+nativeTest('authoring previews are bound to their original plugin and project, without automatic saves',t=>{
+  const authors=['turing-catalog','turing-distill']
+  const {scope,packages,link,grant,call,configure,invoke,keeper}=fixture(t,[...all,...authors])
+  link()
+  configure({action:'assign',projectId,packages:[...packages,...authors],items:[]})
+  grant(projectId,['keeper','sync','mcp','catalog','distill'])
+  keeper('bind',scope)
+  fs.writeFileSync(path.join(scope.root,'doc.md'),'Check visible nodes. Compare the edges.')
+  const candidate={kind:'skill',description:'Check directed edges on map',body:'Check visible nodes. Compare the edges.'}
+  const record={id:'rule-check',name:'Rule Check',author:'sample',version:'1.2.3',license:'MIT',
+    kind:'tool',source:'https://github.com/sample/rules',purpose:'Validate example data.',features:['sample check']}
+  for(const [id,input] of [['distill',{action:'candidate',id:'map-check',paths:['doc.md'],candidate}],['catalog',{action:'collect',record}]]){
+    const out=call(id+'_preview',{...scope,input})
+    assert.equal(out.applyWith,id+'_apply',JSON.stringify([out,out.error&&invoke('turing-'+id,'preview',{...scope,...input})]))
+    assert.deepEqual(out.input,{...scope,...input})
+    assert.equal(out.requiresExplicitApproval,true)
+    assert.ok(!invoke('turing-'+id,'apply',approve(out)).error)
+  }
+  assert.equal(keeper('knowledge_query',scope).total,0)
+
+  const exact=id=>{
+    const result=invoke('turing-distill','search',{...scope,query:id})
+    assert.equal(result.total,1,JSON.stringify(result))
+    const {version,sha256}=result.items[0]
+    return {id,version,sha256}
+  }
+  const review={scope:'Selected graph projects',tests:['Three sample maps checked.'],candidate:{...exact('map-check'),rootIndex:0}}
+  const request={...scope,destination:'generic',review}
+  assert.equal(call('contribution_preview',request).error,'GRANT_REQUIRED')
+  grant(projectId,['keeper','sync','mcp','catalog','distill','contribution'])
+  const proposal=call('contribution_preview',request)
+  assert.equal(proposal.applyWith,'sync_contribution_apply',JSON.stringify(proposal))
+  assert.match(proposal.preview.review.files[0].content,/Check visible nodes/)
+  const saved=invoke('turing-sync','contribution_apply',approve(proposal))
+  assert.equal(saved.status,'saved',JSON.stringify(saved))
+  const index=invoke('turing-sync','contribution_status',{projectId})
+  assert.doesNotMatch(JSON.stringify(index),/Check visible nodes|map-check/)
+  assert.equal(index.changes,0)
+  const read=()=>invoke('turing-sync','contribution_status',{projectId,proposalId:saved.proposalId})
+  assert.deepEqual(read().proposal.review,proposal.preview.review)
+  const item={action:'record',id:'map-regression',paths:['doc.md'],citations:[{path:'doc.md',line:1}],
+    record:{type:'experience',title:'Graph fix',error:'E_MAP_418',reproduce:'Zoom while filtering.',
+      cause:'The filtered list changed.',evidence:'Four rows were expected.',idea:'Use a snapshot.',
+      implementation:'Keep the original graph intact.',verification:'Four edges remain.',boundary:'Graphs only.'}}
+  const ticket=call('distill_preview',{...scope,input:item})
+  assert.equal(ticket.applyWith,'distill_apply',JSON.stringify(ticket))
+  assert.equal(invoke('turing-distill','apply',approve(ticket)).status,'applied')
+  const knowledge={...scope,...args,section:'经验库',recordRef:exact('map-regression')}
+  delete knowledge.body
+  assert.equal(call('knowledge_preview',{...knowledge,knowledgeRequested:false}).error,'INVALID_INPUT')
+  assert.equal(call('knowledge_preview',{...knowledge,body:'user text'}).error,'INVALID_INPUT')
+  const handoff=call('knowledge_preview',knowledge)
+  assert.equal(handoff.applyWith,'keeper_knowledge_apply',JSON.stringify(handoff))
+  assert.match(handoff.input.source,/^distill:map-regression@1#/)
+  assert.match(handoff.input.body,/E_MAP_418/)
+  assert.doesNotMatch(handoff.input.body,/doc.md/)
+  assert.equal(keeper('knowledge_query',scope).total,0)
+  assert.equal(keeper('knowledge_apply',approve(handoff)).status,'saved')
+  assert.equal(keeper('knowledge_query',scope).total,1)
+  grant(projectId,['keeper','sync','mcp','contribution'])
+  assert.equal(read().error,'PROJECT_NOT_AUTHORIZED')
+  assert.equal(call('knowledge_preview',knowledge).error,'GRANT_REQUIRED')
 })

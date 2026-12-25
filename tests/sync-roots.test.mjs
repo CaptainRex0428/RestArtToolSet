@@ -15,7 +15,7 @@ function machine(t) {
     return p
   })
   const env={...process.env,HOME:home,USERPROFILE:home,TEMP:tmp,TMP:tmp,TMPDIR:tmp,TURING_SYNC_HOME:path.join(dir,'index')}
-  for(const k of Object.keys(env))if(/^(DEV|TOOLS)_ROOT$/i.test(k))delete env[k]
+  for(const k of Object.keys(env))if(/^(DEV|TOOLS|TURING_TEMP)_ROOT$/i.test(k))delete env[k]
   function exec(args,input) {
     return spawnSync(process.execPath,args,{cwd:root,encoding:'utf8',env,input})
   }
@@ -109,4 +109,48 @@ test('saved roots require opt-in and revalidation at index apply',t=>{
   env.DEV_ROOT=other
   call('apply',{...scope,previewId:p.previewId,confirm:true},/mismatch/)
   assert.equal(call('status',{root}).revision,0)
+})
+
+test('plugin temporary workspace is local, optional, separate and protected from Git and synced projects',t=>{
+  const {call,approve,file,env,dev,tools,other,root,home}=machine(t)
+  const defaults=call('temp_status')
+  assert.equal(defaults.TURING_TEMP_ROOT.source,'default')
+  assert.equal(defaults.valid,true)
+  assert.equal(defaults.exists,false)
+  const pair={DEV_ROOT:dev,TOOLS_ROOT:tools}
+  call('roots_apply',approve(pair))
+  const original=JSON.parse(fs.readFileSync(file))
+  const make=value=>({TURING_TEMP_ROOT:value})
+  const plan=value=>call('temp_preview',make(value))
+  const args=value=>({...make(value),previewId:plan(value).previewId,confirm:true})
+  const dir=path.join(other,'working')
+  const first=args(dir)
+  assert.equal(fs.existsSync(dir),false)
+  call('temp_apply',{...first,confirm:false},/TEMP_INPUT/)
+  call('temp_apply',{...first,TURING_TEMP_ROOT:other},/TEMP_STALE/)
+  assert.equal(call('temp_apply',first).result,'saved')
+  assert.equal(fs.existsSync(dir),false)
+  assert.deepEqual(JSON.parse(fs.readFileSync(file,'utf8')),{...original,...make(dir)})
+  assert.equal(call('roots_status').valid,true)
+  call('roots_preview',{DEV_ROOT:other},/TEMP_UNSAFE/)
+  call('roots_move_preview',{DEV_ROOT:other},/TEMP_UNSAFE|MOVE_/)
+  for(const bad of [dev,tools,path.join(dev,'cache'),path.join(other,'OneDrive'),home,'relative']){
+    call('temp_preview',make(bad),/TEMP_UNSAFE/)
+  }
+  for(const kind of ['file','dir']){
+    const nested=path.join(root,kind)
+    fs.mkdirSync(nested)
+    if(kind==='file')fs.writeFileSync(path.join(nested,'.git'),'gitdir: external')
+    else fs.mkdirSync(path.join(nested,'.git'))
+    call('temp_preview',make(path.join(nested,'work')),/TEMP_UNSAFE/)
+  }
+  const link=path.join(other,'linked')
+  fs.symlinkSync(root,link,process.platform==='win32'?'junction':'dir')
+  call('temp_preview',make(link),/TEMP_UNSAFE/)
+  env.TURING_TEMP_ROOT=path.join(other,'override')
+  assert.equal(call('temp_status').TURING_TEMP_ROOT.overridden,true)
+  assert.equal(call('temp_apply',args(null)).after.TURING_TEMP_ROOT.source,'environment')
+  delete env.TURING_TEMP_ROOT
+  assert.deepEqual(call('temp_status'),defaults)
+  assert.deepEqual(JSON.parse(fs.readFileSync(file,'utf8')),original)
 })

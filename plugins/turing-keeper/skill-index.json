@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "pluginId": "turing-keeper",
+  "version": "0.4.0",
+  "skills": [
+    {
+      "skillId": "keeper-design-context",
+      "entry": "SKILL.md",
+      "description": "Recall relevant Turing Keeper design decisions before planning or modifying an authorized project feature. Use for 继续上次设计, 为什么这样设计, or 修改前查项目约束. Skip general questions, unrelated work, and requests to capture a new decision.",
+      "fingerprint": "33a16dce5297fa0308c1e2cc8a8bec2d3a974aacac2ac3dfdbc9019b80edf058",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2495,
+          "sha256": "f330c9238e48e78222f67ad149d732cec32402c850470b89c0cf534253af1c9d",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "keeper-design-distill",
+      "entry": "SKILL.md",
+      "description": "Use Turing Keeper to distill or audit design decisions and architecture from selected project evidence, including 提炼项目设计, 整理模块决策, or 检查设计是否过时. Skip ordinary progress notes and task-only lookups.",
+      "fingerprint": "59e4c7ebb3879a712d8138019a9c707beb84ce478e0d981229627859c5781ac4",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 3511,
+          "sha256": "f99a8a9c02b16c37dbdf39d095c6236d6a5fb88cf874ec285122a1e476a06f97",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-keeper",
+      "entry": "SKILL.md",
+      "description": "Use for a Keeper runtime check, private ideas, sources, versioned knowledge or routine project milestones in Turing Keeper. Skip design analysis, task-specific design recall, general questions, unrelated editing and remote services.",
+      "fingerprint": "b46ce925d3648e46ddf2ca83c7fd450ea040678a82656094fbc8003e0d3bab6e",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 5088,
+          "sha256": "c03da9e1faec4c80e44b26a49e34c45d926243cb83e3954b644e8d773f03bda5",
+          "links": []
+        }
+      ]
+    }
+  ]
+}

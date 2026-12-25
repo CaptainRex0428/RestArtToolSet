@@ -52,10 +52,12 @@ export function withinProject(root,projectId,file,state=readRegistry()){
 
 const operations={
   keeper:['status','bind','query','preview','apply','pause','resume','knowledge_query','knowledge_preview','knowledge_apply',
-    'design_preview','design_apply','design_context'],
+    'design_preview','design_apply','design_context','finish'],
   sync:['status','preview','apply','exchange_preview','exchange_apply','exchange_query','git_status','git_preview','git_queue','git_cancel','git_run','git_query',
-    'contribution_preview','asset_status','asset_preview','asset_apply'],
-  mcp:['capabilities','search','knowledge_preview','contribution_preview','asset_check','asset_preview']
+    'contribution_preview','contribution_status','contribution_apply','pack_resolve','skill_find','asset_status','asset_preview','asset_apply'],
+  mcp:['capabilities','search','knowledge_preview','contribution_preview','asset_check','asset_preview','distill_preview','catalog_preview','pack_resolve','skill_find','install_preview'],
+  distill:['status','inspect','search','preview','apply'],
+  catalog:['status','preview','apply']
 }
 const toolName=(plugin,op)=>(plugin==='mcp'?'turing':plugin)+'_'+op
 export function knownTool(name){
@@ -71,13 +73,13 @@ export function assigned(p,plugin,op){
 }
 export function projectScope(root,projectId,grant,keeperHome=process.env.TURING_KEEPER_HOME||path.join(os.homedir(),'.turing/toolset/keeper'),operation){
   const state=readRegistry()
-  if(grant==='mcp')check(state && projectId && operation,'PROJECT_NOT_AUTHORIZED')
+  if(['mcp','catalog','distill'].includes(grant))check(state && projectId && operation,'PROJECT_NOT_AUTHORIZED')
   const legacy={managed:false,keeperKey:digest(root),indexKey:hash(root),epoch:''}
   if(!state)return legacy
   const matches=state.projects.filter(p=>p.roots.includes(root))
   const specific=state.projects.some(p=>p.projectId===projectId) || state.retired.includes(projectId)
   if(!matches.length){
-    check(grant!=='mcp' && !isStrict(state) && !specific && !state.protectedRoots.some(r=>under(r,root)||under(root,r)),'PROJECT_NOT_AUTHORIZED')
+    check(!['mcp','catalog','distill'].includes(grant) && !isStrict(state) && !specific && !state.protectedRoots.some(r=>under(r,root)||under(root,r)),'PROJECT_NOT_AUTHORIZED')
     return legacy
   }
   check((matches.length===1 && !state.ambiguousRoots.includes(root)) || projectId!==undefined,'PROJECT_ID_REQUIRED')
@@ -102,4 +104,139 @@ export function projectScope(root,projectId,grant,keeperHome=process.env.TURING_
   const descendants=state.protectedRoots.filter(r=>p.roots.some(parent=>r!==parent && under(parent,r))).sort()
   return {managed:true,projectId:p.projectId,keeperKey,indexKey:descendants.length?digest([key,descendants]):key,
     epoch:descendants.length?digest([p.epoch,descendants]):p.epoch,roots:p.roots}
+}
+
+// Package selection is portable. A grant is local and never inherited from
+// a preference, another project, a dependency, or the device's installation.
+export const featureIds=Object.freeze([
+  'design','writing','image','presentation','three-d','garment','unreal','game-dev',
+  'development','web','ai-engineering','automation','video','audio','media',
+  'education','exam','research','project','governance','operations','sales','career'
+])
+// Classification is deliberately independent of the installation boundary.
+// Planned IDs survive exchange but cannot become executable by guessing a prefix.
+export const bundleDirections=Object.freeze({
+  'turing-design':Object.freeze(['design','writing','image','presentation']),
+  'turing-three-d':Object.freeze(['three-d','garment','unreal','game-dev']),
+  'turing-development':Object.freeze(['development','web','ai-engineering','automation']),
+  'turing-media':Object.freeze(['media','video','audio']),
+  'turing-education':Object.freeze(['education','exam','research']),
+  'turing-operations':Object.freeze(['operations','project','governance']),
+  'turing-sales':Object.freeze(['sales']),
+  'turing-career':Object.freeze(['career'])
+})
+export const featurePackages=Object.freeze(Object.keys(bundleDirections))
+export const packageIds=Object.freeze(['turing-keeper','turing-sync','turing-mcp','turing-manager',
+  'turing-distill','turing-catalog',...featurePackages])
+export const packageName=id=>featurePackages.find(key=>bundleDirections[key].includes(id))??id
+export function skillIds(pluginId){
+  if(!featurePackages.includes(pluginId))return []
+  const ids=bundleDirections[pluginId].map(id=>'turing-'+id)
+  if(pluginId==='turing-three-d')ids.push('three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check')
+  return ids
+}
+export function packSelection(p,pluginId){
+  const included=p.packages.includes(pluginId)||p.items.includes('plugin:'+pluginId)
+  const skills=skillIds(pluginId)
+  const excluded=skills.filter(id=>p.items.includes('exclude:'+id))
+  const items=skills.filter(id=>!excluded.includes(id)&&(included||p.items.includes('skill:'+id)||
+    (id.startsWith('turing-')&&p.packages.includes(id.slice(7)))))
+  return {pluginId,mode:included?'package':'items',items,excluded}
+}
+function mappedAccess(root,projectId,pluginId,grant){
+  const denied='PROJECT_NOT_AUTHORIZED'
+  check(typeof projectId==='string'&&featurePackages.includes(pluginId),denied)
+  const fold=v=>process.platform==='win32'?v.toLowerCase():v
+  check(typeof root==='string'&&path.isAbsolute(root)&&!/^[/\\]{2}/.test(root)&&
+    fold(root)===fold(path.resolve(root))&&path.parse(root).root!==root,denied)
+  let folder=path.parse(root).root
+  for(const part of root.slice(folder.length).split(path.sep)){
+    folder=path.join(folder,part)
+    check(stat(folder)?.isDirectory(),denied)
+  }
+  check(fold(fs.realpathSync.native(root))===fold(root),denied)
+  const state=readRegistry()
+  const p=state?.projects.find(x=>x.projectId===projectId&&x.linked&&x.roots.includes(fold(root)))
+  check(p?.grants.includes(grant),denied)
+  const pins=[...state.preferences.items,...p.items].filter(x=>x.startsWith('version:'+pluginId+'@'))
+  return {p,scope:{projectId,pluginId,epoch:digest([p.epoch,state.revision]),version:pins.at(-1)?.split('@')[1]??'market'}}
+}
+export function packAccess(root,projectId,pluginId){
+  const {p,scope}=mappedAccess(root,projectId,pluginId,'packs')
+  const selected=packSelection(p,pluginId)
+  check(selected.items.length>0,'PACKAGE_NOT_ASSIGNED')
+  return {...scope,...selected}
+}
+export function installAccess(root,projectId,pluginId){
+  return mappedAccess(root,projectId,pluginId,'install').scope
+}
+
+// Only edit an unambiguous boolean in the canonical plugin tables. Unknown
+// plugin encodings, multiline strings or inline tables require manual review.
+// Never deserialize unrelated settings or return TOML lines to a caller.
+export function parseNative(raw){
+  const packages=['keeper','sync','mcp','distill','catalog',...featurePackages.map(k=>k.slice(7))]
+  const marker=' # restart-toolset default-off'
+  const noFlags=()=>({keeper:null,sync:null,mcp:null})
+  const valid=ok=>check(ok,'SCOPE_TOML_CONFLICT')
+  const native=noFlags(), lines=raw.split('\n'), rows={}
+  let section
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i], trimmed=line.trim()
+    if(!trimmed || trimmed.startsWith('#'))continue
+    valid(!/"""|'''/.test(trimmed))
+    if(trimmed.startsWith('[')){
+      section=undefined
+      const primary=trimmed.match(/^\[\s*plugins\s*\.\s*(["'])turing-([a-z][a-z0-9-]{0,39})@restart-toolset\1\s*\]\s*(?:#.*)?$/)
+      if(primary&&(packages.includes(primary[2])||primary[2]==='manager')){
+        section=primary[2]
+        valid(!rows[section])
+        rows[section]={}
+      }else{
+        // Refuse disguised table aliases. Subtables of other plugins are unrelated.
+        valid(!/\\[uU][0-9a-fA-F]{4}/.test(trimmed) && !/turing-([a-z][a-z0-9-]{0,39})@restart-toolset/.test(trimmed))
+        valid(!/^\[\s*(?:"plugins"|'plugins'|plugins)\s*\]/.test(trimmed))
+      }
+      continue
+    }
+    const key=trimmed.slice(0,trimmed.indexOf('=')).trim()
+    valid(!/^(?:plugins|"plugins"|'plugins')(?:\s*\.|$)/.test(key) && !/\\[uU][0-9a-fA-F]{4}/.test(key))
+    if(!section)continue
+    if(!/^(?:enabled|"enabled"|'enabled')(?:\s*\.|$)/.test(key))continue
+    const pair=line.match(/^(\s*enabled\s*=\s*)(true|false)([ \t]*(?:#[^\r\n]*)?\r?)$/)
+    valid(pair && rows[section].index===undefined)
+    const [,prefix,value,suffix]=pair
+    const tagged=suffix.startsWith(marker) && /^(?:\s|#|$)/.test(suffix.slice(marker.length))
+    rows[section]={index:i,prefix,suffix,tagged}
+    native[section]=value==='true'
+  }
+  valid(Object.values(rows).every(row=>row.index!==undefined))
+  const manager=native.manager===true
+  delete native.manager
+  return {lines,native,manager,rows}
+}
+
+// Inventory reports user defaults. A root-specific switch may override them.
+// Reject stale managed settings and ambiguous TOML rather than guessing.
+export function projectEnabled(row,root,projectId,state=readRegistry()){
+  if(!['ready','disabled'].includes(row?.status))return false
+  const fold=x=>process.platform==='win32'?x.toLowerCase():x
+  const record=state?.nativeProjects?.find(r=>fold(r.root)===fold(root))
+  try{
+    const dir=path.join(root,'.codex'),file=path.join(dir,'config.toml')
+    if(!withinProject(root,projectId,file,state))return false
+    const folder=stat(dir)
+    if(folder&&!folder.isDirectory())return false
+    const info=stat(file)
+    if(!info)return !record&&row.status==='ready'
+    if(!info.isFile()||info.nlink!==1||info.size>1048576||fold(fs.realpathSync.native(file))!==fold(file))return false
+    const bytes=fs.readFileSync(file),raw=bytes.toString('utf8')
+    if(!Buffer.from(raw).equals(bytes)||/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]|\r(?!\n)/.test(raw))return false
+    const key=row.id.slice(7)
+    const local=parseNative(raw).native[key]
+    if(record&&(record.projectId!==projectId||fold(record.file)!==fold(file)||record.hash!==hash(bytes)||
+      (record.applied[key]??null)!==(local??null)))return false
+    if(local===true&&state.projects.some(p=>p.projectId!==projectId&&p.roots.some(r=>under(r,root)||under(root,r))))return false
+    return local??(row.status==='ready')
+  }catch{return false}
 }

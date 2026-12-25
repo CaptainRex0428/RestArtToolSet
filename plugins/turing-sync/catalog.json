@@ -38,6 +38,20 @@
           "status": "available",
           "description": "统一调用已授权的项目能力",
           "icon": "🔌"
+        },
+        {
+          "id": "turing-distill",
+          "name": "Distill",
+          "status": "available",
+          "description": "提炼可复用的方法与能力，检查依赖和项目适配",
+          "icon": "🧪"
+        },
+        {
+          "id": "turing-catalog",
+          "name": "Catalog",
+          "status": "available",
+          "description": "整理工具来源、版本、许可和配套关系",
+          "icon": "🧰"
         }
       ]
     },
@@ -49,28 +63,32 @@
           "name": "Design",
           "status": "planned",
           "description": "视觉设计、UI、排版、设计规范",
-          "icon": "🎨"
+          "icon": "🎨",
+          "pluginId": "turing-design"
         },
         {
           "id": "writing",
           "name": "Writing",
           "status": "planned",
           "description": "文本创作、中文润色、标题、文案",
-          "icon": "✍️"
+          "icon": "✍️",
+          "pluginId": "turing-design"
         },
         {
           "id": "image",
           "name": "Image",
           "status": "planned",
           "description": "AI 绘图、ComfyUI、图像处理",
-          "icon": "🖼️"
+          "icon": "🖼️",
+          "pluginId": "turing-design"
         },
         {
           "id": "presentation",
           "name": "Presentation",
           "status": "planned",
           "description": "PPT、信息图、数据可视化",
-          "icon": "📊"
+          "icon": "📊",
+          "pluginId": "turing-design"
         }
       ]
     },
@@ -80,30 +98,34 @@
         {
           "id": "three-d",
           "name": "3D",
-          "status": "planned",
+          "status": "available",
           "description": "Blender、建模、材质、资产流程",
-          "icon": "🧊"
+          "icon": "🧊",
+          "pluginId": "turing-three-d"
         },
         {
           "id": "garment",
           "name": "Garment",
-          "status": "planned",
+          "status": "available",
           "description": "服装设计、版型、Marvelous Designer",
-          "icon": "🧵"
+          "icon": "🧵",
+          "pluginId": "turing-three-d"
         },
         {
           "id": "unreal",
           "name": "Unreal",
-          "status": "planned",
+          "status": "available",
           "description": "UE、Shader、技术美术",
-          "icon": "🎮"
+          "icon": "🎮",
+          "pluginId": "turing-three-d"
         },
         {
           "id": "game-dev",
           "name": "GameDev",
-          "status": "planned",
+          "status": "available",
           "description": "Godot、游戏设计、玩法与开发",
-          "icon": "🕹️"
+          "icon": "🕹️",
+          "pluginId": "turing-three-d"
         }
       ]
     },
@@ -115,28 +137,32 @@
           "name": "Development",
           "status": "planned",
           "description": "编程规范、Git、测试、工程治理",
-          "icon": "💻"
+          "icon": "💻",
+          "pluginId": "turing-development"
         },
         {
           "id": "web",
           "name": "Web",
           "status": "planned",
           "description": "网站、前端、交互、浏览器测试",
-          "icon": "🌐"
+          "icon": "🌐",
+          "pluginId": "turing-development"
         },
         {
           "id": "ai-engineering",
           "name": "AI Engineering",
           "status": "planned",
           "description": "Agent、Skill、MCP、Hooks 开发",
-          "icon": "🤖"
+          "icon": "🤖",
+          "pluginId": "turing-development"
         },
         {
           "id": "automation",
           "name": "Automation",
           "status": "planned",
           "description": "自动化、脚本与工作流",
-          "icon": "🔧"
+          "icon": "🔧",
+          "pluginId": "turing-development"
         }
       ]
     },
@@ -148,21 +174,24 @@
           "name": "Video",
           "status": "planned",
           "description": "视频制作、剪辑、口播、动画",
-          "icon": "🎬"
+          "icon": "🎬",
+          "pluginId": "turing-media"
         },
         {
           "id": "audio",
           "name": "Audio",
           "status": "planned",
           "description": "音乐、配音、转录、制谱",
-          "icon": "🎵"
+          "icon": "🎵",
+          "pluginId": "turing-media"
         },
         {
           "id": "media",
           "name": "Media",
           "status": "planned",
           "description": "小红书、公众号、知乎、B站、抖音",
-          "icon": "📱"
+          "icon": "📱",
+          "pluginId": "turing-media"
         }
       ]
     },
@@ -174,21 +203,24 @@
           "name": "Education",
           "status": "planned",
           "description": "教学、课程、教研、课件",
-          "icon": "🎓"
+          "icon": "🎓",
+          "pluginId": "turing-education"
         },
         {
           "id": "exam",
           "name": "Exam",
           "status": "planned",
           "description": "考研、题库、组卷、答案生产",
-          "icon": "📝"
+          "icon": "📝",
+          "pluginId": "turing-education"
         },
         {
           "id": "research",
           "name": "Research",
           "status": "planned",
           "description": "论文、资料检索、研究与分析",
-          "icon": "🔬"
+          "icon": "🔬",
+          "pluginId": "turing-education"
         }
       ]
     },
@@ -200,21 +232,32 @@
           "name": "Project",
           "status": "planned",
           "description": "项目管理、里程碑、任务与交接",
-          "icon": "🗂️"
+          "icon": "🗂️",
+          "pluginId": "turing-operations"
         },
         {
           "id": "governance",
           "name": "Governance",
           "status": "planned",
           "description": "文件治理、资产登记、权限与审核",
-          "icon": "📁"
+          "icon": "📁",
+          "pluginId": "turing-operations"
         },
         {
           "id": "operations",
           "name": "Operations",
           "status": "planned",
           "description": "机构运营、业务流程、经营管理",
-          "icon": "🏢"
+          "icon": "🏢",
+          "pluginId": "turing-operations"
+        },
+        {
+          "id": "sales",
+          "name": "Sales",
+          "status": "planned",
+          "description": "需求访谈、客户跟进、方案沟通和成交复盘",
+          "icon": "🤝",
+          "pluginId": "turing-sales"
         }
       ]
     },
@@ -226,7 +269,8 @@
           "name": "Career",
           "status": "planned",
           "description": "简历、岗位匹配、作品集、面试准备",
-          "icon": "💼"
+          "icon": "💼",
+          "pluginId": "turing-career"
         }
       ]
     }

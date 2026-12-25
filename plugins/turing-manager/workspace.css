@@ -64,3 +64,26 @@
 #workspace .ws-draft button{min-height:32px;padding:4px 10px;font-size:13px}
 #workspace .ws-pref>summary{font-size:16px}
 @media(max-width:820px){.ws-sync{grid-template-columns:minmax(0,1fr)}}
+#workspace details.ws-capability{display:block}
+#workspace details.ws-capability>summary{font-size:16px}
+#workspace details.ws-capability>summary:focus-visible{outline-offset:5px}
+#workspace .ws-reply:not(:empty){display:grid;min-width:0;gap:12px;margin-top:10px}
+#workspace .ws-reply code{white-space:pre-wrap}
+#workspace .ws-reply:focus{outline-offset:4px}
+#workspace :is(.ws-capability, .ws-reply, #wsReview) :is(summary,small,dd,code){overflow-wrap:anywhere;min-width:0}
+#workspace .ws-capability label[hidden],#workspace #wsAccept[hidden]{display:none}
+#workspace #wsReviewError:empty{display:none}
+#workspace :is(.ws-project, .ws-tick, button, summary, input,select){scroll-margin-block:85px}
+#workspace .ws-plugins,#workspace .ws-grants,#workspace .ws-bundle .ws-checks{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;text-align:left}
+#workspace .ws-bundle{position:relative;min-width:0;width:fit-content;max-width:100%}
+#workspace .ws-bundle .ws-checks{padding-inline-start:25px;margin-top:4px}
+#workspace .ws-bundle summary{margin-right:58px;line-height:22px;padding-block:7px}
+#workspace .ws-bundle [data-count]{white-space:nowrap;font-variant-numeric:tabular-nums}
+#workspace .ws-bundle .ws-all{position:absolute;right:0;top:0;min-height:36px;min-width:50px;gap:6px}
+#workspace :is(.ws-plugins,.ws-grants,.ws-bundle) .ws-tick{align-items:center;min-height:36px}
+#workspace :is(.ws-plugins,.ws-grants,.ws-bundle) input[type=checkbox]{margin-top:0}
+#workspace .ws-bundle:has(input:focus-visible) summary{color:var(--text-primary)}
+@media(max-width:400px){
+ #workspace .ws-bundle summary{font-size:12px;margin-right:49px}
+ #workspace .ws-bundle .ws-all{font-size:12px;gap:4px;min-width:43px}
+}

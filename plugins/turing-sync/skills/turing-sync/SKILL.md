@@ -1,6 +1,6 @@
 ---
 name: turing-sync
-description: Check Sync requirements, manage private sidebar project settings, review recovery or contribution plans, configure DEV_ROOT or TOOLS_ROOT, review local project inventory, exchange approved project records and asset metadata through a private folder, search received records, or manage explicitly approved public GitHub Hub synchronization. Use only for explicit runtime checks, configuration, inventory, exchange or lookup requests.
+description: Check Sync requirements, manage private sidebar project settings, review recovery or contribution plans, configure DEV_ROOT, TOOLS_ROOT or TURING_TEMP_ROOT, review local project inventory, exchange approved project records and asset metadata through a private folder, search received records, or manage explicitly approved public GitHub Hub synchronization. Use only for explicit runtime checks, configuration, inventory, exchange or lookup requests.
 ---
 
 Use the bundled turing_sync MCP tools. If unavailable, use Node with the absolute path to sync.mjs two levels above this file, with the operation and a JSON argument or UTF-8 stdin. No package installation is required.
@@ -10,6 +10,16 @@ Use the bundled turing_sync MCP tools. If unavailable, use Node with the absolut
 Read sync_private_status. Identify the requested sidebar project using its stable projectId and its local roots. Never infer consent from a matching path, an assigned item, a remote project, or a prior machine. Use sync_private_preview for settings, link, assign, authorize, sync, restore, remove or rollback. For remote reads confirm the intended destination and scope first. Show the exact changes, destination, conflicts, deletions and revoked grants. Resolve conflicts with a fresh preview. Only with explicit per-preview approval repeat the unchanged input with previewId and confirm=true in sync_private_apply. Never put secrets into arguments. Keep public Hub approvals separate.
 
 Pass projectId and one authorized root to project operations. Respect exclusions, scope denials and absent mappings. Never fall back to a legacy executable. For authorized recovery or contribution use the corresponding sync_recovery_* or sync_contribution_* tools. Show the plan and submit the exact approved preview including expiresAt. This only saves local plans or proposals. It grants no installation or publication rights.
+
+For a local contribution, discover metadata first. Only when the user explicitly selects up to eight IDs for comparison, request review={scope,tests} with those IDs. For a single authorized Distill candidate supply review={scope,tests,candidate:{id,version,sha256,rootIndex}} without ids. Do not include secrets, claim a test was run on the basis of user-supplied notes, or reconstruct missing baseline text. Show reviewed text and origin, then ask before saving local plain text. Reopen only the requested local review by passing proposalId to sync_contribution_status.
+
+For the optional plugin temporary directory use sync_temp_status, sync_temp_preview with TURING_TEMP_ROOT (null restores the default), and sync_temp_apply only after approval with matching input, previewId and confirm=true. Never change system TMP or TEMP. Do not put records, candidates, evidence or credentials in temporary storage.
+
+## Package resolution
+
+For a requested topic lookup use `sync_skill_find` with a short query and optional pluginId and limit. Return selected relative reference paths only. Never load every linked document into the conversation.
+
+Before applying a feature pack, read `sync_pack_resolve` with the authorized root, projectId and exact installed pluginId. Only effective items are available. Do not infer grants from the pack, its dependency graph, project overlap or user preferences. Check installation and native enablement separately. If a changed base, organization lock or modified overlay conflicts, leave all files intact and ask for a targeted adaptation review. For reverse contributions identify the precise package, capability, baseline and local changes. A local proposal does not authorize moving code to a market or a knowledge base.
 
 ## Project visibility and asset references
 
@@ -52,7 +62,7 @@ For a populated or managed root use Manager to review the move, affected referen
 
 ## Versioned knowledge
 
-Use includeKnowledge=true only on explicit request in both preview and confirmation. Review exact title, source, body, metadata and references. Private records never transfer. Shared records are limited to private exchange. Each public version needs separate explicit publication approval. Read only current results by default. Use history=true on exchange or Git queries when requested. Treat remote records as unverified. For forks show both versions, never pick a winner or publish automatically. After a profile switch, pause, upgrade or change of visibility inspect stale IDs, request cancellation of stale approvals, and start over. Warn that local edits cannot retract published content or Git history.
+Keep an ordinary project note and any private design evidence in its original project. Never contact a storage provider, read a remote copy or propose a transfer just because work ended. Only an explicit user request selects a knowledge destination. Use includeKnowledge=true only on explicit request in both preview and confirmation. Review exact title, source, body, metadata and references. Private records never transfer. Shared records are limited to private exchange. Each public version needs separate explicit publication approval. Read only current results by default. Use history=true on exchange or Git queries when requested. Treat remote records as unverified. For forks show both versions, never pick a winner or publish automatically. After a profile switch, pause, upgrade or change of visibility inspect stale IDs, request cancellation of stale approvals, and start over. Warn that local edits cannot retract published content or Git history.
 
 ## Runtime checks
 

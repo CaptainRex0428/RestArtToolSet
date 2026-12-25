@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "pluginId": "turing-mcp",
+  "version": "0.2.0",
+  "skills": [
+    {
+      "skillId": "turing-mcp",
+      "entry": "SKILL.md",
+      "description": "Use Turing MCP to check granted capabilities, search across Keeper and Sync, resolve project rules, review implementation proposals, or preview explicit knowledge, distillation, catalog and project installation requests. Trigger for 用 Turing MCP 查询, 检查资产是否重复, or 预览通用能力改动. Do not use for arbitrary commands, unrelated work, automatic writes, or remote access.",
+      "fingerprint": "a026e5ee25f2d8ce348b8663a0839e9a1bd501494c9a817ac00684635ef1901a",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 7061,
+          "sha256": "142528b359602f94195af8c708d51645b87cd2e52064fb03c5ecee1e9f4b8003",
+          "links": []
+        }
+      ]
+    }
+  ]
+}

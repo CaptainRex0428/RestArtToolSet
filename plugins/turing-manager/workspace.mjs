@@ -1,3 +1,4 @@
+import {assigned,featurePackages,packSelection} from './project-policy.mjs'
 import {sessionSync} from './workspace-auto.mjs'
 import fs from 'node:fs'
 import {randomBytes,createHash} from 'node:crypto'
@@ -88,7 +89,7 @@ function references(dev,root,projectId,kinds){
   return out
  }catch{throw Error('REF_ROOT')}
 }
-export const workspaceErrors=['ROOTS_REQUIRED','ASSET_UNSAFE','ASSET_INVALID_PATH','ASSET_INVALID_INPUT','ASSET_DUPLICATE_ID','ASSET_DUPLICATE_LOCATION','ASSET_DUPLICATE_SOURCE','ASSET_UNAVAILABLE','ASSET_ALREADY_ATTACHED','AUTO_SCOPE','AUTO_BASE','AUTO_STOP','AUTO_ACTIVE','REF_ROOT','ACCESS','SIDEBAR','PRIVATE','PRIVATE_CREDENTIALS','PRIVATE_AUTH','PRIVATE_CONFLICT','PRIVATE_UNSAFE','PRIVATE_TRANSPORT','PRIVATE_NOT_PRIVATE','PRIVATE_SIZE','PRIVATE_ETAG','PRIVATE_INVALID','PRIVATE_TIMEOUT','PRIVATE_STORAGE','PRIVATE_DRIVER','PRIVATE_OFFLINE']
+export const workspaceErrors=['TEMP_INPUT','TEMP_UNSAFE','TEMP_STALE','ROOTS_REQUIRED','ASSET_UNSAFE','ASSET_INVALID_PATH','ASSET_INVALID_INPUT','ASSET_DUPLICATE_ID','ASSET_DUPLICATE_LOCATION','ASSET_DUPLICATE_SOURCE','ASSET_UNAVAILABLE','ASSET_ALREADY_ATTACHED','AUTO_SCOPE','AUTO_BASE','AUTO_STOP','AUTO_ACTIVE','REF_ROOT','ACCESS','SIDEBAR','PRIVATE','PRIVATE_CREDENTIALS','PRIVATE_AUTH','PRIVATE_CONFLICT','PRIVATE_UNSAFE','PRIVATE_TRANSPORT','PRIVATE_NOT_PRIVATE','PRIVATE_SIZE','PRIVATE_ETAG','PRIVATE_INVALID','PRIVATE_TIMEOUT','PRIVATE_STORAGE','PRIVATE_DRIVER','PRIVATE_OFFLINE']
 export function projectSnapshot(doc){
  check(object(doc)&&doc.schemaVersion===2&&Array.isArray(doc.projects)&&doc.projects.length<=256,'SIDEBAR')
  const projects=[],ids=new Set()
@@ -116,9 +117,9 @@ function validate(body,sidebar){
  if(action==='assign'||action==='link'||body.preferences){
   const pref=body.preferences||body
   if(action==='assign'||pref.packages!==undefined)check(list(pref.packages,id))
-  if(action==='assign'||pref.items!==undefined)check(list(pref.items,v=>text(v,140)&&(/^[a-z][a-z0-9_-]*:[a-z0-9_.-]+$/i.test(v)||/^version:turing-(?:keeper|sync)@(?:market|\d+\.\d+\.\d+)$/.test(v)),256))
+  if(action==='assign'||pref.items!==undefined)check(list(pref.items,v=>text(v,140)&&(/^[a-z][a-z0-9_-]*:[a-z0-9_.-]+$/i.test(v)||/^version:turing-[a-z][a-z0-9-]{0,39}@(?:market|\d+\.\d+\.\d+)$/.test(v)),256))
  }
- if(action==='authorize')check(list(body.grants,v=>['keeper','sync','knowledge','recovery','contribution','assets','mcp'].includes(v)))
+ if(action==='authorize')check(list(body.grants,v=>['keeper','sync','knowledge','recovery','contribution','assets','mcp','distill','catalog','install','packs'].includes(v)))
  if(action==='remove')check(['local','unmanage','everywhere'].includes(mode))
  if(action==='restore'){
   check(['fresh','preferences','selective','full'].includes(mode))
@@ -156,17 +157,29 @@ function validate(body,sidebar){
 }
 export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{}}){
  let sidebar=null,issued=null
- const tickets=new Map()
+ const tickets=new Map(),proposals=new Map()
+ async function project(projectId,revision){
+  check(id(projectId)&&Number.isSafeInteger(revision))
+  const s=await call('private_status')
+  check(revision===s.revision,'STALE')
+  const p=s.projects.find(x=>x.projectId===projectId)
+  check(p?.linked&&p.roots?.length,'ACCESS')
+  return p
+ }
+ function checkContribution(p,op,allRoots){
+  check(p.grants.includes('contribution')&&!p.items.includes('exclude:sync_contribution_'+op),'ACCESS')
+  check(p.roots.length===1||allRoots===true,'ACCESS')
+ }
  function receive(doc){
   const next=projectSnapshot(doc)
   sidebar={...next,at:now(),source:'codex'}
   return next.projects.length
  }
  async function call(cmd,input={}){
-  check(['private_status','private_preview','private_apply','recovery_status','recovery_preview','recovery_apply','contribution_status','contribution_preview','contribution_apply','requirements_status','roots_status'].includes(cmd))
+  check(['private_status','private_preview','private_apply','recovery_status','recovery_preview','recovery_apply','contribution_status','contribution_preview','contribution_apply','requirements_status','roots_status','pack_resolve'].includes(cmd))
   const tool=runtime('sync')
   check(tool,'SYNC')
-  check(/^0\.5\.\d+$/.test(tool.version)&&Number(tool.version.split('.')[2])>=3,'COMPAT')
+  check(/^0\.6\.\d+$/.test(tool.version)||/^0\.5\.\d+$/.test(tool.version)&&Number(tool.version.split('.')[2])>=3,'COMPAT')
   const out=JSON.parse(await cli(process.execPath,[tool.file,cmd],input))
   check(object(out)&&!out.error,'PRIVATE')
   return out
@@ -193,7 +206,7 @@ export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{}}){
   if(op==='forget'){
    only(data,['op'])
    sidebar=null
-   tickets.clear()
+   tickets.clear();proposals.clear()
    return {}
   }
   if(op==='sidebar'){
@@ -203,6 +216,48 @@ export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{}}){
   if(op==='status'){
    only(data,['op'])
    return {state:await call('private_status'),sidebar}
+  }
+  if(op==='resolvePack'){
+   only(data,['op','projectId','revision','index','pluginId'])
+   const {projectId,revision,index,pluginId}=data
+   const p=await project(projectId,revision)
+   check(Number.isSafeInteger(index)&&index>=0&&index<p.roots.length&&featurePackages.includes(pluginId))
+   check(p.grants.includes('packs')&&p.grants.includes('sync')&&assigned(p,'sync','pack_resolve')&&packSelection(p,pluginId).items.length,'ACCESS')
+   const result=await call('pack_resolve',{projectId,root:p.roots[index],pluginId})
+   check(result.projectId===projectId&&result.pluginId===pluginId,'PROJECT')
+   await project(projectId,revision)
+   return result
+  }
+  if(op==='contribution'){
+   only(data,['op','projectId','revision','destination','ids','allRoots'])
+   const {projectId,revision,destination,ids,allRoots}=data
+   const p=await project(projectId,revision)
+   checkContribution(p,'preview',allRoots)
+   check(['project','company','generic'].includes(destination)&&typeof allRoots==='boolean')
+   const input={projectId,destination}
+   if(ids!==undefined){
+    check(list(ids,x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),4096)&&ids.length)
+    input.ids=ids
+   }
+   const {previewId,expiresAt,...result}=await call('contribution_preview',input)
+   check(result.projectId===projectId&&result.destination===destination&&result.localOnly===true&&Array.isArray(result.items),'PROJECT')
+   await project(projectId,revision)
+   if(!ids||result.status!=='review'||p.items.includes('exclude:sync_contribution_apply'))return result
+   check(result.items.length===ids.length&&result.items.every(x=>ids.includes(x.id))&&text(previewId,128)&&Number.isSafeInteger(expiresAt),'PRIVATE')
+   for(const [key,item] of proposals)if(item.until<=now())proposals.delete(key)
+   if(proposals.size>=24)proposals.delete(proposals.keys().next().value)
+   const ticket=opaque(),until=Math.min(now()+300000,expiresAt)
+   proposals.set(ticket,{input:structuredClone(input),previewId,expiresAt,until,revision,allRoots})
+   return {...result,ticket,until}
+  }
+  if(op==='contributionApply'){
+   only(data,['op','ticket','confirm'])
+   const t=proposals.get(data.ticket)
+   check(data.confirm===true&&t&&t.until>now(),'STALE')
+   proposals.delete(data.ticket)
+   const p=await project(t.input.projectId,t.revision)
+   checkContribution(p,'apply',t.allRoots)
+   return call('contribution_apply',{...t.input,previewId:t.previewId,expiresAt:t.expiresAt,confirm:true})
   }
   if(op==='fingerprint'){
    only(data,['op','projectId','sidebarId','index','revision','kinds','confirm','root'])
@@ -240,7 +295,7 @@ export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{}}){
    const p=s.projects.find(x=>x.projectId===projectId)
    check(p?.roots.length&&p.grants.includes('keeper')&&index<p.roots.length,'ACCESS')
    const tool=runtime('keeper')
-   check(tool&&/^0\.3\.\d+$/.test(tool.version)&&Number(tool.version.split('.')[2])>=2,'COMPAT')
+   check(tool&&(/^0\.4\.\d+$/.test(tool.version)||/^0\.3\.\d+$/.test(tool.version)&&Number(tool.version.split('.')[2])>=2),'COMPAT')
    const root=p.roots[Math.max(0,index)]
    const body={projectId,root,query,offset,limit:index===-1?1:8}
    if(index===-1)body.allRoots=true
@@ -278,7 +333,7 @@ export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{}}){
   check((await call('private_status')).revision===item.revision,'STALE')
   if(!['assign','settings'].includes(item.body.action)||item.body.target!==undefined||item.body.switches!==undefined)auto.invalidate()
   const result=await call('private_apply',{...item.body,previewId:item.previewId,confirm:true})
-  tickets.clear()
+  tickets.clear();proposals.clear()
   await onChange(result,item.body)
   return item.body.action==='sync'?auto.manual(result):result
  }

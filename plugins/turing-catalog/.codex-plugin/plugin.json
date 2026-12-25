@@ -1,0 +1,20 @@
+{
+  "name": "turing-catalog",
+  "version": "0.1.0",
+  "description": "保留工具出处，核对许可和版本，将已审核的工具关联到业务包。",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Turing Catalog",
+    "shortDescription": "收录工具，确认哪些适合随包使用。",
+    "longDescription": "按项目整理插件、工具和工作流，保留原作者、用途、特性与许可。可预览关联和撤销。安装由 Manager 单独确认。",
+    "developerName": "RestArtToolSet",
+    "category": "Developer Tools",
+    "brandColor": "#157B78",
+    "defaultPrompt": [
+      "查看本项目已收录的工具。",
+      "核对这个工具的出处和版本。",
+      "给 3D 项目预览配套工具。"
+    ]
+  }
+}

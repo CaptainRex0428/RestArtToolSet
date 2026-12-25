@@ -25,6 +25,24 @@
       "source": { "source": "local", "path": "./plugins/turing-mcp" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Developer Tools"
+    },
+    {
+      "name": "turing-distill",
+      "source": { "source": "local", "path": "./plugins/turing-distill" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "turing-catalog",
+      "source": { "source": "local", "path": "./plugins/turing-catalog" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "turing-three-d",
+      "source": { "source": "local", "path": "./plugins/turing-three-d" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
     }
   ]
 }

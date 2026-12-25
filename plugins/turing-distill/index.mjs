@@ -1,0 +1,138 @@
+import {base,manifest,check,hash,parse,digest,slug,safePath,local,vault,outputRead} from './scope.mjs'
+import {checkPack} from './adapt.mjs'
+
+const kinds=['method','architecture','standard','experience','skill','agent']
+const validEntry=p=>/(?:^|\/)(?:skills\/[a-z][a-z0-9-]*\/SKILL\.md|agents\/[a-z][a-z0-9-]*\.toml)$/.test(p)&&!p.startsWith(base)
+const bounded=rows=>Array.isArray(rows)&&rows.length<=512
+const ref=s=>s&&digest(s.sha256)&&safePath(s.path)
+const valid=(ok)=>check(ok,'INVALID_INDEX')
+const portableFields=['id','kind','source','master','fingerprint','entries','dependencies','overlay','overlaySha256','pluginId','skillId','version','packageFingerprint']
+const exactFields=(row,names)=>valid(row&&Object.keys(row).every(k=>names.includes(k)))
+export function portable(index){
+  const capabilities=index.capabilities.map(row=>{
+    const c=Object.fromEntries(portableFields.filter(k=>Object.hasOwn(row,k)).map(k=>[k,row[k]]))
+    c.entries=row.entries.map(({path,trigger,sha256})=>({path,trigger,sha256}))
+    return c
+  })
+  return {schema:1,projectId:index.projectId,capabilities}
+}
+export function privateState(ctx,index){
+  const {projectId,revision,records}=index
+  const details=index.capabilities.map(({id,history,provenance,designRef})=>({id,history,provenance,designRef}))
+  return {schema:1,projectId,key:ctx.indexKey,revision,records,details}
+}
+export function loadIndex(ctx){
+  const raw=ctx.read(manifest,true),personal=outputRead(ctx,vault,true)
+  const doc=raw===null?{schema:1,projectId:ctx.projectId,capabilities:[]}:parse(raw)
+  // Never adopt legacy indexes which mix records or unknown fields into Git.
+  exactFields(doc,['schema','projectId','capabilities'])
+  valid(doc.schema===1&&doc.projectId===ctx.projectId&&bounded(doc.capabilities))
+  const state=personal===null?{schema:1,projectId:ctx.projectId,key:ctx.indexKey,records:[],revision:0,details:[]}:parse(personal)
+  exactFields(state,['schema','key','projectId','records','details','revision'])
+  valid(state.schema===1&&state.projectId===ctx.projectId&&state.key===ctx.indexKey&&
+    Number.isSafeInteger(state.revision)&&state.revision>=0&&bounded(state.records)&&bounded(state.details))
+  const value={...doc,records:state.records,revision:state.revision}
+  const ids=new Set(),files=new Set()
+  for(const row of value.capabilities){
+    exactFields(row,portableFields)
+    const extra=state.details.find(d=>d.id===row.id)
+    row.provenance=extra?.provenance??[]
+    row.history=extra?.history??[]
+    if(extra?.designRef)row.designRef=extra.designRef
+    valid(slug(row.id)&&!ids.has(row.id)&&['skill','agent'].includes(row.kind)&&digest(row.fingerprint)&&
+      bounded(row.entries)&&bounded(row.history)&&bounded(row.dependencies)&&row.dependencies.every(ref)&&
+      bounded(row.provenance)&&row.provenance.every(ref))
+    for(const d of row.dependencies)exactFields(d,['path','sha256'])
+    ids.add(row.id)
+    if(row.source==='project'){
+      valid(row.entries.length>1&&row.master===base+'masters/'+row.id+'/'+(row.kind==='agent'?'instructions.md':'SKILL.md'))
+      for(const e of row.entries){
+        exactFields(e,['path','trigger','sha256'])
+        valid(ref(e)&&validEntry(e.path)&&slug(e.trigger)&&!files.has(e.path))
+        files.add(e.path)
+      }
+    }else valid(row.source==='pack'&&slug(row.pluginId)&&slug(row.skillId)&&row.master==='skills/'+row.skillId+'/SKILL.md'&&
+      /^\d+\.\d+\.\d+$/.test(row.version)&&!row.entries.length&&digest(row.packageFingerprint))
+    if(row.overlay!==undefined)valid(row.overlay===base+'overlays/'+row.id+'.json'&&digest(row.overlaySha256))
+    for(const h of row.history)valid(digest(h.fingerprint)&&(!h.overlaySha256||digest(h.overlaySha256)))
+  }
+  for(const row of value.records){
+    valid(slug(row.id)&&!ids.has(row.id)&&kinds.includes(row.type)&&digest(row.sha256)&&!files.has(row.path)&&
+      Number.isSafeInteger(row.version)&&row.version>0&&bounded(row.provenance)&&row.provenance.every(ref))
+    const candidate=['skill','agent'].includes(row.type)
+    valid(row.path===(candidate?local+'candidates/'+row.id+'/'+(row.type==='skill'?'SKILL.md':'agent.toml'):
+      local+'records/'+row.id+'/v'+row.version+'.md'))
+    files.add(row.path)
+  }
+  return {raw,personal,value}
+}
+
+export function problems(ctx,index,updating=''){
+  const issues=[]
+  function verify(path,sha256,id){
+    try{check(hash(outputRead(ctx,path))===sha256,'STALE_FILE')}
+    catch{issues.push({id,reason:'STALE_FILE'})}
+  }
+  for(const row of index.capabilities){
+    if(row.source==='project')verify(row.master,row.fingerprint,row.id)
+    else if(row.id!==updating)try{checkPack(ctx,row)}catch{issues.push({id:row.id,reason:'PACK_UNAVAILABLE'})}
+    for(const dep of [...row.entries,...row.dependencies])verify(dep.path,dep.sha256,row.id)
+    if(row.overlay)verify(row.overlay,row.overlaySha256,row.id)
+  }
+  for(const row of index.records)verify(row.path,row.sha256,row.id)
+  return issues
+}
+
+// Manager receives short identifiers and typed links, never source paths,
+// file contents, credentials, error text or executable configuration.
+export function status(ctx,index){
+  const nodes=new Map(),edges=[]
+  function node(key,kind,label,extra={}){
+    const id='distill:'+hash(JSON.stringify([ctx.projectId,key])).slice(0,24)
+    if(!nodes.has(id))nodes.set(id,{id,kind,label,identifier:label,source:'Distill',detail:'项目提炼',...extra})
+    return id
+  }
+  function link(from,to,label){edges.push({from,to,label})}
+  function evidence(head,row,label){
+    for(const ref of row.provenance)link(head,node(ref.path,'asset','来源 '+ref.sha256.slice(0,8)),label)
+    if(row.designRef&&digest(row.designRef.contentId))link(head,node(row.designRef.contentId,'data','设计依据'),'提炼自')
+  }
+  for(const row of index.capabilities){
+    const pack=row.source==='pack'?{pluginId:row.pluginId,skillId:row.skillId,version:row.version}:{}
+    const head=node('cap:'+row.id,row.kind,row.id,{head:true,...pack})
+    evidence(head,row,'提炼自')
+    for(const e of row.entries)link(node('entry:'+e.path,row.kind,e.trigger),head,'引用母版')
+    for(const dep of row.dependencies)link(head,node(dep.path,'asset','依赖 '+dep.sha256.slice(0,8)),'依赖')
+    if(row.overlay)link(head,node('overlay:'+row.id,'data','项目规则'),'项目覆盖')
+    for(const [i,h] of row.history.entries())link(head,node('h:'+row.id+':'+i,'data','历史 '+h.fingerprint.slice(0,8)),'历史版本')
+  }
+  const latest=new Map(index.records.map(r=>[r.id,r]))
+  const previous=new Map()
+  for(const row of index.records){
+    const head=node(row.path,['skill','agent'].includes(row.type)?row.type:'data',row.id+' v'+row.version,
+      latest.get(row.id)===row?{head:true}:{})
+    evidence(head,row,row.type==='experience'?'经验来源':'提炼自')
+    const method=['skill','agent'].includes(row.type)?'capability-builder':row.type+'-distiller'
+    link(head,node('method:'+method,'skill',method),'提炼方法')
+    if(previous.has(row.id))link(head,previous.get(row.id),'替代')
+    previous.set(row.id,head)
+  }
+  const issues=problems(ctx,index)
+  // Record evidence may evolve. Report stale sources for review, but keep
+  // historical records readable and allow a new version with fresh evidence.
+  const observed=new Map()
+  for(const row of latest.values()){
+    for(const ref of row.provenance){
+      if(!observed.has(ref.path)){
+        try{observed.set(ref.path,hash(ctx.read(ref.path)))}
+        catch{observed.set(ref.path,null)}
+      }
+      if(observed.get(ref.path)!==ref.sha256){
+        issues.push({id:row.id,reason:'STALE_EVIDENCE'})
+        break
+      }
+    }
+  }
+  return {projectId:ctx.projectId,revision:index.revision,capabilities:index.capabilities.length,
+    records:index.records.length,issues,status:issues.length?'stale':'ready',nodes:[...nodes.values()],edges}
+}

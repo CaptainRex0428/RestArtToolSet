@@ -1,17 +1,19 @@
+import {packErrors,packService} from './pack-service.mjs'
+import {featurePackages} from './project-policy.mjs'
 import {knowledgeManager} from './knowledge.mjs'
 import {localView} from './local.mjs'
 import {createUpdater} from './updates.mjs'
 import {inspectManifest,requirementsStatus} from './requirements.mjs'
 import {text} from './installed.mjs'
-import {folderController} from './folders.mjs'
+import {folderController,tempController} from './folders.mjs'
 import {moveController} from './moves.mjs'
 import {createServer} from 'node:http'
 import {randomBytes} from 'node:crypto'
 import {readFileSync} from 'node:fs'
-import {spawn} from 'node:child_process'
+import {spawn,execFile} from 'node:child_process'
 import path from 'node:path'
 import {workspaceManager,projectSnapshot,workspaceErrors} from './workspace.mjs'
-import {inventory,safeInfo,runtime,cli,sync,installPlan,install} from './market.mjs'
+import {inventory,safeInfo,packageMenu,runtime,cli,sync,distillStatus,catalogQuery,installPlan,install} from './market.mjs'
 
 const nonce=()=>randomBytes(32).toString('hex')
 const check=(ok,message='INPUT')=>{if(!ok)throw Error(message)}
@@ -19,7 +21,7 @@ const only=(v,keys)=>check(v&&typeof v==='object'&&!Array.isArray(v)&&Object.key
 const pages=['projects','matrix','plugins','settings','assets','roots','knowledge','workbench','graph']
 const host='127.0.0.1'
 const idle=60*60*1000
-const safeErrors=['KNOWLEDGE_URL','KNOWLEDGE_MARKET','KNOWLEDGE_KEY','KNOWLEDGE_SAVE','KNOWLEDGE_READ','KNOWLEDGE_TEST','GIT','STORAGE','TLS','REMOTE','FOLDER_OPEN','PINNED','RECOVERY','NETWORK','MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
+const safeErrors=['TEMP_PICK','TEMP_UNAVAILABLE',...packErrors,'KNOWLEDGE_URL','KNOWLEDGE_MARKET','KNOWLEDGE_KEY','KNOWLEDGE_SAVE','KNOWLEDGE_READ','KNOWLEDGE_TEST','GIT','STORAGE','TLS','REMOTE','FOLDER_OPEN','PINNED','RECOVERY','NETWORK','MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
 function launch(url){
  const [exe,args]=process.platform==='win32'?[path.join(process.env.SystemRoot||'C:\\Windows','explorer.exe'),[url]]:process.platform==='darwin'?['/usr/bin/open',[url]]:['/usr/bin/xdg-open',[url]]
  return new Promise(resolve=>{
@@ -28,6 +30,23 @@ function launch(url){
   child.on('spawn',()=>{child.unref();resolve(true)})
  })
 }
+
+// Fixed native picker. Only the selected path is returned to the input field.
+// No browser data goes into the PowerShell program or command-line options.
+const nativePicker=process.platform!=='win32'?null:()=>new Promise((resolve,reject)=>{
+ const exe=path.join(process.env.SystemRoot||'C:\\Windows','System32/WindowsPowerShell/v1.0/powershell.exe')
+ const script=[
+  "$ErrorActionPreference='Stop'",
+  "Add-Type -AssemblyName System.Windows.Forms",
+  "$dialog=New-Object System.Windows.Forms.FolderBrowserDialog",
+  "$dialog.ShowNewFolderButton=$false",
+  "try {if($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK){[Console]::Write([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($dialog.SelectedPath)))}} finally {$dialog.Dispose()}"
+ ].join(';')
+ execFile(exe,['-NoProfile','-NonInteractive','-STA','-Command',script],{shell:false,windowsHide:true,timeout:110000,maxBuffer:16384},(err,out)=>{
+  if(err)return reject(Error('TEMP_PICK'))
+  resolve(out?Buffer.from(out.trim(),'base64').toString('utf8'):null)
+ })
+})
 
 function updateView(updater,args){
  const state=updater.status()
@@ -46,7 +65,7 @@ function updateView(updater,args){
  check(!state.lastError&&!state.blocked&&!state.restart,state.blocked||'STALE')
  const available=action==='updateAll'?state.updates:state.newPlugins
  check(Array.isArray(ids)&&ids.length>0&&ids.length===new Set(ids).size)
- check(action==='updateAll'?ids.length===available.length:ids.length===1&&!state.updates.length)
+ check(action==='updateAll'?ids.length===available.length:ids.length===1&&!state.updates.length&&!featurePackages.includes(ids[0]))
  const targets=ids.map(id=>{
   const row=available.find(x=>x.id===id)
   check(typeof id==='string'&&row,'STALE')
@@ -55,10 +74,12 @@ function updateView(updater,args){
  return {action,revision,targets}
 }
 
-function controller(input,now,updater,openFolder){
+function controller(input,now,updater,openFolder,pickFolder){
  const knowledge=knowledgeManager()
  const moves=moveController({now})
  const folders=folderController(moves,openFolder)
+ const temporary=tempController({read:sync,launch:openFolder,pick:pickFolder,now})
+ const packages=packService({sync,catalog:catalogQuery,now})
  const ws=workspaceManager({runtime,cli,now})
  if(input.snapshot)ws.receive(input.snapshot)
  async function overlap(projectId,root){
@@ -72,7 +93,7 @@ function controller(input,now,updater,openFolder){
  }
  let review
  const summarize=async()=>{
-  const info=safeInfo(inventory()),available=!!runtime('sync')
+  const local=inventory(),info=safeInfo(local),available=!!runtime('sync')
   const {sidebar}=await ws.run({op:'sidebar'})
   let bound=available&&!info.managed?false:null
   if(available&&!info.managed){
@@ -81,7 +102,7 @@ function controller(input,now,updater,openFolder){
     bound=roots.valid===true
    }catch{}
   }
-  return {...info,available,sidebar,bound,page:input.page,currentId:input.currentId}
+  return {...info,featureIds:featurePackages,packs:packageMenu(local),available,sidebar,bound,page:input.page,currentId:input.currentId}
  }
  async function request(body){
   only(body,['op','data'])
@@ -93,12 +114,14 @@ function controller(input,now,updater,openFolder){
    return updater.status()
   }
   if(op==='local'){
-   only(data,['index'])
-   check(data.index===undefined||typeof data.index==='string'&&/^[a-f0-9]{24}$/.test(data.index))
+   only(data,['index','lineage','rootIndex'])
+   for(const id of [data.index,data.lineage])check(id===undefined||typeof id==='string'&&/^[a-f0-9]{24}$/.test(id))
+   if(data.rootIndex!==undefined)check(data.lineage&&Number.isSafeInteger(data.rootIndex)&&data.rootIndex>=0&&data.rootIndex<32)
+   check(!data.index||!data.lineage||data.index===data.lineage)
    const {sidebar}=await ws.run({op:'sidebar'})
    let verified=[]
    try{verified=inventory().rows}catch{}
-   return localView({sidebar,focus:input.currentId,index:data.index,verified,
+   return localView({sidebar,focus:input.currentId,index:data.index,verified,lineage:data.lineage,rootIndex:data.rootIndex,distill:distillStatus,
     sync:verified.some(r=>r.id==='turing-sync'&&r.status==='ready')?sync:null})
   }
   if(op==='knowledge'){
@@ -116,7 +139,7 @@ function controller(input,now,updater,openFolder){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.4.2')]
+   const reports=[requirementsStatus('turing-manager','0.5.0')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -124,7 +147,12 @@ function controller(input,now,updater,openFolder){
    }
    return {reports}
   }
+  if(op==='packages'){
+   if(data.op==='confirm')ws.invalidate()
+   return packages.request(data)
+  }
   if(op==='workspace')return ws.run(data)
+  if(op==='temp')return temporary(data)
   if(op==='roots'){
    if(['apply','resume'].includes(data.action))ws.invalidate()
    return folders(data)
@@ -214,11 +242,11 @@ function controller(input,now,updater,openFolder){
   await sync(held.type==='asset'?'asset_apply':'scope_apply',{...held.args,...held.approval,confirm:true})
   return {saved:true}
  }
- return {request,isUpdate:()=>review?.type==='updates',expire(){ws.invalidate();moves.expire();review=null}}
+ return {request,isUpdate:()=>review?.type==='updates',expire(){ws.invalidate();packages.expire();moves.expire();review=null}}
 }
 
-export function dashboard({openBrowser=launch,openFolder=launch,now=Date.now,updaterFactory=createUpdater}={}){
- const assets=new Map(['index.html','app.js','knowledge.js','workspace.js','moves.js','app.css','workspace.css','workbench.js','workbench.css','graph.js','graph.css'].map(n=>[n,readFileSync(new URL(n,import.meta.url))]))
+export function dashboard({openBrowser=launch,openFolder=launch,pickFolder=nativePicker,now=Date.now,updaterFactory=createUpdater}={}){
+ const assets=new Map(['index.html','app.js','knowledge.js','packages.js','workspace.js','moves.js','app.css','workspace.css','workbench.js','workbench.css','graph.js','graph.css'].map(n=>[n,readFileSync(new URL(n,import.meta.url))]))
  const pagesById=new Map(),invites=new Map()
  let server,origin,timer,busy=false,opening,updater,usingPackages=false
  function prune(){
@@ -243,7 +271,7 @@ export function dashboard({openBrowser=launch,openFolder=launch,now=Date.now,upd
    invites.delete(entry[1])
    const id=nonce().slice(0,24),key=nonce()
    const base='/panel/'+id+'/'
-   pagesById.set(id,{app:controller(invite.input,now,updater,openFolder),until:now()+idle,key})
+   pagesById.set(id,{app:controller(invite.input,now,updater,openFolder,pickFolder),until:now()+idle,key})
    res.writeHead(303,{Location:base,'Set-Cookie':'tm_'+id+'='+key+'; HttpOnly; SameSite=Strict; Path='+base})
    return res.end()
   }
@@ -273,7 +301,7 @@ export function dashboard({openBrowser=launch,openFolder=launch,now=Date.now,upd
    if(body?.op==='updates'&&body.data?.action==='status')return json(await entryData.app.request(body))
    check(!busy,'BUSY')
    const updateOperation=body?.op==='updates'||body?.op==='confirm'&&entryData.app.isUpdate()
-   const changing=body?.op==='confirm'||body?.op==='knowledge'||body?.op==='preview'&&body.data?.type==='knowledge'||body?.op==='workspace'&&['apply','autoStart','autoCommit'].includes(body.data?.op)||body?.op==='roots'&&['apply','resume','open'].includes(body.data?.action)
+   const changing=body?.op==='temp'&&body.data?.action!=='status'||body?.op==='packages'&&['confirm','preview'].includes(body.data?.op)||body?.op==='confirm'||body?.op==='knowledge'||body?.op==='preview'&&body.data?.type==='knowledge'||body?.op==='workspace'&&['apply','contributionApply','autoStart','autoCommit'].includes(body.data?.op)||body?.op==='roots'&&['apply','resume','open'].includes(body.data?.action)
    if(changing&&!updateOperation)check(!['install','update'].includes(updater.status().busy),'BUSY')
    busy=true
    usingPackages=changing&&!updateOperation

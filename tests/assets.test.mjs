@@ -132,7 +132,7 @@ test('management is local CLI only. MCP rejects attempts regardless of the clien
   const req=[{method:'tools/list'},...['status','preview','apply'].flatMap(op=>[management,{}, {...management,projectId:'A'}]
     .map(args=>({method:'tools/call',params:{name:'sync_asset_'+op,arguments:args}})))]
   const [info,...results]=call('mcp',req.map((r,id)=>JSON.stringify({jsonrpc:'2.0',id,...r})).join('\n')+'\n')
-  assert.equal(info.result.tools.length,36)
+  assert.equal(info.result.tools.length,41)
   assert.ok(!info.result.tools.some(x=>x.name.startsWith('sync_roots_move')))
   for(const {inputSchema} of info.result.tools.filter(x=>x.name.startsWith('sync_asset_'))){
     assert.ok(inputSchema.required.includes('projectId'))

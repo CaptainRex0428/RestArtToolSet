@@ -24,18 +24,6 @@
         ],
         "matcher": "^mcp__turing_keeper__keeper_bind$"
       }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$PLUGIN_ROOT/keeper.mjs\" hook",
-            "commandWindows": "node -e \"import(require('node:url').pathToFileURL(require('node:path').join(process.env.PLUGIN_ROOT,'keeper.mjs')).href)\" hook",
-            "timeout": 5
-          }
-        ]
-      }
     ]
   }
 }

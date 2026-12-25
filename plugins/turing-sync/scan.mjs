@@ -80,14 +80,43 @@ export function collect(root, options) {
     if(real) physical.set(real,row)
     catalog.set(key,row)
   }
-  function definitions(dir, label, kind) {
+  function definitions(dir, label, kind, projected=[]) {
     for(const id of list(dir)) {
       if(id.startsWith('.') || id.includes('冲突文件') || (kind==='agent' && !id.endsWith('.toml'))) continue
       const file = path.join(dir,id,kind==='skill'?'SKILL.md':'')
       const bytes = read(file)
       if(!bytes) continue
       const v = bytes.toString().slice(0,1500).match(/^\s*version\s*[:=]\s*["']?([a-zA-Z0-9.+_-]+)/m)?.[1]
-      add(kind,id,label,bytes,v,fs.realpathSync.native(file))
+      let fingerprint=bytes
+      // A projected package's identity includes the referenced material,
+      // not just SKILL.md. Never traverse unlisted directories.
+      const entry=projected.find(row=>row?.skillId===id)
+      if(entry){
+        check(Array.isArray(entry.files)&&entry.files.length<=128,'Invalid Skill index')
+        const digest=createHash('sha256').update(bytes)
+        let size=0
+        for(const ref of entry.files){
+          if(ref.path==='SKILL.md')continue
+          check(typeof ref.path==='string'&&ref.path.length<=320&&ref.path.split('/').every(clean),'Invalid Skill reference')
+          const target=path.join(dir,id,ref.path)
+          check(inside(path.join(dir,id),target),'Invalid Skill reference')
+          // A workspace may share an entry via a registered bridge, but a
+          // projection must not redirect a child reference into another tree.
+          let member=path.join(dir,id)
+          for(const part of ref.path.split('/')){
+            member=path.join(member,part)
+            const info=fs.lstatSync(member,{throwIfNoEntry:false})
+            check(!info||info.isDirectory()||(member===target&&info.isFile()&&info.nlink===1),'Invalid Skill reference')
+          }
+          const contents=read(target)
+          if(!contents)issues.add('Missing or unavailable skill reference')
+          size+=contents?.length??0
+          check(size<=8*1024*1024,'Skill dependency size exceeded')
+          digest.update(JSON.stringify([ref.path,contents?hash(contents):null]))
+        }
+        fingerprint=digest.digest()
+      }
+      add(kind,id,label,fingerprint,v,fs.realpathSync.native(file))
     }
   }
   function plugin(dir,label) {
@@ -96,12 +125,15 @@ export function collect(root, options) {
     const bytes = read(file), doc = json(bytes)
     if(!clean(doc.name)) return
     const digest = createHash('sha256').update(bytes)
-    for(const item of ['hooks/hooks.json','.mcp.json','mcp.json']) {
+    for(const item of ['hooks/hooks.json','.mcp.json','mcp.json','pack.json','skill-index.json']) {
       const content = read(path.join(dir,item))
       if(content) digest.update(item).update(content)
     }
     add('plugin',doc.name,label,digest.digest(),doc.version,fs.realpathSync.native(file))
-    definitions(path.join(dir,'skills'),label+'/skills','skill')
+    const projection=read(path.join(dir,'skill-index.json'))
+    const records=projection?json(projection).skills:[]
+    check(Array.isArray(records)&&records.length<=128,'Invalid Skill index')
+    definitions(path.join(dir,'skills'),label+'/skills','skill',records)
   }
   function workspace(dir,label) {
     for(const sub of ['.agents/skills','.codex/skills']) definitions(path.join(dir,sub),label+'/'+sub,'skill')

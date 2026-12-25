@@ -28,11 +28,11 @@ The adapters cannot verify the sharing policy of a local directory, DAV server o
 
 For the following CLI names, prefix `sync_` when invoking MCP. Start with a linked project and explicitly grant the relevant local operation. An unlinked record stays pending until mapped to the correct sidebar project.
 
-1. `recovery_status` accepts `projectId` and optional `devicePackages`, `deviceItems`, `candidateRoot`. The lists are inventory evidence from the caller, never an execution grant. Without evidence, status is unknown. Exclusion rules and individual Keeper or Sync MCP permissions are not software requirements. Planned components remain distinct.
+1. `recovery_status` accepts `projectId` and optional `devicePackages`, `deviceItems`, `deviceVersions`, `candidateRoot`. The lists are inventory evidence from the caller, never an execution grant. Without evidence, status is unknown. Exclusion rules and individual Keeper or Sync MCP permissions are not software requirements. Group legacy directions by physical package ID. Check planned components against the actual market before offering installation.
 2. `recovery_preview` shows the local roots, missing entries and target directory. `recovery_apply` stores the reviewed plan locally. Rebinding requires its own approved link operation. The plan never clones, installs or runs anything.
 3. `contribution_preview` accepts `projectId`, `destination` (`project`, `company` or `generic`) and optional selected `ids`. The first scan shows candidate baseline fingerprints as additions. An approved selection updates only those baseline entries. After selecting a subset, preview again with those IDs before applying.
-4. `contribution_apply` saves a **local proposal** with its destination, relative paths, root indices and before/after digests. Source contents stay in place. No publishing, remote writes or source edits take place. Any later sharing requires a separate review of the source and permissions.
-5. `contribution_status` accepts only `projectId`. It returns the proposal count, pending changes, skipped paths count and up to 20 recent proposals. A row's `current` flag compares its saved digest with the current definition. Treat skipped or stale definitions as unresolved.
+4. `contribution_apply` saves a **local proposal** with its destination, relative paths, root indices and before/after digests. By default no document bodies enter the proposal. No publishing, remote writes or source edits take place. Any later sharing requires a separate review of the source and permissions.
+5. `contribution_status` normally takes `projectId`. It returns the proposal count, pending changes, skipped paths count and up to 20 recent proposals. A row's `current` flag compares its saved digest and any declared origin with the current definition. Treat skipped or stale definitions as unresolved.
 
 For both kinds of plan, replay the original input with the returned `previewId`, `expiresAt` and `confirm: true` within 15 minutes. Changing the approved project, local registry revision, candidate selection or current fingerprints invalidates that preview. Records live in the local private Sync directory under a binding-specific file. A different root set or sidebar ID receives a separate baseline.
 
@@ -47,3 +47,13 @@ The scanner inspects conventional project-level skill definitions, Codex agent T
 - `PRIVATE_OFFLINE`, `PRIVATE_STORAGE`, `PRIVATE_DRIVER`, `PRIVATE_TRANSPORT`, `PRIVATE_TIMEOUT`: inspect the local folder or system client, connectivity and remote status.
 
 A failed response can follow a successful write. Inspect the destination before trying again. No adapter automatically retries an ambiguous upload.
+
+### Local content review
+
+Select up to eight exact change IDs from discovery and supply `review` with a short scope and 1–8 test notes. For one Distill candidate instead omit ids and supply an exact local selection as shown below. Check that the zero-based rootIndex matches the authorized directory. The candidate must be current and its evidence intact. This requires the Distill search operation as well as the Sync and contribution grants.
+
+```json
+{"projectId":"portfolio","destination":"generic","review":{"scope":"Map labels","tests":["Checked small and large maps"],"candidate":{"id":"map-check","rootIndex":0,"version":1,"sha256":"<use the exact digest returned by distill_search>"}}}
+```
+
+Review the proposed text, origin, hashes and the replacement hunk. A new entry shows its additions. A reviewed baseline permits a line comparison. A digest-only baseline cannot recover previous text and returns no diff. Test notes are supplied evidence and never executed. Items are limited to 32 KiB each and the review to 256 KiB. An approved review stores the selected content in plain text in this local Sync profile. Protect that directory. Use the returned proposalId with projectId in contribution_status to reopen an exact review. General status omits candidate proposals and all review bodies. This is independent of publication, installation and transfer.

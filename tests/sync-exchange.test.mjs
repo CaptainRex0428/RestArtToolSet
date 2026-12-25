@@ -231,7 +231,7 @@ test('only opted-in approved project asset metadata, sensitive exclusions, isola
 test('shared knowledge opt-in, project-bound remote predecessor and private replacement',t=>{
   const {a,b,mirror}=fixture(t)
   const scope={includeKnowledge:true}
-  const draft={version:1,knowledgeId:'guide',section:'知识库',scenario:'教学与研究',assetType:'来源与参考',
+  const draft={knowledgeRequested:true,version:1,knowledgeId:'guide',section:'知识库',scenario:'教学与研究',assetType:'来源与参考',
     title:'公开示例',summary:'来源参考',source:'https://example.org/guide'}
   const save=(m,record)=>{
     const p=m.local('knowledge_preview',record)

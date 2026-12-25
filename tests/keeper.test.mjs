@@ -113,7 +113,7 @@ test('Keeper: standalone CLI, private read-only hooks and stdio MCP handshake', 
   const replies = send([entry, 'mcp'], lines + '\n').split('\n').map(line => JSON.parse(line))
   assert.equal(replies.length, 4)
   assert.equal(replies[0].result.protocolVersion, '2025-06-18')
-  assert.equal(replies[1].result.tools.length, 15)
+  assert.equal(replies[1].result.tools.length, 16)
   assert.equal(JSON.parse(replies[2].result.content[0].text).paused, true)
   assert.equal(replies[3].result.isError, true)
   for (const file of readdirSync(base).filter(x => x.endsWith('.json'))) {
@@ -133,6 +133,11 @@ test('Keeper hooks: only verified successful local binding, no writes or chat di
   const args = { root, projectId: 'sample' }
   const rpc = { id: 1, method: 'tools/call', params: { name: 'keeper_bind', arguments: args } }
   const result = JSON.parse(send([entry, 'mcp'], JSON.stringify(rpc) + '\n')).result
+  assert.match(invoke(prompt),/keeper_finish/)
+  for(const text of ['仅项目','仅留项目','只留在项目','仅保留在本项目','只存当前项目','这次不建议','不需要提醒','这次不要保存','project only']){
+    assert.doesNotMatch(invoke({...prompt,prompt:text}),/keeper_finish/)
+  }
+  assert.doesNotMatch(send([entry,'hook'],JSON.stringify(prompt),{TURING_KEEPER_SUGGESTIONS:'0'}),/keeper_finish/)
   const post = {
     ...meta, hook_event_name: 'PostToolUse', tool_name: 'mcp__turing_keeper__keeper_bind',
     tool_input: args, tool_response: result
@@ -148,7 +153,9 @@ test('Keeper hooks: only verified successful local binding, no writes or chat di
   const cache = join(other, '插件 cache')
   mkdirSync(cache)
   for (const file of ['core.mjs', 'design.mjs', 'project-policy.mjs', 'keeper.mjs', 'knowledge.mjs', 'knowledge-contract.mjs', 'requirements.mjs', 'requirements.json']) copyFileSync(join(plugin, file), join(cache, file))
-  const notices = [prompt, post, stop].map(payload => {
+  assert.equal(hooks.Stop,undefined)
+  assert.equal(invoke(stop),'')
+  const notices = [prompt, post].map(payload => {
     const name = payload.hook_event_name
     const command = hooks[name][0].hooks[0]
     assert.equal(command.command, 'node "$PLUGIN_ROOT/keeper.mjs" hook')
@@ -157,8 +164,7 @@ test('Keeper hooks: only verified successful local binding, no writes or chat di
     assert.equal(send(['-e', code, 'hook'], JSON.stringify(payload), { PLUGIN_ROOT: cache }), output)
     assert.ok(!output.includes('private-'))
     const notice = JSON.parse(output)
-    if (name === 'Stop') assert.equal(notice.decision, 'block')
-    else assert.equal(notice.hookSpecificOutput.hookEventName, name)
+    assert.equal(notice.hookSpecificOutput.hookEventName, name)
     return output.match(/turn-[a-f0-9]{64}/)[0]
   })
   assert.equal(new Set(notices).size, 1)
@@ -173,9 +179,61 @@ test('Keeper hooks: only verified successful local binding, no writes or chat di
   const event = { ...record, eventId: notices[0] }
   run('apply', { ...event, ...run('preview', event), confirm: true })
   assert.equal(invoke(stop), '')
-  assert.ok(invoke({ ...stop, turn_id: 'next' }))
+  assert.equal(invoke({ ...stop, turn_id: 'next' }),'')
   run('pause')
   for (const payload of [prompt, post, { ...stop, turn_id: 'next' }]) assert.equal(invoke(payload), '')
+})
+
+test('a file-free note stays in the project and out of all exchange inputs',t=>{
+  const {base,root,run}=fixture(t)
+  run('bind',{projectId:'project'})
+  const note={eventId:'sketch',kind:'note',summary:'走廊里先试试一组可移动展板'}
+  const preview=run('preview',note)
+  assert.equal(preview.target,'project')
+  assert.throws(()=>run('apply',{...note,...preview}))
+  assert.equal(run('apply',{...note,...preview,confirm:true}).status,'saved')
+  assert.equal(run('query',{query:'走廊'}).matches,1)
+  assert.equal(run('knowledge_query').total,0)
+  const state=JSON.parse(readFileSync(join(base,readdirSync(base)[0]),'utf8'))
+  assert.equal(state.notes.length,1)
+  assert.deepEqual(state.records,[])
+  assert.equal(state.knowledge,undefined)
+  assert.deepEqual(readdirSync(root),['notes.md'])
+  assert.throws(()=>run('preview',{...note,kind:'test'}))
+})
+
+test('wrap-up suggestions require specific original verified reuse and persist only project-scoped receipts',t=>{
+  const {base,root,other,run,send}=fixture(t)
+  const candidate={kind:'fix',summary:'用分段快照保持多视图筛选时的原始节点和连线方向',original:true,reusable:true,
+    validation:'verified',verification:'三组有向图回归用例全部通过',reuse:'在另一套多视图数据分析工具复用',evidence:['notes.md']}
+  const args={eventId:'task-1',projectId:'demo',candidates:[candidate]}
+  run('bind',{projectId:'demo'})
+  const second={...candidate,kind:'architecture',summary:'将快照元数据与临时布局分开，保持多视图节点标识稳定'}
+  for(const change of [{original:false},{reusable:false},{validation:'unverified'},{verification:''},
+    {summary:'日常任务已完成'},{reuse:'已复用'},{evidence:['missing']},{evidence:['../other']},{kind:'progress'}]){
+    assert.equal(run('finish',{...args,candidates:[{...candidate,...change}]}).suggest,false)
+  }
+  for(const option of [{silent:true},{knowledgeRequested:true}]){
+    assert.equal(run('finish',{...args,...option}).suggest,false)
+  }
+  const finish=(data,env={})=>JSON.parse(send([entry,'finish'],JSON.stringify({root,...data}),env))
+  assert.equal(finish(args,{TURING_KEEPER_SUGGESTIONS:'0'}).suggest,false)
+  assert.equal(existsSync(join(base,'suggestions')),false)
+  const first=finish({...args,candidates:[candidate,candidate,second]})
+  assert.equal(first.suggest,true)
+  assert.equal(first.indices.length,2)
+  assert.equal(first.knowledgeSaved,false)
+  assert.equal(finish({...args,eventId:'another-session',candidates:[{...candidate,summary:candidate.summary+'。'}]}).suggest,false)
+  assert.equal(finish({...args,candidates:[{...candidate,summary:candidate.summary+'且新的跨域测试完全通过'}]}).suggest,false)
+  assert.equal(run('status').revision,1)
+  assert.equal(run('knowledge_query').total,0)
+  const receipts=join(base,'suggestions')
+  const data=readFileSync(join(receipts,readdirSync(receipts)[0]),'utf8')
+  for(const plain of [candidate.summary,candidate.verification,candidate.reuse,args.eventId,'notes.md'])assert.ok(!data.includes(plain))
+  run('bind',{root:other,projectId:'second-project'})
+  assert.equal(finish({...args,root:other,projectId:'second-project'}).suggest,true)
+  run('pause')
+  assert.throws(()=>run('finish',args))
 })
 
 test('knowledge uses an identical portable contract, private defaults and explicit version approval',t=>{
@@ -183,18 +241,19 @@ test('knowledge uses an identical portable contract, private defaults and explic
   assert.equal(readFileSync(join(plugin,'knowledge-contract.mjs'),'utf8'),readFileSync(join(plugin,'../turing-sync/knowledge-contract.mjs'),'utf8'))
   const catalog=JSON.parse(send([entry,'knowledge_catalog'],''))
   assert.deepEqual([catalog.sections.length,catalog.scenarios.length,catalog.assetTypes.length],[10,8,7])
-  const idea={knowledgeId:'demo',version:1,section:'灵感库',scenario:'设计与创作',assetType:'知识与规范',
+  const idea={knowledgeRequested:true,knowledgeId:'demo',version:1,section:'灵感库',scenario:'设计与创作',assetType:'知识与规范',
     title:'交互草图',summary:'手绘地图',body:'试一次手绘导览。\n第二行。',related:['one'],capabilities:['brush']}
   assert.throws(()=>run('knowledge_preview',idea))
   run('bind',{projectId:'demo'})
   run('bind',{projectId:'demo',root:other})
+  for(const knowledgeRequested of [undefined,false,'yes'])assert.throws(()=>run('knowledge_preview',{...idea,knowledgeRequested}),/explicit user request/)
   const plan=run('knowledge_preview',idea)
   assert.equal(plan.record.visibility,'private')
   assert.equal(plan.record.level,'draft')
   const approve=(record,p)=>({...record,previewId:p.previewId,expiresAt:p.expiresAt,confirm:true})
   const save=approve(idea,plan)
   assert.equal(run('knowledge_query').total,0)
-  for(const patch of [{root:other},{confirm:false},{body:'edited'},{expiresAt:1},{visibility:'public'}]) {
+  for(const patch of [{root:other},{confirm:false},{knowledgeRequested:undefined},{knowledgeRequested:false},{body:'edited'},{expiresAt:1},{visibility:'public'}]) {
     assert.throws(()=>run('knowledge_apply',{...save,...patch}))
   }
   assert.equal(run('knowledge_apply',save).contentId,plan.contentId)

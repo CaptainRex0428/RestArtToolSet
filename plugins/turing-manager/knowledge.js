@@ -13,7 +13,7 @@ function knowledgePanel({post,btn,chip,esc,msg}){
   const {configured,url,hasKey,branch}=saved
   if(saved.needsCorrection)msg('原地址指向插件市场，已停用。请填写自己的知识库仓库地址。',true)
   at('overview').innerHTML='<section class="panel knowledge"><div class="between"><div class="line"><h1>知识库</h1>'+chip(configured?'已配置':'未配置',configured?'good':'')+'</div><span class="kBranch">'+esc(branch)+'</span></div>'+
-   '<p>使用同一份 Sync 配置的工程共用一个 GitHub 仓库。改地址不会影响插件市场或私有备份。</p>'+
+   '<p>整理出的内容默认留在项目里。只有你明确要求入库时才会写入知识库，公开发布还需另行确认。</p><small>使用同一份 Sync 配置的工程共用一个 GitHub 仓库。改地址不影响插件市场或私有备份。</small>'+
    '<div class="kGrid"><div><div class="fields"><label>GitHub 仓库地址<input id="kUrl" autocomplete="off" spellcheck="false" maxlength="180" value="'+esc(url)+'" placeholder="https://github.com/owner/repo.git"></label></div>'+
    '<small>也支持 git@github.com:owner/repo.git。请勿填写密码、令牌或密钥内容。</small>'+
    '<div id="kAuthRow" class="fields"><label>SSH 认证方式<select id="kAuth">'+(hasKey?'<option value="keep">'+authLabel.keep+'</option>':'')+'<option value="default">'+authLabel.default+'</option><option value="file">'+authLabel.file+'</option></select></label>'+

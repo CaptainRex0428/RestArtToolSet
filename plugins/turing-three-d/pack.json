@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "turing-three-d",
+  "version": "0.1.0",
+  "index": "skill-index.json",
+  "skills": [
+    "turing-three-d",
+    "turing-garment",
+    "turing-unreal",
+    "turing-game-dev",
+    "three-d-blender-bridge",
+    "three-d-model-review",
+    "three-d-material-review",
+    "three-d-export-check"
+  ],
+  "extends": [],
+  "tools": [
+    "f3d",
+    "blender",
+    "blender-mcp"
+  ]
+}

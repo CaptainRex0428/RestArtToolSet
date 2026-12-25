@@ -1,0 +1,19 @@
+{
+  "name": "turing-three-d",
+  "version": "0.1.0",
+  "description": "根据目标尺寸和资源预算规划三维资产，检查模型、贴图和 GLB，按需衔接 Blender、服装设计、Unreal 与游戏开发。项目可单独选用八项技能。",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Turing 3D",
+    "shortDescription": "三维制作、材质检查、服装与引擎工作流",
+    "longDescription": "根据目标尺寸和资源预算规划三维资产，检查模型、贴图和 GLB，按需衔接 Blender、服装设计、Unreal 与游戏开发。项目可单独选用八项技能。",
+    "developerName": "RestArtToolSet",
+    "category": "Productivity",
+    "brandColor": "#2E83BE",
+    "defaultPrompt": [
+      "给这个道具列一份三维制作与交付计划。",
+      "检查这个 GLB 的三角形预算和外部资源。",
+      "帮我查清材质导入后反光过强的原因。"
+    ]
+  }
+}

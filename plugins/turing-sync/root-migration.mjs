@@ -293,6 +293,7 @@ function plan(options,api,tick){
     const unchanged=current && typeof target==='string' && path.isAbsolute(target) && eq(current,target)
     const to=rootName(target,validate,true,!current || unchanged)
     if(unchanged)continue
+    api.separateTemp(to,binding.data)
     const from=current?rootName(current,validate):null
     if(from){
       valid(!overlaps(from,to),'MOVE_OVERLAP')

@@ -1,0 +1,143 @@
+// Read-only package metadata. All relative links resolve inside one skill.
+// No document body is ever returned by findSkills.
+import fs from 'node:fs'
+import path from 'node:path'
+import {hash,canonical,check} from './scan.mjs'
+import {text,inventory} from './installed.mjs'
+import {projectEnabled,packageIds,featurePackages,packSelection,projectScope,readRegistry,assigned} from './project-policy.mjs'
+
+const requireIndex=v=>check(v,'SKILL_INDEX_INVALID')
+const id=v=>typeof v==='string'&&/^[a-z][a-z0-9_-]{0,79}$/.test(v)
+const read=(base,file)=>{
+  const segments=file.split('/')
+  requireIndex(segments.length<=10&&file.length<=320&&segments.every(s=>/^[\p{L}\p{N}_][\p{L}\p{N}._-]*$/u.test(s)&&!s.endsWith('.')))
+  let p=base
+  for(const part of segments){
+    p=path.join(p,part)
+    const info=fs.lstatSync(p)
+    requireIndex(!info.isSymbolicLink()&&(info.isDirectory()||info.isFile()&&info.nlink===1))
+  }
+  const raw=text(p,1048576)
+  requireIndex(!raw.includes('\ufffd')&&!raw.includes('\x00'))
+  return raw.replace(/\r\n/g,'\n')
+}
+const parse=(body,name)=>{
+  const meta=body.match(/^---\n([\s\S]*?)\n---(?:\n|$)/)?.[1]??''
+  const value=key=>meta.match(new RegExp('^'+key+':[ \\t]*(.+)$','m'))?.[1]?.trim().replace(/^(['"])(.*)\1$/,'$2')
+  requireIndex(value('name')===name&&value('description'))
+  return value('description').slice(0,600)
+}
+function references(file,body){
+  if(!/\.md$/i.test(file))return []
+  const refs=[]
+  const add=(label,raw)=>{
+    if(/^https?:\/\//i.test(raw)||raw.startsWith('#'))return
+    requireIndex(raw.length>0&&raw.length<=260&&!/[\\:%?#\s]/.test(raw)&&!path.posix.isAbsolute(raw))
+    const target=path.posix.join(path.posix.dirname(file),raw)
+    requireIndex(!target.startsWith('../')&&target!=='.'&&target!=='..')
+    refs.push({label:label.trim().slice(0,160),path:target})
+    requireIndex(refs.length<=96)
+  }
+  const doc=body.replace(/^\x60\x60\x60[^\n]*\n[\s\S]*?^\x60\x60\x60[ \t]*$/gm,'')
+  for(const m of doc.matchAll(/\[([^\]\n]*)\]\(([^)\n]*)\)/g))add(m[1],m[2])
+  for(const m of doc.matchAll(/^\s*\[([^\]\n]+)\]:\s*(\S+)/gm))add(m[1],m[2])
+  return refs
+}
+export function buildIndex(dir){
+  const plugin=JSON.parse(text(path.join(dir,'.codex-plugin/plugin.json'),65536))
+  requireIndex(id(plugin.name)&&typeof plugin.version==='string')
+  const root=path.join(dir,'skills')
+  requireIndex(fs.lstatSync(root).isDirectory())
+  const entries=fs.readdirSync(root).sort()
+  requireIndex(entries.length>0&&entries.length<=128)
+  const skills=entries.map(skillId=>{
+    requireIndex(id(skillId))
+    const base=path.join(root,skillId),entry='SKILL.md'
+    requireIndex(fs.lstatSync(base).isDirectory())
+    const files=new Map()
+    let description
+    function visit(file,depth){
+      if(files.has(file))return
+      requireIndex(depth<=12&&files.size<128)
+      const body=read(base,file)
+      if(file===entry)description=parse(body,skillId)
+      const links=references(file,body)
+      files.set(file,{path:file,bytes:Buffer.byteLength(body),sha256:hash(body),links})
+      for(const ref of links)visit(ref.path,depth+1)
+    }
+    visit(entry,0)
+    const members=[...files.values()]
+    return {skillId,entry,description,fingerprint:hash(JSON.stringify(members)),files:members}
+  })
+  return {schema:1,pluginId:plugin.name,version:plugin.version,skills}
+}
+export function checkedIndex(dir){
+  const expected=buildIndex(dir)
+  const file=path.join(dir,'skill-index.json')
+  // Old packages may predate the projection. Only a genuinely absent
+  // projection on a legacy single-file package permits a minimal fallback.
+  if(!fs.lstatSync(file,{throwIfNoEntry:false})){
+    requireIndex(!fs.existsSync(path.join(dir,'pack.json'))&&expected.skills.every(s=>s.files.length===1))
+    return expected
+  }
+  requireIndex(JSON.stringify(JSON.parse(text(file,1048576)))===JSON.stringify(expected))
+  return expected
+}
+
+const words=q=>q.normalize('NFKC').toLowerCase().match(/[\p{Script=Han}]+|[\p{L}\p{N}]+/gu)??[]
+const aliases={'three-d':'3D 三维',sales:'销售',design:'设计',development:'开发',operations:'机构管理',career:'简历求职',education:'教学',media:'影音自媒体'}
+export function matchRefs(index,query,allow){
+  const terms=words(query)
+  requireIndex(terms.length>0)
+  const matches=[]
+  for(const skill of index.skills){
+    const {skillId,description,entry}=skill
+    if(!allow(skillId))continue
+    const pack=index.pluginId
+    const context=[pack,aliases[pack.slice(7)]??'',skillId,description].join(' ').normalize('NFKC').toLowerCase()
+    const dir='skills/'+skillId+'/'
+    const hits=new Map()
+    const emit=(file,label,score)=>{
+      if((hits.get(file.path)?.score??-1)>=score)return
+      hits.set(file.path,{pluginId:pack,version:index.version,skillId,entry:dir+entry,path:dir+file.path,label,
+        fingerprint:skill.fingerprint,sha256:file.sha256,bytes:file.bytes,score})
+    }
+    const files=new Map(skill.files.map(f=>[f.path,f]))
+    for(const file of skill.files)for(const ref of file.links){
+      const title=(ref.label+' '+ref.path).normalize('NFKC').toLowerCase()
+      const count=terms.filter(t=>title.includes(t)).length
+      if(count&&terms.every(t=>title.includes(t)||context.includes(t)))emit(files.get(ref.path),ref.label,count+1)
+    }
+    if(!hits.size&&terms.every(t=>context.includes(t)))emit(files.get(entry),description.slice(0,100),1)
+    matches.push(...hits.values())
+  }
+  return matches
+}
+
+export function findSkills(o){
+  const {projectId,pluginId,query,limit=5}=o
+  check(Object.keys(o).every(k=>['root','projectId','pluginId','query','limit'].includes(k))&&
+    typeof projectId==='string'&&typeof query==='string'&&query.trim()&&query.length<=160&&
+    Number.isSafeInteger(limit)&&limit>=1&&limit<=12&&(!Object.hasOwn(o,'pluginId')||packageIds.includes(pluginId)),'INVALID_INPUT')
+  const root=canonical(o.root)
+  const auth=projectScope(root,projectId,'sync',undefined,'skill_find')
+  check(auth.managed,'PROJECT_NOT_AUTHORIZED')
+  const state=readRegistry()
+  const project=state.projects.find(p=>p.projectId===projectId)
+  const results=[]
+  for(const row of inventory().rows){
+    if((pluginId&&row.id!==pluginId)||!packageIds.includes(row.id))continue
+    const role=row.id.slice(7)
+    const names=featurePackages.includes(row.id)&&project.grants.includes('packs')?packSelection(project,row.id).items:[]
+    const base=['sync','keeper','mcp','distill','catalog'].includes(role)&&project.grants.includes(role)&&assigned(project,role)
+    if((!base&&!names.length)||!projectEnabled(row,root,projectId,state))continue
+    const pin=[...state.preferences.items,...project.items].filter(x=>x.startsWith('version:'+row.id+'@')).at(-1)?.split('@')[1]
+    if(pin&&pin!=='market'&&pin!==row.version)continue
+    const index=checkedIndex(path.dirname(row.file))
+    requireIndex(index.pluginId===row.id&&index.version===row.version)
+    results.push(...matchRefs(index,query,skill=>base||names.includes(skill)))
+  }
+  check(projectScope(root,projectId,'sync',undefined,'skill_find').epoch===auth.epoch&&readRegistry().revision===state.revision,'STALE_AUTHORIZATION')
+  results.sort((a,b)=>b.score-a.score||a.path.localeCompare(b.path))
+  return {projectId,partial:results.length>limit,items:results.slice(0,limit)}
+}

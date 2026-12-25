@@ -99,6 +99,12 @@ summary{cursor:pointer;color:var(--accent-light)}
 .rootPath{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;color:#f3d8c0;font-size:14px}
 .rootActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .rootCard code:not(.rootPath){font-size:12px;color:var(--accent-light);padding:3px 7px;width:fit-content}
+#tempSection :is(label,input,code){min-width:0;max-width:100%}
+#tempSection label{display:grid;gap:6px;font-size:13px;color:var(--gray-200)}
+#tempSection input{width:100%;border:1px solid var(--bg-border-light);border-radius:8px;min-height:40px;background:var(--bg-base);padding:8px;color:var(--text-primary)}
+#tempSection .warn{line-height:1.6}
+#tempSection #tempReview:not([hidden]){display:grid;gap:8px;padding:12px;border-left:2px solid var(--accent);background:var(--bg-base)}
+#tempNotice:empty{display:none}
 @media(max-width:420px){.rootCard{padding:12px}}
 #moveInputs>small{display:block;margin-bottom:14px}
 

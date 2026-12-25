@@ -105,7 +105,12 @@ export function hostResources({node,edge,limit,verified}){
  const {flags,servers}=settings(io.read(join(codex,'config.toml'),2000000),limit)
  function component(owner,kind,name,source,detail){
   if(!valid(name))return
-  const id=node('file:'+source+':'+kind+':'+name,kind,name,source,detail)
+  let purpose=''
+  if(kind==='skill'&&source.startsWith('turing-keeper@restart-toolset · ')){
+   if(name==='keeper-design-distill')purpose='记录项目设计决策'
+   if(name==='keeper-design-context')purpose='回顾项目设计依据'
+  }
+  const id=node('file:'+source+':'+kind+':'+name,kind,name,source,purpose?purpose+' · '+detail:detail,purpose?{purpose}:{})
   if(owner)edge(owner,id,'包含组件')
  }
  function skills(dir,source,owner){
@@ -145,7 +150,8 @@ export function hostResources({node,edge,limit,verified}){
   const exact=market==='restart-toolset'&&verified.find(r=>r.id===name&&['ready','disabled'].includes(r.status))
   const state=exact?'已安装 '+exact.version+' · '+(exact.status==='ready'?'已启用':'已停用'):
    flags.has(key)?flags.get(key)+(versions.length?' · 发现缓存，生效版本待核实':' · 未找到匹配缓存'):'只有缓存，未核实安装状态'
-  const id=node('plugin:'+key,'plugin',name,market,state+(versions.length?' · 缓存 '+versions.join('、'):''),{market})
+  const purpose=key==='turing-distill@restart-toolset'?'提炼可复用能力':''
+  const id=node('plugin:'+key,'plugin',name,market,(purpose?purpose+' · ':'')+state+(versions.length?' · 缓存 '+versions.join('、'):''),{market,...(purpose?{purpose}:{})})
   if(!id)break
   for(const ver of versions){
    if(exact&&ver!==exact.version)continue

@@ -1,3 +1,4 @@
+import {tempStatus,checkTempSetting,separateTemp} from './temp-root.mjs'
 import {moveRoots,validRoots} from './root-migration.mjs'
 import {readRegistry} from './project-policy.mjs'
 import fs from 'node:fs'
@@ -70,8 +71,35 @@ function applyBindings(file,raw,data) {
     fs.unlinkSync(lock)
   }
 }
+export function tempBindings(op,options){
+  const apply=op==='temp_apply'
+  const {file,raw,data}=load(),before=tempStatus(data)
+  if(op==='temp_status'){
+    check(Object.keys(options).length===0,'TEMP_INPUT')
+    return before
+  }
+  const key='TURING_TEMP_ROOT'
+  check((apply||op==='temp_preview')&&Object.hasOwn(options,key)&&Object.keys(options).every(k=>
+    k===key||(apply&&['confirm','previewId'].includes(k))),'TEMP_INPUT')
+  const updated={...data}
+  if(options[key]===null)delete updated[key]
+  else updated[key]=checkTempSetting(options[key],data)
+  const after=tempStatus(updated)
+  check(after.valid,'TEMP_UNSAFE')
+  const changed=updated[key]!==data[key]
+  const now=Date.now()
+  if(apply)check(options.confirm===true&&typeof options.previewId==='string','TEMP_INPUT')
+  const issued=apply?Number(options.previewId.split('.')[0]):now
+  const previewId=issued+'.'+hash(JSON.stringify(['temp',file,raw,options[key],before,after,issued]))
+  if(!apply)return {before,after,changed,previewId,expires:new Date(issued+ttl).toISOString()}
+  check(now>=issued&&issued+ttl>now&&options.previewId===previewId,'TEMP_STALE')
+  check(!stat(path.join(path.dirname(file),'root-move.lock')),'TEMP_STALE')
+  if(changed)applyBindings(file,raw,updated)
+  return {result:changed?'saved':'unchanged',after}
+}
+
 export function roots(op,options) {
-  if(op.startsWith('roots_move_'))return moveRoots(op,options,{load,describe,validate,separate,applyBindings})
+  if(op.startsWith('roots_move_'))return moveRoots(op,options,{load,describe,validate,separate,applyBindings,separateTemp})
   const apply=op==='roots_apply'
   const allowed=op==='roots_status'?[]:apply?[...keys,'previewId','confirm']:keys
   check(Object.keys(options).every(k=>allowed.includes(k)),'Unexpected binding parameter')
@@ -83,6 +111,7 @@ export function roots(op,options) {
   for(const key of keys)if(Object.hasOwn(options,key))patch[key]=validate(options[key])
   check(Object.keys(patch).length,'Specify DEV_ROOT or TOOLS_ROOT')
   for(const [k,next] of Object.entries(patch)){
+    separateTemp(next,data)
     const prior=data[k]
     if(prior && path.relative(prior,next)!==''){
       const state=readRegistry()

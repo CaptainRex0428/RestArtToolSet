@@ -16,6 +16,7 @@ const nextVersion=installedVersion.replace(/\d+$/,n=>String(Number(n)+1))
 const listing='.agents/plugins/marketplace.json'
 const meta='.codex-plugin/plugin.json'
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'))
+const getVersion=plugin=>read(join(root,'plugins',plugin,meta)).version
 const copy=(a,b)=>fs.cpSync(a,b,{recursive:true})
 const edit=(file,patch)=>fs.writeFileSync(file,JSON.stringify({...read(file),...patch}))
 function fixture(t,upgrade=true){
@@ -84,7 +85,7 @@ test('six hour timer reschedules, stops and cannot resurrect a revoked authoriza
  assert.equal(reads,3)
  assert.equal(u.status().autoUpdate,false)
 })
-test('a fifth package is new to the market, an existing uninstalled package is not',async t=>{
+test('an additional package is new to the market, an existing uninstalled package is not',async t=>{
  const {remote,release,updater}=fixture(t,false)
  const id='turing-extra'
  const pkg=join(remote,'plugins',id)
@@ -95,11 +96,11 @@ test('a fifth package is new to the market, an existing uninstalled package is n
  edit(join(pkg,meta),{name:id})
  edit(join(pkg,'requirements.json'),{plugin:id})
  release.plugins.push({...release.plugins.find(x=>x.id===mcp),id})
- assert.equal(verifySnapshot(remote,release).length,5)
+ assert.equal(verifySnapshot(remote,release).length,read(join(root,listing)).plugins.length+1)
  const u=updater()
  u.start()
  const result=await u.idle()
- assert.deepEqual(result.newPlugins.map(r=>[r.id,r.localVersion]),[[mcp,'0.1.2'],[id,null]])
+ assert.deepEqual(result.newPlugins.map(r=>[r.id,r.localVersion]),[[mcp,getVersion(mcp)],[id,null]])
  assert.equal(result.updates.length,0)
  assert.equal(result.restart,false)
 })
@@ -194,10 +195,10 @@ test('policy revocation, shutdown and post-switch verification failure leave the
 })
 test('private project pins and nonlocal entries fail closed',async t=>{
  const {updater,remote,release}=fixture(t)
- release.plugins.find(p=>p.id===sync).version='0.5.5'
+ release.plugins.find(p=>p.id===sync).version=getVersion(sync).replace(/\d+$/,n=>String(Number(n)+1))
  const dir=join(process.env.TURING_SYNC_HOME,'private')
  fs.mkdirSync(dir,{recursive:true})
- fs.writeFileSync(join(dir,'state.json'),JSON.stringify({schema:1,preferences:{items:[]},projects:[{items:['version:'+sync+'@0.5.4']}]}))
+ fs.writeFileSync(join(dir,'state.json'),JSON.stringify({schema:1,preferences:{items:[]},projects:[{items:['version:'+sync+'@'+getVersion(sync)]}]}))
  const u=updater()
  u.start()
  assert.equal((await u.idle()).blocked,'PINNED')
@@ -239,7 +240,7 @@ for(const adding of [true,false])test('isolated native Codex reads '+(adding?'th
  assert.equal(result.restart,true)
  const r=inventory().rows.find(r=>r.id===(adding?mcp:manager))
  assert.equal(r.status,'ready')
- assert.equal(r.version,adding?'0.1.2':nextVersion)
+ assert.equal(r.version,adding?getVersion(mcp):nextVersion)
 })
 
 for(const mode of ['transient','persistent','revoked','changed','occupied']){

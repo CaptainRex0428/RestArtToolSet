@@ -1,6 +1,6 @@
 {
   "name": "turing-mcp",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "查看项目可用的 Keeper 和 Sync 功能，搜索项目记录，预览修改。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

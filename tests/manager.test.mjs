@@ -27,7 +27,7 @@ function isolate(t,install=true){
  fs.mkdirSync(home)
  const temp=path.join(dir,'temp')
  fs.mkdirSync(temp)
- const vars={TEMP:temp,TMP:temp,TMPDIR:temp,HOME:home,USERPROFILE:home,CODEX_HOME:codex,TURING_SYNC_HOME:path.join(dir,'sync'),TURING_KEEPER_HOME:path.join(dir,'keeper'),DEV_ROOT:'',TOOLS_ROOT:'',GIT_ALLOW_PROTOCOL:'file',GIT_TERMINAL_PROMPT:'0'}
+ const vars={TEMP:temp,TMP:temp,TMPDIR:temp,HOME:home,USERPROFILE:home,CODEX_HOME:codex,TURING_SYNC_HOME:path.join(dir,'sync'),TURING_KEEPER_HOME:path.join(dir,'keeper'),TURING_CATALOG_HOME:path.join(dir,'catalog'),TURING_DISTILL_HOME:path.join(dir,'distill'),TURING_TEMP_ROOT:'',DEV_ROOT:'',TOOLS_ROOT:'',GIT_ALLOW_PROTOCOL:'file',GIT_TERMINAL_PROMPT:'0'}
  const previous=Object.entries(vars).map(([k])=>[k,process.env[k]])
  Object.assign(process.env,vars)
  t.after(()=>{
@@ -90,8 +90,9 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.4.2')
- assert.equal(rows[1].tools.length,4)
+ assert.equal(rows[0].serverInfo.version,'0.5.0')
+ assert.equal(rows[1].tools.length,6)
+ assert.deepEqual(rows[1].tools.slice(-2).map(t=>t.name),['manager_install_preview','manager_install_apply'])
  assert.deepEqual(JSON.parse(rows[2].content[0].text),{running:false,sessions:0})
  assert.ok(rows[3].isError)
  assert.deepEqual(fs.readdirSync(home),[])
@@ -129,7 +130,7 @@ test('one-time bootstrap, exact browser session, same origin, idle expiry and no
 test('cache drift or a different marketplace refuses execution',t=>{
  const {codex,cache}=isolate(t)
  assert.ok(enabled('sync'))
- assert.equal(inventory().rows.length,4)
+ assert.deepEqual(inventory().rows.filter(r=>r.status==='ready').map(r=>r.id).sort(),list.map(p=>p.name).sort())
  fs.appendFileSync(path.join(cache['turing-sync'],'sync.mjs'),'\n// local change\n')
  assert.equal(runtime('sync'),undefined)
  const config=path.join(codex,'config.toml')
@@ -145,7 +146,7 @@ test('an authorized root can opt in, roll back, and restore the user switches wh
  const p=side('Example',[project,common])
  const {post,manual,openedFolders}=await fixture(t,{page:'matrix',snapshot:{schemaVersion:2,projects:[p,side('Other',[common])]},currentId:p.projectId})
  const {reports}=await post('requirements')
- assert.equal(reports.length,4)
+ assert.equal(reports.length,list.length)
  assert.ok(reports.every(r=>r.items.some(x=>x.id==='node')))
  await post('requirements',{file:'bad'},false)
  const projectId='portfolio'
@@ -646,4 +647,281 @@ test('sidebar-only projects remain independent with 24 cached plugins and 49 con
   assert.equal(p.links.length,0)
  }
  assert.equal(scoped(data,true).nodes.filter(n=>n.kind==='project').length,0)
+})
+
+test('Distill lineage is opt-in for one authorized directory and keeps only bounded metadata',async t=>{
+ const {dir}=isolate(t,false)
+ const p={projectId:'alpha',name:'Alpha',roots:[dir,path.join(dir,'other')],linked:true,grants:['distill','packs'],packages:['turing-distill','web'],items:['exclude:turing-image']}
+ const q={...p,name:'Beta',projectId:'beta',grants:[]}
+ const verified=[{id:'turing-distill',status:'ready',version:'0.1.0'}]
+ let reads=0,revision=1,calls=0,changed=false
+ const sync=async op=>{
+  if(op==='private_status')return {projects:[p,q],revision:changed?++revision:revision}
+  throw Error('ACCESS')
+ }
+ const distill=async(op,input)=>{
+  calls++;assert.equal(op,'status');assert.equal(input.projectId,p.projectId)
+  assert.equal(input.root,p.roots[reads])
+  return {projectId:'alpha',nodes:[
+   {id:'cap',kind:'skill',label:'Review',detail:'Demo',head:true,body:'PRIVATE_BODY'},
+   {id:'method',kind:'data',label:'Graph',detail:'/private/dir'},
+   {id:'bad',kind:'unknown',label:'PRIVATE_LABEL'}
+  ],edges:[{from:'cap',to:'method',label:'提炼方法'},{from:'cap',to:'method',label:'PRIVATE_EDGE'}]}
+ }
+ const show=(lineage,rootIndex=0)=>localView({verified,sync,distill,lineage,rootIndex})
+ const initial=await show()
+ assert.equal(calls,0)
+ const alpha=initial.nodes.find(n=>n.label==='Alpha'),beta=initial.nodes.find(n=>n.label==='Beta')
+ assert.equal(alpha.sourceRoots,2)
+ assert.equal(beta.sourceRoots,0)
+ assert(initial.nodes.some(n=>n.kind==='skill'&&n.label==='turing-web'))
+ assert(!initial.nodes.some(n=>n.kind==='plugin'&&n.label==='turing-development'))
+ assert(initial.edges.some(e=>e.label==='排除技能'))
+ await show(beta.id);await show(alpha.id,2)
+ assert.equal(calls,0)
+ const first=await show(alpha.id)
+ assert.equal(first.lineage,alpha.id)
+ assert.equal(first.edges.filter(e=>e.label==='项目能力').length,1)
+ assert(first.edges.some(e=>e.label==='提炼方法'))
+ assert.doesNotMatch(JSON.stringify(first),/PRIVATE_|private\/dir/)
+ assert.equal(scoped(first,true).nodes.some(n=>n.sourceProject),false)
+ reads=1
+ const second=await show(alpha.id,1)
+ const skillId=d=>d.nodes.find(x=>x.label==='Review').id
+ assert.notEqual(skillId(first),skillId(second))
+ changed=true
+ assert.equal((await show(alpha.id,1)).lineage,'')
+ assert.equal(calls,3)
+ changed=false
+ p.items.push('exclude:distill_status')
+ assert.equal((await show(alpha.id)).lineage,'')
+ assert.equal(calls,3)
+})
+
+test('Manager resolves assigned overlays and saves selected local proposals with single-use approvals',async t=>{
+ const {workspaceManager}=await import('../plugins/turing-manager/workspace.mjs')
+ const {dir}=isolate(t,false),projectId='alpha',pluginId='turing-development'
+ const p={projectId,linked:true,grants:['contribution','sync','packs'],items:['skill:turing-web'],packages:['turing-sync'],roots:[dir,path.join(dir,'b')]}
+ const state={revision:12,projects:[p]}
+ let now=1000,count=0
+ const ids=['a'.repeat(64)]
+ const cli=async(_,[,op],input)=>{
+  if(op==='private_status')return JSON.stringify(state)
+  if(op==='pack_resolve'){
+   assert.deepEqual(input,{projectId,pluginId,root:p.roots[1]})
+   return JSON.stringify({projectId,pluginId,skills:[{skillId:'turing-web'}]})
+  }
+  if(op==='contribution_preview'){
+   assert.equal(input.allRoots,undefined)
+   return JSON.stringify({projectId,destination:'project',localOnly:true,items:ids.map(id=>({id})),status:'review',previewId:'opaque',expiresAt:now+400000})
+  }
+  assert.equal(op,'contribution_apply')
+  assert.deepEqual(input,{projectId,ids,destination:'project',previewId:'opaque',expiresAt:now+400000,confirm:true})
+  count++
+  return JSON.stringify({status:'saved'})
+ }
+ const {run}=workspaceManager({runtime:()=>({version:'0.6.0',file:'sync.mjs'}),cli,now:()=>now})
+ const resolve={op:'resolvePack',projectId,revision:12,index:1,pluginId}
+ assert.equal((await run(resolve)).skills[0].skillId,'turing-web')
+ await assert.rejects(run({...resolve,root:dir}),/INPUT/)
+ await assert.rejects(run({...resolve,pluginId:'turing-three-d'}),/ACCESS/)
+ const input={op:'contribution',projectId,revision:12,destination:'project',allRoots:true}
+ await assert.rejects(run({...input,allRoots:false}),/ACCESS/)
+ assert.equal((await run(input)).ticket,undefined)
+ const prepare=async()=>({op:'contributionApply',ticket:(await run({...input,ids})).ticket,confirm:true})
+ const once=await prepare()
+ await assert.rejects(run({...once,op:'apply'}),/STALE/)
+ assert.equal((await run(once)).status,'saved')
+ await assert.rejects(run(once),/STALE/)
+ const stale=await prepare()
+ now+=300001
+ await assert.rejects(run(stale),/STALE/)
+ const revoked=await prepare()
+ p.grants=[]
+ await assert.rejects(run(revoked),/ACCESS/)
+ await assert.rejects(run(resolve),/ACCESS/)
+ assert.equal(count,1)
+})
+
+function managedPackageFixture(t){
+ const base=isolate(t)
+ const {dir,home,codex,cache}=base
+ const create=key=>{const d=path.join(dir,key);fs.mkdirSync(d);return d}
+ Object.assign(process.env,{DEV_ROOT:create('development'),TOOLS_ROOT:create('tools')})
+ const projectId='gallery',pluginId='turing-three-d',project=create('sample'),extra=create('extra')
+ const sideId=randomUUID()
+ fs.appendFileSync(path.join(codex,'config.toml'),"\n[projects.'"+project+"']\ntrust_level = \"trusted\"\n")
+ const call=(plugin,op,data)=>{
+  const file=path.join(cache['turing-'+plugin],plugin+'.mjs')
+  const input=JSON.stringify(data)
+  try{return JSON.parse(execFileSync(process.execPath,[file,op],{cwd:home,input,encoding:'utf8',windowsHide:true,stdio:'pipe',timeout:40000}))}
+  catch(e){if(e.stderr?.trim().startsWith('{'))return JSON.parse(e.stderr);throw e}
+ }
+ const save=body=>{
+  const preview=call('sync','private_preview',body)
+  assert.ok(preview.previewId,preview.error)
+  const result=call('sync','private_apply',{...body,previewId:preview.previewId,confirm:true})
+  assert.ok(!result.error,result.error)
+  return result
+ }
+ const packages=['turing-sync','turing-mcp','turing-distill','turing-catalog',pluginId]
+ const grants=['sync','mcp','distill','catalog','packs','install']
+ save({action:'link',projectId,sidebarId:sideId,name:'Gallery',roots:[project,extra],packages,items:['exclude:three-d-model-review']})
+ const state=save({action:'authorize',projectId,grants})
+ const scope={projectId,root:project}
+ return {...base,projectId,pluginId,project,extra,scope,sideId,state,call,save,grants,packages}
+}
+function recordSample({scope,call,project}){
+ fs.writeFileSync(path.join(project,'notes.md'),'Method: compare before and after.\n')
+ const draft={...scope,action:'candidate',id:'map-check',paths:['notes.md'],candidate:{kind:'skill',description:'检查地图筛选后是否丢失有向边',body:'对照筛选前后的节点清单，检查每条保留边的起点、终点和方向。列出缺失的边。'}}
+ const plan=call('distill','preview',draft)
+ assert.ok(plan.previewId,plan.error)
+ const result=call('distill','apply',{...draft,previewId:plan.previewId,expiresAt:plan.expiresAt,confirm:true})
+ assert.ok(!result.error,result.error)
+}
+test('Manager reads scoped real Distill and Sync metadata and rejects changed installation previews',async t=>{
+ const f=managedPackageFixture(t)
+ const {projectId,pluginId,state,call,scope,save,grants}=f
+ const {post,advance}=await fixture(t,{page:'projects'})
+ const {packs}=await post('summary')
+ assert.equal(packs.some(p=>p.id==='turing-manager'),false)
+ assert.equal(packs.find(p=>p.id===pluginId).skills.length,8)
+ assert.equal(packs.filter(p=>p.feature).length,list.filter(p=>!['turing-manager','turing-mcp','turing-sync','turing-keeper','turing-catalog','turing-distill'].includes(p.name)).length)
+ const revision=state.revision
+ const src={projectId,index:0,revision}
+ const request=(data,ok)=>post('packages',data,ok)
+ const lookup={...src,op:'find',kind:'sync',input:{query:'材质通道'}}
+ assert((await request(lookup)).items.some(x=>x.skillId==='three-d-material-review'&&x.path.endsWith('channels.md')))
+ const resolved=await post('workspace',{op:'resolvePack',...src,pluginId})
+ assert.equal(resolved.status,'ready')
+ assert(!resolved.items.includes('three-d-model-review'))
+ recordSample(f)
+ const graph=await post('local',{})
+ const project=graph.nodes.find(n=>n.kind==='project'&&n.identifier===projectId)
+ const own=scoped(graph,true)
+ const assignmentIds=own.edges.filter(e=>e.from===project.id&&e.label==='单项分配').map(e=>e.to)
+ const links=own.nodes.filter(n=>assignmentIds.includes(n.id))
+ assert.equal(links.length,7)
+ assert(links.every(n=>n.kind==='skill'&&n.label!=='three-d-model-review'))
+ assert(own.nodes.some(n=>n.label==='keeper-design-distill'&&n.purpose==='记录项目设计决策'))
+ assert(own.nodes.some(n=>n.label==='keeper-design-context'&&n.purpose==='回顾项目设计依据'))
+ assert(own.nodes.some(n=>n.label==='turing-distill'&&n.purpose==='提炼可复用能力'))
+ assert.equal(project.sourceRoots,2)
+ const lineage=await post('local',{lineage:project.id,rootIndex:0})
+ assert(lineage.edges.some(e=>e.from===project.id&&e.label==='项目能力'))
+ assert.doesNotMatch(JSON.stringify(lineage),/Method: compare|对照筛选前后/)
+ const preview={op:'preview',kind:'install',...src,input:{pluginId,mode:'light'}}
+ const confirm=ticket=>({op:'confirm',ticket,confirm:true})
+ await request({...preview,input:{...preview.input,root:f.extra}},false)
+ await request({...preview,index:2},false)
+ const standard=await request({...preview,input:{pluginId,mode:'standard'}})
+ assert.equal(standard.tools.find(t=>t.id==='f3d').required,true)
+ const temp=await request(preview)
+ assert.equal(temp.pluginAction,'reuse')
+ assert.equal(temp.canApply,true)
+ assert.equal(temp.previewId,undefined)
+ assert(temp.tools.every(t=>t.action==='skip'))
+ await request({op:'cancel',ticket:temp.ticket})
+ assert.equal((await request(confirm(temp.ticket),false)).error,'STALE')
+ const empty=await request(preview)
+ assert.equal((await request(confirm(empty.ticket))).status,'unchanged')
+ await request(confirm(empty.ticket),false)
+ const stale=await request(preview)
+ advance(300001)
+ await request(confirm(stale.ticket),false)
+ const blocked=await request({...preview,input:{pluginId,action:'detach'}})
+ assert.equal(blocked.canApply,false)
+ assert.equal(blocked.ticket,undefined)
+ const input={...scope,pluginId,mode:'light'}
+ const cli=call('manager','install_preview',input)
+ assert.equal(cli.canApply,true)
+ const payload={...input,previewId:cli.previewId,expiresAt:cli.expiresAt,confirm:true}
+ const rpc=body=>call('manager','mcp',{jsonrpc:'2.0',method:'tools/call',id:1,params:{name:'manager_install_apply',arguments:body}}).result
+ assert.equal(rpc({...payload,confirm:false}).isError,true)
+ assert.equal(JSON.parse(rpc(payload).content[0].text).status,'unchanged')
+ assert.equal(call('manager','install_preview',{...input,pluginId:'web'}).error,'INPUT')
+ assert.equal(call('manager','install_preview',{...input,url:'not allowed'}).error,'INPUT')
+ const token=await request(preview)
+ save({action:'authorize',projectId,grants:grants.filter(g=>!['install','distill','catalog'].includes(g))})
+ assert.equal((await request(confirm(token.ticket),false)).error,'STALE')
+ assert.equal(call('manager','install_preview',input).error,'PROJECT_NOT_AUTHORIZED')
+ assert.equal((await post('local',{lineage:project.id})).lineage,'')
+ assert.deepEqual(fs.readdirSync(process.env.TOOLS_ROOT),[])
+})
+
+test('All shows none, partial and full without turning a partial legacy assignment into a whole pack',()=>{
+ const source=fs.readFileSync(path.join(pkg('turing-manager'),'workspace.js'),'utf8')
+ const logic=source.slice(source.indexOf(' function updateGroup('),source.indexOf(' function assignment('))
+ const update=runInNewContext(logic+'\nupdateGroup')
+ const members=[{checked:false},{checked:true},{checked:false}]
+ const all={},count={}
+ const group={dataset:{whole:'false'},querySelector:q=>q==='[data-count]'?count:all,querySelectorAll:()=>members}
+ update(group)
+ assert.equal(all.indeterminate,true)
+ assert.equal(count.textContent,'1/3')
+ assert.equal(group.dataset.whole,'false')
+ for(const target of [true,false,true]){
+  all.checked=target
+  update(group,all)
+  assert(members.every(x=>x.checked===target))
+  assert.equal(group.dataset.whole,String(target))
+  assert.equal(all.indeterminate,false)
+ }
+ members[0].checked=false
+ update(group,members[0])
+ assert.equal(count.textContent,'2/3')
+ assert.equal(all.indeterminate,true)
+ assert.equal(group.dataset.whole,'true')
+})
+
+test('plugin temporary folder stays local, rejects projects and rechecks every open, reset and save',async t=>{
+ const {home,dir}=isolate(t)
+ const root=path.join(dir,'project'),custom=path.join(dir,'插件 临时 [A]'),next=path.join(dir,'next')
+ for(const d of [root,custom,path.join(root,'.git')])fs.mkdirSync(d)
+ const temp=process.env.TEMP,tmp=process.env.TMP,bindings=path.join(home,'.turing','bindings.json')
+ const {post,openedFolders,advance}=await fixture(t,{page:'roots'})
+ const status=()=>post('temp',{action:'status'})
+ const preview=(value,ok=true)=>post('temp',{action:'preview',path:value},ok)
+ const apply=(ticket,ok=true)=>post('temp',{action:'apply',ticket,confirm:true},ok)
+ const initial=await status()
+ assert.equal(initial.TURING_TEMP_ROOT.source,'default')
+ assert.equal(initial.openTicket,null)
+ assert.equal((await preview(path.join(root,'temp'),false)).error,'TEMP_UNSAFE')
+ assert.equal((await preview(path.join(dir,'OneDrive'),false)).error,'TEMP_UNSAFE')
+ assert.equal((await preview('../other',false)).error,'TEMP_INPUT')
+ const future=await preview(next)
+ assert.equal(future.after.exists,false)
+ assert(!fs.existsSync(next))
+ await post('temp',{action:'discard',ticket:future.ticket})
+ assert.equal((await apply(future.ticket,false)).error,'TEMP_STALE')
+ assert.equal(fs.existsSync(bindings),false)
+ const expired=await preview(custom)
+ advance(300001)
+ assert.equal((await apply(expired.ticket,false)).error,'TEMP_STALE')
+ const proposal=await preview(custom)
+ assert.equal(proposal.previewId,undefined)
+ assert.equal(proposal.after.TURING_TEMP_ROOT.effective,custom)
+ await post('temp',{action:'apply',ticket:proposal.ticket,confirm:true,path:next},false)
+ assert.equal((await apply(proposal.ticket)).result,'saved')
+ await apply(proposal.ticket,false)
+ const other=await fixture(t,{page:'roots'})
+ const opened=await other.post('temp',{action:'status'})
+ assert.equal(opened.TURING_TEMP_ROOT.source,'file')
+ assert.equal(opened.TURING_TEMP_ROOT.effective,custom)
+ await post('temp',{action:'open',ticket:opened.openTicket},false)
+ const active=await status()
+ await post('temp',{action:'open',ticket:active.openTicket,path:root},false)
+ await post('temp',{action:'open',ticket:active.openTicket})
+ assert.deepEqual(openedFolders,[custom])
+ fs.mkdirSync(path.join(custom,'.git'))
+ await post('temp',{action:'open',ticket:active.openTicket},false)
+ assert.equal((await status()).valid,false)
+ const reset=await preview(null)
+ assert.equal(reset.after.TURING_TEMP_ROOT.source,'default')
+ await apply(reset.ticket)
+ assert.equal((await status()).TURING_TEMP_ROOT.effective,initial.TURING_TEMP_ROOT.effective)
+ assert(!Object.hasOwn(JSON.parse(fs.readFileSync(bindings,'utf8')),'TURING_TEMP_ROOT'))
+ assert.equal(process.env.TEMP,temp)
+ assert.equal(process.env.TMP,tmp)
+ assert.equal(fs.existsSync(path.join(custom,'.git')),true)
 })

@@ -1,0 +1,323 @@
+{
+  "schema": 1,
+  "pluginId": "turing-three-d",
+  "version": "0.1.0",
+  "skills": [
+    {
+      "skillId": "three-d-blender-bridge",
+      "entry": "SKILL.md",
+      "description": "核对 Blender 本机版本与 MCP 连接状态，在用户指定场景中读取选中网格统计，区分离线检查与交互编辑。",
+      "fingerprint": "ff2b560f27d9b76c903a133c27fcdcf1b69fb04e8c5b451729ae796e19181cef",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 938,
+          "sha256": "ae957937511bba58bedeffdfef80b8eafa91bd28fb00ef31f4d0dfe6ef51be7b",
+          "links": [
+            {
+              "label": "Blender 连接与缺项处理",
+              "path": "references/connect.md"
+            },
+            {
+              "label": "求值网格只读统计",
+              "path": "references/mesh-report.md"
+            }
+          ]
+        },
+        {
+          "path": "references/connect.md",
+          "bytes": 1315,
+          "sha256": "f4f133325aa63fe70f6c6de1f45d848bc7377cf003563492d8936753925c22fe",
+          "links": []
+        },
+        {
+          "path": "references/mesh-report.md",
+          "bytes": 1276,
+          "sha256": "fb709c89faa4ba284a370c273f2e20a73d4736f7472e0f38e47334dead1ad51b",
+          "links": [
+            {
+              "label": "选中网格统计脚本",
+              "path": "scripts/selected_mesh_report.py"
+            }
+          ]
+        },
+        {
+          "path": "scripts/selected_mesh_report.py",
+          "bytes": 2106,
+          "sha256": "e75fdbbe15279094438be2f3ff29fb048f10ec721e1bb98c3f6396e1205da7c4",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "three-d-export-check",
+      "entry": "SKILL.md",
+      "description": "核查 GLB 容器、依赖、三角形预算和导出前后的资产差异，安排 FBX、GLB 等交换格式的回导验证。",
+      "fingerprint": "26c9cf92a068248894a84c1c27a7a8c41c829cbe53a1db8ebe8d282672c4ab5c",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 918,
+          "sha256": "f6dfba951c0db73a6f7ac92c6feb705b4fadec3e96154100c845bc282f6dd813",
+          "links": [
+            {
+              "label": "离线检查 GLB 与面数预算",
+              "path": "references/glb.md"
+            },
+            {
+              "label": "回导与目标端验收",
+              "path": "references/roundtrip.md"
+            }
+          ]
+        },
+        {
+          "path": "references/glb.md",
+          "bytes": 1866,
+          "sha256": "d86ba34033726d8475fe1bb315be43f04aa8c0db028cf6ab082132ba6f1e7c6b",
+          "links": [
+            {
+              "label": "GLB 静态检查脚本",
+              "path": "scripts/check-glb.mjs"
+            },
+            {
+              "label": "目标端回导",
+              "path": "references/roundtrip.md"
+            }
+          ]
+        },
+        {
+          "path": "scripts/check-glb.mjs",
+          "bytes": 9840,
+          "sha256": "7aa9f7f3943dab36c5863716cdb7fa0801a988371ac7532fdb44bf0e5dfc45e9",
+          "links": []
+        },
+        {
+          "path": "references/roundtrip.md",
+          "bytes": 930,
+          "sha256": "95231a8a83370967fd26f2af9457f2f88d3bf799b062450109c7a9318772fcd6",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "three-d-material-review",
+      "entry": "SKILL.md",
+      "description": "诊断三维材质的色偏、粗糙度、法线贴图、UV 与 PBR 通道问题，比较 Blender 和目标端表现。",
+      "fingerprint": "aea9cce3388f1e38dacee53baa91f84bf278f0c42f676abed99820aaaa28271e",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 880,
+          "sha256": "75a295009e41c1056a8bc91995a65bdf4ce2716380d4dbe8fa43ffd37634ac0b",
+          "links": [
+            {
+              "label": "PBR 材质通道与色彩空间",
+              "path": "references/channels.md"
+            },
+            {
+              "label": "UV 接缝、贴图拉伸与法线方向",
+              "path": "references/uv.md"
+            },
+            {
+              "label": "材质对照测试与交接表",
+              "path": "references/compare.md"
+            }
+          ]
+        },
+        {
+          "path": "references/channels.md",
+          "bytes": 1169,
+          "sha256": "d09a317271d37dd7b94e3943661efd0359b7cefc7032ed8b08aa3815ba4647a9",
+          "links": []
+        },
+        {
+          "path": "references/uv.md",
+          "bytes": 902,
+          "sha256": "58171f0eebe643bee995c803ec41181dd1c64a34d9229b519cccd267917ab98c",
+          "links": []
+        },
+        {
+          "path": "references/compare.md",
+          "bytes": 807,
+          "sha256": "a5d6f7b7f6500fcbb245b9c25d15249ab87661cd26ef5ff4db39c3dbc6f103ce",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "three-d-model-review",
+      "entry": "SKILL.md",
+      "description": "复核三维网格拓扑、可变形结构、法线、枢轴、比例和多级细节的交付质量。",
+      "fingerprint": "a4014579c2ca9b897dc1832ca16b734a65828424d3aa2617ef00d3e96b3cfd2a",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 788,
+          "sha256": "623c911f3baa330e8b2ed20bf93f9f7bedd6ce6ed97404bfd4a8df205a5e7668",
+          "links": [
+            {
+              "label": "模型比例、世界变换和枢轴",
+              "path": "references/transform.md"
+            },
+            {
+              "label": "网格拓扑、法线和 LOD",
+              "path": "references/topology.md"
+            }
+          ]
+        },
+        {
+          "path": "references/transform.md",
+          "bytes": 966,
+          "sha256": "45fb5dd8e8a7e1184f7d2813a727c55aa7c356e8157a3fa58e2f6776929a6c90",
+          "links": []
+        },
+        {
+          "path": "references/topology.md",
+          "bytes": 1078,
+          "sha256": "81ab67fa952ad38b29132ec31c0a641788c5a4fed21fd294b0db95b6fc13eea4",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-game-dev",
+      "entry": "SKILL.md",
+      "description": "围绕玩法原型、Godot 场景职责、输入和碰撞设计可复测的游戏循环与异常测试。",
+      "fingerprint": "55e99eaf60aede79f10e17cf4dae6bdf18249121f676f87251ea079e23cd4f07",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 733,
+          "sha256": "74c7a7a521d760ad336a49de6d4f811fcb38a39b491b1be1870e8d7d24f777a5",
+          "links": [
+            {
+              "label": "玩法最小闭环和验收",
+              "path": "references/loop.md"
+            },
+            {
+              "label": "Godot 状态切换、输入与碰撞排错",
+              "path": "references/state.md"
+            }
+          ]
+        },
+        {
+          "path": "references/loop.md",
+          "bytes": 986,
+          "sha256": "df9717a40ffe96a759351349f80951cbdd7d6da4ff20580b64e5499c5169a590",
+          "links": []
+        },
+        {
+          "path": "references/state.md",
+          "bytes": 1171,
+          "sha256": "3a7a55b9f00da80c2c98daea9f4417d0d7159a0f0b84ac817205d39c7960005c",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-garment",
+      "entry": "SKILL.md",
+      "description": "复核服装版型、缝合长度、松量和数字样衣试穿，定位 Marvelous Designer 一类流程中的扭转或穿插。",
+      "fingerprint": "f724a0b088c2df61a5ae54bd64b3f23c1878b0fcd7ffb74767109d347645044f",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 846,
+          "sha256": "6d8e0f8264b9610fbbf880fc92044c1b82994c84d3ddd1914869e282b0148ad3",
+          "links": [
+            {
+              "label": "净样、松量和缝合长度",
+              "path": "references/pattern.md"
+            },
+            {
+              "label": "虚拟试穿与布料故障定位",
+              "path": "references/fit.md"
+            }
+          ]
+        },
+        {
+          "path": "references/pattern.md",
+          "bytes": 941,
+          "sha256": "1b7cdaee92df31edfbba592249d9119193da74fcb17d54b7ceb066ff6268dc29",
+          "links": []
+        },
+        {
+          "path": "references/fit.md",
+          "bytes": 974,
+          "sha256": "e1fb622cd827a56cbdcf97db0f54efc4c175d8b87ffead98f11aa0bfab182f0c",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-three-d",
+      "entry": "SKILL.md",
+      "description": "制定三维资产制作方案、按使用距离分配模型和纹理预算，安排多阶段交付。单独的材质、导出或服装问题走相应技能。",
+      "fingerprint": "fe88960635b66ad90412e21d6e279706db3f46c17e11532cd9640710fe965f20",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 924,
+          "sha256": "d8537a7d7aaed3f195edbf2b22580cad377eafb1b342f58cf351a33c2a0e3d40",
+          "links": [
+            {
+              "label": "三维资产制作计划与验收卡",
+              "path": "references/brief.md"
+            },
+            {
+              "label": "按画面占比拆分网格、纹理与 LOD 预算",
+              "path": "references/budget.md"
+            }
+          ]
+        },
+        {
+          "path": "references/brief.md",
+          "bytes": 1546,
+          "sha256": "e1441f96a9a250f3ac5ed42fbb0e279cfedb134f92264137d020e4e14e01449c",
+          "links": []
+        },
+        {
+          "path": "references/budget.md",
+          "bytes": 1132,
+          "sha256": "be7ff7fb8d488d40b5ad5f7e95d2eb49391b20484b6077cdb27423949e1adb3f",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-unreal",
+      "entry": "SKILL.md",
+      "description": "处理 Unreal 技术美术任务中的网格导入、碰撞、切线贴图、Shader 成本及运行时性能定位。",
+      "fingerprint": "2916453abb42ae3ecb73faecdd7ce6a388c5814dd160bbb4f48ce2a25bfa3686",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 819,
+          "sha256": "b53981bfc3a763ff0cfd697776347854575af6007fc2ab992b0c6c69ebfe29a9",
+          "links": [
+            {
+              "label": "比例、枢轴、碰撞与贴图",
+              "path": "references/import.md"
+            },
+            {
+              "label": "材质与 GPU 耗时对照",
+              "path": "references/render-cost.md"
+            }
+          ]
+        },
+        {
+          "path": "references/import.md",
+          "bytes": 1174,
+          "sha256": "ab9c66309529a99baa9796950c49ee5ce0b97060915aefdabf103ac88e73e187",
+          "links": []
+        },
+        {
+          "path": "references/render-cost.md",
+          "bytes": 809,
+          "sha256": "15075a1331b1ac68a24e2bd20a2a0b822c70f1057da5c4587e69a70ccef24f97",
+          "links": []
+        }
+      ]
+    }
+  ]
+}

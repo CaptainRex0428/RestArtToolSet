@@ -38,7 +38,8 @@ function codex(blocked){
 }
 
 const errors=new Set([
-  'INVALID_INPUT','SOURCE','CODEX_CLI_REQUIRED','CODEX_STATE_UNKNOWN','PROJECT_NOT_AUTHORIZED',
+  'INSTALL_BLOCKED','INSTALL_BUSY','INSTALL_ROOT','INSTALL_INPUT','INSTALL_SOURCE','CATALOG_INPUT','CATALOG_NOT_FOUND','CATALOG_REVIEW','CATALOG_DUPLICATE','CATALOG_MANUAL',
+  'INVALID_INPUT','SOURCE','CODEX_CLI_REQUIRED','CODEX_STATE_UNKNOWN','PROJECT_NOT_AUTHORIZED','PACK_UNAVAILABLE','PACK_CONFLICT','PACK_STALE','PACK_INVALID','PACK_VERSION_MISMATCH','STALE_DESIGN',
   'MCP_DISABLED','MCP_NOT_INSTALLED','STALE_AUTHORIZATION','PACKAGE_NOT_ASSIGNED','TIMEOUT',
   'ASSET_DUPLICATE_ID','ASSET_DUPLICATE_LOCATION','ASSET_DUPLICATE_SOURCE','ASSET_INVALID_PATH','ASSET_UNSAFE','ASSET_ALREADY_ATTACHED','ASSET_UNAVAILABLE','ASSET_INVALID_INPUT',
   'PRIVATE_STALE_PREVIEW','PRIVATE_INVALID_INPUT','PROJECT_ID_REQUIRED','BIND_REQUIRED','PAUSED',
@@ -51,7 +52,7 @@ function invoke(file,args,cwd,payload,deadline,cli=false){
   check(timeout>0,'TIMEOUT')
   const env={}
   for(const name of ['HOME','USERPROFILE','LOCALAPPDATA','APPDATA','PATH','SYSTEMROOT','SystemDrive',
-    'TEMP','TMP','TMPDIR','CODEX_HOME','TURING_SYNC_HOME','TURING_KEEPER_HOME','DEV_ROOT','TOOLS_ROOT']){
+    'TEMP','TMP','TMPDIR','CODEX_HOME','TURING_SYNC_HOME','TURING_KEEPER_HOME','TURING_DISTILL_HOME','TURING_TEMP_ROOT','TURING_CATALOG_HOME','DEV_ROOT','TOOLS_ROOT']){
     if(process.env[name])env[name]=process.env[name]
   }
   Object.assign(env,{GIT_ALLOW_PROTOCOL:'file',GIT_TERMINAL_PROMPT:'0',
@@ -129,8 +130,16 @@ export function overview(){
 // Every request starts with a fresh snapshot. Separate the local configuration
 // inventory from the effective project state resolved by the Codex host.
 const routes={
+  distill_preview:{plugin:'distill',command:'preview',task:'distill_preview'},
+  catalog_preview:{plugin:'catalog',command:'preview',task:'catalog_preview'},
+  install_preview:{plugin:'manager',command:'install_preview',task:'install_preview',extra:'install'},
+  skill_find:{plugin:'sync',command:'skill_find',task:'skill_find'},
+  pack_resolve:{plugin:'sync',command:'pack_resolve',task:'pack_resolve',extra:'packs'},
   notes:{plugin:'keeper',command:'query',task:'search'},
   knowledge:{plugin:'keeper',command:'knowledge_query',task:'search'},
+  knowledge_reference:{plugin:'distill',command:'search',task:'knowledge_preview'},
+  contribution_reference:{plugin:'distill',command:'search',task:'contribution_preview'},
+  design_reference:{plugin:'keeper',command:'design_context',task:'distill_preview',requiresSearch:true},
   design:{plugin:'keeper',command:'design_context',task:'search'},
   index:{plugin:'sync',command:'status',task:'search'},
   knowledge_preview:{plugin:'keeper',command:'knowledge_preview',task:'knowledge_preview'},
@@ -165,16 +174,25 @@ export function session(action,{root,projectId}){
   const first=snapshot(canonical)
   function target(key,snap=first){
     check(Object.hasOwn(routes,key))
-    const {task,plugin,command,extra}=routes[key]
+    const {task,plugin,command,extra,requiresSearch}=routes[key]
+    if(requiresSearch)check(assigned(project,'mcp','search'),'PACKAGE_NOT_ASSIGNED')
     check(assigned(project,'mcp',task),'PACKAGE_NOT_ASSIGNED')
     const row=installed(snap.rows,plugin,project,state,snap.native)
-    check(project.grants.includes(plugin)&&(!extra||project.grants.includes(extra)),'GRANT_REQUIRED')
-    check(assigned(project,plugin,command),'PACKAGE_NOT_ASSIGNED')
+    if(extra)check(project.grants.includes(extra),'GRANT_REQUIRED')
+    if(plugin!=='manager'){
+      check(project.grants.includes(plugin),'GRANT_REQUIRED')
+      check(assigned(project,plugin,command),'PACKAGE_NOT_ASSIGNED')
+    }
     if(command==='design_context')check(assigned(project,'keeper','knowledge_query'),'PACKAGE_NOT_ASSIGNED')
     return row
   }
   return {
-    count:project.roots.length,
+    count:project.roots.length,index:project.roots.indexOf(canonical),
+    enabled(pluginId){
+      if(typeof pluginId!=='string'||!pluginId.startsWith('turing-'))return false
+      try{return !!installed(first.rows,pluginId.slice(7),project,state,first.native)}
+      catch{return false}
+    },
     eligibility(key){
       try{target(key);return 'permitted'}
       catch(err){return reason(err)}

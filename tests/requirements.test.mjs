@@ -6,6 +6,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {packageIds,packageName,featurePackages,skillIds} from '../plugins/turing-sync/project-policy.mjs'
+import {checkedIndex} from '../plugins/turing-sync/skill-index.mjs'
 import {catalog} from '../plugins/turing-keeper/knowledge-contract.mjs'
 import {validateManifest,inspectManifest,compareVersion} from '../plugins/turing-sync/requirements.mjs'
 import {run} from '../plugins/turing-sync/sync.mjs'
@@ -41,21 +43,27 @@ function setup(t) {
   return {dir,settings,tools,set,invoke}
 }
 
-test('four installable packages and a separate planning catalog share the eight scenarios',()=>{
+test('installed packages and stable direction IDs share eight scenarios without advertising future packages',()=>{
   const listed=json(path.join(root,'.agents/plugins/marketplace.json')).plugins.map(x=>x.name).sort()
-  assert.deepEqual(listed,['turing-keeper','turing-manager','turing-mcp','turing-sync'])
+  assert.equal(packageIds.length,14)
+  assert.equal(new Set(listed).size,listed.length)
+  assert.ok(listed.every(id=>packageIds.includes(id)))
+  for(const id of ['turing-keeper','turing-manager','turing-mcp','turing-sync'])assert.ok(listed.includes(id))
   const data=json(path.join(plugin('turing-sync'),'catalog.json'))
   assert.equal(data.schema,1)
   assert.deepEqual(data.categories.map(c=>c.name),catalog.scenarios)
   const items=data.categories.flatMap(c=>c.items)
-  assert.equal(new Set(items.map(i=>i.id)).size,27)
-  assert.equal(items.length,27)
-  assert.deepEqual(items.filter(i=>i.status==='available').map(i=>i.id).sort(),listed)
-  assert.equal(items.filter(i=>i.status==='planned').length,22)
+  assert.equal(new Set(items.map(i=>i.id)).size,30)
+  assert.equal(items.length,30)
+  assert.deepEqual([...new Set(items.filter(i=>i.status==='available').map(i=>i.pluginId||i.id))].sort(),listed)
+  for(const row of items.filter(i=>i.status!=='entry')){
+    assert.equal(row.pluginId??row.id,packageName(row.id))
+    assert.equal(row.status,listed.includes(packageName(row.id))?'available':'planned')
+  }
   assert.deepEqual(items.filter(i=>i.status==='entry').map(i=>i.name),['AI Hub'])
-  assert.ok(items.every(i=>i.name && i.description && Object.keys(i).sort().join(',')==='description,icon,id,name,status'))
+  assert.ok(items.every(i=>i.name && i.description && Object.keys(i).sort().join(',')===(i.pluginId?'description,icon,id,name,pluginId,status':'description,icon,id,name,status')))
   const tree=items.map(item=>item.icon+' '+item.name+'='+item.description).join('；')
-  assert.equal(hash(tree),'8af2f4a622dc81b4ccfa679917217b2eb96bd39d4de5381bb4fbe6be0905a9af')
+  assert.equal(hash(tree),'b25030d6dade3d8c8ecdee59c638d49789b7faa9b37eb138a3fc23027da3dd48')
   const readme=fs.readFileSync(path.join(root,'README.md'),'utf8')
   for (const group of data.categories) {
     const projection=group.items.map(item=>item.icon+' '+item.name+' · '+item.description).join('<br>')
@@ -66,11 +74,20 @@ test('four installable packages and a separate planning catalog share the eight 
     const dir=plugin(name)
     const meta=json(path.join(dir,'.codex-plugin/plugin.json'))
     const doc=validateManifest(json(path.join(dir,'requirements.json')),name,meta.version)
-    assert.equal(doc.category,data.categories.find(c=>c.items.some(i=>i.id===name)).name)
+    assert.equal(doc.category,data.categories.find(c=>c.items.some(i=>packageName(i.id)===name)).name)
     assert.deepEqual(doc.requirements[0],{id:'node',kind:'runtime',minVersion:'22.13.0',when:['startup']})
     if (name==='turing-sync') assert.deepEqual(doc.requirements[1],{id:'git',kind:'runtime',minVersion:'2.29.0',when:gitOps})
     else assert.equal(doc.requirements.length,1)
-    checkers.add(hash(fs.readFileSync(path.join(dir,'requirements.mjs'))))
+    const index=checkedIndex(dir)
+    assert.equal(index.pluginId,name)
+    assert.equal(index.version,meta.version)
+    if(featurePackages.includes(name)){
+      const pack=json(path.join(dir,'pack.json'))
+      assert.equal(pack.id,name)
+      assert.equal(pack.index,'skill-index.json')
+      assert.deepEqual(pack.skills,skillIds(name))
+      assert.deepEqual(index.skills.map(s=>s.skillId).sort(),[...pack.skills].sort())
+    }else checkers.add(hash(fs.readFileSync(path.join(dir,'requirements.mjs'))))
   }
   assert.equal(checkers.size,1)
 })

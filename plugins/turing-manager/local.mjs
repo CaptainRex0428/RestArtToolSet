@@ -75,7 +75,7 @@ function sharedDirectories(projects,unmapped){
  }).length]))
 }
 
-export async function localView({sidebar,focus,index,verified,sync,distill,lineage,rootIndex=0}){
+export async function localView({sidebar,focus,index,verified,sync,distill,lineage,rootIndex=0,marketOnly=true}){
  const nodes=new Map(),edges=[],seen=new Set()
  const out={truncated:false,sidebar:sidebar?.source||null,sidebarAt:sidebar?.at||null,sync:false,assets:false,focus:'',index:'',indexNote:''}
  const limit=()=>{out.truncated=true}
@@ -122,14 +122,16 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
  const projects=state?.projects||[],mapped=new Set(projects.map(p=>p.sidebarId))
  const unmapped=(sidebar?.projects||[]).filter(p=>!mapped.has(p.projectId))
  const shared=sharedDirectories(projects,unmapped)
- const evidence=declarations(state,limit)
+ // Global is a host-level inventory. Keep project identities and managed
+ // metadata, but inspect project files only in the market-specific scope.
+ const evidence=marketOnly?declarations(state,limit):new Map()
  for(const p of projects){
   const detail=!linked(p)?'待关联':p.grants.length?'已授权 · '+p.grants.filter(k=>Object.hasOwn(grants,k)).map(k=>grants[k]).join('、'):'已关联 · 未授权'
-  const id=node(projectKey(p),'project',p.name,'Sync 项目',detail,{indexable:indexAllowed(p),sourceRoots:canDistill&&canReadSources(p)?p.roots.length:0,identifier:clean(p.projectId)?p.projectId:'',sharedRoots:shared.get(p),discovery:declarationStatus(p,evidence)})
+  const id=node(projectKey(p),'project',p.name,'Sync 项目',detail,{indexable:marketOnly&&indexAllowed(p),sourceRoots:marketOnly&&canDistill&&canReadSources(p)?p.roots.length:0,identifier:clean(p.projectId)?p.projectId:'',sharedRoots:shared.get(p),discovery:declarationStatus(p,evidence)})
   if(focus&&focus===p.sidebarId)out.focus=id
  }
  for(const p of unmapped){
-  const id=node('side:'+p.projectId,'project',p.label,sidebar.source==='paste'?'手动导入的侧栏':'Codex 侧栏','侧栏概况 · '+p.rootPaths.length+' 个目录',{identifier:clean(p.projectId)?p.projectId:'',sharedRoots:shared.get(p),discovery:'unmapped'})
+  const id=node('side:'+p.projectId,'project',p.label,sidebar.source==='paste'?'手动导入的侧栏':'Codex 侧栏','侧栏概况 · '+p.rootPaths.length+' 个目录',{indexable:false,sourceRoots:0,identifier:clean(p.projectId)?p.projectId:'',sharedRoots:shared.get(p),discovery:'unmapped'})
   if(focus===p.projectId)out.focus=id
  }
  if(saved){

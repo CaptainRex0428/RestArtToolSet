@@ -4,13 +4,10 @@
 // Follow containment and explicit plugin assignments once, never every neighbour of a project.
 function managerLocalScope(view,marketOnly,stats){
  if(!marketOnly){
-  // Global keeps the same bounded local snapshot, but hides project
-  // identities and project-only assignment edges at the view boundary.
-  const projectIds=new Set(view.nodes.filter(n=>n.kind==='project').map(n=>n.id))
-  const nodes=view.nodes.filter(n=>!projectIds.has(n.id))
-  const visible=new Set(nodes.map(n=>n.id))
-  return {...view,nodes,edges:view.edges.filter(e=>visible.has(e.from)&&visible.has(e.to)),
-   focus:'',index:'',indexNote:'',lineage:'',lineageNote:'',sourceRoot:undefined}
+  // Global is the complete bounded local snapshot. It includes project
+  // identities and their known metadata edges. Project files are inspected
+  // only in the market-specific scope.
+  return {...view,focus:'',index:'',indexNote:'',lineage:'',lineageNote:'',sourceRoot:undefined}
  }
  const byId=new Map(view.nodes.map(n=>[n.id,n]))
  const plugins=new Set(view.nodes.filter(n=>n.kind==='plugin'&&n.market==='restart-toolset').map(n=>n.id))
@@ -403,7 +400,8 @@ function localWorkbench({post,act,showPage}){
   host.innerHTML='<section role="status">正在读取本机清单…</section>'
   try{
    // Each request rechecks the previous explicit index grant on the server.
-   const request=marketOnly&&index?{index}:{}
+   const request={marketOnly}
+   if(marketOnly&&index)request.index=index
    if(lineage&&marketOnly)Object.assign(request,{lineage,rootIndex})
    const snapshot=await post('local',request)
    index=snapshot.index||''
@@ -430,15 +428,15 @@ function localWorkbench({post,act,showPage}){
   if(!counts.has(kind))kind=''
   const total=counts.get('project')||0
   const assigned=view.edges.some(e=>rows.get(e.from)?.kind==='project'&&managerMembership.has(e.label))
-  scopeHint=marketOnly?'悬停查看关联，点选查看来源。':'全局仅显示本机资源关系，不读取项目侧栏、绑定或目录。'
+  scopeHint=marketOnly?'悬停查看关联，点选查看来源。':'全局显示本机发现的项目和资源关系，不读取项目内容。'
   if(marketOnly&&!total&&rows.size)scopeHint='当前只显示 RestArtToolSet 相关资源。要查找项目，请在「设置 → 工程配置」核对项目关联、插件分配和授权。'
   else if(marketOnly&&!assigned&&total)scopeHint='当前快照没有显示项目的直接关联。请在「设置 → 工程配置」核对分配和授权。'
   else if(marketOnly&&total)scopeHint='项目位于各自星系的中心。'+scopeHint
   const context=marketOnly?(view.sidebar?'侧栏快照 '+new Date(view.sidebarAt).toLocaleString('zh-CN')+'。':'未收到侧栏快照。'):'全局资源快照。'
-  const notes=[marketOnly&&!view.sync?'RestArtToolSet 相关范围需要 Sync 才能显示项目分配。':marketOnly&&!view.assets?'未能读取本机资产登记。':'',view.truncated?'已达到读取上限，只展示部分条目。':'',view.indexNote,view.lineageNote].filter(Boolean)
+  const notes=[!marketOnly&&!view.sidebar?'未收到 Codex 的本机项目清单。请让宿主用 list_projects 重新打开 Manager。':marketOnly&&!view.sync?'RestArtToolSet 相关范围需要 Sync 才能显示项目分配。':marketOnly&&!view.assets?'未能读取本机资产登记。':'',view.truncated?'已达到读取上限，只展示部分条目。':'',view.indexNote,view.lineageNote].filter(Boolean)
   const metric=(value,label)=>'<div><strong>'+value+'</strong><small>'+label+'</small></div>'
   host.innerHTML='<div id="benchContent"><section class="benchHead"><div class="benchLine"><div class="benchTitle"><h1>项目星图</h1></div>'+
-   '<div class="benchMetrics"><small>范围内</small>'+metric(marketOnly?total:'—',marketOnly?'项目':'项目上下文')+metric(rows.size-total,'资源')+metric(view.edges.length,'关联')+'</div>'+
+   '<div class="benchMetrics"><small>范围内</small>'+metric(total,'项目')+metric(rows.size-total,'资源')+metric(view.edges.length,'关联')+'</div>'+
    '<div class="line">'+button('directory','项目资源','drOpen')+'<div class="benchScope" role="group" aria-label="数据范围">'+button('scope:all','全局','',!marketOnly)+button('scope:market','RestArtToolSet 相关','',marketOnly)+'</div>'+
    (view.index?button('unload','收起索引'):'')+button('refresh','刷新本机数据')+'</div></div>'+
    (view.lineage?'<div class="line benchSource"><small>能力来源 · '+esc(rows.get(view.lineage)?.label)+' · 目录 '+(view.sourceRoot+1)+'</small>'+button('hideSources','收起来源')+'</div>':'')+
@@ -448,12 +446,12 @@ function localWorkbench({post,act,showPage}){
    '<aside id="benchFloat" aria-label="关联概览" hidden><select id="benchPick" aria-label="选择节点查看关联"></select>'+
    '<small>拖动滑块调整关联层数。箭头指向记录中的目标。</small><h3>关系类型</h3><div id="benchTypes"></div>'+
    '<h3 id="benchRankTitle">关联较多的节点</h3><div id="benchRank"></div></aside></section>'+
-   '<aside class="benchBrowse"><div class="between"><h2>本机资源</h2><small id="benchCount" role="status"></small></div>'+
+   '<aside class="benchBrowse"><div class="between"><h2>'+(marketOnly?'本机资源':'本机项目与资源')+'</h2><small id="benchCount" role="status"></small></div>'+
    '<input id="benchQuery" aria-label="搜索项目和资源" type="search" autocomplete="off" placeholder="搜索名称、编号、来源或说明">'+
    '<div id="benchFilters" class="line" role="group" aria-label="当前项目和关系下的资源类型"></div>'+
    '<small class="benchLegend">星点颜色区分类型，条目右侧是直接关系数</small><div id="benchList"></div><div id="benchPager" class="line"></div></aside>'+
    '<section id="benchDetail" aria-label="来源与关联"></section></div>'+
-   '<small class="benchNote">'+esc(marketOnly?'仅显示本市场的插件、包内组件和明确分配了这些插件的项目。缓存不代表已安装或已授权。':context+'。切换到「RestArtToolSet 相关」后，才会读取项目绑定。')+' 配置和分配记录不代表实际调用。本页不上传数据。</small>'+projectDialog()+'</div>'
+   '<small class="benchNote">'+esc(marketOnly?'仅显示本市场的插件、包内组件和明确分配了这些插件的项目。缓存不代表已安装或已授权。':context+'。全局只使用本机项目清单和受控元数据，切换到「RestArtToolSet 相关」后，才会读取项目绑定。')+' 配置和分配记录不代表实际调用。本页不上传数据。</small>'+projectDialog()+'</div>'
   $('benchContent').onclick=e=>{
    const b=e.target.closest('button[data-local]')
    if(b)choose(b.dataset.local)

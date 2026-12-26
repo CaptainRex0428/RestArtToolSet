@@ -38,6 +38,7 @@ function fixture(t){
  }
  const authorize=(projectId,grants=['sync'])=>update({action:'authorize',projectId,grants})
  const view=async (options={})=>{
+  if(options.marketOnly===undefined)options={...options,marketOnly:true}
   const data=await localView({verified:[],sync,...options})
   const byId=new Map(data.nodes.map(n=>[n.id,n]))
   const node=id=>data.nodes.find(n=>n.identifier===id)
@@ -46,6 +47,20 @@ function fixture(t){
  }
  return {root,temp,write,view,update,link,authorize}
 }
+
+test('global inventory keeps all discovered project identities without reading project files',async t=>{
+ const {view,root}=fixture(t)
+ const first=crypto.randomUUID(),second=crypto.randomUUID()
+ const sidebar={source:'codex',projects:[
+  {projectId:first,rootPaths:[root],label:'Local One'},
+  {projectId:second,rootPaths:[path.dirname(root)],label:'Local Two'}
+ ]}
+ const global=await view({marketOnly:false,sidebar})
+ assert.deepEqual(global.data.nodes.filter(n=>n.kind==='project').map(n=>n.label).sort(),['Local One','Local Two'])
+ assert.ok(global.data.nodes.filter(n=>n.kind==='project').every(n=>n.indexable===false&&n.sourceRoots===0))
+ assert.equal(global.data.edges.length,0)
+ assert.doesNotMatch(JSON.stringify(global.data),/DO_NOT_EXPORT|manager-links-/)
+})
 
 test('project IDs sharing a folder can edit independently, without inheriting access',async t=>{
  const {write,link,view,authorize,update}=fixture(t)

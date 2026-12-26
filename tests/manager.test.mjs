@@ -90,7 +90,7 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.7.0')
+ assert.equal(rows[0].serverInfo.version,'0.7.1')
  assert.equal(rows[1].tools.length,9)
  assert.deepEqual(rows[1].tools.slice(-2).map(t=>t.name),['manager_install_preview','manager_install_apply'])
  assert.deepEqual(JSON.parse(rows[2].content[0].text),{running:false,sessions:0})
@@ -585,8 +585,8 @@ test('local views restrict ownership to exact market, containment and direct pac
  assert.equal(stats(next).get('p').weight,2)
  assert.doesNotMatch(JSON.stringify(own),/local only|other/)
  const global=scoped(data,false)
- assert.equal(global.nodes.some(n=>n.kind==='project'),false)
- assert.equal(global.edges.some(e=>e.from==='p'||e.to==='p'),false)
+ assert.equal(global.nodes.filter(n=>n.kind==='project').length,6)
+ assert.equal(global.edges.length,edges.length)
  assert.equal(global.index,'')
  assert.equal(JSON.stringify(data),before)
  assert.equal(scoped({nodes:nodes.slice(1),edges},true).nodes.length,0)
@@ -604,6 +604,8 @@ test('the graph is Manager home and its settings dropdown keeps the seven config
  for(const phrase of ['打开项目星图','打开本地可视化','打开 3D 关联网络','打开离线工作台']){
   assert.ok(commands.split('\n').some(line=>line.includes(phrase)&&line.includes('→ page "graph"')))
  }
+ assert.match(commands,/list_projects/)
+ assert.match(fs.readFileSync(path.join(pkg('turing-manager'),'manager.mjs'),'utf8'),/Before opening, call list_projects/)
  assert.match(html,/id="settingsToggle" aria-expanded="false" aria-controls="tabs"/)
  assert.match(tabs,/ hidden>/)
  assert.doesNotMatch(tabs,/离线工作台/)

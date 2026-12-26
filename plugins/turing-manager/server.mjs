@@ -114,14 +114,15 @@ function controller(input,now,updater,openFolder,pickFolder){
    return updater.status()
   }
   if(op==='local'){
-   only(data,['index','lineage','rootIndex'])
+   only(data,['index','lineage','rootIndex','marketOnly'])
    for(const id of [data.index,data.lineage])check(id===undefined||typeof id==='string'&&/^[a-f0-9]{24}$/.test(id))
    if(data.rootIndex!==undefined)check(data.lineage&&Number.isSafeInteger(data.rootIndex)&&data.rootIndex>=0&&data.rootIndex<32)
    check(!data.index||!data.lineage||data.index===data.lineage)
    const {sidebar}=await ws.run({op:'sidebar'})
    let verified=[]
    try{verified=inventory().rows}catch{}
-   return localView({sidebar,focus:input.currentId,index:data.index,verified,lineage:data.lineage,rootIndex:data.rootIndex,distill:distillStatus,
+   const marketOnly=data.marketOnly===undefined?true:data.marketOnly===true||!!data.index||!!data.lineage
+   return localView({sidebar,focus:input.currentId,index:data.index,verified,lineage:data.lineage,rootIndex:data.rootIndex,marketOnly,distill:distillStatus,
     sync:verified.some(r=>r.id==='turing-sync'&&r.status==='ready')?sync:null})
   }
   if(op==='knowledge'){
@@ -139,7 +140,7 @@ function controller(input,now,updater,openFolder,pickFolder){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.7.0')]
+   const reports=[requirementsStatus('turing-manager','0.7.1')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))

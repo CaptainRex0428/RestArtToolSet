@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url'
 import {dashboard} from './server.mjs'
 import {requirementsStatus,preflight} from './requirements.mjs'
 
-const version='0.7.0'
+const version='0.7.1'
 const string={type:'string'}
 const schema=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false})
 const project=schema({projectId:string,projectKind:{const:'local',type:'string'},hostId:{const:'local',type:'string'},label:string,path:string,rootPaths:{type:'array',items:string,minItems:1,maxItems:64}},['projectId','projectKind','hostId','label','path','rootPaths'])
@@ -42,7 +42,7 @@ function runInstall(op,data){
  return installation(op,data)
 }
 const tools=[
- {name:'manager_open',description:'Open Turing Manager on this desktop. Default graph and legacy workbench open the same local visualization. A local sidebar snapshot is optional. Local preferences control official marketplace checks and previously approved updates. No project binding or data upload.',inputSchema:schema({
+ {name:'manager_open',description:'Open Turing Manager on this desktop. Before opening, call list_projects when the host provides it, convert every local result to the complete read-only snapshot and pass it here. Global then shows all local projects. Only when the host has no list_projects capability may this tool be called without a snapshot. Local preferences control official marketplace checks and previously approved updates. No project binding or data upload.',inputSchema:schema({
   page:{type:'string',enum:['projects','matrix','plugins','settings','assets','roots','knowledge','workbench','graph']},currentId:string,
   snapshot:schema({schemaVersion:{type:'integer',const:2},projects:{type:'array',items:project,maxItems:256}},['schemaVersion','projects'])
  })},

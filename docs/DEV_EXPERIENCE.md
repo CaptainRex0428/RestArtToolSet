@@ -230,3 +230,10 @@
 - Cause — The proposed discovery status contained the forbidden junction name as a substring.
 - Fix — Use the precise status `unmapped` on both sides of the API. Keep the original privacy assertion intact.
 - Boundary — A sidebar record alone supplies no permission to read a directory. Exercise the entire serialized response with links and hard links present.
+
+## 2026-12-26 · 业务包市场安装入口
+
+- Symptom — Design、3D 和其他业务包已在市场清单中，却没有「＋」安装入口，只能从项目配置进入。
+- Cause — Manager 将业务包安装错误地绑定到项目级分配，`installPlan` 也排除了 feature package。
+- Fix — 市场层允许所有已登记业务包使用统一的「＋ 安装」动作。安装只写入本机插件状态，项目授权和技能可用性仍由工程配置单独决定。
+- Boundary — 不因为安装业务包而授予任何项目权限，也不自动下载业务工具或激活待蒸馏技能。安装后仍需在工程配置中分配并授权。

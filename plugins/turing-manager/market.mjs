@@ -111,7 +111,11 @@ export function installPlan(op,ids=[]){
  if(!Array.isArray(ids)||new Set(ids).size!==ids.length)throw Error('INPUT')
  if(op==='add'&&info.market==='absent'&&!ids.length)return {exe,info,args:[['plugin','marketplace','add',origin,'--ref','main']]}
  if(info.market!=='verified'||info.managed||info.rows.some(r=>r.marked||r.status==='unverified'))throw Error('SOURCE')
- if(op!=='install'||!ids.length||!ids.every(id=>plugins.includes(id)&&!featurePackages.includes(id)&&info.rows.some(r=>r.id===id&&r.hash&&r.status==='missing')))throw Error('SOURCE')
+ // Installing a feature bundle only places the plugin on this machine. Its
+ // skills remain unavailable until each project grants the bundle in Manager.
+ // Keep those two decisions separate so every market card can use the same
+ // “＋ 安装” action.
+ if(op!=='install'||!ids.length||!ids.every(id=>plugins.includes(id)&&info.rows.some(r=>r.id===id&&r.hash&&r.status==='missing')))throw Error('SOURCE')
  return {exe,info,args:ids.map(id=>['plugin','add',id+'@restart-toolset'])}
 }
 export async function install(op,ids,before){

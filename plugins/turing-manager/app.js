@@ -39,7 +39,12 @@ async function act(fn){
  }finally{busy=false}
 }
 const pluginLabel=id=>Object.hasOwn(pluginNames,id)?pluginNames[id]:id
-const localInstall=id=>['turing-keeper','turing-mcp','turing-sync','turing-distill','turing-catalog'].includes(id)
+// Every market package has the same top-level install affordance.  Feature
+// bundles still need project assignment before their skills can be used, but
+// that is a separate permission from installing the bundle itself.
+const localInstall=id=>['turing-keeper','turing-mcp','turing-sync','turing-distill','turing-catalog',
+  'turing-design','turing-three-d','turing-development','turing-media','turing-education',
+  'turing-operations','turing-sales','turing-career'].includes(id)
 const featurePack=id=>info?.packs?.find(k=>k.id===id&&k.feature)
 const flags=v=>Object.keys(v).map(k=>pluginLabel('turing-'+k)+' · '+flag(v[k]))
 function inventory(){
@@ -56,6 +61,7 @@ function inventory(){
   return '<article class="card"><div class="between"><h2>'+esc(pluginLabel(r.id))+'</h2>'+chip(state,r.status==='ready'?'good':'warn')+'</div>'+
    '<small>'+esc([pack.category,pack.id,'v'+r.version].filter(Boolean).join(' · '))+'</small>'+
    (!active.length?'<p>可以先装框架。包内技能待蒸馏，暂时无法调用。</p>':'')+
+   (r.status==='missing'&&localInstall(r.id)?'<label><input type="checkbox" name="install" value="'+esc(r.id)+'"> 选装 '+esc(pluginLabel(r.id))+'</label>':'')+
    (info.available?btn('setupPack',action,'data-id="'+esc(r.id)+'"'): '<small>请先启用 Sync，再选择项目。</small>')+
    list('包内技能',active)+list('待蒸馏方向',pending)+'</article>'
  }).join('')+'</div></details>':''
@@ -307,7 +313,7 @@ function drawUpdates(s){
  const row=(x,install)=>'<article class="root"><div class="between"><strong>'+esc(pluginLabel(x.id))+'</strong>'+chip((x.installed?x.installed+' → ':'')+x.version)+'</div>'+
   (install&&x.localVersion?'<small>本地市场 '+esc(x.localVersion)+' · 未安装</small>':'')+
   (x.description?'<small>'+esc(x.description)+'</small>':'')+
-  (install&&info?.featureIds?.includes(x.id)?featurePack(x.id)?'<small>请在工程配置中核对安装范围。</small>':'<small>请先更新本机市场，核验来源后再到工程配置中选择。</small>':install?btn('newPlugin','＋ 安装 '+esc(pluginLabel(x.id)),'data-id="'+esc(x.id)+'" '+(disabled||updates.length?'disabled':'')):'')+'</article>'
+  (install&&info?.featureIds?.includes(x.id)?(featurePack(x.id)?btn('newPlugin','＋ 安装 '+esc(pluginLabel(x.id)),'data-id="'+esc(x.id)+'" '+(disabled||updates.length?'disabled':'') ):'<small>请先更新本机市场，核验来源后再到工程配置中选择。</small>'):install?btn('newPlugin','＋ 安装 '+esc(pluginLabel(x.id)),'data-id="'+esc(x.id)+'" '+(disabled||updates.length?'disabled':'')):'')+'</article>'
  const section=(title,list,install)=>'<div class="updateGroup"><div class="between"><h3>'+title+' · '+list.length+'</h3>'+
   (!install&&list.length?btn('updateAll','更新全部已装插件',disabled?'disabled':'',true):'')+'</div>'+
   (list.length?'<div class="grid">'+list.map(x=>row(x,install)).join('')+'</div>':'<small>暂无</small>')+'</div>'

@@ -430,7 +430,7 @@ function localWorkbench({post,act,showPage}){
   if(!counts.has(kind))kind=''
   const total=counts.get('project')||0
   const assigned=view.edges.some(e=>rows.get(e.from)?.kind==='project'&&managerMembership.has(e.label))
-  scopeHint=marketOnly?'悬停查看关联，点选查看来源。':'全局只显示本机资源关系，不读取项目侧栏、绑定和目录。'
+  scopeHint=marketOnly?'悬停查看关联，点选查看来源。':'全局仅显示本机资源关系，不读取项目侧栏、绑定或目录。'
   if(marketOnly&&!total&&rows.size)scopeHint='当前只显示 RestArtToolSet 相关资源。要查找项目，请在「设置 → 工程配置」核对项目关联、插件分配和授权。'
   else if(marketOnly&&!assigned&&total)scopeHint='当前快照没有显示项目的直接关联。请在「设置 → 工程配置」核对分配和授权。'
   else if(marketOnly&&total)scopeHint='项目位于各自星系的中心。'+scopeHint
@@ -453,7 +453,7 @@ function localWorkbench({post,act,showPage}){
    '<div id="benchFilters" class="line" role="group" aria-label="当前项目和关系下的资源类型"></div>'+
    '<small class="benchLegend">星点颜色区分类型，条目右侧是直接关系数</small><div id="benchList"></div><div id="benchPager" class="line"></div></aside>'+
    '<section id="benchDetail" aria-label="来源与关联"></section></div>'+
-   '<small class="benchNote">'+esc(marketOnly?'仅显示本市场的插件、包内组件和明确分配了这些插件的项目。缓存不代表已安装或已授权。':context+'。切换到「RestArtToolSet 相关」才会读取项目绑定。')+' 配置和分配记录不代表实际调用。本页不上传数据。</small>'+projectDialog()+'</div>'
+   '<small class="benchNote">'+esc(marketOnly?'仅显示本市场的插件、包内组件和明确分配了这些插件的项目。缓存不代表已安装或已授权。':context+'。切换到「RestArtToolSet 相关」后，才会读取项目绑定。')+' 配置和分配记录不代表实际调用。本页不上传数据。</small>'+projectDialog()+'</div>'
   $('benchContent').onclick=e=>{
    const b=e.target.closest('button[data-local]')
    if(b)choose(b.dataset.local)

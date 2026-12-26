@@ -4,7 +4,7 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.7.0](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
+| [Turing Manager 0.7.2](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
 | [Turing Keeper 0.4.0](plugins/turing-keeper/README.md) | 记灵感，整理项目经验，提炼和查找有文件依据的设计决定 |
 | [Turing Sync 0.7.0](plugins/turing-sync/README.md) | 管理工程分配、资产引用和本机目录，跨设备交换设置与记录 |
 | [Turing MCP 0.3.0](plugins/turing-mcp/README.md) | 统一查询已授权的项目记录和资源，预览通用能力的修改建议 |
@@ -30,7 +30,7 @@ codex plugin add turing-manager@restart-toolset
 
 已安装 Manager 的用户可以在 Codex 里说「管理我的插件」。进入 **插件管理 → 市场更新 → 立即检查**。看到「可更新」后，核对版本，点「更新全部已装插件」并确认。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.7.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.7.2** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 

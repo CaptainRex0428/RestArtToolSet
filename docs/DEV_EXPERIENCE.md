@@ -237,3 +237,10 @@
 - Cause — Manager 将业务包安装错误地绑定到项目级分配，`installPlan` 也排除了 feature package。
 - Fix — 市场层允许所有已登记业务包使用统一的「＋ 安装」动作。安装只写入本机插件状态，项目授权和技能可用性仍由工程配置单独决定。
 - Boundary — 不因为安装业务包而授予任何项目权限，也不自动下载业务工具或激活待蒸馏技能。安装后仍需在工程配置中分配并授权。
+
+## 2026-12-26 · Manager 自动读取 Codex 项目注册表
+
+- Symptom — 换机后 Manager 星图能显示插件资源，却显示 0 个项目。工程配置页要求宿主再次提供 `list_projects` 或手动导入，无法直接看到 Codex 已有项目。
+- Cause — Manager 只消费 `manager_open` 的可选快照，没有读取 Codex 本机的项目元数据。Codex 将项目编号、名称和多根目录保存在 `CODEX_HOME/state_*.sqlite`，旧版只在宿主显式传递快照时才可见。
+- Fix — Manager 启动时只读 `projects` 与 `project_roots` 表，缺少状态库时回退解析 `CODEX_HOME/config.toml` 的 `[projects.<path>]` 段落。保留 Codex 项目 ID、多根目录和共享目录的独立项目边界，宿主快照只作为补充。没有读取项目正文、自动关联、授权或上传。
+- Boundary — 项目发现只提供本机只读候选。绑定、分配、授权和结构整理仍需逐项预览确认。状态库读取失败时保留空候选或配置回退，不扫描未知目录。

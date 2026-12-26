@@ -131,7 +131,7 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
   if(focus&&focus===p.sidebarId)out.focus=id
  }
  for(const p of unmapped){
-  const id=node('side:'+p.projectId,'project',p.label,sidebar.source==='paste'?'手动导入的侧栏':'Codex 侧栏','侧栏概况 · '+p.rootPaths.length+' 个目录',{indexable:false,sourceRoots:0,identifier:clean(p.projectId)?p.projectId:'',sharedRoots:shared.get(p),discovery:'unmapped'})
+  const id=node('side:'+p.projectId,'project',p.label,sidebar.source==='paste'?'手动导入的侧栏':'Codex 本机项目','项目注册表 · '+p.rootPaths.length+' 个目录',{indexable:false,sourceRoots:0,identifier:clean(p.projectId)?p.projectId:'',sharedRoots:shared.get(p),discovery:'unmapped'})
   if(focus===p.projectId)out.focus=id
  }
  if(saved){

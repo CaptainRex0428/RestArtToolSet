@@ -400,9 +400,9 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  }
  function projects(){
   const list=sidebar?.projects||[]
-  const importNote=sidebar?'来源 · '+(sidebar.source==='codex'?'Codex 本机直连':'手动导入')+' · '+fmt(sidebar.at)+' · '+list.length+' 个本机项目'+(sidebar.skipped?'，已跳过 '+sidebar.skipped+' 个其他项目':''):'在 Codex 中说「配置当前工程」，让管理器读取本机侧边栏项目。也可以在下方手动导入列表。'
-  const top=block('从 Codex 读取项目',caption(importNote)+'<div class="ws-row">'+button('candidates','刷新候选')+(sidebar?button('forget','清空暂存'):'')+'</div>'+
-   caption('列表暂存在本机内存里。选中项目并确认后才保存关联，Codex 侧边栏保持原样。')+
+  const importNote=sidebar?'自动来源 · Codex 本机项目注册表 · '+fmt(sidebar.at)+' · '+list.length+' 个本机项目'+(sidebar.skipped?'，已跳过 '+sidebar.skipped+' 个其他项目':''):'正在等待 Codex 本机项目注册表。重新打开 Manager 会自动读取。'
+  const top=block('从 Codex 自动读取项目',caption(importNote)+'<div class="ws-row">'+button('candidates','重新读取本机项目')+(sidebar?button('forget','清空暂存'):'')+'</div>'+
+   caption('Manager 打开时自动读取 CODEX_HOME 的项目元数据，不读取项目正文，也不自动绑定、授权或上传。选中项目后才保存管理关联。')+
    '<details '+(manual?'open':'')+'><summary>手动导入项目列表</summary><label>粘贴 list_projects 返回的 JSON<textarea id="wsPaste" rows="4" placeholder="schemaVersion 2 · projects"></textarea></label>'+button('import','读取列表')+'</details>')
   const unbound=list.filter(s=>!current.projects.some(p=>p.sidebarId===s.projectId))
   const p=selected()

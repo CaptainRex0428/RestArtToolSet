@@ -90,7 +90,7 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.7.2')
+ assert.equal(rows[0].serverInfo.version,'0.7.3')
  assert.equal(rows[1].tools.length,9)
  assert.deepEqual(rows[1].tools.slice(-2).map(t=>t.name),['manager_install_preview','manager_install_apply'])
  assert.deepEqual(JSON.parse(rows[2].content[0].text),{running:false,sessions:0})
@@ -605,7 +605,7 @@ test('the graph is Manager home and its settings dropdown keeps the seven config
   assert.ok(commands.split('\n').some(line=>line.includes(phrase)&&line.includes('→ page "graph"')))
  }
  assert.match(commands,/list_projects/)
- assert.match(fs.readFileSync(path.join(pkg('turing-manager'),'manager.mjs'),'utf8'),/Before opening, call list_projects/)
+ assert.match(fs.readFileSync(path.join(pkg('turing-manager'),'manager.mjs'),'utf8'),/automatically reads the local Codex project registry/)
  assert.match(html,/id="settingsToggle" aria-expanded="false" aria-controls="tabs"/)
  assert.match(tabs,/ hidden>/)
  assert.doesNotMatch(tabs,/离线工作台/)
@@ -763,7 +763,11 @@ function managedPackageFixture(t){
   const file=path.join(cache['turing-'+plugin],plugin+'.mjs')
   const input=JSON.stringify(data)
   try{return JSON.parse(execFileSync(process.execPath,[file,op],{cwd:home,input,encoding:'utf8',windowsHide:true,stdio:'pipe',timeout:40000}))}
-  catch(e){if(e.stderr?.trim().startsWith('{'))return JSON.parse(e.stderr);throw e}
+  catch(e){
+   const line=e.stderr?.trim().split(/\r?\n/).reverse().find(value=>value.trim().startsWith('{'))
+   if(line)return JSON.parse(line)
+   throw e
+  }
  }
  const save=body=>{
   const preview=call('sync','private_preview',body)

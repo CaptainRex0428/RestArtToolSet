@@ -14,6 +14,7 @@ import {spawn,execFile} from 'node:child_process'
 import path from 'node:path'
 import {workspaceManager,projectSnapshot,workspaceErrors} from './workspace.mjs'
 import {inventory,safeInfo,packageMenu,runtime,cli,sync,distillStatus,catalogQuery,installPlan,install} from './market.mjs'
+import {discoverCodexProjects,mergeCodexSnapshots} from './codex-projects.mjs'
 
 const nonce=()=>randomBytes(32).toString('hex')
 const check=(ok,message='INPUT')=>{if(!ok)throw Error(message)}
@@ -140,7 +141,7 @@ function controller(input,now,updater,openFolder,pickFolder){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.7.2')]
+   const reports=[requirementsStatus('turing-manager','0.7.3')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -338,7 +339,8 @@ export function dashboard({openBrowser=launch,openFolder=launch,pickFolder=nativ
   only(input,['page','snapshot','currentId'])
   const page=input.page??'graph'
   check(pages.includes(page))
-  const snapshot=input.snapshot===undefined?undefined:projectSnapshot(input.snapshot)
+  const supplied=input.snapshot===undefined?undefined:projectSnapshot(input.snapshot)
+  const snapshot=mergeCodexSnapshots(discoverCodexProjects(),supplied)
   if(input.currentId!==undefined)check(snapshot?.projects.some(p=>p.projectId===input.currentId),'SIDEBAR')
   prune()
   if(!busy&&!pagesById.size&&!invites.size&&updater){updater.close();updater=null}

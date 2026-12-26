@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-manager",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "skills": [
     {
       "skillId": "turing-manager",

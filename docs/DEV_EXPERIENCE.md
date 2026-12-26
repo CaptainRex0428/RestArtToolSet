@@ -244,3 +244,10 @@
 - Cause — Manager 只消费 `manager_open` 的可选快照，没有读取 Codex 本机的项目元数据。Codex 将项目编号、名称和多根目录保存在 `CODEX_HOME/state_*.sqlite`，旧版只在宿主显式传递快照时才可见。
 - Fix — Manager 启动时只读 `projects` 与 `project_roots` 表，缺少状态库时回退解析 `CODEX_HOME/config.toml` 的 `[projects.<path>]` 段落。保留 Codex 项目 ID、多根目录和共享目录的独立项目边界，宿主快照只作为补充。没有读取项目正文、自动关联、授权或上传。
 - Boundary — 项目发现只提供本机只读候选。绑定、分配、授权和结构整理仍需逐项预览确认。状态库读取失败时保留空候选或配置回退，不扫描未知目录。
+
+## 2026-12-26 · Manager 0.7.4 保留非 UUID 项目编号
+
+- Symptom — Codex 当前通常使用 UUID，但项目注册表并未要求所有版本都使用 UUID。发现器若把非 UUID 编号替换为路径哈希，会破坏 Codex 项目原有身份，并可能让共享根目录的两个项目被合并。
+- Cause — 初版只保留 UUID，其他编号回退为首个根目录的稳定哈希。
+- Fix — 对任何非空字符串项目编号原样保留，仅在编号缺失时才用根目录稳定哈希。新增非 UUID 编号测试，仍保持共享根目录按项目 ID 独立。
+- Boundary — 发现器只读 Codex 元数据，不把项目编号当作授权或绑定依据。项目关联、分配和授权仍需 Manager 的独立确认。

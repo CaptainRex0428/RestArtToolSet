@@ -39,3 +39,13 @@ test('Codex project IDs keep projects independent when roots overlap',t=>{
  assert.equal(snapshot.projects.length,3)
  assert.equal(snapshot.projects.filter(p=>p.rootPaths.includes('E:\\BaiduSync\\BaiduSyncdisk\\RestArtEducation')).length,2)
 })
+
+test('non-UUID Codex project IDs are preserved exactly',t=>{
+ const dir=fixture(t)
+ const db=new DatabaseSync(path.join(dir,'state_5.sqlite'))
+ db.prepare('INSERT INTO projects VALUES (?,?,?,?,?,?)').run('codex-project-custom-id','Custom ID','{}',2,0,0)
+ db.prepare('INSERT INTO project_roots VALUES (?,?,?)').run('codex-project-custom-id',0,'E:\\Private\\CustomProject')
+ db.close()
+ const snapshot=discoverCodexProjects({home:dir})
+ assert.equal(snapshot.projects.find(p=>p.label==='Custom ID')?.projectId,'codex-project-custom-id')
+})

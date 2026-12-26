@@ -3,7 +3,6 @@ import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {DatabaseSync} from 'node:sqlite'
 
-const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
 const absolute=value=>typeof value==='string'&&value.length>0&&path.isAbsolute(value)&&!/^[/\\]{2}/.test(value)&&!value.split(/[\\/]/).includes('..')
 const cleanPath=value=>{
  let result=String(value||'').trim()
@@ -20,7 +19,8 @@ const rootsFor=rows=>[...new Map(rows.map(row=>[key(row),cleanPath(row)])).value
 const project=(id,name,roots,position=Number.MAX_SAFE_INTEGER)=>{
  const valid=rootsFor(roots.filter(absolute))
  if(!valid.length)return
- return {projectId:uuid.test(id)?id:stableId(valid[0]),label:typeof name==='string'&&name.trim()?name.trim():path.basename(valid[0])||valid[0],path:valid[0],rootPaths:valid,projectKind:'local',hostId:'local',position}
+ const projectId=typeof id==='string'&&id.trim()?id.trim():stableId(valid[0])
+ return {projectId,label:typeof name==='string'&&name.trim()?name.trim():path.basename(valid[0])||valid[0],path:valid[0],rootPaths:valid,projectKind:'local',hostId:'local',position}
 }
 
 function stateFiles(home){

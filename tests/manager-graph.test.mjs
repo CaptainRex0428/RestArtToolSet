@@ -346,6 +346,10 @@ test('resource groups use stable projects, current scope, direct evidence and a 
   ['q','m','配置停用']
  ].map(([from,to,label])=>({from,to,label}))
  const graph=view({nodes,edges})
+ const global=scope({nodes,edges},false)
+ assert.equal(global.nodes.some(n=>n.kind==='project'),false)
+ assert.equal(global.edges.some(e=>e.from==='p'||e.to==='p'||e.from==='q'||e.to==='q'),false)
+ assert.equal(global.nodes.length,4)
  assert.equal(groups(graph,1).length,2)
  assert.equal(groups(graph,1,'east')[0].resources[0].status,'配置停用')
  assert.equal(groups(graph,1,'typography')[0].resources[0].status,'项目发现 · 项目引用')

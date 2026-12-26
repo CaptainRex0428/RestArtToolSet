@@ -1,6 +1,6 @@
 {
   "name": "turing-manager",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Launch a local RestArtToolSet dashboard. Review project mappings, grants, plugin installation and opt-in private settings.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

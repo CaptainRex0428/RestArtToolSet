@@ -4,7 +4,7 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.10.0](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
+| [Turing Manager 0.10.1](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
 | [Turing Keeper 0.4.1](plugins/turing-keeper/README.md) | 记灵感，整理项目经验，提炼和查找有文件依据的设计决定 |
 | [Turing Sync 0.8.0](plugins/turing-sync/README.md) | 管理工程分配、资产引用和本机目录，跨设备交换设置与记录 |
 | [Turing MCP 0.4.1](plugins/turing-mcp/README.md) | 统一查询已授权的项目记录和资源，预览通用能力的修改建议 |
@@ -30,9 +30,9 @@ codex plugin add turing-manager@restart-toolset
 
 已安装 Manager 的用户可以在 Codex 里说「管理我的插件」。进入 **插件管理 → 市场更新 → 立即检查**。看到「可更新」后，核对版本，点「更新全部已装插件」并确认。
 
-在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
+在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。升级后请检查 PostToolUse，Codex 可能要求重新确认。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.10.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.10.1** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 
@@ -271,6 +271,19 @@ node --test
 git status -sb
 git pull --ff-only origin main
 node --test
+```
+
+修改 Manager 启动流程后，在 Windows 上用 Node.js 24 或更高版本及已安装的 Codex CLI 做以下检查。脚本使用临时配置、合成对话和本机模拟服务，不会归档日常对话。
+
+```powershell
+# 直接打开星图后，合成对话应归档，面板仍可用
+node scripts/verify-manager-session.mjs --isolated-archive
+
+# 依次读取技能、查询项目、打开星图、检查状态后，合成对话应归档，面板仍可用
+node scripts/verify-manager-session.mjs --isolated-startup
+
+# 多执行一条命令，合成对话应保留
+node scripts/verify-manager-session.mjs --isolated-reject
 ```
 
 提交前核对暂存范围。市场入口在 `.agents/plugins/marketplace.json`，不要提交本机控制目录、凭据、缓存或项目记忆。请阅读 [AGENTS.md](AGENTS.md) 了解独立打包和隔离测试要求。

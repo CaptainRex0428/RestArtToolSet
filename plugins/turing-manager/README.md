@@ -1,4 +1,4 @@
-# Turing Manager 0.10.0
+# Turing Manager 0.10.1
 
 在 Codex 里说「打开管理器」。Manager 打开时会自动读取本机 Codex 项目注册表，首页显示本机项目星图。点右上角「设置」可以管理插件、目录和项目。
 
@@ -47,10 +47,18 @@ GitHub.com 和 GitLab.com 的标准 22 端口使用预先核对的服务器主�
 **为什么面板打开了，对话还在？** 星图加载成功、面板独立运行后，Manager 还要在本轮结束时核实这次对话只做了启动操作。
 
 - 使用 Turing Manager 原生插件标签，或直接载入本包的 `$turing-manager` 技能，都可以配合这条指令。启动时允许通过 Codex 的 `list_projects` 查询工程。
-- 如果宿主另开 Shell 读取技能，核验时可能只看到 `command` 标记，看不到执行细节。此时无法确认命令只用于读取技能，会保留对话。
-- Code Mode 可能先查找工具，再通过嵌套调用打开面板。如果无法核实本轮直接调用了 `manager_open`，或无法排除其他任务，也会保留对话。
+- 打开前，允许用 PowerShell 按下方格式读取一次本次安装的 Manager 技能。打开后，允许用无参数的 `manager_status` 确认一次面板正在运行。技能读取、无参数的项目查询、打开面板、状态检查须按此顺序执行，只有打开面板是必需的。
+- Manager 用本轮钩子和 Codex 的调用编号逐项核对。执行其他命令、重复调用、返回错误或缺少证据时，会保留对话。
 
-请在 Codex 插件里打开 Turing Manager，查看「钩子」。以下六项都必须启用并受信任，少一项就保留会话。
+```powershell
+Get-Content -LiteralPath '<本次安装的插件根>\skills\turing-manager\SKILL.md' -Raw -Encoding UTF8
+```
+
+这是 Codex 可能执行的命令，无需自己运行。只有符合条件的新对话才会比对本包技能全文。Manager 再按本轮调用编号向 Codex 核实这条命令是否成功退出，不请求命令输出。命令、输出和文件路径都不会写入启动记录。
+
+如果 Code Mode 通过嵌套调用打开面板，Manager 无法核实本轮直接调用了 `manager_open`，也会保留对话。
+
+升级后，请在 Codex 插件里打开 Turing Manager，查看「钩子」。0.10.1 调整了 PostToolUse 的匹配范围，Codex 可能要求重新确认。请先核对变更，Manager 不会代为授权。以下六项都必须启用并受信任，少一项就保留会话。
 
 - SessionStart
 - UserPromptSubmit

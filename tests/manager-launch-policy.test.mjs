@@ -9,10 +9,10 @@ import path from 'node:path'
 import fs from 'node:fs'
 import os from 'node:os'
 import {hashLaunch,launchPrompt,settleLaunch} from '../plugins/turing-manager/launch-policy-app.mjs'
-import {confirmLaunchReceipt} from '../plugins/turing-manager/launch-policy.mjs'
+import {confirmLaunchReceipt,launchEvent,getBroker,setBroker,claimBroker,createLaunchReceipt} from '../plugins/turing-manager/launch-policy.mjs'
 
 const plugin='turing-manager@restart-toolset'
-const graph='^mcp__turing_manager__manager_open$'
+const graph='^(Bash|mcp__codex_app__list_projects|mcp__turing_manager__manager_(open|status))$'
 const dir=fileURLToPath(new URL('../plugins/turing-manager/',import.meta.url))
 const mention={type:'mention',name:'Turing Manager',path:'plugin://'+plugin}
 const page=data=>({data,nextCursor:null})
@@ -33,6 +33,8 @@ function simulator(change=()=>{}){
    const turn={id:turnId,startedAt:Math.floor(start/1000),completedAt:Math.floor(start/1000)+1,status:'completed',
     itemsView:args.itemsView,items:summary?[user,{type:'agentMessage'}]:[],metadata:summary?metadata:null}
    result={...page([turn]),itemsRevision:'current'}
+  }else if(method==='thread/items/read'){
+   result={data:[{turnId,outputDeferred:true,item:{id:'skill',type:'commandExecution',status:'completed',exitCode:0,aggregatedOutput:null}}]}
   }else if(method==='thread/list'){
    result=page(args.archived===archived&&args.includedThreadIds?.[0]===threadId?[thread]:[])
   }else if(method==='hooks/list'){
@@ -79,8 +81,70 @@ test('native sidebar discovery and an exact installed Manager skill selection ar
   turn.metadata.data.unshift({turnId:turn.id,sourceItemId:'sidebar',record:discover})
   turn.items.splice(1,0,discover)
  })
+ fixture.candidate.projectsId='sidebar'
  assert.equal(await fixture.run(),'archived')
  assert.deepEqual(fixture.writes,['thread/archive'])
+})
+function fullStartup(change=()=>{}){
+ const f=simulator((m,p,r,step)=>{
+  if(p.itemsView==='summary'){
+   const turn=r.data[0]
+   turn.items[0].content=[{type:'text',text:'[@Turing Manager](plugin://turing-manager@restart-toolset) 打开管理器\n',text_elements:[]}]
+   const event=(sourceItemId,record)=>({turnId:turn.id,sourceItemId,record})
+   turn.metadata.data.unshift(event('skill',{type:'command'}),
+    event('projects',{type:'mcpToolCall',server:'codex_app',tool:'list_projects',pluginId:null}))
+   turn.metadata.data.push(event('status',{type:'mcpToolCall',server:'turing_manager',tool:'manager_status',pluginId:plugin}))
+  }
+  change(m,p,r,step)
+ })
+ Object.assign(f.candidate,{skillId:'skill',projectsId:'projects',statusId:'status'})
+ return f
+}
+test('the four-action launch checks only the matched command, including after archive before opted-in deletion',async()=>{
+ for(const mode of ['archive','delete']){
+  const f=fullStartup()
+  Object.assign(f.candidate,{mode,revision:randomUUID()})
+  assert.equal(await f.run(),mode==='archive'?'archived':'deleted')
+  const reads=f.history.filter(([m])=>m==='thread/items/read')
+  assert.equal(reads.length,mode==='archive'?2:3)
+  for(const [,p] of reads)assert.deepEqual(p,{threadId:f.candidate.threadId,turnId:f.candidate.turnId,
+   itemIds:['skill'],deferImages:true,deferOutput:{commandExecution:true}})
+  assert.ok(f.history.every(([m,p])=>m!=='thread/read'&&m!=='thread/items/list'&&p.itemsView!=='full'))
+ }
+})
+test('require exact hook-to-metadata correlation before reading any command completion',async()=>{
+ for(const alter of [
+  rows=>rows.push({...rows[0],sourceItemId:'extra'}),rows=>rows.reverse(),rows=>rows.shift(),rows=>rows.pop(),
+  rows=>rows[0].sourceItemId='other',rows=>rows[0].record.type='codeMode',rows=>rows[1].sourceItemId='other',
+  rows=>rows[1].record.arguments={path:'other'},rows=>rows[1].record.pluginId='other',
+  rows=>rows[3].record.pluginId=null,rows=>rows[3].record.tool='manager_close',rows=>rows[3].record.arguments={other:true},
+  rows=>rows[3].record.status='failed',rows=>rows[3].sourceItemId=rows[2].sourceItemId
+ ]){
+  const f=fullStartup((m,p,r)=>{if(p.itemsView==='summary')alter(r.data[0].metadata.data)})
+  assert.equal(await f.run(),'kept')
+  assert.ok(!f.history.some(([m])=>m==='thread/items/read'))
+  assert.deepEqual(f.writes,[])
+ }
+ for(const id of ['skillId','projectsId','statusId']){
+  const f=fullStartup()
+  delete f.candidate[id]
+  assert.equal(await f.run(),'kept')
+  assert.ok(!f.history.some(([m])=>m==='thread/items/read'))
+ }
+})
+test('missing, failed or inconsistent command proof cannot archive or permanently delete',async()=>{
+ for(const alter of [
+  r=>r.data=[],r=>r.data.push(r.data[0]),r=>r.data[0].turnId=randomUUID(),r=>r.data[0].outputDeferred=false,
+  r=>r.data[0].item.status='failed',r=>r.data[0].item.id='other',r=>r.data[0].item.exitCode=1,
+  r=>delete r.data[0].item.exitCode,r=>r.data[0].item.aggregatedOutput='unexpected',r=>r.nextCursor='more'
+ ]){
+  for(const target of [0,1,2]){
+   const f=fullStartup((m,p,r,step)=>{if(m==='thread/items/read'&&step===target)alter(r)})
+   Object.assign(f.candidate,{mode:'delete',revision:randomUUID()})
+   assert.equal(await f.run(),target===2?'archived':'kept')
+   assert.deepEqual(f.writes,target===2?['thread/archive']:[])
+  }
+ }
 })
 test('no summary is requested for prior, mismatched, failed or unstable turns',async()=>{
  for(const alter of [r=>r.data.push(r.data[0]),r=>r.data[0].id=randomUUID(),r=>r.data[0].status='failed',
@@ -158,6 +222,65 @@ test('only the exact launch instruction and the correct Manager tag are recogniz
  assert.ok(launchPrompt('[$turing-manager]('+path.join(dir,'skills/turing-manager/SKILL.md')+') 打开管理器'))
  for(const prompt of ['打开管理器吧','打开管理器\n另外还有一项','打开管理器?','[@Turing Manager](plugin://other) 打开管理器'])
   assert.equal(launchPrompt(prompt),false)
+})
+test('hook proofs are literal, successful, single-use and bound to this installed skill, status and sidebar',t=>{
+ const temp=fs.realpathSync.native(os.tmpdir()),base=fs.mkdtempSync(path.join(temp,'manager-evidence-'))
+ const saved={HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,CODEX_HOME:process.env.CODEX_HOME}
+ t.after(()=>{
+  for(const [k,v] of Object.entries(saved))if(v===undefined)delete process.env[k];else process.env[k]=v
+  assert.equal(path.dirname(base),temp)
+  fs.rmSync(base,{recursive:true,force:true,maxRetries:3})
+ })
+ Object.assign(process.env,{USERPROFILE:base,HOME:base,CODEX_HOME:base})
+ assert.equal(os.homedir(),base)
+ const file=path.join(base,'.turing/toolset/manager/launch-events.sqlite')
+ const skill=path.join(dir,'skills/turing-manager/SKILL.md')
+ const raw=fs.readFileSync(skill,'utf8')
+ const command="Get-Content -LiteralPath '"+skill+"' -Raw -Encoding UTF8"
+ const result=value=>({content:[{type:'text',text:JSON.stringify(value)}]})
+ function exercise(alter){
+  const session_id=randomUUID(),turn_id=randomUUID()
+  const emit=(hook_event_name,extra={})=>launchEvent({session_id,turn_id,hook_event_name,cwd:base,...extra})
+  emit('SessionStart',{source:'startup'})
+  emit('UserPromptSubmit',{prompt:'[@Turing Manager](plugin://turing-manager@restart-toolset) 打开管理器\n'})
+  const {sid}=getBroker()
+  assert.ok(setBroker(sid,12345,'a'.repeat(64)))
+  assert.ok(claimBroker(sid,'b'.repeat(64)))
+  const {token}=createLaunchReceipt(sid)
+  const actions=[
+   {tool_name:'Bash',tool_use_id:'skill',tool_input:{command},tool_response:raw+'\r\n'},
+   {tool_name:'mcp__codex_app__list_projects',tool_use_id:'projects',tool_input:{},tool_response:result({projects:[]})},
+   {tool_name:'mcp__turing_manager__manager_open',tool_use_id:'open',tool_input:{page:'graph',snapshot:{schemaVersion:2,projects:[]}},
+    tool_response:result({opened:true,page:'graph',launchToken:token})},
+   {tool_name:'mcp__turing_manager__manager_status',tool_use_id:'status',tool_input:{},tool_response:result({running:true,sessions:0})}
+  ]
+  alter(actions)
+  for(const action of actions)emit('PostToolUse',action)
+  emit('Stop')
+  const db=new (process.getBuiltinModule('node:sqlite').DatabaseSync)(file,{readOnly:true})
+  try{return db.prepare('SELECT stage,skillId,projectsId,statusId FROM launches WHERE sid=?').get(sid)}
+  finally{db.close()}
+ }
+ for(const modify of [()=>{},a=>a[0].tool_response={output:raw,exit_code:0}]){
+  assert.deepEqual({...exercise(modify)},{stage:'stopped',skillId:'skill',projectsId:'projects',statusId:'status'})
+ }
+ for(const modify of [
+  a=>a[0].tool_response=raw.slice(0,20),a=>delete a[0].tool_response,
+  a=>a[0].tool_response={output:raw,exit_code:1},a=>a[0].tool_response={output:raw,exit_code:0,stderr:'failed'},
+  a=>a[0].tool_input.cwd=base,a=>a[1].tool_input.query='other',a=>a[1].tool_response.isError=true,
+  a=>a[2].tool_input.snapshot.schemaVersion=1,a=>a[3].tool_input={extra:true},
+  a=>a[3].tool_response.isError=true,a=>a[3].tool_response=result({running:false,sessions:0}),
+  a=>a[3].tool_response=result({running:true,sessions:-1}),a=>delete a[3].tool_response,
+  a=>a.push({...a[3],tool_use_id:'again'}),a=>a[3].tool_use_id='skill',a=>a.unshift(a.pop())
+ ])assert.equal(exercise(modify).stage,'blocked')
+ // Unrelated shell hooks must never become evidence. The unmatched command
+ // in turn metadata independently stops settlement (also tested on the CLI).
+ for(const bad of [command+'; Get-Date',command.replace(skill,path.join(base,'SKILL.md')),
+  command.replace('LiteralPath','Path'),command.replace(' -Raw',''),command+'\nWrite-Output extra']){
+  const row=exercise(a=>a[0].tool_input.command=bad)
+  assert.ok(!row.skillId||row.stage==='blocked')
+ }
+ for(const forbidden of [command,raw,'打开管理器',base])assert.ok(!fs.readFileSync(file).includes(forbidden))
 })
 test('standalone installed hook correlates trusted events without saving messages, invalidates on new input and ignores stale page receipts',async t=>{
  const temp=fs.realpathSync.native(os.tmpdir()),base=fs.mkdtempSync(path.join(temp,'manager-launch-'))

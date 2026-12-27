@@ -6,7 +6,7 @@ import path from 'node:path'
 import {randomBytes} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
 import {readLaunchSettings} from './launch-settings.mjs'
-import {hashLaunch,cliPath,settleLaunch,withServer,trustedHooks,launchPrompt} from './launch-policy-app.mjs'
+import {hashLaunch,cliPath,settleLaunch,withServer,trustedHooks,launchPrompt,skillFile} from './launch-policy-app.mjs'
 
 const lifetime=180000
 const tokenPattern=/^[a-f0-9]{32}$/
@@ -110,7 +110,13 @@ function ledger(create,fn){
  const db=new DatabaseSync(file)
  try{
   db.exec('PRAGMA busy_timeout=500; PRAGMA trusted_schema=OFF; BEGIN IMMEDIATE')
-  if(create)db.exec('CREATE TABLE IF NOT EXISTS launches (sid TEXT PRIMARY KEY, start INTEGER, cwd TEXT, mode TEXT, revision TEXT, stage TEXT, threadId TEXT, turnId TEXT, callId TEXT, token TEXT UNIQUE, stopped INTEGER, instance TEXT, port INTEGER, proof TEXT, claim TEXT, accepted INTEGER DEFAULT 0) STRICT')
+  if(create){
+   db.exec('CREATE TABLE IF NOT EXISTS launches (sid TEXT PRIMARY KEY, start INTEGER, cwd TEXT, mode TEXT, revision TEXT, stage TEXT, threadId TEXT, turnId TEXT, callId TEXT, token TEXT UNIQUE, stopped INTEGER, instance TEXT, port INTEGER, proof TEXT, claim TEXT, accepted INTEGER DEFAULT 0) STRICT')
+   const columns=db.prepare('PRAGMA table_info(launches)').all()
+   for(const key of ['skillId','projectsId','statusId']){
+    if(!columns.some(c=>c.name===key))db.exec('ALTER TABLE launches ADD COLUMN '+key+' TEXT')
+   }
+  }
   db.prepare('DELETE FROM launches WHERE start<?').run(Date.now()-lifetime)
   const result=fn(db)
   db.exec('COMMIT')
@@ -118,10 +124,58 @@ function ledger(create,fn){
  }finally{db.close()}
 }
 
-function openToken(event){
- check(event.tool_name==='mcp__turing_manager__manager_open'&&event.tool_input?.page==='graph')
+const object=value=>value&&typeof value==='object'&&!Array.isArray(value)
+const noArgs=input=>object(input)&&!Object.keys(input).length
+const success=out=>object(out)&&[out.isError,out.is_error].every(v=>v===undefined||v===false)&&!out.error
+
+// Match the literal command for this installed package only. Never evaluate
+// shell text or use a path supplied by a tool as a file to read.
+function skillRead(input){
+ if(!object(input)||typeof input.command!=='string'||/['‘’‚‛\x00-\x1f]/.test(skillFile))return false
+ return [skillFile,skillFile.replaceAll('\\','/')].some(file=>
+  input.command==="Get-Content -LiteralPath '"+file+"' -Raw -Encoding UTF8")
+}
+function checkRead(event){
+ const input=event.tool_input
+ check(Object.keys(input).every(k=>k==='command'))
+ const stat=fs.lstatSync(skillFile)
+ check(stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=65536&&fs.realpathSync.native(skillFile)===skillFile)
  const out=event.tool_response
- check(!out?.isError&&!out?.is_error&&out?.content?.length===1&&out.content[0].type==='text')
+ // Unified exec returns stdout alone. A zero exit, a prefix or an
+ // "Exit code" line is never a substitute for the entire known file.
+ if(typeof out!=='string'){
+  const exits=[out?.exit_code,out?.exitCode,out?.metadata?.exit_code].filter(v=>v!==undefined)
+  check(success(out)&&exits.length&&exits.every(n=>n===0)&&!out.stderr&&typeof out.output==='string')
+ }
+ const expected=fs.readFileSync(skillFile,'utf8').replaceAll('\r\n','\n')
+ const actual=(typeof out==='string'?out:out.output).replaceAll('\r\n','\n')
+ check(actual===expected||actual===expected+'\n')
+}
+function checkStatus(event){
+ const out=event.tool_response
+ check(noArgs(event.tool_input)&&success(out)&&out.content?.length===1&&out.content[0].type==='text')
+ const state=JSON.parse(out.content[0].text)
+ check(state.running===true&&Number.isSafeInteger(state.sessions)&&state.sessions>=0&&Object.keys(state).length===2)
+}
+function checkProjects(event){
+ const out=event.tool_response
+ check(noArgs(event.tool_input)&&success(out)&&Array.isArray(out.content))
+}
+function openToken(event){
+ const input=event.tool_input
+ check(event.tool_name==='mcp__turing_manager__manager_open'&&input?.page==='graph'&&
+  Object.keys(input).every(k=>['page','snapshot','currentId'].includes(k)))
+ if(input.currentId!==undefined)check(typeof input.currentId==='string'&&input.currentId.trim())
+ // The service validates the project fields before issuing the page receipt.
+ if(input.snapshot!==undefined){
+  const {schemaVersion,projects}=input.snapshot
+  check(Object.keys(input.snapshot).length===2&&schemaVersion===2&&Array.isArray(projects)&&projects.length<=256)
+  check(projects.every(p=>object(p)&&Object.keys(p).length===6&&p.hostId==='local'&&p.projectKind==='local'&&
+   [p.projectId,p.path,p.label].every(v=>typeof v==='string'&&v.trim())&&Array.isArray(p.rootPaths)&&
+   p.rootPaths.length&&p.rootPaths.length<=64&&p.rootPaths.every(v=>typeof v==='string'&&v.trim())))
+ }
+ const out=event.tool_response
+ check(success(out)&&out.content?.length===1&&out.content[0].type==='text')
  const value=JSON.parse(out.content[0].text)
  check(value.opened===true&&value.page==='graph'&&tokenPattern.test(value.launchToken))
  return value.launchToken
@@ -131,6 +185,7 @@ export function launchEvent(event){
  if(!uuid.test(event?.session_id))return
  const sid=hashLaunch(instance()+event.session_id)
  const name=event.hook_event_name
+ if(name==='PostToolUse'&&event.tool_name==='Bash'&&!skillRead(event.tool_input))return
  const settings=readLaunchSettings()
  if(name==='SessionStart'&&event.source==='startup'&&current(settings)){
   check(typeof event.cwd==='string'&&path.isAbsolute(event.cwd))
@@ -150,11 +205,30 @@ export function launchEvent(event){
     return sid
    }
    check(r.turnId===event.turn_id)
-   if(name==='PostToolUse'&&r.stage==='requested'){
-    if(event.tool_name==='mcp__codex_app__list_projects')return
+   if(name==='PostToolUse'){
+    const id=event.tool_use_id
+    check(typeof id==='string'&&/^[\w.:-]{1,160}$/.test(id)&&![r.callId,r.skillId,r.projectsId,r.statusId].includes(id))
+    if(event.tool_name==='mcp__turing_manager__manager_status'){
+     check(r.stage==='opened'&&!r.statusId)
+     checkStatus(event)
+     db.prepare('UPDATE launches SET statusId=? WHERE sid=?').run(id,sid)
+     return
+    }
+    check(r.stage==='requested')
+    if(event.tool_name==='Bash'){
+     check(!r.skillId&&!r.projectsId)
+     checkRead(event)
+     db.prepare('UPDATE launches SET skillId=? WHERE sid=?').run(id,sid)
+     return
+    }
+    if(event.tool_name==='mcp__codex_app__list_projects'){
+     check(!r.projectsId)
+     checkProjects(event)
+     db.prepare('UPDATE launches SET projectsId=? WHERE sid=?').run(id,sid)
+     return
+    }
     const token=hashLaunch(openToken(event))
     check(r.token===token&&digest.test(r.proof)&&digest.test(r.claim))
-    check(typeof event.tool_use_id==='string'&&/^[\w.:-]{1,160}$/.test(event.tool_use_id))
     db.prepare("UPDATE launches SET stage='opened',threadId=?,callId=?,token=? WHERE sid=?")
      .run(event.session_id,event.tool_use_id,token,sid)
     return
@@ -193,7 +267,8 @@ export async function confirmLaunchReceipt(receipt,{signal}={}){
    if(!claimed){await delay(500);continue}
    const live=()=>active()&&ledger(false,db=>{
     const now=lookup(db)
-    return now?.stage==='claimed'&&now.sid===row.sid&&now.threadId===row.threadId&&now.turnId===row.turnId&&now.callId===row.callId
+    return now?.stage==='claimed'&&now.sid===row.sid&&now.threadId===row.threadId&&now.turnId===row.turnId&&now.callId===row.callId&&
+     now.skillId===row.skillId&&now.projectsId===row.projectsId&&now.statusId===row.statusId
    })
    await delay(1500)
    if(live())return await withServer(call=>settleLaunch(call,row,live,delay))

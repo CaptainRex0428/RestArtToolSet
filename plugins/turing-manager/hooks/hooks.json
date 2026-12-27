@@ -26,7 +26,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "^mcp__turing_manager__manager_open$",
+        "matcher": "^(Bash|mcp__codex_app__list_projects|mcp__turing_manager__manager_(open|status))$",
         "hooks": [
           {
             "type": "command",

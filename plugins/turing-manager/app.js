@@ -203,14 +203,14 @@ async function launchSettings(){
  const status=s.mode==='keep'?'本机将保留启动会话。':s[s.mode]?'本次钩子检查通过。下次启动时还要核验会话和写入权限，符合条件才会'+launchLabels[s.mode]+'。':unavailable+'本机会保留会话。'
  host.innerHTML='<section class="panel"><div class="between"><h1>启动会话</h1>'+chip('仅本机')+'</div>'+
   '<p>新建对话，只说「打开管理器」。等星图加载完成、本轮结束后，Manager 才会核对这条会话。</p>'+
-  '<p>有其他消息、任务、附件或子会话，或无法核实条件时，会话都会保留。已有对话不受影响。</p>'+
+  '<p>打开前可以依次读取本包技能、查询项目，打开后可以检查面板状态，每项限一次。有其他消息、任务、附件或子会话，或无法核实条件时，会话都会保留。已有对话不受影响。</p>'+
   '<div class="updateOptions"><label>处理方式<select id="launchMode">'+Object.entries(launchLabels).map(([id,title])=>
    '<option value="'+id+'" '+(id===s.mode?'selected':'')+'>'+title+(id==='archive'?'（默认）':'')+'</option>').join('')+
   '</select></label>'+btn('launch','预览更改','disabled',true)+'</div>'+
   '<p role="status" id="launchStatus">'+(s.valid?status:'无法核实本机设置，会话将保留。请检查本机设置文件后重新打开管理器。')+'</p>'+
   '<p id="launchHost" class="'+(s.host==='independent'?'warn':'sub')+'">'+launchHostNote(s.host)+'</p>'+
   '<p class="warn" id="launchRisk" hidden>永久删除后无法恢复。即使本机暂不支持，保存后也会在满足条件时生效。</p>'+
-  '<details class="launchHooks"><summary>如何核对 Codex 钩子</summary><p>在 Codex 插件中打开 Turing Manager，查看「钩子」，下列六项都必须启用并受信任。管理器不会替你授权。</p>'+
+  '<details class="launchHooks"><summary>如何核对 Codex 钩子</summary><p>在 Codex 插件中打开 Turing Manager，查看「钩子」，下列六项都必须启用并受信任。升级后，Codex 可能要求重新确认 PostToolUse。请先核对变更，管理器不会替你授权。</p>'+
   '<ul>'+['SessionStart','UserPromptSubmit','PostToolUse','SubagentStart','Interrupt','Stop'].map(name=>'<li>'+name+' · 必需</li>').join('')+
   '</ul><p>确认后请另开新对话。未能核实启动条件时，会话会保留。</p></details></section>'
  const select=$('launchMode')

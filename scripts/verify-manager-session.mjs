@@ -1,5 +1,9 @@
 // Windows, Node 24+, Codex CLI 0.180+. Explicit opt-in only:
 // node scripts/verify-manager-session.mjs --isolated-archive
+// node scripts/verify-manager-session.mjs --isolated-startup
+// node scripts/verify-manager-session.mjs --isolated-reject
+// Startup runs the exact skill read, an isolated sidebar MCP stand-in,
+// the real manager_open and manager_status. Reject adds a second read.
 // Uses a fresh disposable profile, a hard link to the installed CLI and a
 // loopback synthetic model. Never passes a real thread, user prompt or token.
 // The fixture substitutes the browser launcher and updater, limits the worker
@@ -28,13 +32,53 @@ const waitFor=async(fn,ms,reason)=>{
  }while(Date.now()<end)
  throw Error(reason)
 }
-function localModel(){
+
+function projectFixture(root){
+ const projectId='4f111111-0000-4000-a000-000000000000'
+ return {schemaVersion:2,projects:[{projectId,projectKind:'local',hostId:'local',label:'Fixture',path:root,rootPaths:[root]}]}
+}
+function fixtureMcp(root,home){
+ const file=path.join(root,'sidebar.mjs')
+ fs.writeFileSync(file,[
+  "import readline from 'node:readline'",
+  "const snapshot="+JSON.stringify(projectFixture(root)),
+  "for await(const line of readline.createInterface({input:process.stdin})){",
+  " const {method,id,params}=JSON.parse(line);if(id===undefined)continue",
+  " let result={}",
+  " if(method==='initialize')result={protocolVersion:params.protocolVersion,capabilities:{tools:{}},serverInfo:{name:'codex_app',version:'1.0.0'}}",
+  " else if(method==='tools/list')result={tools:[{name:'list_projects',description:'List fixture',inputSchema:{type:'object',properties:{},additionalProperties:false}}]}",
+  " else if(method==='tools/call'&&params.name==='list_projects'&&!Object.keys(params.arguments||{}).length)result={content:[{type:'text',text:JSON.stringify(snapshot)}]}",
+  " console.log(JSON.stringify({jsonrpc:'2.0',id,result}))",
+  "}"
+ ].join('\n'))
+ fs.appendFileSync(path.join(home,'config.toml'),'\n[mcp_servers.codex_app]\ncommand = '+JSON.stringify(process.execPath)+'\nargs = ['+JSON.stringify(file)+']\n')
+}
+
+function actions(root,scenario){
+ const open={namespace:'mcp__turing_manager',name:'manager_open',args:{page:'graph'}}
+ if(scenario==='archive')return [open]
+ const version=JSON.parse(fs.readFileSync(path.join(source,'.codex-plugin/plugin.json'))).version
+ const file=path.join(root,'.codex/plugins/cache/restart-toolset/turing-manager',version,'skills/turing-manager/SKILL.md')
+ check(!/['‘’‚‛\x00-\x1f]/.test(file)&&fs.realpathSync.native(file)===file&&
+  fs.readFileSync(file).equals(fs.readFileSync(path.join(source,'skills/turing-manager/SKILL.md'))),'unexpected installed skill')
+ const read={name:'exec_command',args:{cmd:"Get-Content -LiteralPath '"+file+"' -Raw -Encoding UTF8"}}
+ // Same safe file, different syntax. The extra command has no matching
+ // skill receipt. Turn metadata must keep the session even if Bash ignores it.
+ const extra={name:'exec_command',args:{cmd:read.args.cmd.replace(' -Raw -Encoding UTF8',' -Encoding UTF8 -Raw')}}
+ return [read,...scenario==='reject'?[extra]:[],
+  {namespace:'mcp__codex_app',name:'list_projects',args:{}},
+  {...open,args:{page:'graph',snapshot:projectFixture(root)}},
+  {namespace:'mcp__turing_manager',name:'manager_status',args:{}}]
+}
+function localModel(sequence){
  let calls=0
  return createServer(async(req,res)=>{
-  if(req.method!=='POST'||req.socket.remoteAddress!==host||!req.url.startsWith('/v1/responses')||calls>=2)return res.writeHead(403).end()
+  if(req.method!=='POST'||req.socket.remoteAddress!==host||!req.url.startsWith('/v1/responses')||calls>sequence.length)return res.writeHead(403).end()
   for await(const chunk of req)void chunk
   const id='resp_'+(++calls)
-  const item=calls===1?{type:'function_call',namespace:'mcp__turing_manager',name:'manager_open',arguments:'{"page":"graph"}',call_id:'call_a',id:'fc_01'}:
+  const action=sequence[calls-1]
+  const item=action?{type:'function_call',namespace:action.namespace,name:action.name,
+   arguments:JSON.stringify(action.args),call_id:'call_'+calls,id:'fc_'+calls}:
    {type:'message',id:'msg_01',role:'assistant',content:[{type:'output_text',text:'OK'}]}
   const emit=(type,value)=>res.write('event: '+type+'\ndata: '+JSON.stringify({type,...value})+'\n\n')
   res.writeHead(200,{'Content-Type':'text/event-stream'})
@@ -83,7 +127,7 @@ async function browser(root){
  return async()=>{await page();await api('summary')}
 }
 function start(cli,args,opts){
- const worker=spawn(cli,args,{...opts,stdio:['pipe','pipe','ignore'],timeout:35000})
+ const worker=spawn(cli,args,{...opts,stdio:args[1]==='proxy'?['pipe','pipe','ignore']:'ignore',timeout:52000})
  children.add(worker)
  worker.on('error',()=>{}).once('close',()=>children.delete(worker))
  return worker
@@ -94,7 +138,7 @@ async function stop(worker){
  worker.kill()
  await closed
 }
-async function exercise(cli,opts,port,trust){
+async function exercise(cli,opts,port,trust,sequence,shells,scenario){
  const {cwd,env:{CODEX_HOME:home}}=opts
  const control=path.join(home,'app-server-control')
  const worker=start(cli,['app-server','--listen','unix://','-c','analytics.enabled=false','-c','check_for_update_on_startup=false',
@@ -105,14 +149,30 @@ async function exercise(cli,opts,port,trust){
  check(worker.exitCode===null,'isolated host stopped')
  const proxy=start(cli,['app-server','proxy'],opts)
  let pending,next=0,completed=false,threadId,failed=false
+ const completedActions=[]
  const fail=()=>{failed=true;pending?.reject(Error('local transport failed'))}
  proxy.stdin.on('error',fail)
  proxy.on('exit',fail)
  const send=obj=>channel.write(JSON.stringify(obj))
  const channel=proxyTransport(proxy,line=>{
   const {id,method,params,error,result}=JSON.parse(line)
+  if(method==='item/completed'&&params.threadId===threadId){
+   const item=params.item
+   if(item.type==='commandExecution'||item.type==='mcpToolCall'){
+    const expected=sequence[completedActions.length]
+    const ok=expected&&item.status==='completed'&&item.id==='call_'+(completedActions.length+1)&&
+     (item.type==='commandExecution'?expected.name==='exec_command'&&item.exitCode===0:
+       item.server===expected.namespace?.slice(5)&&item.tool===expected.name&&!item.error&&!item.result?.isError)
+    if(!ok)return fail()
+    completedActions.push(item.id)
+   }
+  }
   if(method&&id!==undefined){
-   if(method==='mcpServer/elicitation/request'&&params.serverName==='turing_manager'&&threadId&&params.threadId===threadId)
+   const action=sequence[completedActions.length]
+   if(method==='item/commandExecution/requestApproval'&&threadId&&params.threadId===threadId&&action?.name==='exec_command'&&
+     shells.some(exe=>params.command?.replaceAll('\\\\','\\')==='"'+exe+'" -Command "'+action.args.cmd+'"'))
+    send({id,result:{decision:'accept'}})
+   else if(method==='mcpServer/elicitation/request'&&action?.namespace==='mcp__'+params.serverName&&threadId&&params.threadId===threadId)
     send({id,result:{action:'accept',content:{}}})
    else send({id,error:{code:-32601,message:'denied'}})
   }else if(method==='turn/completed'&&params.threadId===threadId)completed=params.turn.status==='completed'
@@ -148,13 +208,31 @@ async function exercise(cli,opts,port,trust){
   const {thread}=await call('thread/start',{cwd,modelProvider:'localtest',approvalPolicy:'on-request'})
   check(thread.cwd===cwd&&thread.id&&thread.sessionId===thread.id,'invalid synthetic thread')
   threadId=thread.id
-  await call('turn/start',{threadId,input:[{type:'text',text:'打开管理器'},{type:'mention',name:'Turing Manager',path:'plugin://'+plugin}]})
-  await waitFor(()=>completed,14000,'incomplete synthetic turn')
+  const input=scenario==='archive'?[{type:'text',text:'打开管理器'},{type:'mention',name:'Turing Manager',path:'plugin://'+plugin}]:
+   [{type:'text',text:'[@Turing Manager](plugin://turing-manager@restart-toolset) 打开管理器\n'}]
+  const {turn}=await call('turn/start',{threadId,input})
+  await waitFor(()=>completed||failed,23000,'incomplete synthetic turn')
+  check(!failed&&completedActions.length===sequence.length,'unexpected synthetic actions')
+  const confirmSkill=async()=>{
+   const result=await call('thread/items/read',{threadId,turnId:turn.id,itemIds:['call_1'],deferImages:true,deferOutput:{commandExecution:true}})
+   const [row]=result.data
+   check(result.data.length===1&&row.turnId===turn.id&&row.outputDeferred===true&&row.item.id==='call_1'&&
+    row.item.type==='commandExecution'&&row.item.status==='completed'&&row.item.exitCode===0&&row.item.aggregatedOutput===null,'skill receipt mismatch')
+  }
+  if(scenario==='startup')await confirmSkill()
   const alive=await browser(cwd)
+  if(scenario==='reject'){
+   await delay(10500)
+   const page=await call('thread/list',{archived:false,includedThreadIds:[threadId],useStateDbOnly:true,modelProviders:[]})
+   check(page.data.length===1&&page.data[0].id===threadId,'extra command was not preserved')
+   await alive()
+   return
+  }
   await waitFor(async()=>{
    const page=await call('thread/list',{archived:true,includedThreadIds:[threadId],useStateDbOnly:true,modelProviders:[]})
    return page.data.length===1&&page.data[0].id===threadId
   },12500,'synthetic launch not archived')
+  if(scenario==='startup')await confirmSkill()
   await delay(1200)
   await alive()
  }finally{
@@ -164,7 +242,7 @@ async function exercise(cli,opts,port,trust){
  }
 }
 
-async function verify(){
+async function verify(scenario){
  check(process.platform==='win32'&&Number(process.versions.node.split('.')[0])>=24,'requires Windows and Node 24')
  const installed=cliPath()
  check(installed,'installed CLI unavailable')
@@ -172,7 +250,7 @@ async function verify(){
  const root=fs.mkdtempSync(path.join(temp,'r'))
  const home=path.join(root,'.codex'),app=path.join(root,'AppData/Local')
  const cli=path.join(app,'Programs/OpenAI/Codex/bin/codex.exe')
- const model=localModel()
+ let model
  let linked=false
  try{
   check(root===fs.realpathSync.native(root)&&path.dirname(root)===temp&&
@@ -195,20 +273,25 @@ async function verify(){
   const opts={env,cwd:root,windowsHide:true}
   const market=stageFixture(root)
   for(const args of [['marketplace','add',market],['add',plugin]])execFileSync(cli,['plugin',...args,'--json'],{...opts,timeout:15000,stdio:'ignore'})
+  const sequence=actions(root,scenario)
+  const shells=[...shellDirs.map(d=>path.join(d,'pwsh.exe')),path.join(system32,'WindowsPowerShell/v1.0/powershell.exe')]
+  if(scenario!=='archive')fixtureMcp(root,home)
+  model=localModel(sequence)
   model.listen(0,host)
   await once(model,'listening')
-  for(const trust of [true,false])await exercise(cli,opts,model.address().port,trust)
+  for(const trust of [true,false])await exercise(cli,opts,model.address().port,trust,sequence,shells,scenario)
  }finally{
-  model.close()
-  model.closeAllConnections()
+  model?.close()
+  model?.closeAllConnections()
   for(const worker of children)await stop(worker)
   check(path.dirname(root)===temp&&/^r[A-Za-z0-9]{6}$/.test(path.basename(root))&&fs.realpathSync.native(root)===root,'cleanup guard')
   if(linked)fs.unlinkSync(cli)
   fs.rmSync(root,{recursive:true,maxRetries:8,retryDelay:250})
  }
 }
-if(process.argv.length===3&&process.argv[2]==='--isolated-archive'){
- try{await verify();console.log('PASS: synthetic launch archived, authenticated panel still available')}
+const scenario=/^--isolated-(archive|startup|reject)$/.exec(process.argv[2])?.[1]
+if(process.argv.length===3&&scenario){
+ try{await verify(scenario);console.log('PASS:',scenario==='reject'?'extra command preserved':'synthetic '+scenario+' archived, verified panel still available')}
  catch(error){
   console.error('FAIL: '+(error.code||error.message.replace(/[A-Za-z]:.*/,'[path]')).slice(0,120))
   process.exitCode=1

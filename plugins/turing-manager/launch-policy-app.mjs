@@ -16,7 +16,7 @@ const one=page=>{check(page?.data?.length===1&&page.nextCursor===null);return pa
 const same=(a,b)=>path.relative(a,b)===''
 const profile=()=>process.env.CODEX_HOME||path.join(os.homedir(),'.codex')
 export const hashLaunch=text=>createHash('sha256').update(text).digest('hex')
-const skillFile=fileURLToPath(new URL('./skills/turing-manager/SKILL.md',import.meta.url))
+export const skillFile=fileURLToPath(new URL('./skills/turing-manager/SKILL.md',import.meta.url))
 const plugin='turing-manager@restart-toolset'
 const mention=item=>item.type==='mention'&&['Turing Manager','turing-manager'].includes(item.name)&&item.path==='plugin://'+plugin||
  item.type==='skill'&&item.name==='turing-manager'&&path.isAbsolute(item.path)&&same(item.path,skillFile)
@@ -105,28 +105,56 @@ export async function trustedHooks(call){
   const hooks=rows.filter(h=>h.eventName===name),hook=hooks[0]
   check(hooks.length===1&&hook.source==='plugin'&&hook.enabled===true&&hook.handlerType==='command'&&
    ['trusted','managed'].includes(hook.trustStatus)&&!hook.async&&
-   hook.matcher===(name==='postToolUse'?'^mcp__turing_manager__manager_open$':null))
+   hook.matcher===(name==='postToolUse'?'^(Bash|mcp__codex_app__list_projects|mcp__turing_manager__manager_(open|status))$':null))
  }
 }
-function checkMetadata(page,turnId,callId){
+// Summary views can omit tools entirely. Every tool must still have a
+// one-to-one match in the turn's metadata and a successful, ordered hook.
+function checkMetadata(page,candidate,items){
+ const {turnId,callId,skillId,projectsId,statusId}=candidate
  check(Array.isArray(page?.data)&&page.nextCursor===null)
  if(page.unavailableTurnIds)check(page.unavailableTurnIds.length===0)
- let launches=0
+ const expected=[
+  skillId&&[skillId,'command'],
+  projectsId&&[projectsId,'list_projects'],
+  [callId,'manager_open'],
+  statusId&&[statusId,'manager_status']
+ ].filter(Boolean)
+ check(expected.every(([id])=>typeof id==='string'&&id)&&new Set(expected.map(([id])=>id)).size===expected.length)
+ function verify(record,kind){
+  if(record.status!=null)check(record.status==='completed')
+  check(!record.error&&!record.isError&&!record.is_error)
+  if(kind==='command'){
+   check(['command','commandExecution'].includes(record.type))
+   if(record.exitCode!==undefined)check(record.exitCode===0)
+   return
+  }
+  check(record.type==='mcpToolCall'&&record.tool===kind)
+  if(kind==='list_projects'){
+   check(record.server==='codex_app'&&(record.pluginId==null||record.pluginId==='codex-app-tools@openai-bundled'))
+  }else check(record.server==='turing_manager'&&record.pluginId===plugin)
+  if(kind!=='manager_open'&&record.arguments!==undefined){
+   const args=record.arguments
+   check(args&&typeof args==='object'&&!Array.isArray(args)&&!Object.keys(args).length)
+  }
+ }
+ let index=0
  for(const {record,turnId:id,sourceItemId} of page.data){
   check(id===turnId)
-  if(record.type==='mcpToolCall'){
-   check(allowedTool(record.server,record.tool))
-   if(record.tool==='manager_open'){
-    check(sourceItemId===callId&&record.pluginId===plugin)
-    launches++
-   }
-  }
-  else check(['reasoning','commentary'].includes(record.type))
+  if(['reasoning','commentary'].includes(record.type))continue
+  const [key,kind]=expected[index++]
+  check(sourceItemId===key)
+  verify(record,kind)
  }
- check(launches===1)
-}
-function allowedTool(server,tool){
- return server==='turing_manager'&&tool==='manager_open'||server==='codex_app'&&tool==='list_projects'
+ check(index===expected.length)
+ let last=-1
+ for(const item of items){
+  if(['userMessage','reasoning','agentMessage'].includes(item.type))continue
+  const i=expected.findIndex(([id,kind])=>item.id===id||item.id===undefined&&item.tool===kind)
+  check(i>last)
+  last=i
+  verify(item,expected[i][1])
+ }
 }
 function checkInput(items){
  check(Array.isArray(items)&&items.filter(i=>i.type==='userMessage').length===1)
@@ -135,8 +163,7 @@ function checkInput(items){
    const inputs=item.content.filter(x=>x.type==='text'),input=inputs[0]
    check(inputs.length===1&&item.content.length<=2&&item.content.every(i=>i===input||mention(i))&&launchPrompt(input.text)&&
     Array.isArray(input.text_elements)&&input.text_elements.length===0)
-  }else if(item.type==='mcpToolCall')check(allowedTool(item.server,item.tool))
-  else check(['reasoning','agentMessage'].includes(item.type))
+  }
  }
 }
 export async function inspectLaunch(call,candidate,archived=false,prior){
@@ -177,7 +204,18 @@ export async function inspectLaunch(call,candidate,archived=false,prior){
  checkInput(turn.items)
  const metadata=turn.metadata??await call('thread/metadata/list',{threadId,turnId,limit:128})
  if(!turn.metadata)check(Array.isArray(metadata.unavailableTurnIds))
- checkMetadata(metadata,turnId,candidate.callId)
+ checkMetadata(metadata,candidate,turn.items)
+ if(candidate.skillId){
+  // Only after the hook and metadata identify the same installed skill read.
+  // Request one command's completion, never a transcript or its output.
+  const result=await call('thread/items/read',{threadId,turnId,itemIds:[candidate.skillId],
+   deferImages:true,deferOutput:{commandExecution:true}})
+  check(result?.data?.length===1&&!result.nextCursor)
+  const {item,outputDeferred,turnId:sourceTurn}=result.data[0]
+  check(sourceTurn===turnId&&outputDeferred===true)
+  check(item?.type==='commandExecution'&&item.id===candidate.skillId&&item.status==='completed'&&
+   item.exitCode===0&&item.aggregatedOutput==null)
+ }
  return header(revision)
 }
 

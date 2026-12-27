@@ -6,12 +6,29 @@ const errors={
  STORAGE:'无法读写更新缓存。请检查磁盘空间和目录权限。',
  REMOTE:'GitHub 或代理拒绝了请求。请核对仓库访问权限。如遇限流，请稍后再试。',
  TLS:'GitHub 安全连接失败。请检查系统时间、证书和代理设置。',
- KNOWLEDGE_URL:'请填写 GitHub 仓库的 SSH 或 HTTPS 地址，不要附带凭据或参数。',
- KNOWLEDGE_MARKET:'这是插件市场。请填写自己的知识库仓库地址。',
- KNOWLEDGE_KEY:'请选择 SSH 认证方式。指定文件时请填写本机密钥文件的绝对路径。',
- KNOWLEDGE_READ:'无法读取知识库设置。请核对本机 Sync 配置。',
+ KNOWLEDGE_URL:'请核对服务类型和仓库克隆地址，不要带登录凭据、查询参数或片段。',
+ KNOWLEDGE_MARKET:'这是插件市场。请填写自己的知识库地址。',
+ KNOWLEDGE_KEY:'请选择此主机的专用密钥，或填写本机另一把 SSH 密钥的绝对路径。不要跨主机沿用密钥。',
+ KNOWLEDGE_MISSING:'未找到本机专用密钥。请生成密钥并上传公钥，或改用已有密钥文件。',
+ KNOWLEDGE_OPENSSH:'未找到系统 OpenSSH。请安装系统的 OpenSSH 客户端，再打开管理器。',
+ KNOWLEDGE_KEY_UNSAFE:'专用密钥缺失、权限异常或无法配对。请保留原文件，检查用户目录和密钥权限，也可以改选其他密钥文件。',
+ KNOWLEDGE_UPDATE:'请安装并启用 Sync 0.8.0 或更高版本，再打开管理器。',
+ KNOWLEDGE_READ:'无法读取知识库设置，请核对本机 Sync 配置。',
  KNOWLEDGE_SAVE:'未能确认保存结果。请重新读取，核对地址、密钥文件和本机权限。',
- KNOWLEDGE_TEST:'未能连接到已保存的仓库。请核对 Git、网络、仓库权限和本机认证。',
+ KNOWLEDGE_TEST:'无法确认连接结果。请核对地址、凭据、网络和仓库读取权限。',
+ GIT_KEY_REQUIRED:'已停止使用个人默认密钥。请选择或生成专用密钥，也可以手动指定本机密钥。',
+ GIT_AUTH:'访问被拒绝。请确认已把公钥添加到正确的账号，并检查仓库读取权限。使用 HTTPS 时，请检查本机凭据。',
+ GIT_NETWORK:'无法连接 Git 服务。请核对主机名、端口、网络与代理。',
+ GIT_HOST_KEY:'服务器指纹未核实或已经变化。请先向管理员核对，切勿跳过验证。',
+ GIT_FAILED:'Git 操作未完成。请核对仓库地址、访问权限和 Git 安装。',
+ GIT_TARGET:'请使用所选服务的仓库克隆地址。',
+ GIT_FORMAT:'仓库中的知识库索引格式异常，请核对目标分支和索引文件。',
+ DAV_TARGET:'请填写 WebDAV 的 HTTPS 目录或 hub.json 地址，并检查凭据别名。',
+ DAV_DIRECTORY:'未找到可用的 WebDAV 目录。请先创建目录，并确认服务器支持 PROPFIND 和目录读取。',
+ DAV_AUTH:'WebDAV 凭据缺失或访问被拒绝。请核对凭据名称、应用密码和目录读取权限。',
+ DAV_NETWORK:'WebDAV 连接失败。请核对地址、HTTPS 证书、网络与代理。',
+ DAV_CONFLICT:'远端索引已有变化。请先刷新本机镜像，再核对差异。',
+ DAV_FORMAT:'远端文件不是有效的知识库索引。请核对地址，不要覆盖原文件。',
  PINNED:'有工程指定了插件版本。请先核对工程分配。',RECOVERY:'上次更新未完成。请保留 CODEX_HOME 中的 .restart-toolset-update 目录，核对文件后再操作。',NETWORK:'暂时无法访问 GitHub。请检查网络和代理。',TIMEOUT:'操作超时。请先核对当前版本。',ROOTS_REQUIRED:'请先在「工具与开发目录」核对并设置两处有效目录。',ASSET_UNSAFE:'请使用不含凭据或参数的来源。安装与验证只填写文字说明。',ASSET_INVALID_PATH:'工具路径从 ${TOOLS_ROOT}/ 开始，工程路径从 ${DEV_ROOT}/ 开始。请用正斜杠。',ASSET_INVALID_INPUT:'请检查编号、类别、版本和必填项。',ASSET_DUPLICATE_ID:'该编号已经登记。',ASSET_DUPLICATE_LOCATION:'该逻辑路径已经登记。',ASSET_DUPLICATE_SOURCE:'同名同来源的资产已登记，请直接引用。',ASSET_UNAVAILABLE:'资产或授权已变化，请重新打开登记页。',ASSET_ALREADY_ATTACHED:'该工程已引用这项资产。',SYNC:'请在「插件管理」安装或启用 Sync。',BUSY:'请等本机当前操作结束后重试。',INPUT:'请重新选择要操作的项目。',STALE:'配置或预览已变化，请重新核对。',SOURCE:'市场来源或缓存不匹配。请在 Codex 核对来源和版本。',CLI:'未找到 Codex 命令。可回到插件目录点「＋」安装。',ACCESS:'当前权限或配置不允许这项操作，请先核对授权和配置冲突。'}
 const pluginNames={'turing-mcp':'Turing MCP','turing-keeper':'Keeper','turing-sync':'Sync','turing-manager':'Manager','turing-distill':'Distill','turing-catalog':'Catalog','turing-design':'Design','turing-three-d':'3D','turing-development':'Development','turing-media':'Media','turing-education':'Education','turing-operations':'Operations','turing-sales':'Sales','turing-career':'Career'}
 const titles={launch:'核对启动会话设置',usage:'核对本机观察范围',knowledge:'核对知识库设置',register:'登记到本机',attach:'为此工程添加引用',detach:'解除此工程的引用',strict:'更改未授权工程的处理方式',project:'写入当前目录的插件开关',rollback:'回退当前目录的插件开关',defaultOff:'默认关闭用户层的受管插件',restoreDefaults:'恢复用户级插件开关',install:'安装所选插件',updateAll:'更新全部已装插件',newPlugin:'安装新插件',policy:'核对本机更新设置',add:'添加 RestArtToolSet 市场'}
@@ -132,7 +149,7 @@ async function assetsPage(){
  cards()
 }
 const localPages=localWorkbench({post,act,showPage})
-const knowledge=knowledgePanel({post,btn,chip,esc,msg})
+const knowledge=knowledgePanel({post,btn,chip,esc,msg,errors})
 const roots=rootsPanel({post,msg,btn,esc,chip})
 $('firstRoots').onclick=()=>act(()=>showPage('roots'))
 async function showPage(next,focus='',preferred){
@@ -223,7 +240,7 @@ function describe(v){
 }
 async function click(b){
  const action=b.dataset.act,i=Number(b.dataset.idx)
- if(page==='knowledge'&&['probe','mirror'].includes(action))return knowledge[action]()
+ if(page==='knowledge'&&['probe','mirror','convert','copyTarget','copyPublic'].includes(action))return knowledge[action]()
  if(['knowledge','roots'].includes(page)&&action==='manageSync')return showPage('plugins')
  if(page==='roots'&&action.endsWith('Move'))return roots.click(action)
  if(action==='setupPack')return showPage('projects','',b.dataset.id)
@@ -232,7 +249,7 @@ async function click(b){
  if(action==='requirements')return checkTools()
  if(action==='refresh'){selected='';return showPage(page)}
  const type=action==='launch'?'launch':action==='usage'?'usage':action==='knowledge'?'knowledge':['register','attach','detach'].includes(action)?'asset':['add','install'].includes(action)?'market':['policy','newPlugin','updateAll'].includes(action)?'updates':'scope'
- const args=action==='knowledge'?knowledge.draft():{action}
+ const args=action==='knowledge'?knowledge.draft(b.id==='kGenerate'):{action}
  if(action==='launch'){delete args.action;args.mode=$('launchMode').value;args.revision=launchState.revision}
  if(action==='usage'){delete args.action;args.projectId=b.dataset.id;args.enabled=b.dataset.enable==='true'}
  if(action==='policy'){
@@ -261,7 +278,7 @@ async function click(b){
  if(action==='orphan')Object.assign(args,{action:'rollback',...matrixData.scope.orphaned[i]})
  review=await post('preview',{type,args})
  if(type==='knowledge')review.draft=JSON.stringify(args)
- $('prompt').textContent=titles[action]
+ $('prompt').textContent=args.auth==='generate'?'确认生成专用密钥':titles[action]
  $('change').innerHTML=describe(review.view)
  $('approve').disabled=review.view.changes?.length===0
  if(action==='launch'&&args.mode==='delete'){
@@ -277,7 +294,7 @@ $('review').onclose=()=>{cancelKnowledge();review=null}
 $('cancel').onclick=()=>$('review').close()
 $('approve').onclick=()=>act(async()=>{
  const ticket=review?.ticket,action=review?.view?.action
- if(review?.draft&&review.draft!==JSON.stringify(knowledge.draft())){
+ if(review?.draft&&review.draft!==JSON.stringify(knowledge.draft(review.view.auth==='generate'))){
   $('review').close()
   throw Error('STALE')
  }
@@ -290,6 +307,7 @@ $('approve').onclick=()=>act(async()=>{
  $('review').close()
  document.dispatchEvent(new Event('managementchange'))
  const result=await post('confirm',{ticket,confirm:true,...consent})
+ if(action==='knowledge'&&result.prepared){knowledge.prepared();return msg('已生成专用密钥。请复制公钥并添加到仓库账号。')}
  if(action==='usage'){await localPages.open();return msg('已保存本机观察设置。')}
  selected=''
  await showPage(page,page==='projects'?info.currentId:'')
@@ -301,7 +319,7 @@ $('approve').onclick=()=>act(async()=>{
   if(action==='policy')msg('已保存这台电脑的更新设置。')
   return
  }
- if(result.saved&&action==='knowledge')return msg('已保存知识库设置。点「测试连接」可以检查能否读取仓库。')
+ if(result.saved&&action==='knowledge')return msg('已保存知识库设置。点「测试连接」可以检查能否读取目标。')
  if(result.saved&&page==='assets')return msg({
   register:'已在本机登记。请选择工程并确认引用。',
   attach:'已完成引用。可在资产卡片上查看关联工程。',

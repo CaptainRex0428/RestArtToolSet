@@ -1,4 +1,4 @@
-# Turing Sync 0.7.1
+# Turing Sync 0.8.0
 
 Turing Sync maintains a local inventory and can exchange selected project notes and asset metadata through a private folder. It runs on Node.js 22.13+ without npm dependencies. It never installs software or executes inventory instructions. A separately approved scope change can edit a project's `.codex/config.toml`. A reviewed Manager migration can relocate an entire development or tools directory. Inventory and private exchange use local files. A separate client transfers private folders. The optional public Hub uses Git and requires separate publication approval.
 
@@ -123,23 +123,34 @@ Use `exchange_query` or `git_query` to find previously received entries. Both de
 
 `git_run` rechecks the current Keeper version, visibility, active binding and exact target before publication. Changed entries and old grants remain visible as stale pending IDs. Pausing a project, switching profiles or upgrading a pre-0.5 queue requires new approval. Use `git_cancel` first. If a push was interrupted, check the remote before retrying. Cancellation is local only. An already published record remains visible until a later public revision is distributed or the repository owner takes independent action.
 
-## Public GitHub Hub
+## Knowledge Hub
 
-Use Git, an approved GitHub account and trusted local storage. Run commands from the marketplace checkout with the PowerShell helper above. Never paste secrets into tool arguments or chat. There is no default repository. Save an explicit GitHub URL in Manager 0.3.0 or later under 知识库 or use the CLI below. Existing valid saved profiles survive upgrades. Users of the former implicit target must configure it explicitly and review any pending items again. Sync reads and appends only `hub/index.json` on the isolated `codex/knowledge` branch. No checkout occurs.
+In Manager open 知识库 or use the PowerShell helper above. There is no default destination. Existing explicitly saved GitHub profiles retain their original identity, queues and mirror. Recheck the target and pending items after any change. The same publication rules apply to every provider, including a privately hosted one. Project-only notes, credentials and private synchronization settings stay outside Hub.
 
 ### Select a repository
 
-`git_profile {}` returns `configured=false` and the branch until a target is saved. If a previous version saved the plugin marketplace as a target, it is inert until corrected. Once configured, the command returns the saved URL, optional SSH key file path, profile ID, branch and mirror location. To change targets use `git_configure` with a GitHub.com URL and `confirm=true`. Supported formats are `git@github.com:owner/repo.git` and `https://github.com/owner/repo.git`. For SSH use your agent or supply an existing local absolute key file path as `keyPath`. Host keys must be trusted beforehand. HTTPS requires Git Credential Manager, a matching generic credential scoped to the GitHub repository path and username `x-access-token`. Windows uses Credential Manager. No interactive authentication runs. Keep `TURING_SYNC_HOME` private and outside repositories or synced storage.
+`git_profile {}` returns `configured=false` until a target is saved. A previously saved plugin marketplace URL stays inert. To test a candidate without saving, use `git_probe` with `provider`, `url`, the relevant credential reference and `expectedProfile` (current profile ID or the empty string). After approval submit the same fields to `git_configure` with `confirm=true`. Never put a password, private key or token into chat, a URL or tool arguments.
+
+| Provider | Example URL | Authentication |
+| --- | --- | --- |
+| `github` (default) | `git@github.com:owner/repo.git` or `https://github.com/owner/repo.git` | SSH key path or HTTPS credential with username `x-access-token` |
+| `gitlab` | `git@gitlab.com:group/sub/repo.git`, `ssh://git@lab.example:2222/group/repo.git` or `https://lab.example/group/repo.git` | SSH key path or HTTPS credential with username `oauth2` |
+| `ssh` | `service@code.example:repos/notes` or `ssh://service@code.example:2222/srv/git/notes` | SSH key path. Relative and absolute server paths preserve the supplied suffix |
+| `webdav` | `https://dav.example/path/` | Local credential alias in `credentialRef`. Sync uses the single file `hub.json` in that directory |
+
+Git requires 2.29 or later and never checks out a worktree. The only data file is `hub/index.json` on `codex/knowledge`. HTTPS Git uses a noninteractive Git Credential Manager generic credential scoped to the repository path. Redirects are disabled. For SSH use Manager to generate a dedicated key, add its public key to the selected account, then test. Alternatively provide an existing dedicated absolute `keyPath`. Legacy profiles without a key remain readable but connections fail with `GIT_KEY_REQUIRED` until the key is selected. Default identities and agent fallback are disabled. GitHub.com and GitLab.com on port 22 use pinned Ed25519 host keys from the [GitHub fingerprints](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) and [GitLab.com settings](https://docs.gitlab.com/user/gitlab_com/). For other hosts or ports verify the host key independently with the administrator. Add the verified public host key to the returned `knownHostsPath` with an exact hostname or `[host]:port`, key type and public key. Wildcards and automatic first-use trust are unsupported.
+
+WebDAV uses Node HTTPS directly. Configure an existing folder and a short uppercase alias matching `[A-Z][A-Z0-9_]{0,31}`. For alias `WORK`, use the local environment variables `RTA_HUB_WORK_URL`, `RTA_HUB_WORK_USER` and `RTA_HUB_WORK_PASSWORD` together. The URL must match the configured resource. When Codex filters those variables on Windows, add a generic credential in Windows Credential Manager using the exact target shown by Manager. Its name includes the alias and a digest of the normalized resource URL. Partial environment settings fail closed. Neither mechanism stores the password in the Hub configuration. The server must support depth-zero PROPFIND for missing indexes, strong ETags and conditional PUT. Sync checks a mismatched GET precondition, requires a conditional write and reads back the exact bytes. Never use a service that ignores PUT preconditions. After a timeout check the destination before retrying.
 
 ```powershell
 $hub = Invoke-TuringAssetIndex git_profile @{}
 # To save a reviewed target, replace owner/repo and run the next line only after approval.
 # $hub = Invoke-TuringAssetIndex git_configure @{url="https://github.com/owner/repo.git"; expectedProfile=[string]$hub.profile; confirm=$true}
-# An approved connection check uses the saved target only.
+# Test the saved target after approval.
 if ($hub.profile) { Invoke-TuringAssetIndex git_probe @{expectedProfile=$hub.profile} }
 ```
 
-Probe only lists references. To initialize a **completely empty** repository, first confirm the address and verify that the probe reports `empty=true`. Only with separate explicit approval, invoke `git_init` with `profile=$hub.profile`, `public=$true` and `confirm=$true`. One atomic push creates two independent root commits, a blank data index and a `gh-pages` site with `index.html` and `.nojekyll`. Enable GitHub Pages separately from the root of `gh-pages`. Public raw access requires an accessible repository. Initialization refuses nonempty repositories. Existing sites require a separately reviewed integration.
+After an approved probe reports `empty=true`, separately confirm the exact initialization effect. Invoke `git_init` with `profile=$hub.profile`, `public=$true` and `confirm=$true`. GitHub creates the data branch and a `gh-pages` template in one atomic push. Enable Pages separately. GitLab and self-hosted SSH create only the data branch. Populated repositories use their advertised SHA-1 or SHA-256 object format. An empty repository advertises no object ID, so initialization assumes SHA-1. For an empty SHA-256 remote, have the administrator provision the isolated data branch with a single regular file `hub/index.json` containing exactly `{"schema":1,"items":[]}` without a trailing newline. Then use refresh. WebDAV creates only a missing index with `If-None-Match: *`. Initialization never replaces an existing index.
 
 ### Refresh and publish
 

@@ -1,13 +1,21 @@
 import path from 'node:path'
 import {runtime,sync} from './market.mjs'
+import {hubAddress,credentialAlias,credentialTarget,knownHostsPath} from './hub-address.mjs'
+import {dedicatedKey,standardPath,reservedPath} from './knowledge-keys.mjs'
 
 const branch='codex/knowledge'
 const check=(ok,message='KNOWLEDGE_URL')=>{if(!ok)throw Error(message)}
-function address(value){
- const match=typeof value==='string'&&value.length<=180&&/^(git@github\.com:|https:\/\/github\.com\/)([a-zA-Z0-9][a-zA-Z0-9-]{0,38})\/([a-zA-Z0-9_][a-zA-Z0-9._-]{0,99}?)(?:\.git)?$/.exec(value)
- check(match&&!match[2].endsWith('-')&&!match[3].endsWith('.')&&!match[3].endsWith('.git'))
- check(!/^CaptainRex0428\/RestArtToolSet(?:\.git)*$/i.test(match[2]+'/'+match[3]),'KNOWLEDGE_MARKET')
- return match[1]+match[2]+'/'+match[3]+'.git'
+const profilePattern=/^(?:github-v1|(?:github|gitlab|ssh|webdav)-[a-f0-9]{64})$/
+export const knowledgeErrors=['KNOWLEDGE_KEY_UNSAFE','KNOWLEDGE_OPENSSH','KNOWLEDGE_UPDATE','KNOWLEDGE_MISSING',
+ 'GIT_KEY_REQUIRED','DAV_DIRECTORY','DAV_AUTH','DAV_NETWORK','DAV_CONFLICT','DAV_FORMAT','DAV_TARGET','GIT_AUTH','GIT_NETWORK','GIT_FAILED','GIT_HOST_KEY','GIT_TARGET','GIT_FORMAT']
+function fail(e,fallback){
+ throw Error(knowledgeErrors.includes(e?.message)?e.message:fallback)
+}
+function address(value,provider){
+ try{return hubAddress(value,provider)}catch(e){
+  if(e.message==='The plugin marketplace is not a knowledge repository')throw Error('KNOWLEDGE_MARKET')
+  throw Error(provider==='webdav'?'DAV_TARGET':'KNOWLEDGE_URL')
+ }
 }
 function localKey(value){
  check(typeof value==='string'&&value.length<=2048&&path.isAbsolute(value)&&!/^[\\/]{2}/.test(value)
@@ -15,24 +23,51 @@ function localKey(value){
   &&(process.platform!=='win32'||/^[A-Za-z]:[\\/][^:]+$/.test(value)),'KNOWLEDGE_KEY')
  return value
 }
-function compatible(version){
- const [major,minor,patch]=version.split('.').map(Number)
- return major>0||minor>5||minor===5&&patch>=4
+function sameHost(a,b){
+ return a?.ssh&&b.ssh&&a.host===b.host&&a.port===b.port&&a.provider===b.provider
+}
+function details(a){
+ const descriptor={...a,branch:a.provider==='webdav'?'WebDAV':branch}
+ if(a.ssh){
+  descriptor.knownHosts=knownHostsPath(a)
+  if(a.provider==='github')descriptor.settings='https://github.com/settings/ssh/new'
+  if(a.provider==='gitlab')descriptor.settings='https://'+a.host+'/-/user_settings/ssh_keys'
+ }
+ return descriptor
 }
 
-// Ask only a verified, active Sync. A pre-0.5.4 git_profile can report an implicit destination.
+// Local parsing only. The browser never receives the private key path from Sync.
+export function inspectAddress({url,provider,convert,credentialRef,auth}){
+ let a=address(url,provider)
+ if(convert){
+  check(!a.ssh&&['github','gitlab'].includes(a.provider))
+  a=address('git@'+a.host+':'+new URL(a.url).pathname.slice(1),a.provider)
+ }
+ const view=details(a)
+ if(a.provider==='webdav'&&credentialRef)view.target=credentialTarget(a.url,credentialRef)
+ if(a.ssh&&auth==='dedicated')view.pair=dedicatedKey(a)
+ return view
+}
+
 export function knowledgeManager(resolve=runtime,call=sync){
  async function current(){
   const tool=resolve('sync')
   if(!tool)return {view:{blocked:'SYNC'}}
   if(tool.managed)return {view:{blocked:'MANAGED'}}
-  if(!compatible(tool.version))return {view:{blocked:'UPGRADE'}}
+  const [major,minor,patch]=tool.version.split('.').map(Number)
+  if(!(major>0||minor>5||minor===5&&patch>=4))return {view:{blocked:'UPGRADE'}}
+  const modern=major>0||minor>=8
   let config
   try{config=await call('git_profile',{})}catch{throw Error('KNOWLEDGE_READ')}
-  check(config?.branch===branch&&typeof config.configured==='boolean','KNOWLEDGE_READ')
-  if(!config.configured)return {view:{configured:false,url:'',revision:'',hasKey:false,branch,needsCorrection:config.needsCorrection===true}}
-  check(/^github-(?:v1|[a-f0-9]{64})$/.test(config.profile)&&typeof config.keyPath==='string','KNOWLEDGE_READ')
-  return {view:{configured:true,url:address(config.url),revision:config.profile,hasKey:!!config.keyPath,branch},key:config.keyPath}
+  check(typeof config?.configured==='boolean','KNOWLEDGE_READ')
+  if(!config.configured)return {view:{configured:false,modern,url:'',provider:'github',revision:'',hasKey:false,branch,needsCorrection:config.needsCorrection===true}}
+  const a=address(config.url,config.provider),view=details(a)
+  check(config.branch===view.branch&&profilePattern.test(config.profile)&&typeof config.keyPath==='string','KNOWLEDGE_READ')
+  const credentialRef=a.provider==='webdav'?credentialAlias(config.credentialRef):''
+  const key=config.keyPath
+  const dedicated=!!(a.ssh&&key&&path.relative(standardPath(a),key)==='')
+  check(!key||dedicated||!reservedPath(key),'KNOWLEDGE_KEY')
+  return {view:{...view,modern,configured:true,credentialRef,revision:config.profile,hasKey:!!key,needsKey:a.ssh&&!key,dedicated},key}
  }
  async function reviewed(revision){
   const state=await current()
@@ -40,40 +75,71 @@ export function knowledgeManager(resolve=runtime,call=sync){
   return state
  }
  async function preview(args){
-  const url=address(args.url)
+  const a=address(args.url,args.provider)
   const {view:before,key}=await reviewed(args.revision)
-  check(['keep','default','file'].includes(args.auth)&&(args.auth==='default'||url.startsWith('git@')),'KNOWLEDGE_KEY')
-  check(args.auth!=='keep'||key,'KNOWLEDGE_KEY')
-  check(args.auth==='file'||args.keyPath===undefined,'KNOWLEDGE_KEY')
-  const keyPath=args.auth==='keep'?key:args.auth==='file'?localKey(args.keyPath):''
-  const changed=before.url!==url||(key||'')!==keyPath
-  return {plan:{url,keyPath,expectedProfile:before.revision},
-   view:{action:'knowledge',before:before.url,url,auth:args.auth,branch,changes:changed?['profile']:[]}}
+  const {auth}=args
+  check(before.modern||a.provider==='github'&&!a.ssh,'KNOWLEDGE_UPDATE')
+  check(a.ssh?['dedicated','file','keep','generate'].includes(auth):auth==='default','KNOWLEDGE_KEY')
+  check(auth!=='keep'||key&&sameHost(before,a)&&!before.dedicated,'KNOWLEDGE_KEY')
+  check(auth==='file'||args.keyPath===undefined,'KNOWLEDGE_KEY')
+  const dav=a.provider==='webdav'
+  check(dav||args.credentialRef===undefined)
+  const credentialRef=dav?credentialAlias(args.credentialRef):''
+  const pair=['generate','dedicated'].includes(auth)?dedicatedKey(a):null
+  if(auth==='generate')check(!pair,'STALE')
+  if(auth==='dedicated')check(pair,'KNOWLEDGE_MISSING')
+  const keyPath=auth==='keep'?key:auth==='file'?localKey(args.keyPath):pair?standardPath(a):''
+  if(auth==='file'){
+   check(!reservedPath(keyPath),'KNOWLEDGE_KEY')
+   if(key&&path.relative(key,keyPath)==='')check(sameHost(before,a),'KNOWLEDGE_KEY')
+  }
+  const next={url:a.url,expectedProfile:before.revision,...before.modern?{provider:a.provider}:{},...dav?{credentialRef}:{keyPath}}
+  const changed=auth==='generate'||before.url!==a.url||before.provider!==a.provider||(key||'')!==keyPath||(before.credentialRef||'')!==credentialRef
+  return {plan:{next,auth,fingerprint:pair?.fingerprint},
+   view:{...details(a),action:'knowledge',before:before.url,auth,credentialRef,fingerprint:pair?.fingerprint,changes:changed?['profile']:[]}}
  }
- async function save(plan){
-  const {view,key}=await reviewed(plan.expectedProfile)
-  check(view.url!==plan.url||(key||'')!==plan.keyPath,'STALE')
+ async function save({next,auth,fingerprint}){
+  const {view,key}=await reviewed(next.expectedProfile)
+  const a=address(next.url,next.provider)
+  if(auth==='generate')return {prepared:true,pair:dedicatedKey(a,true)}
+  if(auth==='dedicated')check(dedicatedKey(a)?.fingerprint===fingerprint,'STALE')
+  check(view.url!==next.url||view.provider!==a.provider||(key||'')!==(next.keyPath||'')||(view.credentialRef||'')!==(next.credentialRef||''),'STALE')
   try{
-   const result=await call('git_configure',{...plan,confirm:true})
-   check(result?.url===plan.url&&result.keyPath===plan.keyPath&&result.branch===branch,'KNOWLEDGE_SAVE')
-  }catch{throw Error('KNOWLEDGE_SAVE')}
+   const result=await call('git_configure',{...next,confirm:true})
+   check(result?.url===a.url&&(result.keyPath||'')===(next.keyPath||'')&&(result.provider||'github')===a.provider&&
+    (result.credentialRef||'')===(next.credentialRef||'')&&result.branch===details(a).branch,'KNOWLEDGE_SAVE')
+  }catch(e){fail(e,'KNOWLEDGE_SAVE')}
   return {saved:true}
  }
- async function probe(revision){
-  const {view}=await reviewed(revision)
+ function usable(view){
   check(view.configured,'STALE')
+  if(view.ssh){
+   check(view.modern,'KNOWLEDGE_UPDATE')
+   check(view.hasKey&&(!view.dedicated||dedicatedKey(view)),'KNOWLEDGE_MISSING')
+  }
+ }
+ async function probe(revision,args){
+  let input
+  if(args){
+   const {plan}=await preview({...args,revision})
+   check(plan.next.provider&&plan.auth!=='generate','KNOWLEDGE_UPDATE')
+   input=plan.next
+  }else{
+   usable((await reviewed(revision)).view)
+   input={expectedProfile:revision}
+  }
   let row
-  try{row=await call('git_probe',{expectedProfile:revision},45000)}catch{throw Error('KNOWLEDGE_TEST')}
-  check(row?.profile===revision&&typeof row.hub==='boolean'&&typeof row.empty==='boolean','KNOWLEDGE_TEST')
+  try{row=await call('git_probe',input,45000)}catch(e){fail(e,'KNOWLEDGE_TEST')}
+  check((args?profilePattern.test(row?.profile):row?.profile===revision)&&typeof row.hub==='boolean'&&typeof row.empty==='boolean','KNOWLEDGE_TEST')
   await reviewed(revision)
   return {hub:row.hub,empty:row.empty}
  }
  async function mirror(revision){
   const {view}=await reviewed(revision)
-  check(view.configured,'STALE')
+  usable(view)
   let row
-  try{row=await call('git_refresh',{profile:revision,confirm:true},90000)}catch{throw Error('KNOWLEDGE_TEST')}
-  check(row?.branch===branch&&Number.isSafeInteger(row.received)&&row.received>=0,'KNOWLEDGE_TEST')
+  try{row=await call('git_refresh',{profile:revision,confirm:true},90000)}catch(e){fail(e,'KNOWLEDGE_TEST')}
+  check(row?.branch===view.branch&&Number.isSafeInteger(row.received)&&row.received>=0,'KNOWLEDGE_TEST')
   await reviewed(revision)
   return {received:row.received}
  }

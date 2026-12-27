@@ -1,69 +1,156 @@
 'use strict'
-function knowledgePanel({post,btn,chip,esc,msg}){
+function knowledgePanel({post,btn,chip,esc,msg,errors}){
  const at=id=>document.getElementById(id)
- const authLabel={keep:'沿用已指定的密钥',default:'使用本机认证',file:'指定本机密钥文件'}
- let saved
+ const authLabel={keep:'沿用已指定的本机密钥',default:'本机认证',file:'指定本机密钥文件',dedicated:'本机专用密钥'}
+ const labels={github:'GitHub',gitlab:'GitLab',ssh:'远程 Git SSH',webdav:'WebDAV'}
+ const examples={github:'https://github.com/owner/notes.git',gitlab:'https://gitlab.com/group/team/notes.git',ssh:'ssh://git@git.example.org:2222/group/notes.git',webdav:'https://dav.example.org/项目资料/知识库/'}
+ let saved,info,timer,seq=0
  async function render(){
+  clearTimeout(timer);seq++
   saved=await post('knowledge',{action:'status'})
   if(saved.blocked){
-   const help={UPGRADE:'请先将 Sync 更新到 0.5.4 或更高版本，再新开任务。',SYNC:'请先安装并启用 Sync 0.5.4 或更高版本。',MANAGED:'当前用户默认关闭了 Sync。请到「授权矩阵」核对插件开关。'}
+   const help={UPGRADE:'请先将 Sync 更新到 0.8.0 或更高版本，再新开任务。',SYNC:'请先安装并启用 Sync 0.8.0 或更高版本。',MANAGED:'当前用户默认关闭了 Sync。请到「授权矩阵」核对插件开关。'}
    at('overview').innerHTML='<section class="panel"><h1>知识库</h1><p>'+help[saved.blocked]+'</p>'+btn('manageSync','查看插件管理')+'</section>'
    return
   }
-  const {configured,url,hasKey,branch}=saved
-  if(saved.needsCorrection)msg('原地址指向插件市场，已停用。请填写自己的知识库仓库地址。',true)
-  at('overview').innerHTML='<section class="panel knowledge"><div class="between"><div class="line"><h1>知识库</h1>'+chip(configured?'已配置':'未配置',configured?'good':'')+'</div><span class="kBranch">'+esc(branch)+'</span></div>'+
-   '<p>整理出的内容默认留在项目里。只有你明确要求入库时才会写入知识库，公开发布还需另行确认。</p><small>使用同一份 Sync 配置的工程共用一个 GitHub 仓库。改地址不影响插件市场或私有备份。</small>'+
-   '<div class="kGrid"><div><div class="fields"><label>GitHub 仓库地址<input id="kUrl" autocomplete="off" spellcheck="false" maxlength="180" value="'+esc(url)+'" placeholder="https://github.com/owner/repo.git"></label></div>'+
-   '<small>也支持 git@github.com:owner/repo.git。请勿填写密码、令牌或密钥内容。</small>'+
-   '<div id="kAuthRow" class="fields"><label>SSH 认证方式<select id="kAuth">'+(hasKey?'<option value="keep">'+authLabel.keep+'</option>':'')+'<option value="default">'+authLabel.default+'</option><option value="file">'+authLabel.file+'</option></select></label>'+
-   '<label id="kKeyRow" hidden>密钥文件的绝对路径<input id="kKey" autocomplete="off" spellcheck="false" maxlength="2048"></label></div>'+
-   '<div class="line kButtons">'+btn('knowledge','预览更改','id="kPreview"',true)+btn('refresh','重新读取')+'</div>'+
-   '<small>设置只保存在本机。切换仓库或密钥后，待发布的内容留在原配置下，切回后要重新审核。</small></div>'+
-   '<aside class="kStatus"><h2>当前仓库</h2><code>'+esc(url||'尚未保存地址')+'</code>'+
-   '<small>'+(!configured?'保存后才可以测试连接。':hasKey?'SSH · 已指定本机密钥文件':url.startsWith('git@')?'SSH · 本机认证':'HTTPS · 本机凭据管理器')+'</small>'+
-   '<div class="line">'+btn('probe','测试连接','id="kProbe"')+btn('mirror','刷新本机镜像','id="kMirror"')+'</div>'+
-   '<small>测试只读取分支和标签。刷新镜像只拉取索引，不上传内容。</small><p id="kResult" role="status"></p></aside></div></section>'
-  for(const name of ['kUrl','kAuth','kKey'])at(name).oninput=update
+  const {configured,url,hasKey,provider,dedicated,modern}=saved
+  if(saved.needsCorrection)msg('原地址指向插件市场，已停用。请填写自己的知识库地址。',true)
+  at('overview').innerHTML='<section class="panel knowledge"><div class="between"><div class="line"><h1>知识库</h1>'+chip(configured?'已配置':'未配置',configured?'good':'')+'</div>'+btn('refresh','重新读取')+'</div>'+
+   '<p>同一份 Sync 配置下的工程共用这个地址。保存地址不会上传内容，也不会更改插件市场或私有备份。</p>'+
+   (saved.needsKey?'<p class="warn">已停止使用个人默认密钥。请选择或生成专用密钥，也可以手动指定本机密钥。保存后旧队列保留，需重新核对授权。请从项目原始记录重新预览待同步项，只将仍获准发布的条目加入新队列。</p>':'')+
+   (!modern?'<p class="warn">请更新 Sync 到 0.8.0 或更高版本，再配置新地址或使用 SSH。</p>'+btn('manageSync','查看插件管理'):'')+
+   '<div class="kGrid"><div><h2>1　选择存储位置</h2><div class="fields kLocation"><label>服务<select id="kProvider">'+
+   Object.entries(labels).map(([id,name])=>'<option value="'+id+'" '+(provider===id?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
+   '<label><span id="kUrlLabel"></span><input id="kUrl" autocomplete="off" spellcheck="false" maxlength="2048" value="'+esc(url)+'"></label></div>'+
+   '<small id="kExample"></small><div class="line">'+btn('convert','一键转为 SSH','id="kConvert" hidden')+'</div>'+
+   '<h2>2　配置本机认证</h2><div id="kAuthRow" class="fields" hidden><label>SSH 认证方式<select id="kAuth">'+
+   '<option value="dedicated">'+authLabel.dedicated+'</option>'+(hasKey&&!dedicated?'<option value="keep" selected>'+authLabel.keep+'</option>':'')+
+   '<option value="file">'+authLabel.file+'</option></select></label><label id="kKeyRow" hidden>密钥文件的绝对路径<input id="kKey" autocomplete="off" spellcheck="false" maxlength="2048"></label></div>'+
+   '<div class="fields" id="kDav" hidden><label>凭据别名<input id="kAlias" autocomplete="off" spellcheck="false" maxlength="32" placeholder="TEAM" value="'+esc(saved.credentialRef||'')+'"></label></div>'+
+   '<div id="kAuthHelp"></div><div id="kLocal" aria-live="polite"></div>'+
+   '<h2>3　测试连接并保存</h2><div class="line kButtons">'+btn('probe','测试连接','id="kProbe" disabled')+btn('knowledge','预览保存','id="kPreview" disabled',true)+'</div>'+
+   '<small>测试只读取填写的目标，不保存设置，也不检查写入权限。</small><p id="kResult" role="status"></p></div>'+
+   '<aside class="kStatus"><h2>已保存的目标</h2><code>'+esc(url||'尚未保存地址')+'</code>'+
+   '<small>'+(!configured?'请先配置地址。':esc(labels[provider])+' · '+(provider==='webdav'?'凭据别名 '+esc(saved.credentialRef):dedicated?authLabel.dedicated:hasKey?'已指定本机密钥':saved.ssh?'请选择密钥':'HTTPS · 本机凭据管理器'))+'</small>'+
+   (configured?'<small>'+esc(provider==='webdav'?'索引文件 hub.json':'数据分支 '+saved.branch)+'</small>':'')+
+   '<div class="line">'+btn('mirror','刷新本机镜像','id="kMirror" disabled')+'</div><small>只拉取已保存目标的索引。切换目标不会迁移原队列。</small>'+
+   '<h3>新建知识库</h3><p id="kInit"></p><small>初始化会写入远端，需要单独确认。知识默认留在项目，是否入库由你决定。</small></aside></div></section>'
+  at('kProvider').onchange=()=>{
+   at('kUrl').value='';at('kAuth').value='dedicated';at('kAlias').value='';at('kKey').value=''
+   update()
+  }
+  for(const name of ['kUrl','kAuth','kKey','kAlias'])at(name).oninput=update
   update()
  }
- function draft(){
-  const url=at('kUrl').value.trim()
-  const auth=url.startsWith('git@')?at('kAuth').value:'default'
-  return {url,revision:saved.revision,auth,...(auth==='file'?{keyPath:at('kKey').value.trim()}:{})}
+ function draft(generate=false){
+  const provider=at('kProvider').value,url=at('kUrl').value.trim()
+  const ssh=provider!=='webdav'&&/^(ssh:\/\/)?[A-Za-z_][\w.-]*@/.test(url)
+  const auth=generate?'generate':ssh?at('kAuth').value:'default'
+  return {url,provider,revision:saved.revision,auth,...(auth==='file'?{keyPath:at('kKey').value.trim()}:{}),
+   ...(provider==='webdav'?{credentialRef:at('kAlias').value.trim()}:{})}
+ }
+ function steps(a){
+  const host=a.port===22?a.host:'['+a.host+']:'+a.port
+  return (a.settings?'<p><a href="'+esc(a.settings)+'" target="_blank" rel="noopener noreferrer">打开 '+esc(labels[a.provider])+' 公钥设置 ↗</a></p><small>'+esc(a.settings)+'</small>'+
+    (a.provider==='gitlab'?'<small>自托管站点的网页端口可能和 SSH 不同。若链接打不开，请在自己站点的个人设置中打开「SSH 密钥」。</small>':''):'<p>请将公钥交给 Git 服务器管理员，为对应账号添加仓库访问权限。</p>')+
+   (a.knownHosts?'<details open><summary>核对服务器指纹</summary><p>请管理员通过可信渠道提供服务器公钥和 SHA256 指纹。核对一致后，把以 <b>'+esc(host)+'</b> 开头的主机公钥记录加入下方文件，保留已有记录。</p><code>'+esc(a.knownHosts)+'</code><small>这里只放服务器主机公钥，不能用上面的个人公钥替代。不认识或指纹不符时请停止连接。</small></details>':
+    '<small>官方 22 端口使用已核对的主机密钥。指纹不符时会停止连接。</small>')
+ }
+ function davGuide(a){
+  if(!a.target)return '<small>填写本机凭据别名。首位用大写字母，后面可用大写字母、数字或下划线，最多 32 位。</small>'
+  return '<p>Windows 里打开「凭据管理器 → Windows 凭据 → 添加普通凭据」。把下方名称粘贴到「Internet 地址或网络地址」，在系统窗口中填写用户名和应用密码。</p>'+
+   '<code id="kTarget">'+esc(a.target)+'</code>'+btn('copyTarget','复制凭据名称')+
+   '<details><summary>其他系统或使用环境变量</summary><p>通过启动 Codex 的受控环境设置以下变量，重启后再测试。若宿主过滤变量，Windows 请使用普通凭据。</p>'+
+   ['URL','USER','PASSWORD'].map(k=>'<code>RTA_HUB_'+esc(draft().credentialRef)+'_'+k+'</code>').join('')+
+   '<small>URL 必须与下方完整地址一致。用户名和密码只在本机设置，不要发到聊天里。</small></details><code>'+esc(a.url)+'</code>'
  }
  function update(){
-  const args=draft()
-  const dirty=args.url!==saved.url||args.auth!==(saved.hasKey?'keep':'default')
-  at('kAuthRow').hidden=!args.url.startsWith('git@')
-  at('kKeyRow').hidden=args.auth!=='file'
-  at('kPreview').disabled=!args.url||!dirty||args.auth==='file'&&!args.keyPath
-  at('kMirror').disabled=at('kProbe').disabled=!saved.configured||dirty
-  at('kResult').textContent=dirty&&saved.configured?'地址或认证方式有改动，请先保存或重新读取。':''
+  clearTimeout(timer)
+  const n=++seq
+  info=null
+  const args=draft(),{provider,url,auth}=args
+  at('kUrlLabel').textContent=provider==='webdav'?'已有目录或 hub.json 地址':'仓库地址'
+  at('kUrl').placeholder=examples[provider]
+  at('kExample').textContent=({webdav:'使用 HTTPS，可包含中文和空格。目录下使用 hub.json。',github:'可粘贴 GitHub 的 HTTPS 或 SSH 克隆地址。',gitlab:'支持 GitLab.com、自托管站点和多级群组。',ssh:'使用服务器上的实际仓库路径，支持自定义端口和不带 .git 的地址。'})[provider]+' 请勿填写密码、令牌或私钥。'
+  at('kInit').textContent=provider==='github'?'空仓库可通过 Sync 初始化数据分支和 GitHub Pages 模板。':provider==='webdav'?'请先创建目录。Sync 仅初始化数据索引 hub.json。':'空仓库可通过 Sync 初始化数据分支，不创建网站。'
+  at('kDav').hidden=provider!=='webdav'
+  at('kAuthRow').hidden=auth==='default'
+  at('kKeyRow').hidden=auth!=='file'
+  at('kConvert').hidden=true
+  at('kPreview').disabled=at('kProbe').disabled=at('kMirror').disabled=true
+  at('kLocal').replaceChildren()
+  at('kResult').textContent=''
+  at('kAuthHelp').textContent=!url?'请先填写地址。':provider==='webdav'?'只填写别名，不在网页输入账号或密码。':
+   auth==='default'?'HTTPS 使用本机凭据管理器。若需要专用密钥，请转为 SSH。':'SSH 不会自动使用个人默认密钥。'
+  if(!url)return
+  timer=setTimeout(async()=>{
+   try{
+    const row=await post('knowledge',{action:'inspect',url,provider,auth,credentialRef:args.credentialRef})
+    if(n!==seq||!at('kLocal'))return
+    info=row
+    const dav=provider==='webdav'
+    at('kConvert').hidden=dav||row.ssh
+    let valid=!dav||!!row.target
+    if(dav)at('kLocal').innerHTML=davGuide(row)
+    if(row.ssh){
+     let html=''
+     if(auth==='dedicated'){
+      valid=!!row.pair
+      html=valid?'<p>已核实并复用 '+esc(row.host)+':'+row.port+' 的专用密钥。</p><code id="kPublic">'+esc(row.pair.publicKey)+'</code><small>'+esc(row.pair.fingerprint)+'</small>'+
+       btn('copyPublic','复制公钥')+'<small>首次使用时，将这行公钥添加到仓库账号，再测试连接。</small>':
+       '<p>这台电脑还没有该主机的专用密钥。</p>'+btn('knowledge','生成专用密钥','id="kGenerate"',true)
+     }else if(auth==='keep'){
+      valid=provider===saved.provider&&row.host===saved.host&&row.port===saved.port
+      if(!valid)html='<p>目标主机或端口已变更，请选择专用密钥或另一个密钥文件。</p>'
+     }else valid=!!args.keyPath
+     at('kLocal').innerHTML=html+steps(row)
+    }
+    const unchanged=row.url===saved.url&&provider===saved.provider&&(saved.credentialRef||'')===(args.credentialRef||'')&&
+     auth===(saved.dedicated?'dedicated':saved.hasKey?'keep':'default')
+    at('kProbe').disabled=!valid||(!saved.modern&&(!unchanged||row.ssh))
+    at('kPreview').disabled=!valid||unchanged||!saved.modern
+    at('kMirror').disabled=!valid||!unchanged||!saved.configured||(!saved.modern&&row.ssh)
+   }catch(e){if(n===seq&&at('kLocal'))at('kLocal').textContent=errors[e.message]||'请核对地址和认证方式。'}
+  },250)
+ }
+ async function convert(){
+  const args=draft(),n=seq
+  const row=await post('knowledge',{action:'inspect',url:args.url,provider:args.provider,convert:true})
+  if(n!==seq)return
+  at('kUrl').value=row.url;at('kAuth').value='dedicated';update()
+ }
+ async function copy(id){
+  const el=at(id)
+  if(!el)return
+  try{await navigator.clipboard.writeText(el.textContent);msg(id==='kPublic'?'已复制公钥。':'已复制凭据名称。')}
+  catch{window.getSelection().selectAllChildren(el);msg('浏览器未允许自动复制。内容已选中，请手动复制。')}
  }
  async function probe(){
-  if(at('kProbe').disabled)return
-  const snapshot=JSON.stringify(draft())
-  at('kResult').textContent='正在读取分支和标签…'
+  if(at('kProbe').disabled||!info)return
+  const n=seq,args=draft(),dav=args.provider==='webdav'
+  at('kResult').textContent='正在只读测试连接…'
   try{
-   const info=await post('knowledge',{action:'probe',revision:saved.revision,confirm:true})
-   if(JSON.stringify(draft())===snapshot)at('kResult').textContent=info.empty?'连接成功。仓库还是空的。':info.hub?'连接成功。已找到知识库分支。':'连接成功。还没有知识库分支。'
-  }catch(e){at('kResult').textContent='';throw e}
+   const row=await post('knowledge',{action:'probe',revision:saved.revision,confirm:true,...saved.modern?{args}:{}})
+   if(n===seq&&at('kResult'))at('kResult').textContent=row.empty?(dav?'已连接，尚未找到索引文件。':'连接成功，仓库还是空的。'):
+    row.hub?'连接成功，已找到知识库。':dav?'未找到有效索引。':'连接成功，尚未找到知识库分支。'
+  }catch(e){if(n===seq&&at('kResult'))at('kResult').textContent=errors[e.message]||errors.KNOWLEDGE_TEST}
  }
  async function mirror(){
-  if(at('kMirror').disabled||!window.confirm('从 '+saved.url+' 的 '+saved.branch+' 分支拉取索引，刷新本机镜像？不会上传内容。'))return
-  const snapshot=JSON.stringify(draft())
+  if(at('kMirror').disabled||!window.confirm('从 '+saved.url+' 刷新本机索引？不会上传内容。'))return
+  const n=seq
   at('kResult').textContent='正在刷新本机镜像…'
   try{
-   const info=await post('knowledge',{action:'mirror',revision:saved.revision,confirm:true})
-   if(at('kResult')&&JSON.stringify(draft())===snapshot)at('kResult').textContent='镜像已刷新，共 '+info.received+' 条记录。'
-  }catch(e){if(at('kResult'))at('kResult').textContent='';throw e}
+   const row=await post('knowledge',{action:'mirror',revision:saved.revision,confirm:true})
+   if(n===seq&&at('kResult'))at('kResult').textContent='镜像已刷新，共 '+row.received+' 条记录。'
+  }catch(e){if(n===seq&&at('kResult'))at('kResult').textContent='';throw e}
  }
  function describe(v){
-  return '<p>当前仓库</p><code>'+esc(v.before||'未配置')+'</code><p>保存为</p><code>'+esc(v.url)+'</code>'+
-   '<p>'+esc(authLabel[v.auth])+' · '+esc(v.branch)+'</p>'+
-   '<p>仅保存到本机。共用此配置的工程都会切换。不会连接 GitHub、初始化仓库或授予发布权限。</p>'+
+  if(v.auth==='generate')return '<p>为 '+esc(v.host)+':'+v.port+' 在本机生成无口令专用 SSH 密钥（Ed25519）。请保护设备与账号，不要共享私钥。</p><p>只在本机用户的 .ssh/restart-toolset 目录新建密钥，不覆盖已有文件，不连接远端，也不保存仓库配置。</p>'
+  return '<p>当前目标</p><code>'+esc(v.before||'未配置')+'</code><p>保存为 '+esc(labels[v.provider])+'</p><code>'+esc(v.url)+'</code>'+
+   '<p>'+esc(v.credentialRef?'凭据别名 '+v.credentialRef:authLabel[v.auth])+' · '+esc(v.branch)+'</p>'+
+   (v.fingerprint?'<code>'+esc(v.fingerprint)+'</code>':'')+
+   '<p>只保存本机配置，共用此配置的工程都会切换。不会连接远端、初始化知识库或授予发布权限。</p>'+
    (v.before?'<p class="warn">原队列不会迁移。切回后，待发布内容需要重新审核。</p>':'')
  }
- return {render,draft,probe,describe,mirror}
+ return {render,draft,probe,describe,mirror,convert,prepared:update,copyPublic:()=>copy('kPublic'),copyTarget:()=>copy('kTarget')}
 }

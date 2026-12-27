@@ -6,11 +6,16 @@ import {hash,check} from './scan.mjs'
 import {directory,stat,read,approvedSource,digest,knowledgeView} from './exchange.mjs'
 import {branch,profileFor,currentProfile,checkKey} from './hub-profile.mjs'
 import {withHub,decode,oid,probe,bootstrap} from './hub-git.mjs'
+import {withDav,probeDav,bootstrapDav} from './hub-dav.mjs'
+
+const remote=(config,prior,task)=>config.provider==='webdav'?withDav(config,task):withHub(config,prior,task)
+const mapResult=(value,fn)=>value instanceof Promise?value.then(fn):fn(value)
 
 const idPattern=/^[a-f0-9]{64}$/
 const validatedId=id=>typeof id==='string' && idPattern.test(id)
 const fields={
-  git_profile:[],git_configure:['url','keyPath','confirm','expectedProfile'],git_probe:['expectedProfile'],git_init:['profile','confirm','public'],
+  git_profile:[],git_configure:['provider','url','keyPath','credentialRef','confirm','expectedProfile'],
+  git_probe:['provider','url','keyPath','credentialRef','expectedProfile'],git_init:['profile','confirm','public'],
   git_status:[],
   git_preview:['includeAssets','includeKnowledge','previewId','offset','limit'],
   git_queue:['profile','includeAssets','includeKnowledge','previewId','ids','confirm','public'],
@@ -23,7 +28,11 @@ function exclusive(file,fn) {
   directory(path.dirname(file),true)
   const lock=file+'.lock'
   fs.writeFileSync(lock,'',{flag:'wx',mode:0o600})
-  try { return fn() } finally { fs.unlinkSync(lock) }
+  let result
+  try { result=fn() } catch(e){fs.unlinkSync(lock);throw e}
+  if(result instanceof Promise)return result.finally(()=>fs.unlinkSync(lock))
+  fs.unlinkSync(lock)
+  return result
 }
 function save(file,state) {
   const raw=JSON.stringify(state)
@@ -66,15 +75,17 @@ function info(state,source) {
 }
 function refresh(file,config) {
   const state=load(file)
-  return withHub(config,state.head,(head,items)=>{
+  return remote(config,state.head,(head,items)=>{
+    config.guard()
     const pulled=additions(state.items,items)
     save(file,{head,pending:[],items,checkedAt:Date.now()})
-    return {branch,head,received:items.length,pulled}
+    return {branch:config.branch,head,received:items.length,pulled}
   })
 }
 function sync(file,state,source,o,config) {
   const {projectId}=state
-  return withHub(config,state.head,(head,remote,push)=>{
+  return remote(config,state.head,(head,remote,push)=>{
+    config.guard()
     const items=remote.filter(x=>x.projectId===projectId)
     const pulled=additions(state.items,items)
     const blocked=conflicts(source,items)
@@ -87,20 +98,22 @@ function sync(file,state,source,o,config) {
       batch.push({id,projectId,entry})
     }
     const sort=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0
-    if (batch.length) {
-      head=push([...remote,...batch].sort(sort),()=>{
-        check(currentProfile().config?.profile===config.profile,'Hub profile changed')
-        const current=approvedSource({...o,includeAssets:true,includeKnowledge:true})
+    const guard=()=>{
+        config.guard()
+        const current=approvedSource({...o,includeAssets:!!state.pending.length,includeKnowledge:!!state.pending.length})
         check(digest([currentProfile().epoch,current.epoch,config.profile])===source.grant,'Publication approval changed')
         check(digest(load(file,projectId))===digest(state) && current.root===source.root &&
           current.bindingRevision===source.bindingRevision && current.revision===source.revision &&
           batch.every(row=>current.local.has(row.id)),'Changed Hub publication scope')
-      })
-      for (const row of batch) published.add(row.id)
     }
-    const updated={projectId,head,checkedAt:Date.now(),grant:state.grant,items:[...items,...batch].sort(sort),pending:state.pending.filter(id=>!published.has(id))}
-    if (digest(updated)!==digest(state)) save(file,updated)
-    return {...info(updated,source),pushed:batch.length,pulled}
+    const next=batch.length?push([...remote,...batch].sort(sort),guard):head
+    return mapResult(next,head=>{
+      if(config.provider==='webdav')guard()
+      for (const row of batch) published.add(row.id)
+      const updated={projectId,head,checkedAt:Date.now(),grant:state.grant,items:[...items,...batch].sort(sort),pending:state.pending.filter(id=>!published.has(id))}
+      if (digest(updated)!==digest(state)) save(file,updated)
+      return {...info(updated,source),pushed:batch.length,pulled}
+    })
   })
 }
 // A read-only Hub refresh and a project sync produce independent snapshots.
@@ -187,24 +200,38 @@ export function hub(op,o,page,gitPath) {
   const {base,file:profileFile,config,epoch,needsCorrection}=currentProfile()
   if (op==='git_profile') return config?{configured:true,...config}:{configured:false,branch,...(needsCorrection?{needsCorrection:true}:{})}
   const expected=active=>check(o.expectedProfile===undefined || o.expectedProfile===(active?.profile??''),'Hub profile changed')
-  if (op==='git_configure') {
-    const next=profileFor(base,o.url,o.keyPath)
+  const guard=()=>{
+    const current=currentProfile()
+    check(current.config?.profile===config?.profile&&current.epoch===epoch,'Hub profile changed')
+  }
+  const test=target=>target.provider==='webdav'?probeDav(target):probe(target)
+  if (op==='git_configure'||op==='git_probe'&&o.url!==undefined) {
+    const next=profileFor(base,o.url,o.keyPath,o.provider,o.credentialRef)
     checkKey(next.keyPath)
+    if(op==='git_probe'){
+      check(typeof o.expectedProfile==='string','Expected current profile')
+      expected(config)
+      return mapResult(test({...next,gitPath,guard}),out=>{guard();return out})
+    }
     return exclusive(profileFile,()=>{
       const active=currentProfile()
       expected(active.config)
-      save(profileFile,{url:next.url,keyPath:next.keyPath,epoch:next.profile===active.config?.profile?active.epoch:randomUUID()})
+      save(profileFile,{url:next.url,keyPath:next.keyPath,provider:next.provider,credentialRef:next.credentialRef,epoch:next.profile===active.config?.profile?active.epoch:randomUUID()})
       return next
     })
   }
-  check(config,op==='git_query'&&(o.terms||o.entryId)?'HUB_NOT_CONFIGURED':'Configure the GitHub knowledge repository first')
+  check(config,op==='git_query'&&(o.terms||o.entryId)?'HUB_NOT_CONFIGURED':'Configure the knowledge repository first')
   expected(config)
   if (gitPath) config.gitPath=gitPath
-  if (op==='git_probe') return probe(config)
+  config.guard=guard
+  if (op==='git_probe'){
+    check(['provider','keyPath','credentialRef'].every(key=>o[key]===undefined),'Expected candidate URL')
+    return mapResult(test(config),out=>{guard();return out})
+  }
   if (fields[op].includes('profile')) check(o.profile===config.profile,'Hub profile changed')
   if (op==='git_init') {
     check(o.public===true,'Confirm public repository initialization')
-    return bootstrap(config,()=>check(currentProfile().config?.profile===config.profile,'Hub profile changed'))
+    return config.provider==='webdav'?bootstrapDav(config):bootstrap(config,guard)
   }
   const dir=directory(path.dirname(config.mirror))
   if (global) return exclusive(config.mirror,()=>refresh(config.mirror,config))
@@ -223,10 +250,10 @@ export function hub(op,o,page,gitPath) {
       const result=review(file,chosen,source,op,o,page,config)
       const current=currentProfile()
       check(current.config?.profile===config.profile&&current.epoch===epoch,'STALE_AUTHORIZATION')
-      return {...result,profile:config.profile,cache}
+      return {...result,profile:config.profile,branch:config.branch,cache}
     }
     const result=op==='git_run'?sync(file,state,source,o,config):review(file,state,source,op,o,page,config)
-    return {...result,profile:config.profile}
+    return mapResult(result,out=>({...out,profile:config.profile,branch:config.branch}))
   }
   return write?exclusive(file,task):task()
 }

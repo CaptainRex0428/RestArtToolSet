@@ -3,7 +3,7 @@ import {launchCapabilities} from './launch-policy.mjs'
 import {usagePlan,saveUsage} from './usage-settings.mjs'
 import {packErrors,packService} from './pack-service.mjs'
 import {featurePackages} from './project-policy.mjs'
-import {knowledgeManager} from './knowledge.mjs'
+import {knowledgeManager,knowledgeErrors,inspectAddress} from './knowledge.mjs'
 import {localView} from './local.mjs'
 import {createUpdater} from './updates.mjs'
 import {inspectManifest,requirementsStatus} from './requirements.mjs'
@@ -25,7 +25,7 @@ const only=(v,keys)=>check(v&&typeof v==='object'&&!Array.isArray(v)&&Object.key
 const pages=['projects','matrix','plugins','settings','assets','roots','knowledge','workbench','graph']
 const host='127.0.0.1'
 const idle=60*60*1000
-const safeErrors=['TEMP_PICK','TEMP_UNAVAILABLE',...packErrors,'KNOWLEDGE_URL','KNOWLEDGE_MARKET','KNOWLEDGE_KEY','KNOWLEDGE_SAVE','KNOWLEDGE_READ','KNOWLEDGE_TEST','GIT','STORAGE','TLS','REMOTE','FOLDER_OPEN','PINNED','RECOVERY','NETWORK','MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
+const safeErrors=[...knowledgeErrors,'TEMP_PICK','TEMP_UNAVAILABLE',...packErrors,'KNOWLEDGE_URL','KNOWLEDGE_MARKET','KNOWLEDGE_KEY','KNOWLEDGE_SAVE','KNOWLEDGE_READ','KNOWLEDGE_TEST','GIT','STORAGE','TLS','REMOTE','FOLDER_OPEN','PINNED','RECOVERY','NETWORK','MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
 function launch(url){
  const [exe,args]=process.platform==='win32'?[path.join(process.env.SystemRoot||'C:\\Windows','explorer.exe'),[url]]:process.platform==='darwin'?['/usr/bin/open',[url]]:['/usr/bin/xdg-open',[url]]
  return new Promise(resolve=>{
@@ -132,6 +132,17 @@ function controller(input,now,updater,openFolder,pickFolder){
   }
   if(op==='knowledge'){
    if(data?.action==='status'){only(data,['action']);return knowledge.status()}
+   if(data?.action==='inspect'){
+    only(data,['action','url','provider','auth','credentialRef','convert'])
+    check(data.convert===undefined||data.convert===true)
+    return inspectAddress(data)
+   }
+   if(data?.action==='probe'&&data.args){
+    only(data,['action','revision','confirm','args'])
+    only(data.args,['url','provider','auth','credentialRef','keyPath','revision'])
+    check(data.confirm===true&&data.args.revision===data.revision)
+    return knowledge.probe(data.revision,data.args)
+   }
    if(data?.action==='cancel'){
     only(data,['action','ticket'])
     if(review?.type==='knowledge'&&data.ticket===review.ticket)review=null
@@ -154,7 +165,7 @@ function controller(input,now,updater,openFolder,pickFolder){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.9.0')]
+   const reports=[requirementsStatus('turing-manager','0.10.0')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -214,7 +225,7 @@ function controller(input,now,updater,openFolder,pickFolder){
     plan=usagePlan(args)
     view={action:'usage',projectId:args.projectId,enabled:args.enabled,name:plan.name,roots:plan.roots}
    }else if(type==='knowledge'){
-    only(args,['url','revision','auth','keyPath'])
+    only(args,['url','revision','auth','keyPath','provider','credentialRef'])
     const result=await knowledge.preview(args)
     view=result.view
     plan=result.plan

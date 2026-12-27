@@ -1,0 +1,288 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import os from 'node:os'
+import https from 'node:https'
+import {EventEmitter} from 'node:events'
+import child from 'node:child_process'
+import {keeper} from '../plugins/turing-keeper/core.mjs'
+import {run} from '../plugins/turing-sync/sync.mjs'
+import {hubAddress,credentialTarget} from '../plugins/turing-sync/hub-address.mjs'
+import {davAuth} from '../plugins/turing-sync/hub-dav.mjs'
+import {hash} from '../plugins/turing-sync/scan.mjs'
+
+const dav={provider:'webdav',url:'https://dav.invalid:8443/团队 1/user@example.org/',credentialRef:'TEST'}
+const url=hubAddress(dav.url,dav.provider).url
+const ref='refs/heads/codex/knowledge'
+const secret='fixture-only'
+function setup(t){
+  const temp=fs.realpathSync.native(os.tmpdir()),base=fs.mkdtempSync(path.join(temp,'hub-provider-'))
+  const old={...process.env}
+  const env={HOME:base,USERPROFILE:base,CODEX_HOME:path.join(base,'empty'),TURING_SYNC_HOME:path.join(base,'sync'),
+    TURING_KEEPER_HOME:path.join(base,'keeper'),RTA_HUB_TEST_URL:dav.url,RTA_HUB_TEST_USER:'fixture',RTA_HUB_TEST_PASSWORD:secret}
+  Object.assign(process.env,env)
+  t.after(()=>{
+    for(const k of Object.keys(env))if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k]
+    assert.equal(path.dirname(base),temp)
+    fs.rmSync(base,{recursive:true,force:true,maxRetries:3})
+  })
+  const root=path.join(base,'project')
+  fs.mkdirSync(root)
+  const projectId='demo',file=path.join(env.TURING_SYNC_HOME,'hub-profile.json')
+  const exec=(op,args={})=>run('git_'+op,args)
+  const call=(op,args={})=>exec(op,{root,projectId,...args})
+  function queue(id){
+    keeper('bind',{root,projectId},env.TURING_KEEPER_HOME)
+    fs.writeFileSync(path.join(root,'test.md'),'private-project-evidence')
+    const row={root,eventId:id,kind:'test',summary:'Approved '+id,evidence:['test.md']}
+    keeper('apply',{...row,...keeper('preview',row,env.TURING_KEEPER_HOME),confirm:true},env.TURING_KEEPER_HOME)
+    const plan=call('preview')
+    call('queue',{profile:plan.profile,public:true,confirm:true,previewId:plan.previewId,ids:plan.items.filter(x=>x.action==='push').map(x=>x.id)})
+  }
+  return {base,file,exec,call,queue}
+}
+
+test('Hub normalizes only the declared provider and keeps credential references bound to their destination',()=>{
+  assert.equal(url,'https://dav.invalid:8443/%E5%9B%A2%E9%98%9F%201/user%40example.org/hub.json')
+  assert.equal(hubAddress(url,'webdav').url,url)
+  assert.equal(hubAddress('https://github.com/org/name.GIT').url,'https://github.com/org/name.GIT.git')
+  assert.equal(hubAddress('git@gitlab.com:group/sub/name','gitlab').url,'git@gitlab.com:group/sub/name.git')
+  assert.equal(hubAddress('https://lab.invalid:8443/group/sub/name','gitlab').port,8443)
+  assert.equal(hubAddress('user@dev.invalid:repos/notes.git','ssh').port,22)
+  assert.equal(hubAddress('ssh://user@dev.invalid:2222/repos/notes.git','ssh').port,2222)
+  for(const remote of ['ssh://user@dev.invalid:2222/srv/git/notes','ssh://user@dev.invalid/notes','user@dev.invalid:notes.git'])
+    assert.equal(hubAddress(remote,'ssh').url,remote)
+  for(const [provider,bad] of [['gitlab','https://github.com/example/repo'],['ssh','git@gitlab.com:g/p'],
+    ['ssh','ssh://-o@dev.invalid/g/p'],['ssh','ssh://user@dev.invalid:65536/g/p'],['ssh','ssh://user@dev.invalid/a/../p'],
+    ['ssh','ssh://user@dev.invalid/a/arg;exec'],['gitlab','https://alice@lab.invalid/g/p'],['webdav','https://dav.invalid/user/%2e%2e'],
+    ['webdav','https://dav.invalid/data?token=1'],['webdav','https://user:pass@dav.invalid/'],['webdav','http://dav.invalid/'],
+    ['webdav','https://127.0.0.1/'],['webdav','https://dav.invalid/%252f']])assert.throws(()=>hubAddress(bad,provider))
+  const cfg={url,credentialRef:'TEST'}
+  assert.equal(davAuth(cfg,{},target=>{
+    assert.equal(target,credentialTarget(dav.url,'TEST'))
+    assert.notEqual(target,credentialTarget('https://dav.invalid/other/','TEST'))
+    return 'synthetic'
+  }),'Basic synthetic')
+  assert.throws(()=>davAuth(cfg,{RTA_HUB_TEST_URL:'https://other.invalid/path'},()=>assert.fail()),/DAV_AUTH/)
+  assert.throws(()=>davAuth(cfg,{},()=>{throw Error(secret)}),e=>e.message==='DAV_AUTH')
+})
+
+function mockDav(t){
+  const state={etag:'"version1"',body:null,puts:0,gets:0}
+  t.mock.method(child,'spawnSync',()=>assert.fail('no external CLI, Git or credential lookup'))
+  t.mock.method(https,'request',(address,{method,headers,rejectUnauthorized,agent},callback)=>{
+    assert.equal(address,method==='PROPFIND'?new URL('.',url).href:url)
+    assert.ok(rejectUnauthorized&&!agent)
+    assert.equal(headers.Authorization,'Basic '+Buffer.from('fixture:'+secret).toString('base64'))
+    const req=new EventEmitter()
+    req.destroy=e=>{req.emit('error',e);req.emit('close')}
+    req.end=body=>queueMicrotask(()=>{
+      function send(statusCode,content='',etag,duplicate=false){
+        const res=Object.assign(new EventEmitter(),{statusCode,headers:{etag},headersDistinct:{etag:duplicate?[etag,etag]:[etag]},complete:true})
+        callback(res)
+        res.emit('data',Buffer.from(content))
+        res.emit('end')
+        req.emit('close')
+      }
+      if(method==='PROPFIND'){
+        assert.equal(headers.Depth,'0')
+        return send(state.directory??207,'<D:multistatus xmlns:D="DAV:"><D:response><D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response></D:multistatus>')
+      }
+      if(method==='GET'){
+        state.gets++
+        if(state.code)return send(state.code,secret)
+        if(!state.body)return send(404)
+        if(headers['If-Match']&&!state.ignored)return send(412)
+        return send(200,state.body,state.etag,state.duplicate)
+      }
+      assert.equal(method,'PUT')
+      assert.ok(!body.includes(secret)&&!body.includes('private-project-evidence'))
+      if(state.body)assert.equal(headers['If-Match'],state.etag)
+      else assert.equal(headers['If-None-Match'],'*')
+      state.puts++
+      if(state.conflict)return send(412)
+      state.body=body
+      state.etag='"version'+(state.puts+1)+'"'
+      if(state.lost)return req.destroy(Error(secret))
+      send(state.puts===1?201:204,'',state.etag)
+    })
+    return req
+  })
+  return state
+}
+
+test('WebDAV candidate, directory, conditional initialization, offline queries and locked project receipts',async t=>{
+  const {file,exec,call,queue}=setup(t),state=mockDav(t)
+  state.directory=404
+  await assert.rejects(exec('probe',{...dav,expectedProfile:''}),/DAV_DIRECTORY/)
+  state.directory=207
+  assert.equal((await exec('probe',{...dav,expectedProfile:''})).empty,true)
+  assert.ok(!fs.existsSync(file))
+  assert.throws(()=>exec('configure',{...dav,password:secret,confirm:true}))
+  const {profile}=exec('configure',{...dav,confirm:true})
+  assert.ok(!fs.readFileSync(file,'utf8').includes(secret))
+  const approved={profile,confirm:true}
+  assert.throws(()=>exec('init',approved))
+  await exec('init',{...approved,public:true})
+  await assert.rejects(exec('init',{...approved,public:true}),/DAV_CONFLICT/)
+  queue('one')
+  const first=call('run',approved)
+  assert.throws(()=>call('run',approved),/EEXIST/)
+  assert.equal((await first).pushed,1)
+  assert.equal((await exec('refresh',approved)).received,1)
+  assert.equal((await call('run',approved)).pushed,0)
+  const reads=state.gets
+  const item=call('query',{query:'Approved'}).items[0]
+  assert.equal(call('query',{entryId:item.id}).items[0].id,item.id)
+  assert.equal(state.gets,reads)
+  assert.equal(state.puts,2)
+  const change=exec('configure',{...dav,url:'https://dav.invalid/other/',confirm:true})
+  assert.notEqual(change.profile,profile)
+  assert.equal(call('query').total,0)
+  await assert.rejects(exec('probe'),/DAV_AUTH/)
+  assert.equal(state.gets,reads)
+})
+
+test('WebDAV refuses invalid ETags, redirects and unsafe updates and keeps uncertain writes queued',async t=>{
+  const {exec,call,queue}=setup(t),state=mockDav(t)
+  const {profile}=exec('configure',{...dav,confirm:true})
+  const ok={profile,confirm:true}
+  await exec('init',{...ok,public:true})
+  queue('one')
+  for(const [key,bad,code] of [['code',302,'DAV_TARGET'],['code',403,'DAV_AUTH'],['duplicate',true,'DAV_CONFLICT'],
+    ['etag','W/"weak"','DAV_CONFLICT'],['etag',null,'DAV_CONFLICT'],['body','not json','DAV_FORMAT'],['ignored',true,'DAV_CONFLICT']]){
+    const prior=state[key]
+    state[key]=bad
+    await assert.rejects(call('run',ok),e=>e.message===code)
+    state[key]=prior
+    assert.equal(state.puts,1)
+    assert.equal(call('status').pending,1)
+  }
+  state.conflict=true
+  await assert.rejects(call('run',ok),/DAV_CONFLICT/)
+  state.conflict=false
+  state.lost=true
+  await assert.rejects(call('run',ok),e=>e.message==='DAV_NETWORK')
+  assert.equal(call('status').pending,1)
+  assert.equal(state.puts,3)
+  assert.equal((await call('run',ok)).pushed,0)
+  assert.equal(call('status').pending,0)
+  assert.equal(state.puts,3)
+})
+
+test('offline GitLab and self-hosted SSH use isolated identities, verified hosts and the remote object format',async t=>{
+  const {base,exec,call,queue}=setup(t)
+  const repo=path.join(base,'fixture.git')
+  const local=(...args)=>child.execFileSync('git',args,{encoding:'utf8',windowsHide:true,cwd:base,
+    env:{...process.env,GIT_ALLOW_PROTOCOL:'file',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:path.join(base,'empty')}}).trim()
+  local('init','--quiet','--bare','--template=',repo)
+  const spawn=child.spawnSync
+  let target='git@gitlab.com:group/team/notes.git',observed=[]
+  t.mock.method(child,'spawnSync',(exe,args,opts)=>{
+    assert.ok(path.isAbsolute(exe)&&/^git(?:\.exe)?$/i.test(path.basename(exe)))
+    if(args[0]==='--version')return spawn(exe,args,opts)
+    if(['ls-remote','push','fetch'].includes(args[0])){
+      assert.ok(args.includes(target))
+      const {env}=opts
+      assert.equal(env.RTA_HUB_TEST_PASSWORD,undefined)
+      assert.equal(env.SSH_AUTH_SOCK,undefined)
+      if(target.startsWith('https:')){
+        assert.equal(env.GIT_CONFIG_KEY_3,'http.followRedirects')
+        assert.equal(env.GIT_CONFIG_VALUE_3,'false')
+      }else{
+        assert.match(env.GIT_SSH_COMMAND,/-F none .*StrictHostKeyChecking=yes .*IdentityAgent=none .*IdentitiesOnly=yes/)
+        assert.ok(env.HUB_SSH_KEY||env.GIT_SSH_COMMAND.includes('IdentityFile=none'))
+        observed.push(fs.readFileSync(env.HUB_KNOWN_HOSTS,'utf8'))
+      }
+    }
+    return spawn(exe,args.map(x=>x===target?repo:x),{...opts,env:{...opts.env,GIT_ALLOW_PROTOCOL:'file'}})
+  })
+  let profile=exec('configure',{url:target,provider:'gitlab',confirm:true}).profile
+  assert.equal(exec('probe').empty,true)
+  exec('init',{profile,confirm:true,public:true})
+  assert.equal(local('--git-dir='+repo,'for-each-ref','--format=%(refname)'),ref)
+  queue('first')
+  assert.equal(call('run',{profile,confirm:true}).pushed,1)
+  assert.ok(observed.every(line=>line.startsWith('gitlab.com ssh-ed25519 ')))
+  target='https://lab.invalid:8443/group/team/notes.git'
+  assert.equal(exec('probe',{provider:'gitlab',url:target,expectedProfile:profile}).hub,true)
+  assert.equal(exec('profile').profile,profile)
+  const keyPath=path.join(base,'.ssh/restart-toolset','host-'+hash('gitlab.com:22'),'id_ed25519')
+  fs.mkdirSync(path.dirname(keyPath),{recursive:true})
+  fs.writeFileSync(keyPath,'fixture')
+  target='ssh://git@lab.invalid:2222/team/data/notes.git'
+  assert.throws(()=>exec('probe',{provider:'ssh',url:target,keyPath,expectedProfile:profile}),/GIT_HOST_KEY/)
+  const cfg=exec('configure',{url:target,provider:'ssh',confirm:true})
+  assert.throws(()=>exec('probe'),/GIT_HOST_KEY/)
+  fs.writeFileSync(cfg.knownHostsPath,'[lab.invalid]:2222 ssh-ed25519 '+'A'.repeat(64)+'\n')
+  assert.equal(exec('probe').hub,true)
+  assert.match(observed.at(-1),/^\[lab\.invalid\]:2222 /)
+  assert.equal(call('query').total,0)
+  profile=cfg.profile
+  assert.equal(exec('refresh',{profile,confirm:true}).received,1)
+})
+
+test('a populated SHA-256 Git repository stays SHA-256 through fetch, audit and push',t=>{
+  const {base,exec,call,queue}=setup(t)
+  const repo=path.join(base,'repo.git')
+  const git=(args,input)=>child.execFileSync('git',args,{encoding:'utf8',input,windowsHide:true,cwd:base,
+    env:{...process.env,GIT_ALLOW_PROTOCOL:'file',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:path.join(base,'empty')}}).trim()
+  git(['init','-q','--bare','--object-format=sha256','--template=',repo])
+  const runGit=(args,input)=>git(['--git-dir='+repo,'-c','user.name=Test','-c','user.email=local@example.invalid',...args],input)
+  const blob=runGit(['hash-object','-w','--stdin'],'{"schema":1,"items":[]}')
+  const sub=runGit(['mktree'],'100644 blob '+blob+'\tindex.json\n')
+  const tree=runGit(['mktree'],'040000 tree '+sub+'\thub\n')
+  runGit(['update-ref',ref,runGit(['commit-tree',tree,'-m','fixture'])])
+  const target='git@gitlab.com:demo/team/notes.git'
+  const spawn=child.spawnSync
+  t.mock.method(child,'spawnSync',(exe,args,opts)=>{
+    assert.ok(path.isAbsolute(exe)&&/^git(?:\.exe)?$/i.test(path.basename(exe)))
+    return spawn(exe,args.map(x=>x===target?repo:x),{...opts,env:{...opts.env,GIT_ALLOW_PROTOCOL:'file'}})
+  })
+  const {profile}=exec('configure',{provider:'gitlab',url:target,confirm:true})
+  assert.equal(exec('probe').objectFormat,'sha256')
+  queue('first')
+  assert.equal(call('run',{profile,confirm:true}).head.length,64)
+  assert.equal(exec('refresh',{profile,confirm:true}).received,1)
+  assert.equal(call('query').total,1)
+})
+
+test('Git invokes a stand-in SSH transport with the exact server path and port, without ever using the network',t=>{
+  const {base,exec,call,queue}=setup(t)
+  const repo=path.join(base,'bare'),keyPath=path.join(base,'dedicated'),standin=path.join(base,'fixture.cjs')
+  fs.writeFileSync(keyPath,'fixture')
+  const target='ssh://service@code.invalid:2222/srv/git/notes'
+  child.execFileSync('git',['init','-q','--bare','--template=',repo],{cwd:base,windowsHide:true,
+    env:{...process.env,GIT_ALLOW_PROTOCOL:'file',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:path.join(base,'empty')}})
+  fs.writeFileSync(standin,[
+    "const args=process.argv.slice(2),command=args.pop()",
+    "if(!['git-upload-pack','git-receive-pack'].some(c=>command===c+\" '/srv/git/notes'\"))process.exit(1)",
+    "if(args.pop()!=='service@code.invalid'||args.pop()!=='2222'||args.pop()!=='-p')process.exit(2)",
+    "const op=command.startsWith('git-receive-pack')?'receive-pack':'upload-pack'",
+    "process.exit(require('node:child_process').spawnSync(process.env.MOCK_GIT,[op,process.env.MOCK_BARE],{stdio:'inherit'}).status??3)"
+  ].join('\n'))
+  const spawn=child.spawnSync
+  let auth=false
+  t.mock.method(child,'spawnSync',(exe,args,opts)=>{
+    assert.ok(path.isAbsolute(exe)&&/^git(?:\.exe)?$/i.test(path.basename(exe)))
+    if(args[0]==='--version')return spawn(exe,args,opts)
+    const env={...opts.env,GIT_SSH_COMMAND:'"$MOCK_NODE" "$MOCK_SCRIPT"',MOCK_NODE:process.execPath.replaceAll('\\','/'),
+      MOCK_SCRIPT:standin.replaceAll('\\','/'),MOCK_GIT:exe,MOCK_BARE:repo}
+    if(auth){
+      assert.equal(env.GIT_ALLOW_PROTOCOL,'ssh')
+      assert.equal(env.HUB_SSH_KEY,keyPath.replaceAll('\\','/'))
+    }else assert.equal(env.GIT_ALLOW_PROTOCOL,'none')
+    return spawn(exe,args,{...opts,env})
+  })
+  exec('configure',{url:'git@github.com:example/legacy.git',confirm:true})
+  assert.throws(()=>exec('probe'),/GIT_KEY_REQUIRED/)
+  auth=true
+  const {profile,knownHostsPath}=exec('configure',{provider:'ssh',url:target,keyPath,confirm:true})
+  fs.writeFileSync(knownHostsPath,'[code.invalid]:2222 ssh-ed25519 '+'A'.repeat(64)+'\n')
+  assert.equal(exec('probe').empty,true)
+  exec('init',{profile,confirm:true,public:true})
+  queue('first')
+  assert.equal(call('run',{profile,confirm:true}).pushed,1)
+  assert.equal(exec('refresh',{profile,confirm:true}).received,1)
+})

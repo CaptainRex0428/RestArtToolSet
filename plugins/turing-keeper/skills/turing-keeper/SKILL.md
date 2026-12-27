@@ -1,6 +1,6 @@
 ---
 name: turing-keeper
-description: Use for a Keeper runtime check, private ideas, sources, versioned knowledge or routine project milestones in Turing Keeper. Skip design analysis, task-specific design recall, general questions, unrelated editing and remote services.
+description: "使用 Turing Keeper 检查运行环境，整理项目私有灵感、资料来源、知识版本和日常里程碑。设计分析、按任务回顾设计、普通问答、无关编辑及远程服务不在此范围内。"
 ---
 
 # Turing Keeper

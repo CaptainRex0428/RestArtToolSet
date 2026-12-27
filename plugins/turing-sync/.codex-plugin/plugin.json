@@ -1,13 +1,19 @@
 {
   "name": "turing-sync",
-  "version": "0.7.0",
-  "description": "Configure roots, review local indexes and exchange approved project notes and asset metadata through a private folder or the separately approved public GitHub Hub.",
+  "version": "0.7.1",
+  "description": "配置本机目录，核对项目索引，通过私有文件夹交换已批准的项目记录和资产信息。向 GitHub Hub 公开发布需另行确认。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Turing Sync",
-    "shortDescription": "核对本地资源，按授权将选中的项目记录同步到 GitHub Hub。",
+    "shortDescription": "核对项目资源，预览本机索引变化和同步范围。",
     "developerName": "RestArtToolSet",
-    "category": "Developer Tools"
+    "category": "Developer Tools",
+    "longDescription": "查看本机目录和项目配置，按授权交换项目记录和资产信息。私有同步与 GitHub Hub 公开发布分别确认。",
+    "defaultPrompt": [
+      "查看这台电脑的工具目录和开发目录。",
+      "预览当前项目的本机索引变化。",
+      "查一下通过私有文件夹收到的项目记录。"
+    ]
   }
 }

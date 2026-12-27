@@ -4,11 +4,11 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.8.0](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
-| [Turing Keeper 0.4.0](plugins/turing-keeper/README.md) | 记灵感，整理项目经验，提炼和查找有文件依据的设计决定 |
-| [Turing Sync 0.7.0](plugins/turing-sync/README.md) | 管理工程分配、资产引用和本机目录，跨设备交换设置与记录 |
-| [Turing MCP 0.4.0](plugins/turing-mcp/README.md) | 统一查询已授权的项目记录和资源，预览通用能力的修改建议 |
-| [Turing Distill 0.2.0](plugins/turing-distill/README.md) | 从选定的项目文件中提炼方法，检查依赖，保留项目自己的规则 |
+| [Turing Manager 0.9.0](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
+| [Turing Keeper 0.4.1](plugins/turing-keeper/README.md) | 记灵感，整理项目经验，提炼和查找有文件依据的设计决定 |
+| [Turing Sync 0.7.1](plugins/turing-sync/README.md) | 管理工程分配、资产引用和本机目录，跨设备交换设置与记录 |
+| [Turing MCP 0.4.1](plugins/turing-mcp/README.md) | 统一查询已授权的项目记录和资源，预览通用能力的修改建议 |
+| [Turing Distill 0.2.1](plugins/turing-distill/README.md) | 从选定的项目文件中提炼方法，检查依赖，保留项目自己的规则 |
 | [Turing Catalog 0.2.0](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [3D 0.1.0](plugins/turing-three-d/README.md) | 三维建模、服装、虚幻引擎和游戏开发，还可以核对网格、材质和导出结果 |
 | [Design](plugins/turing-design/README.md)、[Development](plugins/turing-development/README.md)、[Media](plugins/turing-media/README.md)、[Education](plugins/turing-education/README.md)、[Operations](plugins/turing-operations/README.md)、[Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 这 7 个包均可安装、分配给项目。19 个方向待蒸馏，暂时没有可调用的技能。 |
@@ -30,7 +30,9 @@ codex plugin add turing-manager@restart-toolset
 
 已安装 Manager 的用户可以在 Codex 里说「管理我的插件」。进入 **插件管理 → 市场更新 → 立即检查**。看到「可更新」后，核对版本，点「更新全部已装插件」并确认。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.8.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
+在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
+
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.9.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 

@@ -1,6 +1,6 @@
 ---
 name: project-adapter
-description: "Review a reversible project-local shared master or a bound feature-pack overlay. Use for 共用母版, 项目适配 or 回滚适配."
+description: "审查项目内可回退的共用母版，或已绑定功能包的项目定制规则。适用于「共用母版」「项目适配」「回滚适配」。"
 ---
 
 # Review shared entries and rollback

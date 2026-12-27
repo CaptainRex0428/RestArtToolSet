@@ -14,7 +14,7 @@ const errors={
  KNOWLEDGE_TEST:'未能连接到已保存的仓库。请核对 Git、网络、仓库权限和本机认证。',
  PINNED:'有工程指定了插件版本。请先核对工程分配。',RECOVERY:'上次更新未完成。请保留 CODEX_HOME 中的 .restart-toolset-update 目录，核对文件后再操作。',NETWORK:'暂时无法访问 GitHub。请检查网络和代理。',TIMEOUT:'操作超时。请先核对当前版本。',ROOTS_REQUIRED:'请先在「工具与开发目录」核对并设置两处有效目录。',ASSET_UNSAFE:'请使用不含凭据或参数的来源。安装与验证只填写文字说明。',ASSET_INVALID_PATH:'工具路径从 ${TOOLS_ROOT}/ 开始，工程路径从 ${DEV_ROOT}/ 开始。请用正斜杠。',ASSET_INVALID_INPUT:'请检查编号、类别、版本和必填项。',ASSET_DUPLICATE_ID:'该编号已经登记。',ASSET_DUPLICATE_LOCATION:'该逻辑路径已经登记。',ASSET_DUPLICATE_SOURCE:'同名同来源的资产已登记，请直接引用。',ASSET_UNAVAILABLE:'资产或授权已变化，请重新打开登记页。',ASSET_ALREADY_ATTACHED:'该工程已引用这项资产。',SYNC:'请在「插件管理」安装或启用 Sync。',BUSY:'请等本机当前操作结束后重试。',INPUT:'请重新选择要操作的项目。',STALE:'配置或预览已变化，请重新核对。',SOURCE:'市场来源或缓存不匹配。请在 Codex 核对来源和版本。',CLI:'未找到 Codex 命令。可回到插件目录点「＋」安装。',ACCESS:'当前权限或配置不允许这项操作，请先核对授权和配置冲突。'}
 const pluginNames={'turing-mcp':'Turing MCP','turing-keeper':'Keeper','turing-sync':'Sync','turing-manager':'Manager','turing-distill':'Distill','turing-catalog':'Catalog','turing-design':'Design','turing-three-d':'3D','turing-development':'Development','turing-media':'Media','turing-education':'Education','turing-operations':'Operations','turing-sales':'Sales','turing-career':'Career'}
-const titles={usage:'核对本机观察范围',knowledge:'核对知识库设置',register:'登记到本机',attach:'为此工程添加引用',detach:'解除此工程的引用',strict:'更改未授权工程的处理方式',project:'写入当前目录的插件开关',rollback:'回退当前目录的插件开关',defaultOff:'默认关闭用户层的受管插件',restoreDefaults:'恢复用户级插件开关',install:'安装所选插件',updateAll:'更新全部已装插件',newPlugin:'安装新插件',policy:'核对本机更新设置',add:'添加 RestArtToolSet 市场'}
+const titles={launch:'核对启动会话设置',usage:'核对本机观察范围',knowledge:'核对知识库设置',register:'登记到本机',attach:'为此工程添加引用',detach:'解除此工程的引用',strict:'更改未授权工程的处理方式',project:'写入当前目录的插件开关',rollback:'回退当前目录的插件开关',defaultOff:'默认关闭用户层的受管插件',restoreDefaults:'恢复用户级插件开关',install:'安装所选插件',updateAll:'更新全部已装插件',newPlugin:'安装新插件',policy:'核对本机更新设置',add:'添加 RestArtToolSet 市场'}
 const status={ready:'已启用',disabled:'已关闭',missing:'未安装',unverified:'待核对'}
 const reason={SCOPE_OVERLAP:'多个工程共用或嵌套此目录，无法单独写入。',SCOPE_TOML_CONFLICT:'该配置有手动改动或格式冲突。',SCOPE_DRIFT:'范围设置已变化，请先核对手动修改。',SCOPE_UNSAFE_PATH:'目录或配置文件不符合安全要求。',SCOPE_NOT_INSTALLED:'请先安装并启用 Manager、Keeper 和 Sync。',SCOPE_STRICT_REQUIRED:'请先启用严格模式。'}
 const flag=v=>v===true?'明确开启':v===false?'明确关闭':'沿用上级'
@@ -146,6 +146,10 @@ async function showPage(next,focus='',preferred){
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.page===page)))
  $('workspace').hidden=true
  $('overview').replaceChildren()
+ if(page==='launch'){
+  $('guide').hidden=true
+  return launchSettings()
+ }
  if(page==='graph'){
   if(latest)drawUpdates(latest)
   $('guide').hidden=true
@@ -168,7 +172,44 @@ async function showPage(next,focus='',preferred){
  $('workspace').hidden=false
  await workspace.open(page,focus,preferred)
 }
+const launchLabels={archive:'自动归档',keep:'保留会话',delete:'永久删除'}
+let launchState
+function launchHostNote(host){
+ if(host==='local')return '已连接 Codex 默认本机控制通道。处理前仍要核对会话状态和写入权限。'
+ if(host==='independent')return '当前使用独立服务。若 Codex 仍占用会话写入权，管理器会保留会话，不会强行接管。'
+ return '未能确认本机控制通道。只有连接到 Codex 默认本机控制通道，或原服务已释放会话写入权，才可能自动处理。'
+}
+async function launchSettings(){
+ const s=launchState=await post('launch')
+ const host=$('overview')
+ const unavailable=s.reason==='missingCli'?'未找到受支持的 Codex 命令行程序。':'未能核实 Codex 版本或钩子信任状态。'
+ const status=s.mode==='keep'?'本机将保留启动会话。':s[s.mode]?'本次钩子检查通过。下次启动时还要核验会话和写入权限，符合条件才会'+launchLabels[s.mode]+'。':unavailable+'本机会保留会话。'
+ host.innerHTML='<section class="panel"><div class="between"><h1>启动会话</h1>'+chip('仅本机')+'</div>'+
+  '<p>新建对话，只说「打开管理器」。等星图加载完成、本轮结束后，Manager 才会核对这条会话。</p>'+
+  '<p>有其他消息、任务、附件或子会话，或无法核实条件时，会话都会保留。已有对话不受影响。</p>'+
+  '<div class="updateOptions"><label>处理方式<select id="launchMode">'+Object.entries(launchLabels).map(([id,title])=>
+   '<option value="'+id+'" '+(id===s.mode?'selected':'')+'>'+title+(id==='archive'?'（默认）':'')+'</option>').join('')+
+  '</select></label>'+btn('launch','预览更改','disabled',true)+'</div>'+
+  '<p role="status" id="launchStatus">'+(s.valid?status:'无法核实本机设置，会话将保留。请检查本机设置文件后重新打开管理器。')+'</p>'+
+  '<p id="launchHost" class="'+(s.host==='independent'?'warn':'sub')+'">'+launchHostNote(s.host)+'</p>'+
+  '<p class="warn" id="launchRisk" hidden>永久删除后无法恢复。即使本机暂不支持，保存后也会在满足条件时生效。</p>'+
+  '<details class="launchHooks"><summary>如何核对 Codex 钩子</summary><p>在 Codex 插件中打开 Turing Manager，查看「钩子」，下列六项都必须启用并受信任。管理器不会替你授权。</p>'+
+  '<ul>'+['SessionStart','UserPromptSubmit','PostToolUse','SubagentStart','Interrupt','Stop'].map(name=>'<li>'+name+' · 必需</li>').join('')+
+  '</ul><p>确认后请另开新对话。未能核实启动条件时，会话会保留。</p></details></section>'
+ const select=$('launchMode')
+ select.disabled=!s.valid
+ select.onchange=()=>{
+  host.querySelector('[data-act="launch"]').disabled=!s.valid||select.value===s.mode
+  $('launchRisk').hidden=select.value!=='delete'
+  $('launchStatus').textContent=select.value===s.mode||!s.valid?status:
+   select.value!=='keep'&&!s[select.value]?unavailable+'可以保存偏好，会话暂时保留。':'预览并确认后，从下次新建对话起生效。'
+ }
+ if(s.valid)select.onchange()
+}
 function describe(v){
+ if(v.action==='launch')return '<p>'+launchLabels[v.before]+' → '+launchLabels[v.mode]+'</p>'+
+  '<p>只影响这台电脑上以后新建、仅发送「打开管理器」的对话。现有对话不变。无法核验或不支持时保留会话。</p>'+
+  (v.mode==='delete'?'<label class="deleteConsent warn"><input type="checkbox" id="deleteConsent"><span>我确认永久删除符合条件的新会话，删除后无法恢复。确认后会先归档，再次核验通过后才删除。暂不支持时，偏好会在支持后生效。</span></label>':'')
  if(v.action==='usage')return '<p>'+esc(v.name)+' · '+esc(v.projectId)+'</p>'+v.roots.map(root=>'<code>'+esc(root)+'</code>').join('')+
   (v.enabled?'<p>仅在这台电脑上，记录以上目录中能核实来源的入口读取、技能脚本执行和 MCP 调用。记录包含资源标识、版本、时间和结果，不保存提示词、命令原文、文件内容或绝对路径。</p><small>须在 Codex 中信任 Turing MCP 的 PostToolUse。关闭后停止记录并隐藏历史，已有记录仍保存在本机。</small>':
   '<p>停止为此项目记录新事件并隐藏历史。已有记录仍保存在本机。</p>')
@@ -190,8 +231,9 @@ async function click(b){
  if(action==='inspect'){selected=b.dataset.id;await matrix();$('overview').querySelector('.root')?.scrollIntoView({block:'center'});return}
  if(action==='requirements')return checkTools()
  if(action==='refresh'){selected='';return showPage(page)}
- const type=action==='usage'?'usage':action==='knowledge'?'knowledge':['register','attach','detach'].includes(action)?'asset':['add','install'].includes(action)?'market':['policy','newPlugin','updateAll'].includes(action)?'updates':'scope'
+ const type=action==='launch'?'launch':action==='usage'?'usage':action==='knowledge'?'knowledge':['register','attach','detach'].includes(action)?'asset':['add','install'].includes(action)?'market':['policy','newPlugin','updateAll'].includes(action)?'updates':'scope'
  const args=action==='knowledge'?knowledge.draft():{action}
+ if(action==='launch'){delete args.action;args.mode=$('launchMode').value;args.revision=launchState.revision}
  if(action==='usage'){delete args.action;args.projectId=b.dataset.id;args.enabled=b.dataset.enable==='true'}
  if(action==='policy'){
   args.intervalHours=Number($('updateInterval').value)
@@ -222,6 +264,10 @@ async function click(b){
  $('prompt').textContent=titles[action]
  $('change').innerHTML=describe(review.view)
  $('approve').disabled=review.view.changes?.length===0
+ if(action==='launch'&&args.mode==='delete'){
+  $('approve').disabled=true
+  $('deleteConsent').onchange=()=>{$('approve').disabled=!$('deleteConsent').checked}
+ }
  $('review').showModal()
 }
 function cancelKnowledge(){
@@ -235,13 +281,19 @@ $('approve').onclick=()=>act(async()=>{
   $('review').close()
   throw Error('STALE')
  }
+ const consent={}
+ if(action==='launch'&&review.view.mode==='delete'){
+  if(!$('deleteConsent').checked)return
+  consent.confirmDelete=true
+ }
  review=null
  $('review').close()
  document.dispatchEvent(new Event('managementchange'))
- const result=await post('confirm',{ticket,confirm:true})
+ const result=await post('confirm',{ticket,confirm:true,...consent})
  if(action==='usage'){await localPages.open();return msg('已保存本机观察设置。')}
  selected=''
  await showPage(page,page==='projects'?info.currentId:'')
+ if(action==='launch')return msg('已保存本机偏好。现有对话不受影响。')
  if(result.updates){
   policyDirty=false
   drawUpdates(result.updates)
@@ -366,4 +418,10 @@ $('updateInterval').onchange=$('autoUpdate').onchange=()=>{
  if(latest)drawUpdates(latest)
 }
 $('updateReport').onclick=e=>{const b=e.target.closest('button');if(b)act(()=>click(b))}
-act(async()=>{await refresh();await showPage(info.page,info.currentId)}).finally(()=>readUpdates())
+act(async()=>{
+ await refresh()
+ await showPage(info.page,info.currentId)
+ if(info.page==='graph')requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(page==='graph'&&document.visibilityState==='visible'&&$('benchContent')?.getClientRects().length)post('pageReady').catch(()=>{})
+ }))
+}).finally(()=>readUpdates())

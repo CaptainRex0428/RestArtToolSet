@@ -1,3 +1,5 @@
+import {launchPlan,saveLaunch,readLaunchSettings} from './launch-settings.mjs'
+import {launchCapabilities} from './launch-policy.mjs'
 import {usagePlan,saveUsage} from './usage-settings.mjs'
 import {packErrors,packService} from './pack-service.mjs'
 import {featurePackages} from './project-policy.mjs'
@@ -139,11 +141,20 @@ function controller(input,now,updater,openFolder,pickFolder){
    check(['probe','mirror'].includes(data.action)&&data.confirm===true)
    return knowledge[data.action](data.revision)
   }
+  if(op==='launch'){
+   only(data,[])
+   let capabilities
+   try{capabilities=await launchCapabilities()}catch{}
+   const reason=['missingCli','requiresVerification'].includes(capabilities?.reason)?capabilities.reason:'unverified'
+   const host=['local','independent'].includes(capabilities?.host)?capabilities.host:'unknown'
+   const checked=reason==='requiresVerification'&&host!=='unknown'
+   return {...readLaunchSettings(),reason,host,archive:checked&&capabilities.archive===true,delete:checked&&capabilities.delete===true}
+  }
   if(op==='summary')return summarize()
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.8.0')]
+   const reports=[requirementsStatus('turing-manager','0.9.0')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -194,7 +205,11 @@ function controller(input,now,updater,openFolder,pickFolder){
    only(data,['type','args'])
    const {type,args}=data
    let view,plan,approval
-   if(type==='usage'){
+   if(type==='launch'){
+    only(args,['mode','revision'])
+    plan=launchPlan(args)
+    view=plan
+   }else if(type==='usage'){
     only(args,['projectId','enabled'])
     plan=usagePlan(args)
     view={action:'usage',projectId:args.projectId,enabled:args.enabled,name:plan.name,roots:plan.roots}
@@ -232,10 +247,13 @@ function controller(input,now,updater,openFolder,pickFolder){
    return {ticket,view}
   }
   check(op==='confirm')
-  only(data,['ticket','confirm'])
   const held=review
   review=null
   check(held&&held.until>now()&&data.confirm===true&&held.ticket===data.ticket,'STALE')
+  const destructive=held.type==='launch'&&held.plan.mode==='delete'
+  only(data,destructive?['ticket','confirm','confirmDelete']:['ticket','confirm'])
+  if(destructive)check(data.confirmDelete===true,'INPUT')
+  if(held.type==='launch')return saveLaunch(held.plan)
   ws.invalidate()
   if(held.type==='usage')return saveUsage(held.args,held.plan)
   if(held.type==='knowledge')return knowledge.save(held.plan)
@@ -254,13 +272,13 @@ function controller(input,now,updater,openFolder,pickFolder){
  return {request,isUpdate:()=>review?.type==='updates',expire(){ws.invalidate();packages.expire();moves.expire();review=null}}
 }
 
-export function dashboard({openBrowser=launch,openFolder=launch,pickFolder=nativePicker,now=Date.now,updaterFactory=createUpdater}={}){
+export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,openFolder=launch,pickFolder=nativePicker,now=Date.now,updaterFactory=createUpdater}={}){
  const assets=new Map(['index.html','app.js','knowledge.js','packages.js','workspace.js','moves.js','app.css','workspace.css','workbench.js','workbench.css','graph.js','graph.css'].map(n=>[n,readFileSync(new URL(n,import.meta.url))]))
  const pagesById=new Map(),invites=new Map()
  let server,origin,timer,busy=false,opening,updater,usingPackages=false
  function prune(){
   for(const [k,c] of invites)if(c.until<=now())invites.delete(k)
-  for(const [k,c] of pagesById)if(c.until<=now()){c.app.expire();pagesById.delete(k)}
+  for(const [k,c] of pagesById)if(c.until<=now()){c.controller?.abort();c.app.expire();pagesById.delete(k)}
  }
  async function handle(req,res){
   const reject=n=>res.writeHead(n).end()
@@ -280,7 +298,7 @@ export function dashboard({openBrowser=launch,openFolder=launch,pickFolder=nativ
    invites.delete(entry[1])
    const id=nonce().slice(0,24),key=nonce()
    const base='/panel/'+id+'/'
-   pagesById.set(id,{app:controller(invite.input,now,updater,openFolder,pickFolder),until:now()+idle,key})
+   pagesById.set(id,{receipt:invite.receipt,loaded:false,app:controller(invite.input,now,updater,openFolder,pickFolder),until:now()+(invite.receipt?120000:idle),key})
    res.writeHead(303,{Location:base,'Set-Cookie':'tm_'+id+'='+key+'; HttpOnly; SameSite=Strict; Path='+base})
    return res.end()
   }
@@ -292,6 +310,7 @@ export function dashboard({openBrowser=launch,openFolder=launch,pickFolder=nativ
   if(req.method==='GET'){
    const content=assets.get(file||'index.html')
    if(!content||file==='index.html')return reject(404)
+   if(!file)entryData.loaded=true
    const type=!file?'text/html':file.endsWith('.js')?'text/javascript':'text/css'
    return res.writeHead(200,{'Content-Type':type+'; charset=utf-8'}).end(content)
   }
@@ -305,7 +324,22 @@ export function dashboard({openBrowser=launch,openFolder=launch,pickFolder=nativ
    }
    const body=JSON.parse(Buffer.concat(chunks).toString('utf8'))
    check(pagesById.get(id)===entryData&&entryData.until>now(),'STALE')
-   if(!(body?.op==='updates'&&body.data?.action==='status'))entryData.until=now()+idle
+   if(body?.op==='pageReady'){
+    only(body,['op','data'])
+    only(body.data,[])
+    check(entryData.loaded&&entryData.summary&&entryData.graph&&!entryData.reported,'STALE')
+    entryData.reported=true
+    entryData.until=now()+idle
+    const receipt=entryData.receipt
+    entryData.receipt=null
+    if(receipt&&onReady){
+     entryData.controller=new AbortController()
+     const {signal}=entryData.controller
+     Promise.resolve().then(()=>onReady(receipt,{signal})).catch(()=>{})
+    }
+    return json({ready:true})
+   }
+   if(!entryData.receipt&&!(body?.op==='updates'&&body.data?.action==='status'))entryData.until=now()+idle
    if(body?.op==='workspace'&&body.data?.op==='autoStop')return json(await entryData.app.request(body))
    if(body?.op==='updates'&&body.data?.action==='status')return json(await entryData.app.request(body))
    check(!busy,'BUSY')
@@ -314,14 +348,19 @@ export function dashboard({openBrowser=launch,openFolder=launch,pickFolder=nativ
    if(changing&&!updateOperation)check(!['install','update'].includes(updater.status().busy),'BUSY')
    busy=true
    usingPackages=changing&&!updateOperation
-   try{return json(await entryData.app.request(body))}finally{busy=false;usingPackages=false}
+   try{
+    const result=await entryData.app.request(body)
+    if(body.op==='summary'&&entryData.loaded)entryData.summary=true
+    if(body.op==='local'&&entryData.summary)entryData.graph=true
+    return json(result)
+   }finally{busy=false;usingPackages=false}
   }catch(e){return json({error:safeErrors.includes(e.message)?e.message:'FAILED'},422)}
  }
  function close(){
   clearInterval(timer)
   updater?.close()
   updater=null
-  for(const row of pagesById.values())row.app.expire()
+  for(const row of pagesById.values()){row.controller?.abort();row.app.expire()}
   pagesById.clear();invites.clear()
   server?.close();server?.closeAllConnections()
   server=null;origin=null
@@ -335,14 +374,14 @@ export function dashboard({openBrowser=launch,openFolder=launch,pickFolder=nativ
    server.once('error',reject)
    server.listen(0,host,()=>{
     origin='http://'+host+':'+server.address().port
-    timer=setInterval(()=>{prune();if(!busy&&!invites.size&&!pagesById.size)close()},30000)
+    timer=setInterval(()=>{prune();if(!busy&&!invites.size&&!pagesById.size)close()},pruneEvery)
     timer.unref()
     resolve()
    })
   })
   try{await opening}finally{opening=null}
  }
- async function open(input={}){
+ async function open(input={},receipt=null){
   only(input,['page','snapshot','currentId'])
   const page=input.page??'graph'
   check(pages.includes(page))
@@ -358,7 +397,7 @@ export function dashboard({openBrowser=launch,openFolder=launch,pickFolder=nativ
    updater.start()
   }
   const ticket=nonce()
-  invites.set(ticket,{input:{page,snapshot,currentId:input.currentId},until:now()+30000})
+  invites.set(ticket,{receipt:onReady&&input.page==='graph'?receipt:null,input:{page,snapshot,currentId:input.currentId},until:now()+30000})
   let opened=false
   try{opened=await openBrowser(origin+'/open/'+ticket)}catch{}
   if(!opened)invites.delete(ticket)

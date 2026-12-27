@@ -1,0 +1,77 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --disable-warning=ExperimentalWarning \"$PLUGIN_ROOT/launch-policy-hook.mjs\"",
+            "commandWindows": "node --disable-warning=ExperimentalWarning -e \"import(require('node:url').pathToFileURL(require('node:path').join(process.env.PLUGIN_ROOT,'launch-policy-hook.mjs')).href)\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --disable-warning=ExperimentalWarning \"$PLUGIN_ROOT/launch-policy-hook.mjs\"",
+            "commandWindows": "node --disable-warning=ExperimentalWarning -e \"import(require('node:url').pathToFileURL(require('node:path').join(process.env.PLUGIN_ROOT,'launch-policy-hook.mjs')).href)\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^mcp__turing_manager__manager_open$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --disable-warning=ExperimentalWarning \"$PLUGIN_ROOT/launch-policy-hook.mjs\"",
+            "commandWindows": "node --disable-warning=ExperimentalWarning -e \"import(require('node:url').pathToFileURL(require('node:path').join(process.env.PLUGIN_ROOT,'launch-policy-hook.mjs')).href)\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --disable-warning=ExperimentalWarning \"$PLUGIN_ROOT/launch-policy-hook.mjs\"",
+            "commandWindows": "node --disable-warning=ExperimentalWarning -e \"import(require('node:url').pathToFileURL(require('node:path').join(process.env.PLUGIN_ROOT,'launch-policy-hook.mjs')).href)\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --disable-warning=ExperimentalWarning \"$PLUGIN_ROOT/launch-policy-hook.mjs\"",
+            "commandWindows": "node --disable-warning=ExperimentalWarning -e \"import(require('node:url').pathToFileURL(require('node:path').join(process.env.PLUGIN_ROOT,'launch-policy-hook.mjs')).href)\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --disable-warning=ExperimentalWarning \"$PLUGIN_ROOT/launch-policy-hook.mjs\"",
+            "commandWindows": "node --disable-warning=ExperimentalWarning -e \"import(require('node:url').pathToFileURL(require('node:path').join(process.env.PLUGIN_ROOT,'launch-policy-hook.mjs')).href)\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: turing-mcp
-description: "Before project work in a configured and authorized workspace, use Turing MCP to retrieve relevant evidence and check granted capabilities, search across Keeper and Sync, resolve project rules, review implementation proposals, or preview explicit knowledge, distillation, catalog and project installation requests. Trigger for 用 Turing MCP 查询, 检查资产是否重复, or 预览通用能力改动. Do not use for arbitrary commands, unrelated work, automatic writes, or remote access."
+description: "在已配置且获授权的项目中，开始任务前先用 Turing MCP 查找相关依据、核对已授权能力。可跨 Keeper 和 Sync 检索，解析项目规则，审阅实施提案，按明确请求预览知识入库、蒸馏、工具收录和项目安装。适用于「用 Turing MCP 查询」「检查资产是否重复」「预览通用能力改动」。不执行任意命令、无关任务、自动写入或远程访问。"
 ---
 
 # Turing MCP

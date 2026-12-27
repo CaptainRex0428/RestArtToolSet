@@ -89,7 +89,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.4.0')
+  assert.equal(rpc[0].result.serverInfo.version,'0.4.1')
   assert.equal(rpc[1].result.tools.length,11)
   assert.ok(rpc[1].result.tools.every(t=>/[\p{Script=Han}]/u.test(t.description)))
   assert.ok(rpc[1].result.tools.every(t=>t.annotations.readOnlyHint&&!t.annotations.openWorldHint))

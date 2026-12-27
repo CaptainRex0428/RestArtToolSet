@@ -5,7 +5,7 @@ import {reason,check} from './access.mjs'
 import {promptHook} from './prompt-hook.mjs'
 import {run,tools} from './gateway.mjs'
 
-const name='turing-mcp',version='0.4.0'
+const name='turing-mcp',version='0.4.1'
 function call(key,data){
   preflight(name,version,key)
   return run(key,data)

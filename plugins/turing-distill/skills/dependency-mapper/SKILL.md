@@ -1,6 +1,6 @@
 ---
 name: dependency-mapper
-description: "Trace nested skill, agent, hook, plugin, MCP and code dependencies from selected files. Use for 依赖链 or 间接引用."
+description: "从选定文件追踪技能、智能体、钩子、插件、MCP 和代码之间的多层依赖。适用于「依赖链」「间接引用」。"
 ---
 
 # Trace indirect references

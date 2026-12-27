@@ -1,6 +1,6 @@
 ---
 name: turing-sync
-description: Check Sync requirements, manage private sidebar project settings, review recovery or contribution plans, configure DEV_ROOT, TOOLS_ROOT or TURING_TEMP_ROOT, review local project inventory, exchange approved project records and asset metadata through a private folder, search received records, or manage explicitly approved public GitHub Hub synchronization. Use only for explicit runtime checks, configuration, inventory, exchange or lookup requests.
+description: "仅在明确要求检查运行环境、配置、盘点、交换或查找时使用 Turing Sync。可管理侧边栏项目的私有设置，核对恢复与贡献计划，配置 DEV_ROOT、TOOLS_ROOT 或 TURING_TEMP_ROOT，检查本机项目清单，通过私有文件夹交换已批准的项目记录和资产信息，查找收到的记录。公开同步到 GitHub Hub 需单独明确批准。"
 ---
 
 Use the bundled turing_sync MCP tools. If unavailable, use Node with the absolute path to sync.mjs two levels above this file, with the operation and a JSON argument or UTF-8 stdin. No package installation is required.

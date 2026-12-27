@@ -1,6 +1,6 @@
 ---
 name: capability-builder
-description: "Create a reviewable project-local Skill or Agent candidate from selected evidence. Use for 生成技能候选 or 生成代理草案."
+description: "依据选定文件，在项目内起草可供审核的技能或智能体。适用于「生成技能候选」「生成代理草案」。"
 ---
 
 # Prepare an inactive candidate

@@ -1,6 +1,6 @@
 ---
 name: integrity-validator
-description: "Verify current adaptation integrity, provenance and rollback readiness. Use for 完整性复查 or 母版失效检查."
+description: "复核当前适配是否完整、来源能否追溯、能否回退。适用于「完整性复查」「母版失效检查」。"
 ---
 
 # Validate the installed result

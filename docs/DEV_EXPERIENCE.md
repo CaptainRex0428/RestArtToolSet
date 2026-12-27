@@ -272,3 +272,31 @@
 - Cause — Discovery retained the original identifier but workspace ingestion still required UUIDs.
 - Fix — Validate exact sidebar identifiers with the Sync allowlist throughout ingestion and reference lookup. Count and skip invalid automatic rows independently.
 - Boundary — Reject malformed host submissions as a unit. Do not infer a project ID from its label or merge peers sharing a directory.
+
+## Manager 0.9.0 · 启动会话与面板生命周期
+
+- 现象　启动任务结束后，已打开的本机面板可能断开。浏览器进程启动成功也不能证明星图已加载。
+- 根因　MCP 的标准输入关闭时直接停止了同进程的 HTTP 服务。之前仅检查了系统打开浏览器的请求。
+- 修法　用独立进程运行临时回环服务。MCP 断开只释放控制通道，显式关闭和页面空闲过期仍会停止服务。首屏成功读取清单并可见后，页面在原会话内发送一次加载回执。
+- 边界　回执只证明本次页面加载。自动归档或删除还须在任务结束后独立核验。缺少支持、证据或明确的删除确认时保留会话。
+
+## Manager 0.9.0 · Windows 目录占用
+
+- 现象　关闭启动任务后，Windows 偶尔无法清理隔离目录，报告 EPERM。
+- 根因　独立进程继承启动目录，即使关闭监听，退出前仍会占用原路径。
+- 修法　启动子进程时使用 Node 可执行文件所在目录作为工作目录，插件入口始终使用绝对路径。
+- 边界　不在运行时目录写入配置或缓存。用独立 MCP 进程退出后的真实 HTTP 请求及超时断开验证。
+
+## Manager 0.9.0 · 共享宿主的识别和写入限制
+
+- 现象　同版 Codex 在独立服务上能完成握手，在共享宿主上却可能被误判为不兼容。即便核验通过，独立服务仍可能遇到 active writer 错误。
+- 根因　共享宿主的 userAgent 前缀取决于首个接入的客户端。原服务持有会话写入权时，第二个服务不能代为写入。thread/list 的 includeAttachedThreads 参数也不能用于无搜索词查询。
+- 修法　核对本机配置根与协议版本，允许不同的客户端名前缀。优先使用默认本机控制通道，独立服务受限时保留会话。无搜索词时只按目标 ID 和具体关系查询，省略 includeAttachedThreads。
+- 边界　钩子检查通过不代表已有写入权。握手或请求失败后不切换写入服务，不直接操作 Codex 存储。未确认结果时不自动重试。
+
+## Manager 0.9.0 · Windows 归档导致面板中断
+
+- 现象　面板能跨过 MCP 标准输入关闭，真实 Windows 宿主归档时却仍可能中断。
+- 根因　归档时宿主会回收 MCP 进程树。单独使用 detached 不能保证进程在该场景下继续运行。MCP 工作目录也可能是安装目录，不能用来认定项目归属。
+- 修法　用已信任的 UserPromptSubmit 钩子为符合条件的请求预热一个独立进程。只在回环地址监听，通过一次性双向校验后接收请求。PostToolUse 核实该次调用后才转交快照，页面加载后才出具回执。
+- 边界　无唯一对应关系、超时、钩子未受信或回执缺失时保留会话。未接到请求的预热进程在 120 秒后退出。验证时分别覆盖输入关闭和真实归档。

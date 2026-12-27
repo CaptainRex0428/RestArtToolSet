@@ -1,6 +1,6 @@
 ---
 name: method-distiller
-description: "Extract reusable methods and compare source-backed implementations. Use for 提炼通用做法 or 多种实现对照."
+description: "提炼可复用的方法，对照有源码依据的实现方案。适用于「提炼通用做法」「多种实现对照」。"
 ---
 
 # Write a reusable method

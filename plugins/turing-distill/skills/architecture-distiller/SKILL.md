@@ -1,6 +1,6 @@
 ---
 name: architecture-distiller
-description: "Derive an editable architecture diagram and its evidence from an authorized project. Use for 架构蒸馏 or 可编辑流程图."
+description: "根据已授权项目的资料绘制可编辑的架构图，标注依据。适用于「架构蒸馏」「可编辑流程图」。"
 ---
 
 # Build a Mermaid flowchart

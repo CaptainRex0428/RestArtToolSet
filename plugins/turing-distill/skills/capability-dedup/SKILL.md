@@ -1,6 +1,6 @@
 ---
 name: capability-dedup
-description: "Compare potential duplicates by trigger, purpose, body and transitive dependencies. Use for 技能去重 or 同名冲突."
+description: "逐项比较触发条件、用途、正文和间接依赖，判断能力是否重复。适用于「技能去重」「同名冲突」。"
 ---
 
 # Decide whether to share

@@ -5,11 +5,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {randomUUID} from 'node:crypto'
-import {fileURLToPath} from 'node:url'
+import {fileURLToPath,pathToFileURL} from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {dashboard} from '../plugins/turing-manager/server.mjs'
+import {independentPanel} from '../plugins/turing-manager/panel-process.mjs'
+import {trustedHooks} from '../plugins/turing-manager/launch-policy-app.mjs'
+import {readLaunchSettings} from '../plugins/turing-manager/launch-settings.mjs'
 import {inventory,enabled} from '../plugins/turing-manager/installed.mjs'
 import {runtime} from '../plugins/turing-manager/market.mjs'
 
@@ -51,12 +54,12 @@ function offlineUpdates(){
  const status=()=>({busy:null,lastChecked:null,intervalHours:0,autoUpdate:false,updates:[],newPlugins:[],restart:false,revision:null})
  return {start(){},close(){},status}
 }
-async function fixture(t,input={},updaterFactory=offlineUpdates){
+async function fixture(t,input={},updaterFactory=offlineUpdates,onReady=null,receipt=null){
  let time=Date.now(),entry
  const openedFolders=[]
- const d=dashboard({now:()=>time,updaterFactory,openFolder:async dir=>{openedFolders.push(dir);return true},openBrowser:async url=>{entry=url;return true}})
+ const d=dashboard({now:()=>time,updaterFactory,onReady,openFolder:async dir=>{openedFolders.push(dir);return true},openBrowser:async url=>{entry=url;return true}})
  t.after(()=>d.close())
- const result=await d.open(input)
+ const result=await d.open(input,receipt)
  assert.equal(result.opened,true)
  assert.doesNotMatch(JSON.stringify(result),/127\.0\.0\.1|https?:|[a-f0-9]{32}/)
  const origin=new URL(entry).origin
@@ -90,7 +93,7 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.8.0')
+ assert.equal(rows[0].serverInfo.version,'0.9.0')
  assert.equal(rows[1].tools.length,9)
  assert.deepEqual(rows[1].tools.slice(-2).map(t=>t.name),['manager_install_preview','manager_install_apply'])
  assert.deepEqual(JSON.parse(rows[2].content[0].text),{running:false,sessions:0})
@@ -592,11 +595,11 @@ test('local views restrict ownership to exact market, containment and direct pac
  assert.equal(scoped({nodes:nodes.slice(1),edges},true).nodes.length,0)
 })
 
-test('the graph is Manager home and its settings dropdown keeps the seven configuration pages in order',()=>{
+test('the graph is Manager home and its settings dropdown keeps the eight configuration pages in order',()=>{
  const html=fs.readFileSync(path.join(pkg('turing-manager'),'index.html'),'utf8')
  const tabs=html.match(/<nav id="tabs"[\s\S]+?<\/nav>/)[0]
  assert.deepEqual([...tabs.matchAll(/data-page="([^"]+)"/g)].map(m=>m[1]),
-  ['projects','matrix','roots','knowledge','assets','plugins','settings'])
+  ['projects','matrix','roots','knowledge','assets','plugins','settings','launch'])
  assert.match(html,/本地可视化/)
  const localPage=fs.readFileSync(path.join(pkg('turing-manager'),'workbench.js'),'utf8')
  assert.match(localPage,/<h1>项目星图<\/h1>/)
@@ -605,7 +608,7 @@ test('the graph is Manager home and its settings dropdown keeps the seven config
   assert.ok(commands.split('\n').some(line=>line.includes(phrase)&&line.includes('→ page "graph"')))
  }
  assert.match(commands,/list_projects/)
- assert.match(fs.readFileSync(path.join(pkg('turing-manager'),'manager.mjs'),'utf8'),/automatically reads the local Codex project registry/)
+ assert.match(fs.readFileSync(path.join(pkg('turing-manager'),'manager.mjs'),'utf8'),/自动读取本机 Codex 项目注册表/)
  assert.match(html,/id="settingsToggle" aria-expanded="false" aria-controls="tabs"/)
  assert.match(tabs,/ hidden>/)
  assert.doesNotMatch(tabs,/离线工作台/)
@@ -1038,4 +1041,147 @@ test('usage opt-in is reviewed, local and revocable; static links never count as
  await confirm(stale,false)
  await post('preview',{type:'usage',args:{projectId,enabled:true}},false)
  assert.equal(events(await graph(0)).length,0)
+})
+
+test('every Manager hook shown as required must be enabled and trusted',async()=>{
+ const app=fs.readFileSync(path.join(pkg('turing-manager'),'app.js'),'utf8')
+ const names=Object.keys(JSON.parse(fs.readFileSync(path.join(pkg('turing-manager'),'hooks/hooks.json'))).hooks)
+ assert.equal(names.length,6)
+ assert.ok(names.every(name=>app.includes("'"+name+"'")))
+ const hooks=names.map(name=>({pluginId:'turing-manager@restart-toolset',eventName:name[0].toLowerCase()+name.slice(1),
+  source:'plugin',handlerType:'command',enabled:true,trustStatus:'trusted',matcher:name==='PostToolUse'?'^mcp__turing_manager__manager_open$':null}))
+ const check=list=>trustedHooks(async()=>({data:[{errors:[],hooks:list}]}))
+ await check(hooks)
+ for(const row of hooks){
+  await assert.rejects(check(hooks.filter(x=>x!==row)))
+  await assert.rejects(check(hooks.map(x=>x===row?{...x,enabled:false}:x)))
+  await assert.rejects(check(hooks.map(x=>x===row?{...x,trustStatus:'untrusted'}:x)))
+ }
+})
+
+test('launch notices distinguish the default control channel from an independent writer',()=>{
+ const app=fs.readFileSync(path.join(pkg('turing-manager'),'app.js'),'utf8')
+ const note=runInNewContext(app.slice(app.indexOf('function launchHostNote('),app.indexOf('async function launchSettings('))+';launchHostNote')
+ assert.match(note('independent'),/仍占用会话写入权.*保留会话/)
+ assert.match(note('local'),/已连接 Codex 默认本机控制通道/)
+ assert.match(note('unknown'),/未能确认本机控制通道/)
+ assert.equal(note('untrusted'),note('unknown'))
+})
+
+test('launch preferences are local, revision-bound and require separate irreversible consent',async t=>{
+ const {home,codex}=isolate(t,false)
+ const a=await fixture(t),b=await fixture(t)
+ const file=path.join(home,'.turing/toolset/manager/launch.json')
+ const preview=async (client,mode)=>client.post('preview',{type:'launch',args:{mode,revision:(await client.post('launch')).revision}})
+ const confirm=(client,{ticket},consent=false,ok=true)=>client.post('confirm',{ticket,confirm:true,...consent?{confirmDelete:true}:{}},ok)
+ assert.deepEqual(readLaunchSettings(),{mode:'archive',revision:'default',valid:true})
+ assert.deepEqual(await a.post('launch'),{...readLaunchSettings(),archive:false,delete:false,reason:'missingCli',host:'unknown'})
+ const first=await preview(a,'delete')
+ assert.equal(fs.existsSync(file),false)
+ await confirm(a,first,false,false)
+ await confirm(a,first,true,false)
+ const stale=await preview(b,'delete')
+ const preferred=await preview(a,'keep')
+ await confirm(a,preferred)
+ await confirm(b,stale,true,false)
+ assert.equal((await b.post('launch')).mode,'keep')
+ const pending=await preview(a,'delete')
+ a.advance(120001)
+ await confirm(a,pending,true,false)
+ const next=await preview(a,'delete')
+ await confirm(a,next,true)
+ assert.equal(readLaunchSettings().mode,'delete')
+ await confirm(a,next,true,false)
+ const rev=readLaunchSettings().revision
+ await confirm(b,await preview(b,'archive'))
+ assert.notEqual(readLaunchSettings().revision,rev)
+ assert.equal(readLaunchSettings().mode,'archive')
+ assert.equal(fs.existsSync(codex),false)
+ fs.writeFileSync(file,'{"mode":"delete"}')
+ assert.deepEqual(readLaunchSettings(),{mode:'keep',revision:'invalid',valid:false})
+ await a.post('preview',{type:'launch',args:{mode:'delete',revision:'invalid'}},false)
+ assert.equal(fs.readFileSync(file,'utf8'),'{"mode":"delete"}')
+})
+
+test('launch receipt requires an authenticated graph document, successful first render and one ready signal',async t=>{
+ isolate(t,false)
+ let signal
+ const receipts=[],ready=(r,ctx)=>{signal=ctx.signal;receipts.push(r)},receipt={token:randomUUID()}
+ const a=await fixture(t,{page:'graph'},offlineUpdates,ready,receipt)
+ await a.post('pageReady',{},false)
+ await a.post('summary')
+ await a.post('local',{})
+ await a.post('pageReady',{},false)
+ assert.equal((await fetch(a.url,{headers:a.headers})).status,200)
+ await a.post('summary')
+ await a.post('pageReady',{},false)
+ await a.post('local',{})
+ await a.post('pageReady',{receipt},false)
+ assert.equal(receipts.length,0)
+ await a.post('pageReady',{})
+ assert.deepEqual(receipts,[receipt])
+ assert.equal(signal.aborted,false)
+ await a.post('pageReady',{},false)
+ a.d.close()
+ assert.equal(signal.aborted,true)
+ const b=await fixture(t,{page:'plugins'},offlineUpdates,ready,receipt)
+ await fetch(b.url,{headers:b.headers})
+ await b.post('summary')
+ await b.post('local',{})
+ await b.post('pageReady',{})
+ assert.equal(receipts.length,1)
+ const expired=await fixture(t,{page:'graph'},offlineUpdates,ready,receipt)
+ expired.advance(120001)
+ assert.equal((await fetch(expired.url,{headers:expired.headers})).status,403)
+})
+
+test('independent dashboard survives MCP release, closes explicitly and stops on expiry',async t=>{
+ const {dir}=isolate(t,false)
+ const worker=path.join(dir,'worker.mjs')
+ const ipc=pathToFileURL(path.join(pkg('turing-manager'),'panel-process.mjs')).href
+ const pathFile=path.join(dir,'panel-url'),clock=path.join(dir,'clock')
+ fs.writeFileSync(clock,'0')
+ fs.writeFileSync(worker,[
+  "import fs from 'node:fs'",
+  'import {runPanelWorker} from '+JSON.stringify(ipc),
+  offlineUpdates.toString(),
+  'runPanelWorker({pruneEvery:50,now:()=>Number(fs.readFileSync('+JSON.stringify(clock)+',"utf8")),updaterFactory:offlineUpdates,openBrowser:url=>{fs.writeFileSync('+JSON.stringify(pathFile)+',url);return true}})'
+ ].join('\n'))
+ const service=independentPanel(worker)
+ const open=async ()=>{
+  const result=await service.open({page:'plugins'})
+  assert.equal(result.opened,true)
+  assert.doesNotMatch(JSON.stringify(result),/127\.0\.0\.1|launchToken/)
+  const entry=fs.readFileSync(pathFile,'utf8')
+  const res=await fetch(entry,{redirect:'manual'})
+  return {url:new URL(res.headers.get('location'),entry),headers:{cookie:res.headers.get('set-cookie').split(';')[0]}}
+ }
+ try{
+  const a=await open()
+  assert.deepEqual(await service.status(),{running:true,sessions:1})
+  assert.deepEqual(await service.close(),{running:false})
+  await assert.rejects(fetch(a.url,{headers:a.headers}))
+  // Run the real MCP stdin loop in a separate process. EOF must leave its
+  // detached worker serving the one-use page after the MCP process has exited.
+  const mcpFile=pathToFileURL(path.join(pkg('turing-manager'),'manager.mjs')).href
+  const driver=[
+   'import {mcp} from '+JSON.stringify(mcpFile),
+   'import {independentPanel} from '+JSON.stringify(ipc),
+   'await mcp(independentPanel('+JSON.stringify(worker)+'))'
+  ].join('\n')
+  const input=JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'manager_open',arguments:{page:'plugins'}}})+'\n'
+  const reply=execFileSync(process.execPath,['--input-type=module','-e',driver],{cwd:dir,input,encoding:'utf8',timeout:10000,windowsHide:true})
+  assert.equal(JSON.parse(JSON.parse(reply).result.content[0].text).opened,true)
+  assert.doesNotMatch(reply,/127\.0\.0\.1|launchToken/)
+  const entry=fs.readFileSync(pathFile,'utf8')
+  const res=await fetch(entry,{redirect:'manual'})
+  const b={url:new URL(res.headers.get('location'),entry),headers:{cookie:res.headers.get('set-cookie').split(';')[0]}}
+  assert.equal((await fetch(b.url,{headers:b.headers})).status,200)
+  fs.writeFileSync(clock,'3600001')
+  for(let i=0;i<60;i++){
+   try{await fetch(b.url,{headers:b.headers})}catch{return}
+   await new Promise(resolve=>setTimeout(resolve,50))
+  }
+  assert.fail('listener did not expire')
+ }finally{await service.close()}
 })

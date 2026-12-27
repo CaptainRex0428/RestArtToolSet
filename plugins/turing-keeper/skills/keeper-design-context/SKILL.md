@@ -1,6 +1,6 @@
 ---
 name: keeper-design-context
-description: "Recall relevant Turing Keeper design decisions before planning or modifying an authorized project feature. Use for 继续上次设计, 为什么这样设计, or 修改前查项目约束. Skip general questions, unrelated work, and requests to capture a new decision."
+description: "规划或修改已授权项目的功能前，用 Turing Keeper 查找相关设计决策。适用于「继续上次设计」「为什么这样设计」「修改前查项目约束」。不处理普通问答、无关工作或新决策记录。"
 ---
 
 # Keeper Design Context

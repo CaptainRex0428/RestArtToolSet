@@ -1,6 +1,6 @@
 ---
 name: standard-distiller
-description: "Turn approved project conventions into independently testable checklist rules. Use for 规范提炼 or 检查项冲突."
+description: "将已批准的项目规范整理成清单，每一条都可单独验证。适用于「规范提炼」「检查项冲突」。"
 ---
 
 # Build an auditable checklist

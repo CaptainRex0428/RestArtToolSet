@@ -1,6 +1,6 @@
 ---
 name: keeper-design-distill
-description: "Use Turing Keeper to distill or audit design decisions and architecture from selected project evidence, including 提炼项目设计, 整理模块决策, or 检查设计是否过时. Skip ordinary progress notes and task-only lookups."
+description: "用 Turing Keeper 从选定的项目资料中提炼或复核设计决策与架构。适用于「提炼项目设计」「整理模块决策」「检查设计是否过时」。不处理日常进度记录或只查询本次任务背景的请求。"
 ---
 
 # Keeper Design Distill

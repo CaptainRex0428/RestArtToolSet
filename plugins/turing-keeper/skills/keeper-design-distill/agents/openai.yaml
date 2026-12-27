@@ -1,4 +1,4 @@
 interface:
-  display_name: "Keeper Design Distill"
-  short_description: "Review selected evidence and draft a private design finding."
-  default_prompt: "Use $keeper-design-distill. Review the selected files and prepare a private design draft."
+  display_name: "Keeper 设计提炼"
+  short_description: "核对选定资料，起草项目私有的设计记录。"
+  default_prompt: "请用 $keeper-design-distill 核对我选的文件，起草一份项目私有的设计记录。"

@@ -1,6 +1,6 @@
 ---
 name: experience-distiller
-description: "Document or retrieve a verified fix from the original error. Use for 排错经验提炼 or 按原报错查找."
+description: "从原始报错出发，记录或检索已经验证的修复办法。适用于「排错经验提炼」「按原报错查找」。"
 ---
 
 # Recover or record a fix

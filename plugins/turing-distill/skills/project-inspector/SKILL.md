@@ -1,6 +1,6 @@
 ---
 name: project-inspector
-description: "Inspect project capabilities, extract selected tools, classify directions or assess an independent new project direction. Use for 盘点项目能力, 提取工具, 查已有方向 or 新方向独立性检查."
+description: "盘点项目能力，提取选定工具，核对已有分类，评估是否需要独立的新方向。适用于「盘点项目能力」「提取工具」「查已有方向」「新方向独立性检查」。"
 ---
 
 # Inventory a selected area

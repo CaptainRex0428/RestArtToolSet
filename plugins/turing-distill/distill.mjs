@@ -34,11 +34,11 @@ const scope=['projectId','root']
 const common=[...scope,'id','action']
 const options=['paths','citations','designRef','record','candidate','pack','overlay','body','direction']
 const tools=[
-  tool('status','Read the project index. Use directions=true to see scopes or direction to assess a proposal without saving it.',scope,['directions','direction']),
-  tool('inspect','Inspect selected paths or recheck an existing groupId and resolve its original entries. No execution or changes.',scope,['paths','groupId']),
-  tool('search','Search local records with query or terms. Only when explicitly selected for knowledge or contribution, provide select and purpose instead. No transmission or writes.',scope,['query','terms','history','offset','limit','select','purpose']),
-  tool('preview','Preview a record, candidate, tool extraction, project direction, adaptation, update or rollback. Review structure and any local pending Catalog entries together. No writes.',common,options),
-  tool('apply','Apply the exact preview only after explicit user approval, preserving scope and source hashes.',[...common,'previewId','expiresAt','confirm'],options)
+  tool('status','读取项目索引。用 directions=true 查看各方向范围，或传入 direction 评估提案，不保存。',scope,['directions','direction']),
+  tool('inspect','检查选定路径，或用 groupId 复核已有分组并定位原始入口。不运行代码，不改文件。',scope,['paths','groupId']),
+  tool('search','用 query 或 terms 搜索本机记录。仅当用户明确选定入库或贡献对象时，改用 select 和 purpose。不传输、不写入。',scope,['query','terms','history','offset','limit','select','purpose']),
+  tool('preview','预览记录、候选能力、工具提取、项目方向、适配、更新或回退。一起核对项目结构与本机 Catalog 待审条目，不写入。',common,options),
+  tool('apply','仅在用户明确批准后应用原预览，保持范围和源文件哈希一致。',[...common,'previewId','expiresAt','confirm'],options)
 ]
 const error=e=>/^[A-Z_]{3,50}$/.test(e?.message)?e.message:'CHECK_INPUT_OR_PATHS'
 function call(op,input){

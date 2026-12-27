@@ -4,10 +4,10 @@ import {installation,packErrors} from './pack-service.mjs'
 import {featurePackages} from './project-policy.mjs'
 import readline from 'node:readline'
 import {pathToFileURL} from 'node:url'
-import {dashboard} from './server.mjs'
+import {independentPanel} from './panel-process.mjs'
 import {requirementsStatus,preflight} from './requirements.mjs'
 
-const version='0.8.0'
+const version='0.9.0'
 const string={type:'string'}
 const schema=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false})
 const project=schema({projectId:string,projectKind:{const:'local',type:'string'},hostId:{const:'local',type:'string'},label:string,path:string,rootPaths:{type:'array',items:string,minItems:1,maxItems:64}},['projectId','projectKind','hostId','label','path','rootPaths'])
@@ -42,16 +42,16 @@ function runInstall(op,data){
  return installation(op,data)
 }
 const tools=[
- {name:'manager_open',description:'Open Turing Manager on this desktop. Manager automatically reads the local Codex project registry from CODEX_HOME and uses a host list_projects snapshot when supplied. It shows every local project as read-only metadata without reading project contents, binding projects, or uploading data. Local preferences control official marketplace checks and previously approved updates.',inputSchema:schema({
+ {name:'manager_open',description:'在本机打开 Turing Manager。自动读取本机 Codex 项目注册表，来源为 CODEX_HOME。若宿主提供 list_projects 快照，则补充显示。只读展示所有本机项目的元数据，不读取项目正文，不自动关联或上传。按本机偏好检查官方市场并执行已批准的更新。',inputSchema:schema({
   page:{type:'string',enum:['projects','matrix','plugins','settings','assets','roots','knowledge','workbench','graph']},currentId:string,
   snapshot:schema({schemaVersion:{type:'integer',const:2},projects:{type:'array',items:project,maxItems:256}},['schemaVersion','projects'])
  })},
- {name:'manager_status',description:'Check this Manager process without opening a page.',inputSchema:schema({})},
- {name:'manager_close',description:'Close only this Manager server and its pages after explicit approval.',inputSchema:schema({confirm:{type:'boolean',const:true}},['confirm'])},
- {name:'manager_requirements_status',description:'Read the local Node.js requirement. No installations.',inputSchema:schema({})},
+ {name:'manager_status',description:'检查本次 Manager 服务状态，不打开页面。',inputSchema:schema({})},
+ {name:'manager_close',description:'用户明确批准后，仅关闭本次 Manager 服务和对应页面。',inputSchema:schema({confirm:{type:'boolean',const:true}},['confirm'])},
+ {name:'manager_requirements_status',description:'查看本机 Node.js 运行要求，不安装软件。',inputSchema:schema({})},
  ...structureTools,installTool(false),installTool(true)
 ]
-export async function mcp(service=dashboard()){
+export async function mcp(service=independentPanel()){
  const send=(id,result)=>console.log(JSON.stringify({jsonrpc:'2.0',id,result}))
  const fail=(id,code,message)=>console.log(JSON.stringify({jsonrpc:'2.0',id,error:{code,message}}))
  try{
@@ -68,8 +68,8 @@ export async function mcp(service=dashboard()){
     try{
      let value
      if(params?.name==='manager_open')value=await service.open(data)
-     else if(params?.name==='manager_close'&&Object.keys(data).length===1&&data.confirm===true)value=service.close()
-     else if(params?.name==='manager_status'&&!Object.keys(data).length)value=service.status()
+     else if(params?.name==='manager_close'&&Object.keys(data).length===1&&data.confirm===true)value=await service.close()
+     else if(params?.name==='manager_status'&&!Object.keys(data).length)value=await service.status()
      else if(params?.name==='manager_requirements_status'&&!Object.keys(data).length)value=requirementsStatus('turing-manager',version)
      else if(structureTools.some(t=>t.name===params?.name))value=await structure(params.name.slice(8),data)
      else if(['manager_install_preview','manager_install_apply'].includes(params?.name))value=await runInstall(params.name.slice(8),data)
@@ -81,7 +81,7 @@ export async function mcp(service=dashboard()){
     }
    }else fail(id,-32601,'Method not found')
   }
- }finally{service.close()}
+ }finally{if(service.release)service.release();else await service.close()}
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  if(process.argv[2]==='mcp')await mcp()

@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-distill",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "skills": [
     {
       "skillId": "architecture-distiller",
       "entry": "SKILL.md",
-      "description": "Derive an editable architecture diagram and its evidence from an authorized project. Use for 架构蒸馏 or 可编辑流程图.",
-      "fingerprint": "38825be94d5b8412b173892307d6d180ae1e2039a218c4f41c2f8f4dfc46aade",
+      "description": "根据已授权项目的资料绘制可编辑的架构图，标注依据。适用于「架构蒸馏」「可编辑流程图」。",
+      "fingerprint": "9d5396808a5d8811e91da1df6467b97621ef7c375c728e1a12f505072097e5d7",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 649,
-          "sha256": "6fd676ee983040642ce45803289bf0946d090f9d4618310b6bfdd2c84789ebdb",
+          "bytes": 650,
+          "sha256": "03b9dc57c3466decb66a9dfa7f0094b199a66c76f744cc260f54d3137692068c",
           "links": [
             {
               "label": "Build a Mermaid flowchart",
@@ -42,13 +42,13 @@
     {
       "skillId": "capability-builder",
       "entry": "SKILL.md",
-      "description": "Create a reviewable project-local Skill or Agent candidate from selected evidence. Use for 生成技能候选 or 生成代理草案.",
-      "fingerprint": "d9d7289b5f14d584d861e4587cfab47e9652a3dc52bcc6e523408020fa956cc5",
+      "description": "依据选定文件，在项目内起草可供审核的技能或智能体。适用于「生成技能候选」「生成代理草案」。",
+      "fingerprint": "c390e392f3bb8942baf43f89b50f4b4007ef31c740f9d1faba2bf469e9236d9e",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 657,
-          "sha256": "f0b98f9c4a98bad3fbc14fd1aca296399c2c8482c7fc5d59e012368edd9293f5",
+          "bytes": 660,
+          "sha256": "2c0cd03db77b59373573b460a11179012da7a02714e50cea0d91828753cfcecc",
           "links": [
             {
               "label": "Prepare an inactive candidate",
@@ -78,13 +78,13 @@
     {
       "skillId": "capability-dedup",
       "entry": "SKILL.md",
-      "description": "Compare potential duplicates by trigger, purpose, body and transitive dependencies. Use for 技能去重 or 同名冲突.",
-      "fingerprint": "9239bbc0354d5ea41b9966620bde4a675f86ffa7b16a2eb51e59a169bfd02e8c",
+      "description": "逐项比较触发条件、用途、正文和间接依赖，判断能力是否重复。适用于「技能去重」「同名冲突」。",
+      "fingerprint": "472fbd1c0a9a9c9b2d29a75188f4b3bfcbfa01205e17218308b6727bc93e7af6",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 628,
-          "sha256": "dbe89258f08eb79baaa3ff3b4eee396b08a532d27b9c9bda1b97a4114a0ad19e",
+          "bytes": 642,
+          "sha256": "c84b3b5e241f92ef5173cda7a107e6564ab4d27e17e2446f98a49a91118af6d4",
           "links": [
             {
               "label": "Decide whether to share",
@@ -114,13 +114,13 @@
     {
       "skillId": "dependency-mapper",
       "entry": "SKILL.md",
-      "description": "Trace nested skill, agent, hook, plugin, MCP and code dependencies from selected files. Use for 依赖链 or 间接引用.",
-      "fingerprint": "14bdf032166cbc2d777d67b005b676c4442209e6ca04f340c136516745d4a5c3",
+      "description": "从选定文件追踪技能、智能体、钩子、插件、MCP 和代码之间的多层依赖。适用于「依赖链」「间接引用」。",
+      "fingerprint": "beb91201d1245011fe398557aa61e7b15ce424c7d647914d382e78d41483cee3",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 625,
-          "sha256": "e7854cb5d32941668e95ca451a04ef852eb5f085e8548e3f98145a54fd55634e",
+          "bytes": 645,
+          "sha256": "4ff400cc80f1ba1e23620c349257e64ae3740f6ba6e946a8aedf463ba012be3b",
           "links": [
             {
               "label": "Trace indirect references",
@@ -150,13 +150,13 @@
     {
       "skillId": "experience-distiller",
       "entry": "SKILL.md",
-      "description": "Document or retrieve a verified fix from the original error. Use for 排错经验提炼 or 按原报错查找.",
-      "fingerprint": "aa3c238ddea4415721809fde0576dd9957d12ea90c83f8806d687b0df4a8bd2d",
+      "description": "从原始报错出发，记录或检索已经验证的修复办法。适用于「排错经验提炼」「按原报错查找」。",
+      "fingerprint": "38663dddfff4e85ced4e12b3ff95a019e7c3b88b0fc9a02e1cb533a405e1ea2f",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 635,
-          "sha256": "fcc4065f02513e1b42985153a99497a35b164d6d6fc25ae00ba82b5fe1d1704d",
+          "bytes": 654,
+          "sha256": "89ff29eff257791ad239c755e0906b6f4610c5b3a6c164f7910c4305b74616dd",
           "links": [
             {
               "label": "Recover or record a fix",
@@ -186,13 +186,13 @@
     {
       "skillId": "integrity-validator",
       "entry": "SKILL.md",
-      "description": "Verify current adaptation integrity, provenance and rollback readiness. Use for 完整性复查 or 母版失效检查.",
-      "fingerprint": "984343474b4a26735f013b06ff29ef17894a63c77d66340629fce9f684d4d2a1",
+      "description": "复核当前适配是否完整、来源能否追溯、能否回退。适用于「完整性复查」「母版失效检查」。",
+      "fingerprint": "f9df7c1fa83a232622bd81efbaef63a0a6d0e5a211486062dfa29b4dfdf257bf",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 620,
-          "sha256": "88a70c4df6f17e2a26c1ebd0a5a6641d8d362f75d1d8462f8ceb3f22609a6ed2",
+          "bytes": 628,
+          "sha256": "5fac7a653784a23d5e8197ff4b3b3a7c118cafa6a78a6f2a97be9d16ebd35498",
           "links": [
             {
               "label": "Validate the installed result",
@@ -222,13 +222,13 @@
     {
       "skillId": "method-distiller",
       "entry": "SKILL.md",
-      "description": "Extract reusable methods and compare source-backed implementations. Use for 提炼通用做法 or 多种实现对照.",
-      "fingerprint": "fc8ce8f18f4dad71bfd33dea7965aa2c65232b268400afc8b983b1af2f05b8a4",
+      "description": "提炼可复用的方法，对照有源码依据的实现方案。适用于「提炼通用做法」「多种实现对照」。",
+      "fingerprint": "6ec1b9a51399d4a7f30e2b76a2a70af7ffe60729045f7ff3c4c643bde7e17ca3",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 617,
-          "sha256": "949a57a8ea6c31650ab46f02fcbe8031773c6144023a4ad18de38fdaae874122",
+          "bytes": 626,
+          "sha256": "c2ea4707b0c56ee7ef760f79029bcb14b060957c0b8d34d4408943b09ef54fb5",
           "links": [
             {
               "label": "Write a reusable method",
@@ -258,13 +258,13 @@
     {
       "skillId": "project-adapter",
       "entry": "SKILL.md",
-      "description": "Review a reversible project-local shared master or a bound feature-pack overlay. Use for 共用母版, 项目适配 or 回滚适配.",
-      "fingerprint": "533c5fd6e53725a25d33fefad5a2bf5ace1185f50d97032d39b0c379a3fda541",
+      "description": "审查项目内可回退的共用母版，或已绑定功能包的项目定制规则。适用于「共用母版」「项目适配」「回滚适配」。",
+      "fingerprint": "cc454de49a41e5e446bde16baaab1676b1d6ef9a27622570c9cd54321d96a5e8",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 676,
-          "sha256": "6f75644e2b96f13b84c675f2e15635e425c1479ccb28db61fb1dd7b15b274b44",
+          "bytes": 697,
+          "sha256": "d3a820677bbf5080235c5e50c332965a43311e2d33447b213f809122396de8de",
           "links": [
             {
               "label": "Review shared entries and rollback",
@@ -294,13 +294,13 @@
     {
       "skillId": "project-inspector",
       "entry": "SKILL.md",
-      "description": "Inspect project capabilities, extract selected tools, classify directions or assess an independent new project direction. Use for 盘点项目能力, 提取工具, 查已有方向 or 新方向独立性检查.",
-      "fingerprint": "b3623c58765ee5fcb3ae57521ef44782b7662d3bf85dc5f88df6ae8ac1e58402",
+      "description": "盘点项目能力，提取选定工具，核对已有分类，评估是否需要独立的新方向。适用于「盘点项目能力」「提取工具」「查已有方向」「新方向独立性检查」。",
+      "fingerprint": "d1d291a476ee06bf04b6c4dd229abc5dfc678e96efbcabc3232de7d39a63c5c0",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 850,
-          "sha256": "5015394dd12a59c815e83d082cba3fe45c9f1d56dbdbbe6e3a6f53720d04a67c",
+          "bytes": 849,
+          "sha256": "73309820f2d68ad84981de36654407691ea1c2f5a83f1f2f8d26b672de75d4b9",
           "links": [
             {
               "label": "Inventory a selected area",
@@ -330,13 +330,13 @@
     {
       "skillId": "standard-distiller",
       "entry": "SKILL.md",
-      "description": "Turn approved project conventions into independently testable checklist rules. Use for 规范提炼 or 检查项冲突.",
-      "fingerprint": "a9e363df521be104f3b8f586df974388bc4cac2b7faf96bd8faab2dad5cba908",
+      "description": "将已批准的项目规范整理成清单，每一条都可单独验证。适用于「规范提炼」「检查项冲突」。",
+      "fingerprint": "04643e49b37d2eac8552ef1eda35937580b9d6d5499fdb4e8a522ee976e7d536",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 636,
-          "sha256": "073d42efefa88e8f4b0a90dd6f493ef00b8b09e3cba19a07563a13a5c6ae00e8",
+          "bytes": 643,
+          "sha256": "0d3ef20b5a72a8a43d1624a4c88ff30ee82c68527a8cd641aa3865395036d036",
           "links": [
             {
               "label": "Build an auditable checklist",

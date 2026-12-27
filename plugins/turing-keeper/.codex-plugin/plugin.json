@@ -1,21 +1,21 @@
 {
   "name": "turing-keeper",
-  "version": "0.4.0",
-  "description": "Review private project memory, distill design decisions from selected evidence and check relevant context before changing a feature.",
+  "version": "0.4.1",
+  "description": "查看项目私有记录，依据选定文件梳理设计决策，在修改功能前核对相关约束。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "hooks": "./hooks/hooks.json",
   "interface": {
     "displayName": "Turing Keeper",
-    "shortDescription": "Check project decisions, evidence and private notes.",
-    "longDescription": "Look up design choices by module or task. Check whether the files behind a choice changed. Review a private draft before saving a decision or a project milestone.",
+    "shortDescription": "查找项目决策、依据和私有笔记。",
+    "longDescription": "按模块或任务查找设计决策，核对作为依据的文件是否有变化。保存决策或项目里程碑前，先查看本机草稿。",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools",
     "brandColor": "#E96836",
     "defaultPrompt": [
-      "Review local project memory.",
-      "Check the design decisions relevant to this task.",
-      "Distill the design of this feature for review."
+      "查看这个项目的本机记录。",
+      "修改之前，帮我查一下与本次任务相关的设计决策。",
+      "根据我选的文件，整理一份功能设计草稿供我核对。"
     ]
   }
 }

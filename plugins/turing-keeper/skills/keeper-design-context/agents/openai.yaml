@@ -1,4 +1,4 @@
 interface:
-  display_name: "Keeper Design Context"
-  short_description: "Check relevant decisions and flag changed evidence."
-  default_prompt: "Use $keeper-design-context. Check relevant design decisions before this change."
+  display_name: "Keeper 设计回顾"
+  short_description: "查找相关决策，标出有变化的依据。"
+  default_prompt: "修改前，请用 $keeper-design-context 核对相关设计决策。"

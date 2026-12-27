@@ -1,6 +1,20 @@
 'use strict'
 
-const managerMembership=new Set(['整包分配','单项分配','已保存的索引','登记引用','项目能力','项目发现','项目引用','配置启用','配置停用','项目配置'])
+const managerObserved=new Set(['读取入口','执行脚本','MCP 调用'])
+const managerReferences=new Set(['项目引用','登记引用','技能依赖','引用母版','依赖'])
+function managerMatchRelation(label,relation){
+ return !relation||label===relation||relation==='观测事件'&&managerObserved.has(label)||
+  relation==='当前配置'&&!managerObserved.has(label)&&!['历史版本','已保存的索引','经验来源','项目能力','提炼自','提炼方法','项目覆盖','替代'].includes(label)
+}
+function managerEdgeStyle(edge,target){
+ if(managerObserved.has(edge.label)){
+  const count=(edge.records||[]).reduce((n,r)=>n+r.count,0)
+  return {observed:true,ink:count>=10?'#ffc563':'#40eadf'}
+ }
+ if(managerReferences.has(edge.label)&&!target.unresolved)return {ink:'#629fff'}
+ return {}
+}
+const managerMembership=new Set([...managerObserved,'授权可用','整包分配','单项分配','已保存的索引','登记引用','项目能力','项目发现','项目引用','配置启用','配置停用','项目配置'])
 const managerHomePitch=.393
 
 // Count against the full local snapshot. Multiple labels on the same target
@@ -66,14 +80,14 @@ function managerGraphView({nodes,edges},{query='',kind='',relation='',center='',
   const key=JSON.stringify([a.id,b.id,edge.label])
   if(seen.has(key))continue
   seen.add(key)
-  links.push({a,b,label:edge.label})
+  links.push({a,b,label:edge.label,...managerEdgeStyle(edge,b)})
   a.links.push({node:b,label:edge.label,out:true})
   if(a!==b)b.links.push({node:a,label:edge.label,out:false})
  }
  const root=index.get(center)
  const near=root&&managerReach(root,hops)
  const scoped=links.filter(({a,b,label})=>
-  (!relation||label===relation)&&(!root||near.has(a)&&near.has(b)))
+  managerMatchRelation(label,relation)&&(!root||near.has(a)&&near.has(b)))
  const endpoints=new Set()
  if(relation)for(const {a,b} of scoped){endpoints.add(a);endpoints.add(b)}
  const term=query.trim().toLowerCase()
@@ -824,8 +838,10 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
  const projects=data.nodes.filter(n=>n.kind==='project')
  for(const n of projects)opt(project,n.label+(n.identifier?' · '+n.identifier:''),n.id)
  project.hidden=!projects.length
- const relation=dropdown(filters,'关系类型',refresh)
+ const relation=dropdown(filters,'关系类型',()=>refresh(true))
  opt(relation,'全部关系','')
+ opt(relation,'当前配置','当前配置')
+ opt(relation,'观测事件','观测事件')
  for(const value of new Set(data.edges.map(e=>e.label)))opt(relation,value,value)
  button(filters,'重置',clear)
  let kind='',query='',center='',hops=managerDepth(pose?.hops)
@@ -1128,7 +1144,7 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
    }
   }
   const milestones=[]
-  function edge({a,b,bend},strength){
+  function edge({a,b,bend,observed,ink:tint},strength){
    const x=b.px-a.px,y=b.py-a.py,d=Math.hypot(x,y)
    const [bx,by,bz]=bend
    const u=(matrix[0]*bx+matrix[3]*by+matrix[6]*bz)*spanX*zoom
@@ -1139,7 +1155,7 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
    const clear=Math.max(0,d-a.r-b.r)
    if(!clear)return
    const alpha=strength*Math.min(1,clear/10)*(hover?1.16:1)
-   const c1=color(a),c2=color(b)
+   const c1=tint||color(a),c2=tint||color(b)
    const degree=Math.max(a.links.length,b.links.length)
    if(!strength){
     // Same quadratic as the flowing arc, with a screen-space dash period.
@@ -1149,11 +1165,13 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
     if(!gpu){
      ctx.globalAlpha=ink
      ctx.strokeStyle=c1
-     ctx.lineWidth=.68
+     ctx.lineWidth=observed?1.4:.68
+     ctx.setLineDash?.(observed?[]:[3,5])
      ctx.beginPath()
      ctx.moveTo(a.px,a.py)
      ctx.quadraticCurveTo(a.px+x*.5+2*u,a.py+y*.5+2*v,b.px,b.py)
      ctx.stroke()
+     ctx.setLineDash?.([])
      return
     }
     // Interpolate distance in the shader, not one quad per dash.
@@ -1165,13 +1183,13 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
      const px=a.px+x*t+u*h,py=a.py+y*t+v*h
      z2=a.depth+(b.depth-a.depth)*t+z*h
      const next=path+Math.hypot(px-ax,py-ay)
-     ribbon(ax,ay,px,py,.78,i<=count/2?c1:c2,i<count/2?c1:c2,ink,-2-path,-2-next)
+     ribbon(ax,ay,px,py,observed?1.55:.78,i<=count/2?c1:c2,i<count/2?c1:c2,observed?ink*1.4:ink,observed?-1:-2-path,observed?-1:-2-next)
      ax=px;ay=py;z1=z2;path=next
     }
     return
    }
    const steps=degree<90?28:degree<400?12:6
-   const width=(w<420?1.55:1.9)+(hover ? .24 : 0)
+   const width=(w<420?1.55:1.9)+(observed ? .95 : 0)+(hover ? .24 : 0)
    let ax=a.px,ay=a.py
    z1=a.depth
    for(let i=1;i<=steps;i++){
@@ -1454,11 +1472,16 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
   sky.dispose()
   panel.remove()
  }
- if(pose)({yaw,pitch,zoom,clock,flow}=pose)
+ if(pose){
+  ;({yaw,pitch,zoom,clock,flow}=pose)
+  if(pose.relation&&(['当前配置','观测事件'].includes(pose.relation)||data.edges.some(e=>e.label===pose.relation)))relation.value=pose.relation
+  if(pose.center&&data.nodes.some(n=>n.id===pose.center))center=pose.center
+  if(projects.some(n=>n.id===center))project.value=center
+ }
  if(focusProject&&projects.some(n=>n.id===focusProject))focus(focusProject,hops,false)
  else refresh(!!pose)
- return Object.assign(dispose,{select,focus,setDepth,filter,clear,reveal,pose:()=>({yaw,pitch,zoom,clock,flow,hops}),relation(name){
+ return Object.assign(dispose,{select,focus,setDepth,filter,clear,reveal,pose:()=>({yaw,pitch,zoom,clock,flow,hops,center,relation:relation.value}),relation(name){
   relation.value=name===relation.value?'':name
-  refresh()
+  refresh(true)
  }})
 }

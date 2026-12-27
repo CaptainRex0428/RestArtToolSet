@@ -122,7 +122,7 @@ function projectFor(root,projectId,action){
 
 // The host supplies the working directory, never a project ID or a path
 // from message text. Ambiguous, nested or retired roots require manual scope.
-export function automaticProject(cwd){
+export function mappedProject(cwd){
   directory(cwd)
   const dir=fold(cwd),state=readRegistry()
   const matches=state?.projects.flatMap(p=>p.roots.filter(r=>under(r,dir)).map(root=>({p,root})))??[]
@@ -137,8 +137,12 @@ export function automaticProject(cwd){
       ['.git','.codex','.restart'].every(name=>!fs.lstatSync(path.join(current,name),{throwIfNoEntry:false})),
       'PROJECT_ID_REQUIRED')
   }
-  projectFor(root,projectId,'search')
   return {root,projectId}
+}
+export function automaticProject(cwd){
+  const scope=mappedProject(cwd)
+  projectFor(scope.root,scope.projectId,'search')
+  return scope
 }
 
 export function overview(){

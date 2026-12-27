@@ -1,3 +1,4 @@
+import {usagePlan,saveUsage} from './usage-settings.mjs'
 import {packErrors,packService} from './pack-service.mjs'
 import {featurePackages} from './project-policy.mjs'
 import {knowledgeManager} from './knowledge.mjs'
@@ -115,7 +116,8 @@ function controller(input,now,updater,openFolder,pickFolder){
    return updater.status()
   }
   if(op==='local'){
-   only(data,['index','lineage','rootIndex','marketOnly'])
+   only(data,['index','lineage','rootIndex','marketOnly','days'])
+   if(data.days!==undefined)check([0,7,30,90].includes(data.days))
    for(const id of [data.index,data.lineage])check(id===undefined||typeof id==='string'&&/^[a-f0-9]{24}$/.test(id))
    if(data.rootIndex!==undefined)check(data.lineage&&Number.isSafeInteger(data.rootIndex)&&data.rootIndex>=0&&data.rootIndex<32)
    check(!data.index||!data.lineage||data.index===data.lineage)
@@ -123,7 +125,7 @@ function controller(input,now,updater,openFolder,pickFolder){
    let verified=[]
    try{verified=inventory().rows}catch{}
    const marketOnly=data.marketOnly===undefined?true:data.marketOnly===true||!!data.index||!!data.lineage
-   return localView({sidebar,focus:input.currentId,index:data.index,verified,lineage:data.lineage,rootIndex:data.rootIndex,marketOnly,distill:distillStatus,
+   return localView({sidebar,days:data.days,focus:input.currentId,index:data.index,verified,lineage:data.lineage,rootIndex:data.rootIndex,marketOnly,distill:distillStatus,
     sync:verified.some(r=>r.id==='turing-sync'&&r.status==='ready')?sync:null})
   }
   if(op==='knowledge'){
@@ -141,7 +143,7 @@ function controller(input,now,updater,openFolder,pickFolder){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.7.4')]
+   const reports=[requirementsStatus('turing-manager','0.8.0')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -192,7 +194,11 @@ function controller(input,now,updater,openFolder,pickFolder){
    only(data,['type','args'])
    const {type,args}=data
    let view,plan,approval
-   if(type==='knowledge'){
+   if(type==='usage'){
+    only(args,['projectId','enabled'])
+    plan=usagePlan(args)
+    view={action:'usage',projectId:args.projectId,enabled:args.enabled,name:plan.name,roots:plan.roots}
+   }else if(type==='knowledge'){
     only(args,['url','revision','auth','keyPath'])
     const result=await knowledge.preview(args)
     view=result.view
@@ -231,6 +237,7 @@ function controller(input,now,updater,openFolder,pickFolder){
   review=null
   check(held&&held.until>now()&&data.confirm===true&&held.ticket===data.ticket,'STALE')
   ws.invalidate()
+  if(held.type==='usage')return saveUsage(held.args,held.plan)
   if(held.type==='knowledge')return knowledge.save(held.plan)
   if(held.type==='updates'){
    const view=updateView(updater,held.args)

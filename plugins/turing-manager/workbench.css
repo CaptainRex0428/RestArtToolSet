@@ -202,3 +202,17 @@ main.wrap:has(#benchContent),body:has(#benchContent) header .wrap{max-width:1920
  .drHeading small:first-of-type{flex-basis:100%;order:3}
  .drHeading button:first-child{margin-right:auto}
 }
+
+.benchPeriod{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}
+.benchPeriod select{width:auto;color:#ebebf1}
+.benchObserver{margin:12px 0}
+.benchEvidence ul{list-style:none;padding:0}
+.benchEvidence li{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:6px 0;border-bottom:1px solid #e5e8ff1a}
+.benchEvidence li button{font-size:13px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.benchEvidence small{overflow-wrap:anywhere}
+
+.benchKey{position:relative;z-index:1;display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;font-size:12px;color:var(--gray-200)}
+.benchKey span:before{content:"";display:inline-block;width:22px;vertical-align:middle;margin-right:7px;border-top:1px dashed currentColor}
+.benchKey span:nth-child(2):before{color:#629fff}
+.benchKey span:nth-child(3):before{border-top:2px solid #40eadf}
+.benchKey span:nth-child(4):before{border-top:2px solid #ffc563}

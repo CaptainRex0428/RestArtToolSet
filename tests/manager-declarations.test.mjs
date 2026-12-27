@@ -189,3 +189,29 @@ test('only the exact project, root, folder and skill ID join a saved index to a 
  assert.equal(saved.from,index)
  assert.ok(data.edges.some(e=>e.from===index&&e.to===saved.to&&e.label==='项目发现'))
 })
+
+test('authorized global declarations connect exact skills, agents, hooks and tools without running them',async t=>{
+ const {write,view,link,authorize,root}=fixture(t)
+ write('.agents/skills/layout/SKILL.md','See [paint](../paint/SKILL.md) and scripts/example.py, mcp__studio__preview.')
+ write('.agents/skills/layout/scripts/example.py')
+ write('.agents/skills/paint/SKILL.md')
+ write('.codex/agents/editor.md','Use $layout.')
+ write('.codex/hooks.json',JSON.stringify({hooks:{Stop:[{hooks:[{command:'node tools/check.mjs'}]}]}}))
+ write('.mcp.json',JSON.stringify({mcpServers:{studio:{}}}))
+ write('tools/check.mjs')
+ const child=path.dirname(write('.agents/skills/unbound-child/SKILL.md'))
+ await link('p')
+ await authorize('p')
+ const sidebar={projects:[{projectId:'hidden',label:'Child',rootPaths:[process.platform==='win32'?child.toUpperCase():child]}]}
+ const {data}=await view({marketOnly:false,sidebar})
+ const id=label=>data.nodes.find(n=>n.label===label)?.id
+ assert.equal(id('unbound-child'),undefined)
+ for(const [a,b,label] of [['layout','paint','技能依赖'],['layout','example.py','技能依赖'],
+  ['layout','studio','技能依赖'],['editor','layout','项目引用'],['Stop','check.mjs','项目引用']]){
+  assert.ok(id(a)&&id(b)&&data.edges.some(e=>e.from===id(a)&&e.to===id(b)&&e.label===label&&e.sources.length),a+' → '+b)
+ }
+ assert(!JSON.stringify(data).includes(root))
+ assert.doesNotMatch(JSON.stringify(data),/DO_NOT_EXPORT/)
+ await authorize('p',[])
+ assert.equal((await view({marketOnly:false})).data.edges.length,0)
+})

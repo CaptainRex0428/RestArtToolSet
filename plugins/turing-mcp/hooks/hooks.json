@@ -11,6 +11,19 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(Bash|Read|read_file|mcp__turing_(mcp|sync|keeper|catalog|distill)__[a-z_]+)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --disable-warning=ExperimentalWarning \"$PLUGIN_ROOT/observe.mjs\"",
+            "commandWindows": "node --disable-warning=ExperimentalWarning -e \"import(require('node:url').pathToFileURL(require('node:path').join(process.env.PLUGIN_ROOT,'observe.mjs')).href)\"",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }

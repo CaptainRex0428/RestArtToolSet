@@ -1,35 +1,30 @@
 'use strict'
 
-// Only a plugin identified by its cache/config market can seed this scope.
-// Follow containment and explicit plugin assignments once, never every neighbour of a project.
+// Keep precisely the market and proven links to it. A project sharing a
+// resource is not a reason to include that project's unrelated neighbours.
 function managerLocalScope(view,marketOnly,stats){
- if(!marketOnly){
-  // Global is the complete bounded local snapshot. It includes project
-  // identities and their known metadata edges. Project files are inspected
-  // only in the market-specific scope.
-  return {...view,focus:'',index:'',indexNote:'',lineage:'',lineageNote:'',sourceRoot:undefined}
- }
+ if(!marketOnly)return {...view,focus:'',index:view.nodes.some(n=>n.indexable&&n.id===view.index)?view.index:''}
  const byId=new Map(view.nodes.map(n=>[n.id,n]))
  const plugins=new Set(view.nodes.filter(n=>n.kind==='plugin'&&n.market==='restart-toolset').map(n=>n.id))
- const bundledSkills=new Set(view.edges.filter(e=>e.label==='包含组件'&&plugins.has(e.from)&&byId.get(e.to)?.kind==='skill').map(e=>e.to))
  const keep=new Set(plugins)
- const edges=view.edges.filter(({from,to,label})=>{
-  if(plugins.has(from)&&label==='包含组件'&&byId.has(to)){
-   keep.add(to)
-   return true
+ for(const e of view.edges)if(plugins.has(e.from)&&e.label==='包含组件'&&byId.has(e.to))keep.add(e.to)
+ const market=new Set(keep)
+ const approved=new Set(['整包分配','单项分配','项目引用','项目配置','配置启用','配置停用','授权可用','读取入口','执行脚本','MCP 调用'])
+ const include=new Set()
+ for(const e of view.edges){
+  if(!market.has(e.to))continue
+  const n=byId.get(e.from)
+  if(!n)continue
+  if(n.kind==='project'&&approved.has(e.label)||n.sourceProject&&['项目引用','技能依赖'].includes(e.label)){
+   keep.add(e.from)
+   if(n.sourceProject)keep.add(n.sourceProject)
+   include.add(e)
   }
-  if((plugins.has(to)||bundledSkills.has(to)&&label==='单项分配')&&byId.get(from)?.kind==='project'&&(label==='整包分配'||label==='单项分配')){
-   keep.add(from)
-   return true
-  }
-  return false
- })
- // Preserve snapshot counts for visible projects, never hidden records or index handles.
+ }
+ const edges=view.edges.filter(e=>include.has(e)||keep.has(e.from)&&keep.has(e.to)&&
+  (e.label==='包含组件'||byId.get(e.to)?.sourceProject===e.from&&e.label==='项目发现'))
  stats??=managerProjectStats(view)
- const nodes=view.nodes.filter(n=>keep.has(n.id)).map(n=>{
-  if(n.kind==='project')return {...n,...stats.get(n.id),indexable:false,sourceRoots:0}
-  return n
- })
+ const nodes=view.nodes.filter(n=>keep.has(n.id)).map(n=>n.kind==='project'?{...n,...stats.get(n.id),indexable:false,sourceRoots:0}:n)
  return {...view,nodes,edges,focus:'',index:'',indexNote:'',lineage:'',lineageNote:'',sourceRoot:undefined}
 }
 
@@ -86,7 +81,7 @@ function localWorkbench({post,act,showPage}){
  }
  const icon=k=>'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="'+(paths[k]||paths.data)+'"/></svg>'
  const button=(key,label,cls='',pressed)=>'<button type="button" data-local="'+esc(key)+'" class="'+cls+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+(Object.hasOwn(paths,key)?icon(key):'')+esc(label)+'</button>'
- let selected='',index='',lineage='',rootIndex=0,dispose,rows,edges,view,kind='',query='',marketOnly=false
+ let selected='',index='',lineage='',rootIndex=0,dispose,rows,edges,view,kind='',query='',marketOnly=false,days=30
  let visible=[],offset=0,collapsed,lastFilters,scopeHint,degree=new Map(),projectStats=new Map()
  const narrow=matchMedia('(max-width:1099px)')
  const size=24
@@ -100,16 +95,15 @@ function localWorkbench({post,act,showPage}){
   const content=$('benchContent')
   if(scrollY>0)content.style.minHeight=Math.ceil(innerHeight-content.getBoundingClientRect().top)+'px'
  }
- let revealing=false,hops=1,selectedLevels,groupGraph,resourceFilter='',groupPage=0
+ let relationFilter='',revealing=false,hops=1,selectedLevels,groupGraph,resourceFilter='',groupPage=0
  const expanded=new Set()
  function projectStatus(n){
-  if(marketOnly)return ''
   const notes={read:'',unmapped:'项目尚未关联，未读取目录。',denied:'未获 Sync 项目预览权限，未读取目录。',unavailable:'未能核对目录权限，未读取项目声明。',partial:'仅读取了部分目录的声明。'}
   return [n.sharedRoots?n.sharedRoots+' 个目录与其他项目重叠。你仍可单独配置此项目。':'',Object.hasOwn(notes,n.discovery)?notes[n.discovery]:''].filter(Boolean).join(' ')
  }
  const editProject=n=>view.sync&&n.identifier&&showPage?button('edit:'+n.id,'配置项目'):''
  function directory(){
-  groupGraph??=managerGraphView(view)
+  groupGraph??=managerGraphView(view,{relation:relationFilter})
   const query=$('directoryQuery').value
   const groups=managerResourceGroups(groupGraph,hops,query,resourceFilter)
   const size=20
@@ -148,7 +142,7 @@ function localWorkbench({post,act,showPage}){
    '<div class="drControls"><input type="search" id="directoryQuery" autocomplete="off" aria-label="搜索项目和关联资源" placeholder="搜索项目、技能、编号或关系" autofocus>'+
    '<div id="directoryTypes" class="benchScope" role="group" aria-label="资源类别">'+button('show:','全部')+button('show:skill','技能')+button('show:other','其他')+'</div>'+
    '<label class="mg-depth">关联层数<input id="directoryDepth" type="range" min="1" max="10" step="1" aria-label="项目资源关联层数"><output id="directoryOutput"></output></label></div>'+
-   '<small class="drKey">'+(marketOnly?'仅显示 RestArtToolSet 相关项目。':'')+'第 1 层显示项目直接关联的资源。向右拖动可展开组件和依赖。发现、引用和配置记录不代表已调用或已授权。</small>'+
+   '<small class="drKey">'+(marketOnly?'仅显示与 RestArtToolSet 相关的项目。':'')+'第 1 层显示项目直接关联的资源。向右拖动可展开组件和依赖。发现、引用和配置记录不代表已调用或已授权。</small>'+
    '<div id="directoryGroups"></div><div id="directoryPages" class="line"></div></dialog>'
  }
  function leave(){
@@ -171,7 +165,7 @@ function localWorkbench({post,act,showPage}){
    grouped.get(key).set(m.id,m)
   }
   for(const {label,other,out} of edges.get(n.id)){
-   if(selectedLevels&&!selectedLevels.has(other.id))continue
+   if(!managerMatchRelation(label,relationFilter)||selectedLevels&&!selectedLevels.has(other.id))continue
    const reverse={'项目能力':'来源项目','整包分配':'分配此包的项目','单项分配':'分配此项的项目','登记引用':'引用此项的项目','依赖':'依赖此项','提炼方法':'使用此方法','提炼自':'基于此项提炼','替代':'替代此项','历史版本':'后续版本','经验来源':'关联经验的能力','引用母版':'引用此母版','项目覆盖':'采用此规则'}
    add(out?'→ '+label:'← '+(reverse[label]||label),other)
   }
@@ -190,19 +184,35 @@ function localWorkbench({post,act,showPage}){
   return '<div class="line">'+choice+button('sources',active?'重新读取来源':'查看能力来源')+
    '<small>只显示所选目录的 Distill 关系记录，可按关系类型筛选。</small></div>'
  }
+ function observer(n){
+  const problem=(!view.sync&&!n.observation?'请先安装并启用 Sync，关联项目。':'')+({missing:'请从市场单独安装 Turing MCP。',disabled:'请先启用 Turing MCP。',unverified:'请核对 Turing MCP 的来源和版本。',outdated:'请将 Turing MCP 更新至 0.4.0 或以上版本。'}[n.observer||view.observer]||'')
+  const status={empty:'所选时段内未观测到可核实的事件。',read:'仅显示当前授权和版本仍能核实的事件。',partial:'有些记录或目录无法核实，已隐藏。请检查版本、授权和目录重叠情况。',disabled:'本机观察尚未开启。',denied:n.optedIn?'无法核实此目录的观察权限。请检查目录重叠、插件状态和本机授权。':'请先分配 Turing MCP 并在本机授权。',unavailable:'暂时无法读取本机记录。'}
+  const control=n.identifier&&typeof n.optedIn==='boolean'&&(n.optedIn||!problem)?'<button type="button" data-act="usage" data-id="'+esc(n.identifier)+'" data-enable="'+(!n.optedIn)+'">'+(n.optedIn?'关闭本机观察':'开启本机观察')+'</button>':''
+  return '<div class="line benchObserver">'+control+'<small>'+esc(problem||status[n.observation]||'请先关联项目并授权。')+
+   (n.optedIn?' 请在 Codex 核对 PostToolUse 的信任状态。':'')+' 未观测到事件不代表从未使用。</small></div>'
+ }
+ function evidence(n){
+  return edges.get(n.id).filter(e=>managerMatchRelation(e.label,relationFilter)&&e.sources?.length&&(!selectedLevels||selectedLevels.has(e.other.id))).map(e=>{
+   const title=(e.out?'→ ':'← ')+e.other.label+(e.other.identifier?' · '+e.other.identifier:'')+' · '+e.label
+   const records=(e.records||[]).map(r=>'<small class="'+(r.failureCount?'warn':'')+'">'+esc(r.directory+' · '+r.count+' 次 · 成功 '+r.successCount+' · 失败 '+r.failureCount+' · 结果未知 '+r.unknownCount+' · 最近 '+new Date(r.lastAt).toLocaleString('zh-CN')+' · '+r.version.slice(0,12))+'</small>').join('')
+   return '<li><button data-local="node:'+e.other.id+'">'+esc(title)+'</button><small>'+esc(e.sources.join('、'))+'</small>'+records+'</li>'
+  }).join('')
+ }
  function details(){
   const panel=$('benchDetail'),n=rows.get(selected)
   if(!n){
    panel.innerHTML='<small>'+esc(scopeHint)+'</small>'
    return
   }
+  const proof=evidence(n)
   const links=[...groups(n)].map(([key,list])=>'<details '+(list.size<=8?'open':'')+'><summary>'+esc(key)+' · '+list.size+'</summary><div class="benchLinks">'+[...list.values()].map(v=>card(v,names[v.kind]+' · '+(v.purpose||v.source))).join('')+'</div></details>').join('')
   panel.innerHTML='<div class="between"><div class="line"><span class="pill" data-kind="'+n.kind+'">'+icon(n.kind)+names[n.kind]+'</span><h2>'+esc(n.displayName||n.label)+'</h2></div>'+
    '<div class="line">'+button('focus','聚焦此项','accent')+button('deselect','取消选择')+'</div></div>'+
    '<small>来源 · '+esc(n.source)+(n.identifier||n.displayName?'　编号 · '+esc(n.identifier||n.label):'')+'</small><p>'+esc(n.detail)+'</p>'+(n.shortDescription?'<p>'+esc(n.shortDescription)+'</p>':'')+
-   (n.kind==='project'?summary(n.id)+'<div class="line">'+editProject(n)+'<small>'+esc(projectStatus(n))+'</small></div>'+sourceControl(n):'')+
+   (n.kind==='project'?summary(n.id)+observer(n)+'<div class="line">'+editProject(n)+'<small>'+esc(projectStatus(n))+'</small></div>'+sourceControl(n):'')+
    ((degree.get(n.id)||0)<edges.get(n.id).length?'<small>部分关联已隐藏。点「重置」恢复。</small>':'')+
    (n.indexable?'<div class="line">'+button('index','读取已保存的索引')+'<small>索引来自已保存的快照。只读前 4 个目录，每个目录最多 500 条，共不超过 800 条。切换范围时会重新核对权限。索引只在「全局」显示。项目声明按授权另行读取。</small></div>':'')+
+   (proof?'<details class="benchEvidence" open><summary>关联依据</summary><ul>'+proof+'</ul></details>':'')+
    (links||(n.kind==='project'?'':'<small>当前范围内没有可展示的直接关联。</small>'))
  }
  function list(){
@@ -255,6 +265,7 @@ function localWorkbench({post,act,showPage}){
   }
  }
  function onView(ids,term,type,lines,relation,weights,base){
+  if(relationFilter!==relation){relationFilter=relation;groupGraph=undefined}
   hops=base.hops
   if(!revealing)$('benchGraph').style.removeProperty('--reveal-gap')
   const subset=base&&(base.center||base.relation)?managerGraphView(view,base).points:view.nodes
@@ -353,7 +364,7 @@ function localWorkbench({post,act,showPage}){
    if(marketOnly===(id==='market'))return
    return act(()=>{
     marketOnly=id==='market'
-    selected=lineage=index=''
+    lineage=index=''
     return open()
    })
   }
@@ -400,9 +411,9 @@ function localWorkbench({post,act,showPage}){
   host.innerHTML='<section role="status">正在读取本机清单…</section>'
   try{
    // Each request rechecks the previous explicit index grant on the server.
-   const request={marketOnly}
-   if(marketOnly&&index)request.index=index
-   if(lineage&&marketOnly)Object.assign(request,{lineage,rootIndex})
+   const request={marketOnly,days}
+   if(!marketOnly&&index)request.index=index
+   if(lineage&&!marketOnly)Object.assign(request,{lineage,rootIndex})
    const snapshot=await post('local',request)
    index=snapshot.index||''
    lineage=snapshot.lineage||''
@@ -420,27 +431,29 @@ function localWorkbench({post,act,showPage}){
   edges=new Map(view.nodes.map(n=>[n.id,[]]))
   const counts=new Map()
   for(const n of view.nodes)counts.set(n.kind,(counts.get(n.kind)||0)+1)
-  for(const {from,to,label} of view.edges){
-   edges.get(from).push({other:rows.get(to),out:true,label})
-   edges.get(to).push({other:rows.get(from),out:false,label})
+  for(const {from,to,...relation} of view.edges){
+   edges.get(from).push({other:rows.get(to),out:true,...relation})
+   edges.get(to).push({other:rows.get(from),out:false,...relation})
   }
   if(!rows.has(selected))selected=''
   if(!counts.has(kind))kind=''
   const total=counts.get('project')||0
   const assigned=view.edges.some(e=>rows.get(e.from)?.kind==='project'&&managerMembership.has(e.label))
-  scopeHint=marketOnly?'悬停查看关联，点选查看来源。':'全局显示本机发现的项目和资源关系，不读取项目内容。'
+  scopeHint=marketOnly?'悬停查看关联，点选查看来源。':'全局列出本机项目。只有获准预览的目录才会显示项目声明。'
   if(marketOnly&&!total&&rows.size)scopeHint='当前只显示 RestArtToolSet 相关资源。要查找项目，请在「设置 → 工程配置」核对项目关联、插件分配和授权。'
   else if(marketOnly&&!assigned&&total)scopeHint='当前快照没有显示项目的直接关联。请在「设置 → 工程配置」核对分配和授权。'
   else if(marketOnly&&total)scopeHint='项目位于各自星系的中心。'+scopeHint
   const context=marketOnly?(view.sidebar?'侧栏快照 '+new Date(view.sidebarAt).toLocaleString('zh-CN')+'。':'未收到侧栏快照。'):'全局资源快照。'
-  const notes=[!marketOnly&&!view.sidebar?'未收到 Codex 的本机项目清单。请让宿主用 list_projects 重新打开 Manager。':marketOnly&&!view.sync?'RestArtToolSet 相关范围需要 Sync 才能显示项目分配。':marketOnly&&!view.assets?'未能读取本机资产登记。':'',view.truncated?'已达到读取上限，只展示部分条目。':'',view.indexNote,view.lineageNote].filter(Boolean)
+  const notes=[view.skipped?'有 '+view.skipped+' 条项目记录无效或超过读取上限，已跳过。':'',!marketOnly&&!view.sidebar?'未收到 Codex 的本机项目清单。请让宿主用 list_projects 重新打开 Manager。':marketOnly&&!view.sync?'请核对 Sync 的启用状态。只显示当前可读取的关联。':marketOnly&&!view.assets?'未能读取本机资产登记。':'',view.truncated?'已达到读取上限，只展示部分条目。':'',view.indexNote,view.lineageNote].filter(Boolean)
   const metric=(value,label)=>'<div><strong>'+value+'</strong><small>'+label+'</small></div>'
   host.innerHTML='<div id="benchContent"><section class="benchHead"><div class="benchLine"><div class="benchTitle"><h1>项目星图</h1></div>'+
    '<div class="benchMetrics"><small>范围内</small>'+metric(total,'项目')+metric(rows.size-total,'资源')+metric(view.edges.length,'关联')+'</div>'+
-   '<div class="line">'+button('directory','项目资源','drOpen')+'<div class="benchScope" role="group" aria-label="数据范围">'+button('scope:all','全局','',!marketOnly)+button('scope:market','RestArtToolSet 相关','',marketOnly)+'</div>'+
+   '<div class="line">'+button('directory','项目资源','drOpen')+
+   '<label class="benchPeriod">观察时段<select id="benchDays">'+[7,30,90,0].map(d=>'<option value="'+d+'"'+(d===days?' selected':'')+'>'+(d?'近 '+d+' 天':'全部')+'</option>').join('')+'</select></label>'+'<div class="benchScope" role="group" aria-label="数据范围">'+button('scope:all','全局','',!marketOnly)+button('scope:market','RestArtToolSet 相关','',marketOnly)+'</div>'+
    (view.index?button('unload','收起索引'):'')+button('refresh','刷新本机数据')+'</div></div>'+
    (view.lineage?'<div class="line benchSource"><small>能力来源 · '+esc(rows.get(view.lineage)?.label)+' · 目录 '+(view.sourceRoot+1)+'</small>'+button('hideSources','收起来源')+'</div>':'')+
    (notes.length?'<p class="warn" role="status">'+esc(notes.join(' '))+'</p>':'')+'</section>'+
+   '<div class="benchKey"><span>分配与配置</span><span>已核实引用</span><span>观测事件</span><span>同类事件 ≥ 10 次</span><small>读取入口不代表执行。次数包含失败和结果未知的记录。</small></div>'+
    '<div class="benchColumns"><section id="benchGraph" aria-label="项目星图"><div id="benchStage"></div>'+
    '<button type="button" data-local="toggle" id="benchToggle" aria-controls="benchFloat">关联概览</button>'+
    '<aside id="benchFloat" aria-label="关联概览" hidden><select id="benchPick" aria-label="选择节点查看关联"></select>'+
@@ -451,11 +464,12 @@ function localWorkbench({post,act,showPage}){
    '<div id="benchFilters" class="line" role="group" aria-label="当前项目和关系下的资源类型"></div>'+
    '<small class="benchLegend">星点颜色区分类型，条目右侧是直接关系数</small><div id="benchList"></div><div id="benchPager" class="line"></div></aside>'+
    '<section id="benchDetail" aria-label="来源与关联"></section></div>'+
-   '<small class="benchNote">'+esc(marketOnly?'仅显示本市场的插件、包内组件和明确分配了这些插件的项目。缓存不代表已安装或已授权。':context+'。全局只使用本机项目清单和受控元数据，切换到「RestArtToolSet 相关」后，才会读取项目绑定。')+' 配置和分配记录不代表实际调用。本页不上传数据。</small>'+projectDialog()+'</div>'
+   '<small class="benchNote">'+esc(marketOnly?'只显示本市场的插件、组件和能核实关联的项目与引用。':context+'。仅在授权范围内核对项目声明。')+' 时段只筛选观测事件。本页不上传数据。</small>'+projectDialog()+'</div>'
   $('benchContent').onclick=e=>{
    const b=e.target.closest('button[data-local]')
    if(b)choose(b.dataset.local)
   }
+  $('benchDays').onchange=e=>act(()=>{days=Number(e.target.value);return open()})
   $('directoryQuery').oninput=resetDirectory
   $('directoryDepth').oninput=e=>{
    dispose.setDepth(e.target.value)

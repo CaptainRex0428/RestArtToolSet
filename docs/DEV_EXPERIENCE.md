@@ -251,3 +251,24 @@
 - Cause — 初版只保留 UUID，其他编号回退为首个根目录的稳定哈希。
 - Fix — 对任何非空字符串项目编号原样保留，仅在编号缺失时才用根目录稳定哈希。新增非 UUID 编号测试，仍保持共享根目录按项目 ID 独立。
 - Boundary — 发现器只读 Codex 元数据，不把项目编号当作授权或绑定依据。项目关联、分配和授权仍需 Manager 的独立确认。
+
+## 2026-12-27 · Turing MCP 0.4.0 · Local usage evidence
+
+- Symptom — An assigned skill could look used, concurrent observations could collide, and Windows path casing could split one local skill across two identities.
+- Cause — Discovery and lookup show availability. A post-tool event can represent an unsuccessful attempt or carry only untrusted text. SQLite sidecars are transient during a write.
+- Fix — Use a separate opt-in PostToolUse hook. Resolve the exact authorized root and source, verify live fingerprints and preserve on-disk names. Deduplicate by scoped invocation ID, serialize inserts with a bounded local lock and recheck authorization and sidecars inside it. Treat plain text as an unknown outcome.
+- Boundary — Read-only searches do not produce observations. MCP calls belong to tools. Entry reads and script attempts carry separate outcomes. No transcript backfill, knowledge submission or permission inheritance. An empty report gives no evidence of non-use.
+
+## 2026-12-27 · Project links across graph scopes
+
+- Symptom — An authorized project's explicit skill reference was missing from both graph views. A native project override could also hide an observed action.
+- Cause — The global branch omitted declarations while the market branch filtered references after resolving them. User defaults were mistaken for effective project switches.
+- Fix — Build one permission-checked graph, project the exact market identities, and recheck native switches per root. Join observed records only to the matching project, source and version. Use separate labels for entry reads, script runs and MCP calls.
+- Boundary — Unlinked projects remain visible without filesystem discovery. Never execute a disabled Sync CLI. Reject ambiguous names, nested project boundaries, revoked authorization and stale evidence. Absence of observable records cannot prove non-use.
+
+## 2026-12-27 · Sidebar IDs through dashboard bootstrap
+
+- Symptom — A single non-UUID project could prevent an entire valid discovery snapshot reaching the dashboard.
+- Cause — Discovery retained the original identifier but workspace ingestion still required UUIDs.
+- Fix — Validate exact sidebar identifiers with the Sync allowlist throughout ingestion and reference lookup. Count and skip invalid automatic rows independently.
+- Boundary — Reject malformed host submissions as a unit. Do not infer a project ID from its label or merge peers sharing a directory.

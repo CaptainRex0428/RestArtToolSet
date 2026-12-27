@@ -1,3 +1,4 @@
+import {projectSnapshot} from './workspace.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
@@ -19,7 +20,7 @@ const rootsFor=rows=>[...new Map(rows.map(row=>[key(row),cleanPath(row)])).value
 const project=(id,name,roots,position=Number.MAX_SAFE_INTEGER)=>{
  const valid=rootsFor(roots.filter(absolute))
  if(!valid.length)return
- const projectId=typeof id==='string'&&id.trim()?id.trim():stableId(valid[0])
+ const projectId=id
  return {projectId,label:typeof name==='string'&&name.trim()?name.trim():path.basename(valid[0])||valid[0],path:valid[0],rootPaths:valid,projectKind:'local',hostId:'local',position}
 }
 
@@ -85,7 +86,11 @@ export function discoverCodexProjects({home=process.env.CODEX_HOME||process.env.
  const fromDatabase=fromState(home),databaseRoots=new Set(fromDatabase.flatMap(row=>row.rootPaths.map(key)))
  const rows=[...fromDatabase,...fromConfig(home).filter(row=>!row.rootPaths.some(root=>databaseRoots.has(key(root))))]
  const byId=new Map()
+ let skipped=0
  for(const row of rows){
+  // A corrupt entry in the automatic registry must not reject its peers.
+  // Validate supplied snapshots strictly before merging with this list.
+  try{projectSnapshot({schemaVersion:2,projects:[row]})}catch{skipped++;continue}
   const roots=rootsFor(row.rootPaths)
   const existing=byId.get(row.projectId)
   if(existing){
@@ -97,13 +102,15 @@ export function discoverCodexProjects({home=process.env.CODEX_HOME||process.env.
   byId.set(copy.projectId,copy)
  }
  const projects=[...byId.values()].sort((a,b)=>(a.position??Number.MAX_SAFE_INTEGER)-(b.position??Number.MAX_SAFE_INTEGER)).slice(0,256)
- return {schemaVersion:2,projects:projects.map(({position,...row})=>row)}
+ return {schemaVersion:2,skipped:skipped+byId.size-projects.length,projects:projects.map(({position,...row})=>row)}
 }
 
 export function mergeCodexSnapshots(...snapshots){
  const rows=[],seenId=new Map()
+ let skipped=0
  for(const snapshot of snapshots){
   if(!snapshot?.projects)continue
+  skipped+=snapshot.skipped||0
   for(const row of snapshot.projects){
    if(!row?.projectId||!Array.isArray(row.rootPaths))continue
    const roots=rootsFor([row.path,...row.rootPaths])
@@ -113,10 +120,12 @@ export function mergeCodexSnapshots(...snapshots){
     rows.push(target)
     seenId.set(target.projectId,target)
    }else{
-    target.rootPaths=rootsFor([...target.rootPaths,...roots])
+    const merged=rootsFor([...target.rootPaths,...roots])
+    if(merged.length>64){skipped++;continue}
+    target.rootPaths=merged
     target.path=target.rootPaths[0]
    }
   }
  }
- return {schemaVersion:2,projects:rows.slice(0,256)}
+ return {schemaVersion:2,skipped:skipped+Math.max(0,rows.length-256),projects:rows.slice(0,256)}
 }

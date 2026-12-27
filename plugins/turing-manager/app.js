@@ -14,7 +14,7 @@ const errors={
  KNOWLEDGE_TEST:'未能连接到已保存的仓库。请核对 Git、网络、仓库权限和本机认证。',
  PINNED:'有工程指定了插件版本。请先核对工程分配。',RECOVERY:'上次更新未完成。请保留 CODEX_HOME 中的 .restart-toolset-update 目录，核对文件后再操作。',NETWORK:'暂时无法访问 GitHub。请检查网络和代理。',TIMEOUT:'操作超时。请先核对当前版本。',ROOTS_REQUIRED:'请先在「工具与开发目录」核对并设置两处有效目录。',ASSET_UNSAFE:'请使用不含凭据或参数的来源。安装与验证只填写文字说明。',ASSET_INVALID_PATH:'工具路径从 ${TOOLS_ROOT}/ 开始，工程路径从 ${DEV_ROOT}/ 开始。请用正斜杠。',ASSET_INVALID_INPUT:'请检查编号、类别、版本和必填项。',ASSET_DUPLICATE_ID:'该编号已经登记。',ASSET_DUPLICATE_LOCATION:'该逻辑路径已经登记。',ASSET_DUPLICATE_SOURCE:'同名同来源的资产已登记，请直接引用。',ASSET_UNAVAILABLE:'资产或授权已变化，请重新打开登记页。',ASSET_ALREADY_ATTACHED:'该工程已引用这项资产。',SYNC:'请在「插件管理」安装或启用 Sync。',BUSY:'请等本机当前操作结束后重试。',INPUT:'请重新选择要操作的项目。',STALE:'配置或预览已变化，请重新核对。',SOURCE:'市场来源或缓存不匹配。请在 Codex 核对来源和版本。',CLI:'未找到 Codex 命令。可回到插件目录点「＋」安装。',ACCESS:'当前权限或配置不允许这项操作，请先核对授权和配置冲突。'}
 const pluginNames={'turing-mcp':'Turing MCP','turing-keeper':'Keeper','turing-sync':'Sync','turing-manager':'Manager','turing-distill':'Distill','turing-catalog':'Catalog','turing-design':'Design','turing-three-d':'3D','turing-development':'Development','turing-media':'Media','turing-education':'Education','turing-operations':'Operations','turing-sales':'Sales','turing-career':'Career'}
-const titles={knowledge:'核对知识库设置',register:'登记到本机',attach:'为此工程添加引用',detach:'解除此工程的引用',strict:'更改未授权工程的处理方式',project:'写入当前目录的插件开关',rollback:'回退当前目录的插件开关',defaultOff:'默认关闭用户层的受管插件',restoreDefaults:'恢复用户级插件开关',install:'安装所选插件',updateAll:'更新全部已装插件',newPlugin:'安装新插件',policy:'核对本机更新设置',add:'添加 RestArtToolSet 市场'}
+const titles={usage:'核对本机观察范围',knowledge:'核对知识库设置',register:'登记到本机',attach:'为此工程添加引用',detach:'解除此工程的引用',strict:'更改未授权工程的处理方式',project:'写入当前目录的插件开关',rollback:'回退当前目录的插件开关',defaultOff:'默认关闭用户层的受管插件',restoreDefaults:'恢复用户级插件开关',install:'安装所选插件',updateAll:'更新全部已装插件',newPlugin:'安装新插件',policy:'核对本机更新设置',add:'添加 RestArtToolSet 市场'}
 const status={ready:'已启用',disabled:'已关闭',missing:'未安装',unverified:'待核对'}
 const reason={SCOPE_OVERLAP:'多个工程共用或嵌套此目录，无法单独写入。',SCOPE_TOML_CONFLICT:'该配置有手动改动或格式冲突。',SCOPE_DRIFT:'范围设置已变化，请先核对手动修改。',SCOPE_UNSAFE_PATH:'目录或配置文件不符合安全要求。',SCOPE_NOT_INSTALLED:'请先安装并启用 Manager、Keeper 和 Sync。',SCOPE_STRICT_REQUIRED:'请先启用严格模式。'}
 const flag=v=>v===true?'明确开启':v===false?'明确关闭':'沿用上级'
@@ -169,6 +169,9 @@ async function showPage(next,focus='',preferred){
  await workspace.open(page,focus,preferred)
 }
 function describe(v){
+ if(v.action==='usage')return '<p>'+esc(v.name)+' · '+esc(v.projectId)+'</p>'+v.roots.map(root=>'<code>'+esc(root)+'</code>').join('')+
+  (v.enabled?'<p>仅在这台电脑上，记录以上目录中能核实来源的入口读取、技能脚本执行和 MCP 调用。记录包含资源标识、版本、时间和结果，不保存提示词、命令原文、文件内容或绝对路径。</p><small>须在 Codex 中信任 Turing MCP 的 PostToolUse。关闭后停止记录并隐藏历史，已有记录仍保存在本机。</small>':
+  '<p>停止为此项目记录新事件并隐藏历史。已有记录仍保存在本机。</p>')
  if(v.action==='knowledge')return knowledge.describe(v)
  if(v.action==='policy')return '<p>自动检查　'+frequency(v.before.intervalHours)+' → '+frequency(v.after.intervalHours)+'</p><p>自动更新已装插件　'+onOff(v.before.autoUpdate)+' → '+onOff(v.after.autoUpdate)+'</p><p>'+(v.after.autoUpdate?'允许 Manager 运行时自动下载并更新已安装的 RestArtToolSet 插件。这会影响本机使用它们的工程。新上架的插件仍需手动选择。':'Manager 不会自动安装更新。')+'</p><small>仅保存在这台电脑。可随时关闭，不影响 Codex 自身的更新设置。</small>'
  if(v.targets)return '<p>来源　CaptainRex0428/RestArtToolSet · main</p><code>'+esc(v.revision)+'</code>'+v.targets.map(x=>'<div class="root">'+esc(pluginLabel(x.id))+'　'+esc(x.installed||'未安装')+' → '+esc(x.version)+'</div>').join('')+'<p>确认后将下载以上版本，并影响本机使用这些插件的工程。不会为工程分配新权限。完成后请新开任务。</p>'
@@ -187,8 +190,9 @@ async function click(b){
  if(action==='inspect'){selected=b.dataset.id;await matrix();$('overview').querySelector('.root')?.scrollIntoView({block:'center'});return}
  if(action==='requirements')return checkTools()
  if(action==='refresh'){selected='';return showPage(page)}
- const type=action==='knowledge'?'knowledge':['register','attach','detach'].includes(action)?'asset':['add','install'].includes(action)?'market':['policy','newPlugin','updateAll'].includes(action)?'updates':'scope'
+ const type=action==='usage'?'usage':action==='knowledge'?'knowledge':['register','attach','detach'].includes(action)?'asset':['add','install'].includes(action)?'market':['policy','newPlugin','updateAll'].includes(action)?'updates':'scope'
  const args=action==='knowledge'?knowledge.draft():{action}
+ if(action==='usage'){delete args.action;args.projectId=b.dataset.id;args.enabled=b.dataset.enable==='true'}
  if(action==='policy'){
   args.intervalHours=Number($('updateInterval').value)
   args.autoUpdate=$('autoUpdate').checked
@@ -235,6 +239,7 @@ $('approve').onclick=()=>act(async()=>{
  $('review').close()
  document.dispatchEvent(new Event('managementchange'))
  const result=await post('confirm',{ticket,confirm:true})
+ if(action==='usage'){await localPages.open();return msg('已保存本机观察设置。')}
  selected=''
  await showPage(page,page==='projects'?info.currentId:'')
  if(result.updates){

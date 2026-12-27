@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-manager",
-  "version": "0.7.4",
+  "version": "0.8.0",
   "skills": [
     {
       "skillId": "turing-manager",
       "entry": "SKILL.md",
       "description": "打开管理器、打开本地可视化、打开项目星图、打开离线工作台、查看离线工作台、打开 3D 关联网络、配置当前工程、配置知识库地址、管理我的插件、预览功能包安装、按项目配置工具、解除工具引用、回退工具变更、检查市场更新、设置自动更新、查看已授权工程、登记资产、设置开发目录、迁移工具目录或检查本机项目的插件范围。使用 RestArtToolSet 市场版本机面板。",
-      "fingerprint": "591e3b33cdc82ab0b22a9596af8496c44b57f0ded5d54e0d8e241fe737c173bf",
+      "fingerprint": "07c7a75e79991d0ba354e5e9e2cef02f0a610e98e976e7020473450c7916f7bc",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 4563,
-          "sha256": "b0789af230f8d1343ebd5e299c7f2ba1f53e7325c00f6884fb45b0e8f52fe5a2",
+          "bytes": 4861,
+          "sha256": "76d1dd4f6ff52b0217f0a672104ffef3ac4c0471c756757fe8aa1b2d5d2f81e0",
           "links": [
             {
               "label": "安装与回退",

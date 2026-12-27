@@ -1,9 +1,11 @@
 import {createHash} from 'node:crypto'
 import path from 'node:path'
-import {hostResources} from './resources.mjs'
+import {hostResources,reader} from './resources.mjs'
 import {declarations,declarationStatus,definitionKey} from './declarations.mjs'
 import {approvedItems} from './pack-state.mjs'
-import {assigned,packageName,skillIds,featurePackages,packSelection} from './project-policy.mjs'
+import {usageEnabled,readUsage} from './usage-reader.mjs'
+import {mayObserve} from './usage-settings.mjs'
+import {readRegistry,projectEnabled,assigned,packageName,skillIds,featurePackages,packSelection} from './project-policy.mjs'
 
 const idFor=key=>createHash('sha256').update(key).digest('hex').slice(0,24)
 const clean=s=>typeof s==='string'&&s.length>0&&s.length<=200&&!/[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\\/:]|(?:sk-|gh[pousr]_|github_pat_|AKIA|ASIA)[\w-]{8,}|(?:password|secret|token|key)\s*[:=]/i.test(s)
@@ -75,9 +77,9 @@ function sharedDirectories(projects,unmapped){
  }).length]))
 }
 
-export async function localView({sidebar,focus,index,verified,sync,distill,lineage,rootIndex=0,marketOnly=true}){
- const nodes=new Map(),edges=[],seen=new Set()
- const out={truncated:false,sidebar:sidebar?.source||null,sidebarAt:sidebar?.at||null,sync:false,assets:false,focus:'',index:'',indexNote:''}
+export async function localView({sidebar,focus,index,verified,sync,distill,lineage,rootIndex=0,marketOnly=true,days=30}){
+ const nodes=new Map(),edges=[],seen=new Map()
+ const out={truncated:false,skipped:sidebar?.skipped||0,sidebar:sidebar?.source||null,sidebarAt:sidebar?.at||null,sync:false,assets:false,focus:'',index:'',indexNote:''}
  const limit=()=>{out.truncated=true}
  function node(key,kind,label,source,detail,extra={}){
   const id=idFor(key)
@@ -86,12 +88,24 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
   nodes.set(id,{id,kind,label:clean(label)?label:'名称已隐藏',source:source.slice(0,240),detail:detail.slice(0,360),...extra})
   return id
  }
- function edge(from,to,label){
+ function edge(from,to,label,source,usage){
   if(!from||!to)return
-  if(edges.length>=6400){limit();return}
   const key=from+to+label
-  if(seen.has(key))return
-  seen.add(key);edges.push({from,to,label})
+  if(!seen.has(key)){
+   if(edges.length>=6400){limit();return}
+   const item={from,to,label}
+   seen.set(key,item)
+   edges.push(item)
+  }
+  const item=seen.get(key)
+  if(source){
+   item.sources??=[]
+   if(!item.sources.includes(source)){
+    if(item.sources.length<12)item.sources.push(source)
+    else limit()
+   }
+  }
+  if(usage)(item.records??=[]).push(usage)
  }
  let state,listing,saved,selected,sources,owner
  const canDistill=typeof distill==='function'&&verified.some(r=>r.id==='turing-distill'&&r.status==='ready')
@@ -115,23 +129,37 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
    if((listing&&listing.revision!==state.revision)||((saved||sources)&&(await sync('private_status',{})).revision!==state.revision))throw Error('STALE')
   }catch{state=listing=selected=saved=sources=owner=null}
  }
- out.sync=!!state
+ const syncRow=verified.find(r=>r.id==='turing-sync')
+ // No invocation of a disabled Sync. Use a registry-only snapshot and
+ // check the native switch for every authorized root before reading.
+ if(!sync&&syncRow?.status==='disabled'){
+  try{state=readRegistry()}catch{}
+ }
+ out.sync=!!state&&!!sync
  out.assets=!!listing
  if(index&&!saved)out.indexNote='当前项目没有可读取的索引权限，或配置已变化。'
  if(lineage&&!sources)out.lineageNote='没有读到能力来源。请核对项目授权、目录和 Distill 版本。'
  const projects=state?.projects||[],mapped=new Set(projects.map(p=>p.sidebarId))
  const unmapped=(sidebar?.projects||[]).filter(p=>!mapped.has(p.projectId))
  const shared=sharedDirectories(projects,unmapped)
- // Global is a host-level inventory. Keep project identities and managed
- // metadata, but inspect project files only in the market-specific scope.
- const evidence=marketOnly?declarations(state,limit):new Map()
+ // Both views use the same permission-checked graph. The browser applies
+ // the market filter only after resolving each unique resource identity.
+ const evidence=declarations(state,limit,sidebar,syncRow)
+ const guard=reader(limit)
+ let registry
+ try{if(state){const live=readRegistry();if(live?.revision===state.revision)registry=live}}catch{}
+ const mcp=verified.find(r=>r.id==='turing-mcp')
+ out.observer=!mcp||mcp.status==='missing'?'missing':mcp.status!=='ready'?mcp.status:
+  /^0\.[0-3]\./.test(mcp.version)?'outdated':'ready'
+ const liveProject=p=>registry?.projects.find(q=>q.projectId===p.projectId&&q.linked&&
+  q.sidebarId===p.sidebarId&&q.roots.length===p.roots.length&&q.roots.every((r,i)=>r===p.roots[i]))
  for(const p of projects){
   const detail=!linked(p)?'待关联':p.grants.length?'已授权 · '+p.grants.filter(k=>Object.hasOwn(grants,k)).map(k=>grants[k]).join('、'):'已关联 · 未授权'
-  const id=node(projectKey(p),'project',p.name,'Sync 项目',detail,{indexable:marketOnly&&indexAllowed(p),sourceRoots:marketOnly&&canDistill&&canReadSources(p)?p.roots.length:0,identifier:clean(p.projectId)?p.projectId:'',sharedRoots:shared.get(p),discovery:declarationStatus(p,evidence)})
+  const id=node(projectKey(p),'project',p.name,'Sync 项目',detail,{indexable:!!sync&&indexAllowed(p),sourceRoots:!!sync&&canDistill&&canReadSources(p)?p.roots.length:0,identifier:clean(p.projectId?.replaceAll(':','_'))?p.projectId:'',sharedRoots:shared.get(p),discovery:declarationStatus(p,evidence)})
   if(focus&&focus===p.sidebarId)out.focus=id
  }
  for(const p of unmapped){
-  const id=node('side:'+p.projectId,'project',p.label,sidebar.source==='paste'?'手动导入的侧栏':'Codex 本机项目','项目注册表 · '+p.rootPaths.length+' 个目录',{indexable:false,sourceRoots:0,identifier:clean(p.projectId)?p.projectId:'',sharedRoots:shared.get(p),discovery:'unmapped'})
+  const id=node('side:'+p.projectId,'project',p.label,sidebar.source==='paste'?'手动导入的侧栏':'Codex 本机项目','项目注册表 · '+p.rootPaths.length+' 个目录',{indexable:false,sourceRoots:0,identifier:clean(p.projectId?.replaceAll(':','_'))?p.projectId:'',sharedRoots:shared.get(p),discovery:'unmapped'})
   if(focus===p.projectId)out.focus=id
  }
  if(saved){
@@ -188,7 +216,7 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
    if(name.startsWith('turing-')&&nodes.has(id))return edge(from,id,relation)
   }
   // A bare identifier is not proof of installation or identity across sources.
-  const id=node('assignment:'+kind+':'+name,kind,name,'项目配置','按编号记录，未核验本机实体')
+  const id=node('assignment:'+from+':'+kind+':'+name,kind,name,'项目配置','按编号记录，未核验本机实体',{sourceProject:from,unresolved:true})
   edge(from,id,relation)
  }
  for(const p of projects){
@@ -204,17 +232,20 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
    const features=verified.find(r=>r.id===pack)?.features
    const active=selected.items.filter(item=>features?.active.includes(item))
    if(!active.length)continue
-   if(selected.mode==='package'&&!selected.excluded.length&&features.status==='active'){
-    assignedResource(id,'plugin',pack,'整包分配')
-    continue
-   }
+   const full=selected.mode==='package'&&!selected.excluded.length&&features.status==='active'
+   if(full)assignedResource(id,'plugin',pack,'整包分配')
    const pin=[...(state.preferences?.items||[]),...p.items].filter(x=>x.startsWith('version:'+pack+'@')).at(-1)?.split('@')[1]
-   const row=verified.find(r=>r.id===pack&&r.status==='ready'&&(!pin||pin==='market'||r.version===pin))
+   const row=verified.find(r=>r.id===pack&&['ready','disabled'].includes(r.status)&&(!pin||pin==='market'||r.version===pin))
    const approved=approvedItems(p,pack)
+   const live=liveProject(p)
+   const available=row&&live?.grants.includes('packs')&&evidence.has(p.projectId)?
+    live.roots.flatMap((root,i)=>guard.directory(root)&&projectEnabled(row,root,p.projectId,registry)?['目录 '+(i+1)]:[]):[]
    for(const skill of active){
     const key=row&&p.grants.includes('packs')&&approved.includes(skill)&&idFor('file:'+pack+'@restart-toolset · '+row.version+':skill:'+skill)
-    if(key&&nodes.has(key))edge(id,key,'单项分配')
-    else assignedResource(id,'skill',skill,'单项分配')
+    if(key&&nodes.has(key)){
+     if(!full)edge(id,key,'单项分配')
+     for(const source of available)edge(id,key,'授权可用',source+' · '+pack+' · '+row.version)
+    }else if(!full)assignedResource(id,'skill',skill,'单项分配')
    }
   }
   for(const item of p.items){
@@ -247,13 +278,65 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
    if(row.lookup&&!row.explicit&&!hostSkills.has(row.lookup))continue
    const detail=row.unresolved?'只找到引用，未确认对应的技能。':row.link==='项目发现'?'在项目目录中找到定义。':'来自项目配置。'
    const id=match||(plugin&&nodes.has(plugin)?plugin:node('definition:'+from+':'+row.key,row.kind,row.name,
-    row.where+(row.market?' · '+row.market:row.origin&&row.kind==='skill'?' · '+row.origin:''),detail,
+    '目录 '+(row.rootIndex+1)+' · '+row.where+(row.market?' · '+row.market:row.origin&&row.kind==='skill'?' · '+row.origin:''),detail,
     {sourceProject:from,displayName:row.displayName,shortDescription:row.shortDescription,unresolved:row.unresolved}))
    ids.set(row.key,id)
-   edge(from,id,row.link)
-   if(row.parent)edge(ids.get(row.parent.key),id,'包含组件')
-   if(row.via)edge(ids.get(row.via.key),id,'项目引用')
+   const source='目录 '+(row.rootIndex+1)+' · '+(row.evidence||row.via?.origin||row.where)
+   if(row.link!=='技能依赖')edge(from,id,row.link,source)
+   if(row.parent)edge(ids.get(row.parent.key),id,'包含组件',source)
+   if(row.via&&ids.get(row.via.key)!==id)edge(ids.get(row.via.key),id,row.link==='技能依赖'?'技能依赖':'项目引用',source)
   }
  }
+ let remaining=128
+ for(const p of projects){
+  const live=liveProject(p),from=idFor(projectKey(p)),project=nodes.get(from)
+  if(!project||!live)continue
+  project.observation='denied'
+  if(!mayObserve(live))continue
+  let enabled
+  try{enabled=usageEnabled(live)}catch{project.observation='unavailable';continue}
+  project.observer=out.observer
+  if(['ready','disabled'].includes(mcp?.status)){
+   project.observer=live.roots.some(root=>guard.directory(root)&&projectEnabled(mcp,root,p.projectId,registry))?
+    /^0\.[0-3]\./.test(mcp.version)?'outdated':'ready':'disabled'
+  }
+  project.optedIn=enabled
+  project.observation=enabled?'empty':'disabled'
+  if(!enabled)continue
+  if(project.observer!=='ready'){project.observation='unavailable';continue}
+  project.observationRoots=[]
+  for(const [i,root] of live.roots.entries()){
+   if(--remaining<0){limit();project.observation='partial';break}
+   let result
+   try{result=readUsage({projectId:p.projectId,root,days})}catch{result={status:'unavailable',items:[]}}
+   const directory='目录 '+(i+1)
+   project.observationRoots.push({directory,status:result.status})
+   if(result.partial){limit();project.observation='partial'}
+   if(!['read','empty'].includes(result.status)){project.observation=live.roots.length===1?result.status:'partial';continue}
+   for(const item of result.items){
+    const {kind,pluginId,skillId,version,tool,count,lastAt,successCount,failureCount,unknownCount}=item
+    const label=({entry:'读取入口',script:'执行脚本',mcp:'MCP 调用'})[kind]
+    if(!label)continue
+    let target
+    if(!pluginId){
+     const key=definitionKey(root,item.source,'skill',skillId)
+     target=idFor('definition:'+from+':'+key)
+    }else{
+     if(!verified.some(v=>v.id===pluginId&&['ready','disabled'].includes(v.status)&&v.version===version))continue
+     const source=pluginId+'@restart-toolset · '+version
+     if(kind==='mcp'&&clean(tool)){
+      const owner=idFor('plugin:'+pluginId+'@restart-toolset')
+      if(!nodes.has(owner))continue
+      target=node('operation:'+source+':'+tool,'mcp',tool,source,'已观测的 MCP 操作')
+      edge(owner,target,'包含组件')
+     }else target=idFor('file:'+source+':skill:'+skillId)
+    }
+    if(!nodes.has(target)){project.observation='partial';continue}
+    edge(from,target,label,directory+' · PostToolUse',{directory,count,lastAt,successCount,failureCount,unknownCount,version})
+    if(project.observation==='empty')project.observation='read'
+   }
+  }
+ }
+ if(registry&&readRegistry()?.revision!==registry.revision)throw Error('STALE')
  return {...out,nodes:[...nodes.values()],edges}
 }

@@ -9,7 +9,7 @@ const only=(v,names)=>check(object(v)&&Object.keys(v).every(k=>names.includes(k)
 const text=(v,n=100)=>typeof v==='string'&&v.length>0&&v.length<=n&&!/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(v)
 const opaque=()=>randomBytes(24).toString('hex')
 const id=s=>text(s,80)&&/^[a-z0-9][a-z0-9_.-]*$/i.test(s)
-const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(s)
+const sidebarIdOk=s=>typeof s==='string'&&!!s.trim()&&/^[\p{L}\p{N}_.:@ -]{1,160}$/u.test(s)
 const local=s=>text(s,1024)&&path.isAbsolute(s)&&!/^[/\\]{2}/.test(s)&&!s.split(/[\\/]/).includes('..')&&path.parse(s).root!==path.resolve(s)&&(process.platform!=='win32'||/^[a-z]:[\\/]/i.test(s))
 const fold=s=>process.platform==='win32'?path.resolve(s).toLowerCase():path.resolve(s)
 const list=(a,p,n=128)=>Array.isArray(a)&&a.length<=n&&a.every(p)&&new Set(a).size===a.length
@@ -96,11 +96,11 @@ export function projectSnapshot(doc){
  for(const p of doc.projects){
   check(object(p)&&text(p.hostId)&&text(p.projectKind,48),'SIDEBAR')
   if(p.projectKind!=='local'||p.hostId!=='local')continue
-  check(uuid(p.projectId)&&!ids.has(p.projectId.toLowerCase())&&text(p.label,200)&&p.label.trim()&&local(p.path),'SIDEBAR')
+  check(sidebarIdOk(p.projectId)&&!ids.has(p.projectId)&&text(p.label,200)&&p.label.trim()&&local(p.path),'SIDEBAR')
   check(Array.isArray(p.rootPaths)&&p.rootPaths.length>0&&p.rootPaths.length<=64&&p.rootPaths.every(local),'SIDEBAR')
   const roots=[...new Map([p.path,...p.rootPaths].map(r=>[fold(r),r])).values()]
   check(roots.length<=64,'SIDEBAR')
-  ids.add(p.projectId.toLowerCase())
+  ids.add(p.projectId)
   projects.push({projectId:p.projectId,label:p.label,path:p.path,rootPaths:roots,projectKind:'local',hostId:'local'})
  }
  return {schemaVersion:2,projects,skipped:doc.projects.length-projects.length}
@@ -173,7 +173,7 @@ export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{}}){
  }
  function receive(doc){
   const next=projectSnapshot(doc)
-  sidebar={...next,at:now(),source:'codex'}
+  sidebar={...next,skipped:next.skipped+(Number.isSafeInteger(doc.skipped)?doc.skipped:0),at:now(),source:'codex'}
   return next.projects.length
  }
  async function call(cmd,input={}){
@@ -273,7 +273,7 @@ export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{}}){
     roots=p.roots
    }else{
     const s=sidebar?.projects.find(q=>q.projectId===sidebarId)
-    check(s&&uuid(sidebarId)&&!state.projects.some(q=>q.projectId!==projectId&&q.sidebarId===sidebarId),'SIDEBAR')
+    check(s&&sidebarIdOk(sidebarId)&&!state.projects.some(q=>q.projectId!==projectId&&q.sidebarId===sidebarId),'SIDEBAR')
     check(kinds.every(k=>p.items.some(x=>refItem.exec(x)?.[1]===k)),'ACCESS')
     roots=s.rootPaths
    }

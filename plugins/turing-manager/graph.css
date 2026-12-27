@@ -1,7 +1,7 @@
 .mg-network{display:grid;gap:8px;min-width:0;--mg-rule:#383847;--mg-accent:#ff994b;color:#ebebf1}
-.mg-network :is(select,button){font:inherit;font-size:13px;color:inherit;background:#151521d1;min-width:0;min-height:36px;border:1px solid var(--mg-rule);border-radius:5px;padding:7px 11px}
+.mg-network :is(select,button),.benchPeriod select{font:inherit;font-size:13px;color:inherit;background:#151521d1;min-width:0;min-height:36px;border:1px solid var(--mg-rule,#383847);border-radius:5px;padding:7px 11px}
 .mg-network select{width:100%;text-overflow:ellipsis}
-.mg-network option{background:#14141b}
+.mg-network option,.benchPeriod option{background:#14141b}
 .mg-network button:hover{color:var(--mg-accent);border-color:#85604a}
 .mg-network :focus-visible{outline:2px solid var(--mg-accent);outline-offset:-2px}
 .mg-network [hidden]{display:none!important}

@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-keeper",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "skills": [
     {
       "skillId": "keeper-design-context",
       "entry": "SKILL.md",
       "description": "规划或修改已授权项目的功能前，用 Turing Keeper 查找相关设计决策。适用于「继续上次设计」「为什么这样设计」「修改前查项目约束」。不处理普通问答、无关工作或新决策记录。",
-      "fingerprint": "5ebf7a524a49b04153880924d6e97bb0283e0c0883e9d9f25c988c5fc2ab13d7",
+      "fingerprint": "4e716b7ff01008614715af6b4642c249d2507fee825ad0d3ba6bf7963a4ceeb3",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 2469,
-          "sha256": "9917673cb5eb6be4038672d96ae32f623956d5f9d8ad37db4d3818bec92009e8",
+          "bytes": 2780,
+          "sha256": "3ca962d55ab995fe8e2ef8ba990d2dd80f7e8a48c6e36837a58a1ce68d8e39c3",
           "links": []
         }
       ]
@@ -21,12 +21,12 @@
       "skillId": "keeper-design-distill",
       "entry": "SKILL.md",
       "description": "用 Turing Keeper 从选定的项目资料中提炼或复核设计决策与架构。适用于「提炼项目设计」「整理模块决策」「检查设计是否过时」。不处理日常进度记录或只查询本次任务背景的请求。",
-      "fingerprint": "b03e463d57bab5dd75be06e603f51589d7440688f4a54deb3fb33b7205eabf45",
+      "fingerprint": "aa4709f6a19e4528786db94ded2a6d85b441e4b9bed540284660b6cd37528074",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 3520,
-          "sha256": "b48cab237cc713ffce524cbb2be9703f81a11eb5725dc8525f9be8ed0669fd1a",
+          "bytes": 3935,
+          "sha256": "37503a0b385858621d171b6f02bff2fdfcc2af09a791993f8dcdbe15b532f8d8",
           "links": []
         }
       ]
@@ -34,13 +34,24 @@
     {
       "skillId": "turing-keeper",
       "entry": "SKILL.md",
-      "description": "使用 Turing Keeper 检查运行环境，整理项目私有灵感、资料来源、知识版本和日常里程碑。设计分析、按任务回顾设计、普通问答、无关编辑及远程服务不在此范围内。",
-      "fingerprint": "4b1e6e9e19722d18199fd94837bf2123ba9a19f14c41aea6d4f5630c1f30bdd7",
+      "description": "用 Turing Keeper 辅助决策，比较方案、核对依据、整理定稿。按需保留项目私有笔记。用户明确指定某条定稿要放进自己的知识库后，协调 Turing MCP 与 Sync 交接并核对回执。也可检查运行环境。普通聊天、原始素材、操作流水不收录。",
+      "fingerprint": "66225afe188b0f0e2def9d3c944d53a52f18f6e7e1d28dfcce78e9ba2c336af2",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 5077,
-          "sha256": "4d9a01d72cceb6b39ede89571b6cda558763586ce73e1d70609b258403ad7796",
+          "bytes": 5283,
+          "sha256": "ae619f344d02ad7ba3f1e4855ca4035bfdc4540ee1751cd00079ccd2f28048f1",
+          "links": [
+            {
+              "label": "定稿交接与回执",
+              "path": "references/handoff.md"
+            }
+          ]
+        },
+        {
+          "path": "references/handoff.md",
+          "bytes": 3593,
+          "sha256": "bab0fc4c42dc02631829ee00b51088436e50c017477b63826bd9143421e91ff8",
           "links": []
         }
       ]

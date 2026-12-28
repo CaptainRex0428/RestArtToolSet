@@ -113,6 +113,9 @@ test('Keeper: standalone CLI, private read-only hooks and stdio MCP handshake', 
   const replies = send([entry, 'mcp'], lines + '\n').split('\n').map(line => JSON.parse(line))
   assert.equal(replies.length, 4)
   assert.equal(replies[0].result.protocolVersion, '2025-06-18')
+  assert.equal(replies[0].result.serverInfo.version,'0.4.2')
+  assert.match(replies[0].result.instructions,/辅助决策.*默认不收录聊天.*Sync.*公开另行批准.*回执/)
+  assert.match(replies[1].result.tools.find(x=>x.name==='keeper_knowledge_apply').description,/本机.*回执/)
   assert.equal(replies[1].result.tools.length, 16)
   assert.equal(JSON.parse(replies[2].result.content[0].text).paused, true)
   assert.equal(replies[3].result.isError, true)
@@ -165,6 +168,7 @@ test('Keeper hooks: only verified successful local binding, no writes or chat di
     assert.ok(!output.includes('private-'))
     const notice = JSON.parse(output)
     assert.equal(notice.hookSpecificOutput.hookEventName, name)
+    assert.match(notice.hookSpecificOutput.additionalContext,/辅助决策.*用户明确指定.*Sync.*成功回执/)
     return output.match(/turn-[a-f0-9]{64}/)[0]
   })
   assert.equal(new Set(notices).size, 1)
@@ -286,4 +290,50 @@ test('knowledge uses an identical portable contract, private defaults and explic
   assert.equal(JSON.parse(rpc('apply',{...approve(extra,p),root}).content[0].text).status,'saved')
   assert.equal(JSON.parse(rpc('query',{root}).content[0].text).total,1)
   assert.equal(cli('query',{history:true}).total,3)
+})
+
+test('Keeper separates local approval, reviewed handoff, private exchange and remote proof without persisting routing hints',t=>{
+  const {base,run}=fixture(t)
+  const projectId='studio'
+  run('bind',{projectId})
+  const item={projectId,knowledgeRequested:true,knowledgeId:'signs',version:1,title:'标牌字号',summary:'优先可读性',
+    body:'按最远观看距离核定字号。',section:'项目库',scenario:'设计与创作',assetType:'知识与规范'}
+  function save(input){
+    const preview=run('knowledge_preview',input)
+    assert.equal(preview.handoff.status,'preview')
+    assert.equal(preview.handoff.nextTool,'keeper_knowledge_apply')
+    assert.equal(preview.transfer,false)
+    const applied=run('knowledge_apply',{...input,previewId:preview.previewId,expiresAt:preview.expiresAt,confirm:true})
+    const duplicate=run('knowledge_preview',input)
+    assert.equal(duplicate.status,'unchanged')
+    assert.deepEqual(duplicate.handoff,applied.handoff)
+    for(const r of [applied,duplicate]){
+      assert.equal(r.transfer,false)
+      assert.equal(r.handoff.status,'local_only')
+      assert.equal(r.handoff.pushed,false)
+      assert.equal(r.handoff.verified,false)
+      assert.equal(r.handoff.projectId,projectId)
+      assert.equal(r.handoff.knowledgeId,input.knowledgeId)
+      assert.equal(r.handoff.version,input.version)
+      assert.equal(r.handoff.contentId,preview.contentId)
+    }
+    return applied.handoff
+  }
+  const draft=save(item)
+  assert.equal(draft.nextTool,undefined)
+  assert.deepEqual(draft.revision,{tool:'keeper_knowledge_preview',supersedes:draft.contentId,version:2})
+  assert.doesNotMatch(JSON.stringify(draft),/sync_git_|sync_exchange_/)
+  const shared=save({...item,visibility:'shared',level:'reviewed',validation:'verified',version:2,supersedes:draft.contentId})
+  assert.equal(shared.nextTool,'sync_exchange_preview')
+  assert.doesNotMatch(JSON.stringify(shared),/sync_git_/)
+  const released=save({...item,visibility:'public',level:'reviewed',validation:'adopted',version:3,supersedes:shared.contentId})
+  assert.equal(released.nextTool,'sync_git_profile')
+  assert.match(released.nextAction,/sync_git_status.*sync_git_preview.*另行获准/)
+  const expired=save({...item,validation:'obsolete',version:4,supersedes:released.contentId})
+  assert.equal(expired.nextTool,undefined)
+  assert.equal(expired.revision,undefined)
+  assert.equal(run('query').count,0)
+  assert.equal(run('knowledge_query',{history:true}).total,4)
+  assert.equal(existsSync(process.env.TURING_SYNC_HOME),false)
+  assert.doesNotMatch(readFileSync(join(base,readdirSync(base)[0]),'utf8'),/handoff|verified":true|nextTool|pushed/)
 })

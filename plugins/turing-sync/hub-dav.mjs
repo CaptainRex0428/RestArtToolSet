@@ -159,5 +159,5 @@ export async function bootstrapDav(config){
 export async function withDav(config,task){
   const prior=await read(config)
   check(prior,'DAV_TARGET')
-  return task(prior.head,prior.items,(items,guard)=>put(config,prior,items,guard))
+  return task(prior.head,prior.items,async(items,guard)=>({head:await put(config,prior,items,guard),written:true}))
 }

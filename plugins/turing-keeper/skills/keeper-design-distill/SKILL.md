@@ -5,6 +5,8 @@ description: "用 Turing Keeper 从选定的项目资料中提炼或复核设计
 
 # Keeper Design Distill
 
+Keeper 辅助决策，只整理解决当前选择所需的结论、取舍和依据。默认不收聊天、操作流水和原始素材。用户确认决定后仍需另行批准本机保存。设计记录保持项目私有。用户明确要求将某条结论放入知识库时，转交 `turing-keeper` 另行整理可分享的定稿，不转发私有设计或文件。Sync 须按授权传输并核对逐条回执。
+
 Use this workflow only for an explicit design review, initial design capture or revision. For task recall use `keeper-design-context`. For milestones and ideas use `turing-keeper`.
 
 ## Establish scope

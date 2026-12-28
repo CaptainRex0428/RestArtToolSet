@@ -3,7 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {randomUUID} from 'node:crypto'
 import {hash,check} from './scan.mjs'
-import {directory,stat,read,approvedSource,digest,knowledgeView} from './exchange.mjs'
+import {directory,stat,read,approvedSource,digest,identifier,knowledgeView} from './exchange.mjs'
+import {projectScope} from './project-policy.mjs'
 import {branch,profileFor,currentProfile,checkKey} from './hub-profile.mjs'
 import {withHub,decode,oid,probe,bootstrap} from './hub-git.mjs'
 import {withDav,probeDav,bootstrapDav} from './hub-dav.mjs'
@@ -13,10 +14,12 @@ const mapResult=(value,fn)=>value instanceof Promise?value.then(fn):fn(value)
 
 const idPattern=/^[a-f0-9]{64}$/
 const validatedId=id=>typeof id==='string' && idPattern.test(id)
+const deliveryFields=['profile','knowledgeId','version','contentId']
+const snapshotTTL=86400000
 const fields={
   git_profile:[],git_configure:['provider','url','keyPath','credentialRef','confirm','expectedProfile'],
   git_probe:['provider','url','keyPath','credentialRef','expectedProfile'],git_init:['profile','confirm','public'],
-  git_status:[],
+  git_status:deliveryFields,
   git_preview:['includeAssets','includeKnowledge','previewId','offset','limit'],
   git_queue:['profile','includeAssets','includeKnowledge','previewId','ids','confirm','public'],
   git_cancel:['profile','ids','confirm'],
@@ -49,6 +52,11 @@ function load(file,projectId) {
   check(state?.projectId===projectId && (state.head===null || (typeof state.head==='string' && oid.test(state.head)))
     && Array.isArray(state.pending) && state.pending.every(validatedId)
     && new Set(state.pending).size===state.pending.length,'Invalid local Hub receipt')
+  if(state.uncertain!==undefined){
+    const pending=new Set(state.pending)
+    check(Array.isArray(state.uncertain) && state.uncertain.length<=pending.size &&
+      state.uncertain.every(id=>pending.has(id)) && new Set(state.uncertain).size===state.uncertain.length,'Invalid pending Hub receipt')
+  }
   const rows=decode(JSON.stringify({schema:1,items:state.items}))
   if (projectId) check(rows.every(x=>x.projectId===projectId),'Wrong Hub project')
   return state
@@ -71,7 +79,47 @@ function info(state,source) {
   const blocked=conflicts(source,items)
   const view=knowledgeView(source.knowledge,items)
   return {projectId,branch,head,pending:pending.length,received:items.length,conflicts:blocked.size+view.conflicts.size,
-    stale:pending.filter(id=>state.grant!==source.grant || !source.local.has(id) || view.verdict(id,source.local.get(id))!=='active').length}
+    stale:pending.filter(id=>state.grant!==source.grant || !source.local.has(id) || view.verdict(id,source.local.get(id))!=='active').length,
+    ...(state.uncertain?.length?{unconfirmed:state.uncertain.length}:{})}
+}
+// The offline lookup needs proof from a completed project run, scoped to this
+// target and active grant. Old caches, query hits and queue writes are not proof.
+function receiptId(state,source,profile,pushedIds){
+  return digest([profile,source.grant,source.indexKey,state.projectId,state.head,state.checkedAt,state.items.map(x=>x.id),pushedIds])
+}
+function delivery(state,source,config,o){
+  const {projectId,profile,knowledgeId,version,contentId}=o
+  const result=(status,nextAction)=>{
+    const verified=status==='pushed'||status==='already_present'
+    return {projectId,profile,knowledgeId,version,contentId,status,verified,pushed:status==='pushed',nextAction,
+      ...(verified?{head:state.head,checkedAt:state.checkedAt}:{})}
+  }
+  const local=source.knowledge.get(knowledgeId)
+  if(!local)return result('unknown','请先在 Keeper 核对项目和定稿。')
+  if(local.entry.version!==version||local.id!==contentId)
+    return result('conflict','当前定稿与所查版本不符。请核对版本和内容编号。')
+  if(local.entry.visibility!=='public'||local.entry.validation==='obsolete')
+    return result('local_only',local.entry.visibility==='shared'?'此版本仅可通过私有文件夹交换，写入文件夹不代表对方已收到。':'此版本留在项目内，不公开。')
+  if(knowledgeView(source.knowledge,state.items).verdict(contentId,local.entry)!=='active')
+    return result('conflict','知识库中有其他版本。请核对差异，勿覆盖。')
+  if(state.uncertain?.includes(contentId))
+    return result('unknown','上次写入未获确认。请先核对目标端，勿直接重发。')
+  if(state.pending.includes(contentId))return state.grant===source.grant
+    ?result('queued','已排队，尚未确认入库。获准同步后再核对回执。')
+    :result('unknown','原授权已失效。请核对目标和队列，重新预览并取得批准。')
+  if(!state.items.some(row=>row.id===contentId))
+    return result('awaiting_approval','本机没有这条定稿的入库回执。公开前须核对目标、版本并单独批准。')
+  const {pushedIds,proof}=state.readback??{}
+  const age=Date.now()-state.checkedAt
+  if(!state.head||!Number.isSafeInteger(state.checkedAt)||age<0||age>snapshotTTL||
+    !Array.isArray(pushedIds)||proof!==receiptId(state,source,profile,pushedIds))
+    return result('unknown','回执缺失、过期或授权已变。请获准后核对目标端。')
+  const mirror=load(config.mirror)
+  if(mirror.head&&mirror.head!==state.head&&mirror.checkedAt>=state.checkedAt)
+    return result('unknown','知识库快照已变化。请获准后重新核对项目回执。')
+  return pushedIds.includes(contentId)
+    ?result('pushed','上次同步已推送此版本，并从知识库读回核实。')
+    :result('already_present','上次核对时，知识库已有此版本，未重复推送。')
 }
 function refresh(file,config) {
   const state=load(file)
@@ -84,6 +132,11 @@ function refresh(file,config) {
 }
 function sync(file,state,source,o,config) {
   const {projectId}=state
+  // Never report an earlier success as this run's result after an interruption.
+  if(state.readback){
+    delete state.readback
+    save(file,state)
+  }
   return remote(config,state.head,(head,remote,push)=>{
     config.guard()
     const items=remote.filter(x=>x.projectId===projectId)
@@ -91,28 +144,47 @@ function sync(file,state,source,o,config) {
     const blocked=conflicts(source,items)
     const published=new Set(items.map(x=>x.id))
     const view=knowledgeView(source.knowledge,items)
-    const batch=[]
+    const batch=[],uncertain=new Set(state.uncertain)
     for (const id of state.pending) {
       const entry=source.local.get(id)
-      if (state.grant!==source.grant || !entry || published.has(id) || blocked.has(entry.eventId) || view.verdict(id,entry)!=='active') continue
+      if (uncertain.has(id) || state.grant!==source.grant || !entry || published.has(id) || blocked.has(entry.eventId) || view.verdict(id,entry)!=='active') continue
       batch.push({id,projectId,entry})
     }
     const sort=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0
     const guard=()=>{
         config.guard()
+        projectScope(source.root,projectId,'knowledge',undefined,'git_run')
         const current=approvedSource({...o,includeAssets:!!state.pending.length,includeKnowledge:!!state.pending.length})
         check(digest([currentProfile().epoch,current.epoch,config.profile])===source.grant,'Publication approval changed')
         check(digest(load(file,projectId))===digest(state) && current.root===source.root &&
           current.bindingRevision===source.bindingRevision && current.revision===source.revision &&
           batch.every(row=>current.local.has(row.id)),'Changed Hub publication scope')
     }
-    const next=batch.length?push([...remote,...batch].sort(sort),guard):head
-    return mapResult(next,head=>{
-      if(config.provider==='webdav')guard()
+    const knowledgeIds=batch.filter(row=>row.entry.type==='knowledge').map(row=>row.id)
+    const beforeWrite=()=>{
+      guard()
+      if(knowledgeIds.length){
+        // Write ahead of the only outbound write. An ambiguous attempt may be
+        // reconciled on the next fetch but cannot be sent again on this grant.
+        state.uncertain=[...uncertain,...knowledgeIds]
+        save(file,state)
+        guard()
+      }
+    }
+    const next=batch.length?push([...remote,...batch].sort(sort),beforeWrite):{head,written:false}
+    return mapResult(next,({head,written})=>{
+      guard()
       for (const row of batch) published.add(row.id)
       const updated={projectId,head,checkedAt:Date.now(),grant:state.grant,items:[...items,...batch].sort(sort),pending:state.pending.filter(id=>!published.has(id))}
+      const unresolved=[...uncertain].filter(id=>!published.has(id))
+      if(unresolved.length)updated.uncertain=unresolved
+      if(updated.items.some(row=>row.entry.type==='knowledge')){
+        const pushedIds=written?knowledgeIds:[]
+        updated.readback={pushedIds,proof:receiptId(updated,source,config.profile,pushedIds)}
+      }
       if (digest(updated)!==digest(state)) save(file,updated)
-      return {...info(updated,source),pushed:batch.length,pulled}
+      return {...info(updated,source),pushed:written?batch.length:0,pulled,checkedAt:updated.checkedAt,
+        nextAction:'请用 sync_git_status 逐条核对定稿回执。推送总数无法说明具体哪条已入库。'}
     })
   })
 }
@@ -134,14 +206,24 @@ function cachedProject(state,config,projectId){
     (mirror.checkedAt??0)>=(state.checkedAt??0))
   const chosen=useGlobal?{...state,head:mirror.head,items:scoped,checkedAt:mirror.checkedAt}:state
   const age=Date.now()-chosen.checkedAt
-  const cache=!chosen.head?'empty':!Number.isSafeInteger(chosen.checkedAt)||age<0||age>86400000?'stale':'snapshot'
+  const cache=!chosen.head?'empty':!Number.isSafeInteger(chosen.checkedAt)||age<0||age>snapshotTTL?'stale':'snapshot'
   return {chosen,cache}
 }
 function review(file,state,source,op,o,page,config) {
   const target=config.url
   const {projectId}=o
   const status=info(state,source)
-  if (op==='git_status') return {...status,pendingIds:state.pending}
+  if (op==='git_status') {
+    const receipt=o.contentId?{delivery:delivery(state,source,config,o)}:{}
+    if(receipt.delivery?.verified){
+      projectScope(source.root,projectId,'knowledge',undefined,'git_status')
+      const current=approvedSource(o)
+      check(current.epoch===source.epoch&&current.indexKey===source.indexKey&&current.bindingRevision===source.bindingRevision&&
+        current.knowledge.get(o.knowledgeId)?.id===o.contentId&&digest(load(file,projectId))===digest(state),'STALE_AUTHORIZATION')
+    }
+    config.guard()
+    return {...status,pendingIds:state.pending,...receipt}
+  }
   const blocked=conflicts(source,state.items)
   const view=knowledgeView(source.knowledge,state.items)
   if (op==='git_query') {
@@ -156,6 +238,7 @@ function review(file,state,source,op,o,page,config) {
   if (op==='git_cancel') {
     check(o.ids.every(id=>state.pending.includes(id)),'Unknown pending ID')
     state.pending=state.pending.filter(id=>!o.ids.includes(id))
+    if(state.uncertain)state.uncertain=state.uncertain.filter(id=>!o.ids.includes(id))
   } else {
     const published=new Set(state.items.map(x=>x.id))
     const items=[]
@@ -184,7 +267,8 @@ function review(file,state,source,op,o,page,config) {
     state.pending.push(...o.ids)
   }
   save(file,state)
-  return info(state,source)
+  return {...info(state,source),...(op==='git_queue'&&o.includeKnowledge?
+    {nextAction:'已加入本机队列。同步获准后，再用 sync_git_status 核对每条定稿的回执。'}:{})}
 }
 
 export function hub(op,o,page,gitPath) {
@@ -228,7 +312,13 @@ export function hub(op,o,page,gitPath) {
     check(['provider','keyPath','credentialRef'].every(key=>o[key]===undefined),'Expected candidate URL')
     return mapResult(test(config),out=>{guard();return out})
   }
-  if (fields[op].includes('profile')) check(o.profile===config.profile,'Hub profile changed')
+  if(op==='git_status'){
+    if(deliveryFields.some(key=>Object.hasOwn(o,key))){
+      check(identifier(o.knowledgeId)&&Number.isSafeInteger(o.version)&&o.version>0&&validatedId(o.contentId),
+        '请同时提供目标 profile、knowledgeId、version 和 contentId。')
+      check(o.profile===config.profile,'Hub profile changed')
+    }
+  }else if (fields[op].includes('profile')) check(o.profile===config.profile,'Hub profile changed')
   if (op==='git_init') {
     check(o.public===true,'Confirm public repository initialization')
     return config.provider==='webdav'?bootstrapDav(config):bootstrap(config,guard)

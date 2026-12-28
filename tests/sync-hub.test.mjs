@@ -14,13 +14,15 @@ const target='git@github.com:CaptainRex0428/CaptainRex0428.github.io.git'
 const profile='github-v1',ref='refs/heads/'+branch
 const https='https://github.com/example/notes.git'
 function setup(t) {
-  const base=fs.mkdtempSync(path.join(os.tmpdir(),'toolset-test-'))
+  const temp=fs.realpathSync.native(os.tmpdir()),base=fs.mkdtempSync(path.join(temp,'toolset-test-'))
   const env={...process.env}
+  Object.assign(process.env,{HOME:base,USERPROFILE:base,CODEX_HOME:path.join(base,'empty')})
   t.after(()=>{
-    for(const key of ['TURING_SYNC_HOME','TURING_KEEPER_HOME']) {
+    for(const key of ['HOME','USERPROFILE','CODEX_HOME','TURING_SYNC_HOME','TURING_KEEPER_HOME']) {
       if(env[key]===undefined)delete process.env[key]
       else process.env[key]=env[key]
     }
+    assert.equal(path.dirname(base),temp)
     fs.rmSync(base,{recursive:true,force:true,maxRetries:3})
   })
   const spawn=child.spawnSync
@@ -45,10 +47,14 @@ function setup(t) {
       assert.ok(args.includes(target)||args.includes(https))
       assert.ok(!args.some(x=>x.startsWith('+') || x.includes('force')))
       if (flags.beforePush) flags.beforePush()
+      if (flags.skipWrite) return {status:0,stdout:' \t'+args.at(-1)+'\taccepted\n'}
     }
     if (flags.offline && args[0]==='fetch') return {status:1,stderr:'CREDENTIAL_VALUE'}
-    const result=spawn(exe,args.map(x=>x===target?remote:x===https?second:x),
+    const command=()=>spawn(exe,args.map(x=>x===target?remote:x===https?second:x),
       {...opts,env:{...opts.env,GIT_ALLOW_PROTOCOL:'file'}})
+    if(args[0]==='push'&&flags.concurrentSameCommit)assert.equal(command().status,0)
+    const result=command()
+    if(args[0]==='push'&&flags.afterPush)flags.afterPush()
     if (result.status && !flags.quiet) console.error(result.stderr)
     return result
   })
@@ -263,6 +269,142 @@ function approveKnowledge(m) {
   return m.queue(plan,{...knowledgeScope,ids})
 }
 
+function receiptFields({record,contentId}){
+  return {profile,knowledgeId:record.knowledgeId,version:record.version,contentId}
+}
+
+test('delivery status requires an exact local version and a current, scoped project readback',t=>{
+  const {a,b,init,inspect,flags}=setup(t)
+  init()
+  const ref1=receiptFields(writeKnowledge(a))
+  const hidden=receiptFields(writeKnowledge(a,{knowledgeId:'secret-idea',visibility:'private'}))
+  const shared=receiptFields(writeKnowledge(a,{knowledgeId:'for-team',visibility:'shared'}))
+  const check=(fields=ref1)=>a.call('status',fields).delivery
+  assert.equal(a.call('status').delivery,undefined)
+  assert.equal(check().status,'awaiting_approval')
+  for(const fields of [hidden,shared]){
+    assert.equal(check(fields).status,'local_only')
+    assert.equal(check(fields).verified,false)
+  }
+  const folder=path.join(path.dirname(a.root),'exchange')
+  fs.mkdirSync(folder)
+  const scope={root:a.root,projectId:a.projectId,folder,includeKnowledge:true}
+  const plan=run('exchange_preview',scope)
+  const localWrite=run('exchange_apply',{...scope,previewId:plan.previewId,confirm:true,ids:[shared.contentId]})
+  assert.equal(localWrite.peerVerified,false)
+  assert.equal(localWrite.pushed,1)
+  assert.equal(check(shared).verified,false)
+  for(const key of Object.keys(ref1)){
+    const partial={...ref1}
+    delete partial[key]
+    assert.throws(()=>check(partial))
+  }
+  assert.throws(()=>check({...ref1,projectId:'wrong'}))
+  assert.throws(()=>check({...ref1,profile:'other'}),/profile/)
+  assert.throws(()=>check({...ref1,version:'1'}))
+  assert.throws(()=>check({...ref1,contentId:'bad'}))
+  approveKnowledge(a)
+  assert.equal(check().status,'queued')
+  assert.equal(check().pushed,false)
+  assert.equal(check().verified,false)
+  const result=a.sync()
+  assert.equal(result.pushed,1)
+  assert.equal(result.head,inspect('rev-parse',ref))
+  const proof=check()
+  assert.deepEqual(proof,{projectId:'demo',...ref1,status:'pushed',pushed:true,verified:true,
+    head:result.head,checkedAt:result.checkedAt,nextAction:proof.nextAction})
+  const args={projectId:a.projectId,root:a.root,...ref1}
+  const frames=['initialize','tools/list','tools/call'].map((method,id)=>JSON.stringify({jsonrpc:'2.0',id,method,
+    params:method==='tools/call'?{name:'sync_git_status',arguments:args}:{}}))
+  const cli=fileURLToPath(new URL('../plugins/turing-sync/sync.mjs',import.meta.url))
+  const output=child.execFileSync(process.execPath,[cli,'mcp'],{cwd:a.root,encoding:'utf8',windowsHide:true,input:frames.join('\n')+'\n'})
+  const [initResult,tools,lookup]=output.trim().split(/\r?\n/).map(line=>JSON.parse(line).result)
+  assert.match(initResult.instructions,/Keeper.*sync_git_status/)
+  const tool=tools.tools.find(t=>t.name==='sync_git_status')
+  assert.ok(tool.annotations.readOnlyHint&&!tool.annotations.openWorldHint)
+  for(const key of Object.keys(args))assert.ok(Object.hasOwn(tool.inputSchema.properties,key))
+  assert.deepEqual(JSON.parse(lookup.content[0].text).delivery,proof)
+  for(const patch of [{knowledgeId:'other'},{version:2},{contentId:'0'.repeat(64)}]){
+    const wrong=check({...ref1,...patch})
+    assert.ok(!wrong.pushed&&!wrong.verified&&!wrong.head)
+  }
+  const clock=t.mock.method(Date,'now',()=>result.checkedAt+86400001)
+  assert.equal(check().status,'unknown')
+  clock.mock.restore()
+  const other=receiptFields(writeKnowledge(a,{knowledgeId:'other'}))
+  assert.equal(check(other).status,'awaiting_approval')
+  keeper('bind',{root:b.root,projectId:b.projectId},b.local)
+  b.exec('refresh',{profile,confirm:true})
+  assert.equal(b.call('status',ref1).delivery.verified,false)
+  flags.offline=true
+  assert.throws(a.sync,/Git fetch/)
+  assert.equal(check().status,'unknown')
+  flags.offline=false
+  assert.equal(a.sync().pushed,0)
+  assert.equal(check().status,'already_present')
+  assert.equal(check().verified,true)
+  assert.equal(check().pushed,false)
+  assert.equal(flags.pushes,2)
+  keeper('pause',{root:a.root},a.local)
+  assert.throws(()=>check())
+  keeper('resume',{root:a.root},a.local)
+  assert.equal(check().status,'unknown')
+  a.sync()
+  assert.equal(check().status,'already_present')
+  a.exec('configure',{url:https,confirm:true})
+  assert.throws(()=>check(),/profile/)
+  a.exec('configure',{url:target,confirm:true})
+  assert.equal(check().status,'unknown')
+  writeKnowledge(a,{version:2,supersedes:ref1.contentId,visibility:'private'})
+  assert.equal(check().status,'conflict')
+})
+
+test('Git never acknowledges a false success or retransmits an uncertain knowledge version',t=>{
+  const {a,init,flags,inspect}=setup(t)
+  init()
+  const entry=receiptFields(writeKnowledge(a))
+  const status=()=>a.call('status',entry).delivery
+  approveKnowledge(a)
+  flags.skipWrite=true
+  assert.throws(a.sync,/GIT_RECEIPT_UNKNOWN/)
+  flags.skipWrite=false
+  assert.equal(status().status,'unknown')
+  assert.equal(a.sync().unconfirmed,1)
+  assert.equal(status().verified,false)
+  assert.equal(flags.pushes,2)
+  assert.equal(decode(inspect('show',ref+':hub/index.json')).length,0)
+  a.call('cancel',{profile,ids:[entry.contentId],confirm:true})
+  approveKnowledge(a)
+  flags.afterPush=()=>{flags.offline=true}
+  assert.throws(a.sync,/Git fetch/)
+  flags.afterPush=null
+  flags.offline=false
+  assert.equal(status().status,'unknown')
+  assert.equal(a.sync().pushed,0)
+  assert.equal(status().status,'already_present')
+  assert.ok(status().verified&&!status().pushed)
+  assert.equal(flags.pushes,3)
+})
+
+test('Git distinguishes an identical concurrent commit and rechecks the binding after a push',t=>{
+  const {a,init,flags}=setup(t)
+  init()
+  const first=receiptFields(writeKnowledge(a))
+  approveKnowledge(a)
+  flags.concurrentSameCommit=true
+  assert.equal(a.sync().pushed,0)
+  flags.concurrentSameCommit=false
+  assert.equal(a.call('status',first).delivery.status,'already_present')
+  const next=receiptFields(writeKnowledge(a,{version:2,supersedes:first.contentId}))
+  approveKnowledge(a)
+  flags.afterPush=()=>keeper('pause',{root:a.root},a.local)
+  assert.throws(a.sync,/active Keeper/)
+  assert.throws(()=>a.call('status',next))
+  keeper('resume',{root:a.root},a.local)
+  assert.equal(a.call('status',next).delivery.status,'unknown')
+  assert.equal(a.call('status',first).delivery.status,'conflict')
+})
+
 test('knowledge over Git: approved multi-project histories, active versions and local-only views',t=>{
   const {a,b,init,inspect,machine}=setup(t)
   init()
@@ -322,11 +464,12 @@ test('knowledge queue rechecks revisions, pause, private transitions and concurr
   assert.equal(inspect('show',ref+':hub/index.json'),'{"schema":1,"items":[]}')
   a.call('cancel',{profile,confirm:true,ids:[v3.contentId]})
   writeKnowledge(a,{knowledgeId:'fork'})
-  writeKnowledge(b,{knowledgeId:'fork',title:'Different content'})
+  const fork=writeKnowledge(b,{knowledgeId:'fork',title:'Different content'})
   approveKnowledge(a)
   approveKnowledge(b)
   assert.equal(a.sync().pushed,1)
   assert.equal(b.sync().conflicts,1)
+  assert.equal(b.call('status',receiptFields(fork)).delivery.status,'conflict')
   assert.equal(b.call('query').total,0)
   const conflict=b.call('preview',knowledgeScope).items[0]
   assert.equal(conflict.action,'conflict')

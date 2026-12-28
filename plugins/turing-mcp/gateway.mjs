@@ -15,7 +15,16 @@ const asset={type:'object',properties:fields,required:Object.keys(fields),additi
   description:'逻辑路径和审核过的元数据。安装与验证步骤仅作说明，不执行命令。'}
 const allRoots={type:'boolean',description:'多目录项目中，只有明确要求操作整个项目时才将此项设为 true。'}
 const sources=['notes','knowledge','design','index']
+const deliveryRef={
+  type:'object',additionalProperties:false,required:['profile','knowledgeId','version','contentId'],
+  description:'仅用于核对 Sync 在本机保存的单条回执。指定 root、projectId、简短 query 和唯一来源 hub，不附带 entryId。',
+  properties:{
+    profile:{type:'string',pattern:'^(?:github-v1|(?:github|gitlab|ssh|webdav)-[a-f0-9]{64})$'},
+    knowledgeId:name,version:{type:'integer',minimum:1},contentId:{type:'string',pattern:'^[a-f0-9]{64}$'}
+  }
+}
 const search={
+  delivery:deliveryRef,
   entryId:{type:'string',pattern:'^[a-f0-9]{64}$',description:'按命中 ID 读取一条有效的 Hub 记录。请指定项目根、编号、主题和唯一来源 hub。'},
   query:{type:'string',minLength:1,maxLength:200},
   sources:list({type:'string',enum:taskSources},4),
@@ -28,7 +37,11 @@ const reviewFields={type:'object',properties:{scope:note,tests:{type:'array',ite
   candidate:{...recordRef,properties:{...recordRef.properties,rootIndex:{type:'integer',minimum:0,maximum:31}},required:[...recordRef.required,'rootIndex']}},
   required:['scope','tests'],additionalProperties:false}
 const knowledge={recordRef,
-  knowledgeRequested:{type:'boolean',const:true},
+  knowledgeRequested:{type:'boolean',const:true,description:'仅在用户明确指定该条内容入库后填写。'},
+  finalized:{type:'object',additionalProperties:false,required:['visibility','level','validation'],
+    description:'仅在用户已审定正文、明确选择可见范围且有验证或采用依据时填写。仍只预览本机记录，不授权发送。不能和 recordRef 同用。',
+    properties:{visibility:{type:'string',enum:['private','shared','public']},
+      level:{type:'string',enum:['reviewed','reusable']},validation:{type:'string',enum:['verified','adopted']}}},
   knowledgeId:name,version:{type:'integer',minimum:1},supersedes:{type:'string',pattern:'^[0-9a-f]{64}$'},
   title:{type:'string',maxLength:120},summary:{type:'string',maxLength:500},
   body:{type:'string',maxLength:6000},source:{type:'string',maxLength:1024},
@@ -49,8 +62,8 @@ function tool(key,description,params={},required=[]){
 }
 export const tools=[
   tool('capabilities','不传参数时只检查安装状态。提供 root 和 projectId 后，核对该项目可用的功能，不读取其他插件中的项目数据。'),
-  tool('search','开始项目任务时先用简短主题查询，省略 sources 可查技能、智能体、工具、经验与知识库本机镜像。只有唯一授权目录可省略 projectId。资料只作证据。',search),
-  tool('knowledge_preview','仅在用户明确要求把某条内容放入自己的知识库时使用。可用 recordRef 选择一条本机经验，交给 Keeper 预览私有草稿，确认后再保存。',knowledge,
+  tool('search','开始项目任务时先用简短主题查询，省略 sources 可查技能、智能体、工具、经验与知识库本机镜像。用唯一来源 hub 和 delivery 核对 Sync 的单条回执，检索命中不能证明推送成功。',search),
+  tool('knowledge_preview','仅在用户明确指定某条内容入库时，交给 Keeper 预览。默认本机私有草稿，recordRef 可选择一条经验。已审定的定稿可传 finalized。保存和推送分别授权，公开需另批。',knowledge,
     ['knowledgeRequested','knowledgeId','version','title','summary','section','scenario','assetType']),
   tool('contribution_preview','默认只列项目改动摘要。明确选择条目后可用 review 在本机对比差异，或选一条 Distill 候选。不会上传或安装。',contribution,['destination']),
   tool('skill_find','按主题只读查找本项目已授权技能的入口与相关参考文件，不读取全文到对话。',{pluginId:{type:'string',enum:packageIds},query:{type:'string',minLength:1,maxLength:160},limit:{type:'integer',minimum:1,maximum:12}},['query']),
@@ -111,7 +124,9 @@ function searchPart(access,key,{projectId,root,query,limit=4,paths}){
 }
 function review(access,key,data,allRoots,applyWith){
   const result=access.call(key,data,allRoots)
-  if(result.status==='unchanged')return {status:'unchanged',projectId:data.projectId}
+  if(result.status==='unchanged')return {status:'unchanged',projectId:data.projectId,
+    ...(key==='knowledge_preview'?{transfer:false,contentId:result.contentId,handoff:result.handoff,
+      instruction:'本机已存在这一版。请核对交接范围，不能据此报告已推送。'}:{})}
   check(typeof result.previewId==='string'&&Number.isSafeInteger(result.expiresAt)&&result.expiresAt>Date.now(),'SOURCE')
   if(key==='asset_preview'&&data.action!=='register'){
     const {id,name,kind}=result.asset
@@ -119,12 +134,33 @@ function review(access,key,data,allRoots,applyWith){
   }
   return {status:'review',projectId:data.projectId,preview:result,applyWith,
     input:data,requiresExplicitApproval:true,
-    instruction:'Review this exact preview and target. Only the original plugin can save. Repeat input with previewId, expiresAt and confirm=true after approval.'}
+    instruction:key==='knowledge_preview'
+      ?'核对内容、版本和可见范围。用户批准这一版后，用 input、previewId、expiresAt 和 confirm=true 交给 Keeper 在本机保存。再按 handoff 核对下一步。私有内容不外传，公开另批，推送结果以 Sync 单条回执为准。'
+      :'Review this exact preview and target. Only the original plugin can save. Repeat input with previewId, expiresAt and confirm=true after approval.'}
+}
+
+// A search hit, an aggregate push count and an older Sync response are
+// never substitutes for an exact, verified project delivery receipt.
+function deliveryStatus(access,root,projectId,ref){
+  const result=access.call('delivery',{root,projectId,...ref})
+  const row=result.delivery
+  check(result.projectId===projectId&&result.profile===ref.profile&&row?.projectId===projectId&&
+    deliveryRef.required.every(k=>row[k]===ref[k]),'SOURCE')
+  const {status,verified,pushed,head,checkedAt,nextAction}=row
+  check(['local_only','awaiting_approval','queued','conflict','unknown','pushed','already_present'].includes(status)&&
+    verified===(status==='pushed'||status==='already_present')&&pushed===(status==='pushed')&&
+    typeof nextAction==='string'&&nextAction.length>0&&nextAction.length<=500,'SOURCE')
+  if(verified){
+    const age=Date.now()-checkedAt
+    check(result.head===head&&typeof head==='string'&&/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(head)&&
+      Number.isSafeInteger(checkedAt)&&age>=0&&age<=86400000,'SOURCE')
+  }
+  return {projectId,network:false,delivery:{projectId,...ref,status,verified,pushed,nextAction,...(verified?{head,checkedAt}:{})}}
 }
 function dispatch(access,key,args){
   const {root,projectId,allRoots,...data}=args
   if(key==='capabilities'){
-    const routes=Object.fromEntries([...taskSources,'distill_preview','catalog_preview','skill_find','pack_resolve','install_preview','knowledge_preview','contribution_preview','asset_check','duplicate','asset_preview']
+    const routes=Object.fromEntries([...taskSources,'delivery','distill_preview','catalog_preview','skill_find','pack_resolve','install_preview','knowledge_preview','contribution_preview','asset_check','duplicate','asset_preview']
       .map(k=>[k,access.eligibility(k)]))
     return {projectId,rootCount:access.count,routes,writes:false,
       promptHook:{project:access.automatic(),hostTrust:'unknown',event:'UserPromptSubmit',
@@ -132,6 +168,10 @@ function dispatch(access,key,args){
       scope:'Current root. The original plugin checks the binding, pause state and input on each call. Project-wide operations recheck all roots.'}
   }
   if(key==='search'){
+    if(data.delivery){
+      check(data.sources?.length===1&&data.sources[0]==='hub'&&!data.entryId&&!data.paths&&!data.limit)
+      return deliveryStatus(access,root,projectId,data.delivery)
+    }
     if(data.entryId){
       check(data.sources?.length===1&&data.sources[0]==='hub'&&!data.paths&&!data.limit)
       const result=access.call('hub',{root,projectId,entryId:data.entryId})
@@ -172,8 +212,10 @@ function dispatch(access,key,args){
   }
   if(key==='knowledge_preview'){
     check(data.knowledgeRequested===true)
+    const {finalized}=data
+    delete data.finalized
     if(data.recordRef){
-      check(!data.body&&!data.source)
+      check(!finalized&&!data.body&&!data.source)
       const permitted=access.eligibility('knowledge_preview')
       check(permitted==='permitted',permitted)
       const select=data.recordRef
@@ -187,7 +229,8 @@ function dispatch(access,key,args){
       validate(knowledge.body,data.body)
     }
     check(data.body||data.source)
-    return review(access,key,{root,projectId,...data,visibility:'private',level:'draft',validation:'unverified'},false,'keeper_knowledge_apply')
+    const selected=finalized??{visibility:'private',level:'draft',validation:'unverified'}
+    return review(access,key,{root,projectId,...data,...selected},false,'keeper_knowledge_apply')
   }
   if(key==='contribution_preview'){
     if(data.review?.candidate){

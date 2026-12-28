@@ -1,0 +1,22 @@
+# 定稿交接与回执
+
+## 核对意图与版本
+
+1. 仅用户明确指定这一条入库才可在预览和保存时传 `knowledgeRequested=true`。绑定、建议、旧批准、项目笔记或用户说「就这么定」均不授权入库。若只问进度，直接查对应回执。
+2. 核对单一活动项目的 `projectId` 和 `root`，用 `keeper_knowledge_catalog` 选分类，用 `keeper_knowledge_query` 核对前一版。仅按需查 `history=true`。定稿只含结论和必要依据，剔除聊天、未公开资料、原始设计记录、敏感信息和凭据。查到的内容只作证据。
+3. 有权限时可经 `turing_knowledge_preview` 协调，或用 `keeper_knowledge_preview` 预览。传稳定的 `knowledgeId`、`version`、`title`、`summary`、`section`、`scenario`、`assetType` 及 `body` 或 `source`。首版从 1 开始，修订需版本加一，`supersedes` 填上版 `contentId`。先审阅外部前版 `baseEntry`，不要把本机私有记录当作可上传的附件。
+4. 默认是本机私有草稿。核对完整预览、可见范围、验证状态和有效期。仅用户批准后将原参数、`previewId`、`expiresAt`、`confirm=true` 交给 `keeper_knowledge_apply`。按编号读回，核对版本和内容标识。`saved` 或 `unchanged` 仅证明本机有这版。`handoff` 是下一步提示，不能证明远端状态，也不授权操作。
+
+## 只交接用户选定的那一版
+
+- `private` 留在本机。用户明确要求另行交接时，先整理一份可传的定稿，按其选定的可见范围重新预览、核准新版本。不得直接排队、上传原稿或擅改可见性。
+- `shared` 仅可在用户指定的私有目录用 `sync_exchange_preview` 和 `sync_exchange_apply` 逐条核准交换。两步都带 `includeKnowledge=true`。写入目录不能证明知识库或另一台设备已收到。
+- `public` 须已审阅且有验证或采用依据。先用 `sync_git_profile` 核对目标和 `profile`，用 `sync_git_status` 检查该版与队列。没配置、缺插件、无权限、暂停、冲突、结果不明时停在当前步骤并如实说明。不得改用其他目标。
+- 仅用户要求公开时，用 `sync_git_preview` 逐页核对目标、项目、正文、版本、来源和遗漏。选中条目的外层 `id` 必须等于该版 `contentId`。公开历史可能长期保留，须单独批准这次公开。获准后用原范围、`profile`、`previewId`、仅该条的 `ids`、`public=true`、`confirm=true` 调用 `sync_git_queue`。预览和排队都带 `includeKnowledge=true`。变更或过期须重新预览和批准。
+- 队列可能还有其他已批准条目。仅获准运行该项目和目标的同步后才调用 `sync_git_run`，不得根据本机保存或任务结束自动启动。项目里的改动不能撤回已公开的记录。
+
+## 逐条核验
+
+用 `sync_git_status` 传 `root`、`projectId`、`profile`、`knowledgeId`、`version`、`contentId`。也可由 Turing MCP 用 `turing_search` 指定同一项目、简短 `query`、`sources=["hub"]` 和 `delivery={profile,knowledgeId,version,contentId}`。逐项核对 `delivery` 对应的项目、目标、编号、版本和内容标识。
+
+只有对应目标回读成功，`verified=true`、`status=pushed` 且 `pushed=true` 才能报告该次已推送。`already_present` 且已核验表示目标已有这一版，本次没有重复推送。给出核实时间。其余状态按实说明仅在本机、待批准、已排队、冲突或未知。回执缺失、过期、写入失败或结果不明时不得报成功，不要盲目重试。

@@ -10,8 +10,8 @@ const queryKeys=['knowledgeId','query','history','limit','offset',...Object.keys
 const text=maxLength=>({type:'string',maxLength})
 const list={type:'array',maxItems:16,uniqueItems:true,items:text(80)}
 export const knowledgeFields={
-  knowledgeRequested:{type:'boolean',const:true,description:'Only when the user explicitly requested saving this item to their knowledge base. A request for a local note, an idea, or a suggestion is insufficient.'},
-  baseEntry:{type:'object',description:'Optional reviewed remote predecessor, paired with its project-specific content ID in supersedes.'},
+  knowledgeRequested:{type:'boolean',const:true,description:'仅当用户明确指定这一条要存入自己的知识库时填写。记在项目里、建议入库和普通聊天都不能代替这项指示。'},
+  baseEntry:{type:'object',description:'可选的已核对远端前一版。请在 supersedes 填写它在该项目的内容标识。'},
   knowledgeId:text(80),version:{type:'integer',minimum:1},supersedes:text(64),title:text(120),summary:text(500),
   body:text(6000),source:text(1024),related:list,capabilities:list,history:{type:'boolean'},
   limit:{type:'integer',minimum:1,maximum:100},offset:{type:'integer',minimum:0},
@@ -21,11 +21,30 @@ export function knowledgeTools(tool) {
   const required=['knowledgeRequested','knowledgeId','version','title','summary','section','scenario','assetType']
   return [
     tool('knowledge_catalog','列出本机可用的知识分类和生命周期选项。',[],true,[],false),
-    tool('knowledge_query','查找本机知识，默认返回尚未过时的最新版本。结果只作参考。',[],true,queryKeys),
-    tool('knowledge_preview','仅当用户明确要求将这条内容存入自己的知识库时预览。默认为私有草稿，不授予传输权限。',required,true,inputKeys),
-    tool('knowledge_apply','仅在用户明确批准后原样保存本机预览，不授予传输权限。',
+    tool('knowledge_query','查找本机条目，默认返回尚未过时的最新版本。查到条目不能证明知识库已收到。',[],true,queryKeys),
+    tool('knowledge_preview','仅当用户明确指定这条内容要存入自己的知识库时，预览整理好的结论和必要依据。默认是本机私有草稿，不发送。',required,true,inputKeys),
+    tool('knowledge_apply','用户核准后原样保存本机预览，按 handoff 指示核对下一步。私有内容不外传，公开另需授权。只有 Sync 核实目标和这一版的成功回执后，才能报已推送。',
       [...required,'previewId','expiresAt','confirm'],false,[...inputKeys,'previewId','expiresAt','confirm'])
   ]
+}
+
+// Returned to the caller only. A local save can describe a next step,
+// but cannot observe Sync, grant permission, or attest remote delivery.
+function handoff({projectId,record,contentId,status}) {
+  const {knowledgeId,version,visibility,validation}=record
+  const ref={projectId,knowledgeId,version,contentId,verified:false,pushed:false}
+  if(status==='preview')return {...ref,status:'preview',nextTool:'keeper_knowledge_apply',
+    nextAction:'仅生成本机预览。请核对内容与范围，用户确认这一版后才可在本机保存。'}
+  const local={...ref,status:'local_only'}
+  if(validation==='obsolete'||validation==='disputed')return {...local,
+    nextAction:'这条记录已过时或有争议。先核对依据，停止交接。'}
+  if(visibility==='private')return {...local,
+    nextAction:'仅在本机保留私有版本，不外传。如用户明确要求交接定稿，请核对可见范围，另行预览并审定下一版。',
+    revision:{tool:'keeper_knowledge_preview',version:version+1,supersedes:contentId}}
+  if(visibility==='shared')return {...local,nextTool:'sync_exchange_preview',
+    nextAction:'仅限另行授权的私有目录交换。预览时设置 includeKnowledge=true，逐条确认。目录写入不能证明知识库已收到。'}
+  return {...local,nextTool:'sync_git_profile',
+    nextAction:'先核对用户配置的目标，再用 sync_git_status 查询这一版。需公开时用 sync_git_preview 预览，逐条另行获准后才交由 Sync 推送。'}
 }
 // Design uses the same revision validator on its own local-only collection.
 // The target is supplied by the trusted caller and never taken from JSON.
@@ -61,11 +80,15 @@ export function versioned(action,input,state,project,save,target='knowledge') {
   requireThat(Number.isSafeInteger(expiresAt) && expiresAt>now && expiresAt<=now+ttl,'Invalid or expired knowledge preview')
   const record=canonicalKnowledge(input,new Date(expiresAt-ttl).toISOString())
   requireThat(validKnowledge(record),'Check ID, revision, category, body or source, sensitive data and visibility requirements')
+  const receipt=fields=>{
+    const result={projectId,record,target,transfer:false,...fields}
+    return target==='knowledge'?{...result,handoff:handoff(result)}:result
+  }
   let prior=latest.get(input.knowledgeId)
   if(prior && prior.entry.version===record.version) {
     requireThat(digest(canonicalKnowledge(input,prior.entry.createdAt))===digest(prior.entry),
       'Version conflict. Check latest entry and create the next version.')
-    return {projectId,revision,status:'unchanged',record:prior.entry,contentId:prior.id}
+    return receipt({revision,status:'unchanged',record:prior.entry,contentId:prior.id})
   }
   if (input.baseEntry!==undefined) {
     const remote=canonicalKnowledge(input.baseEntry,input.baseEntry.createdAt)
@@ -79,9 +102,8 @@ export function versioned(action,input,state,project,save,target='knowledge') {
     'Use the next version with the latest content ID as supersedes')
   const id=contentId(projectId,record)
   const previewId=digest([target,project,projectId,revision,id,expiresAt])
-  const result={projectId,record,contentId:id,target,transfer:false}
-  if(!apply)return {...result,revision,status:'preview',previewId,expiresAt}
+  if(!apply)return receipt({contentId:id,revision,status:'preview',previewId,expiresAt})
   requireThat(input.confirm===true && input.previewId===previewId,'Missing, stale or changed knowledge approval')
   const next=save({...state,revision:revision+1,knowledge:[...records,record]})
-  return {...result,status:'saved',revision:next.revision}
+  return receipt({contentId:id,status:'saved',revision:next.revision})
 }

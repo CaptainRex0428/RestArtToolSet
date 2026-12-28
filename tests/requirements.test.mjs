@@ -64,7 +64,7 @@ test('installed packages and stable direction IDs share eight scenarios without 
   assert.deepEqual(items.filter(i=>i.status==='entry').map(i=>i.name),['AI Hub'])
   assert.ok(items.every(i=>i.name && i.description && Object.keys(i).sort().join(',')===(i.pluginId?'description,icon,id,name,pluginId,status':'description,icon,id,name,status')))
   const tree=items.map(item=>item.icon+' '+item.name+'='+item.description).join('；')
-  assert.equal(hash(tree),'b25030d6dade3d8c8ecdee59c638d49789b7faa9b37eb138a3fc23027da3dd48')
+  assert.equal(hash(tree),'6de2ba96a7a638b8cbfc9d11f2c0f99a34325dec10801aa437cb073c091b0df7')
   const readme=fs.readFileSync(path.join(root,'README.md'),'utf8')
   for (const group of data.categories) {
     const projection=group.items.map(item=>item.icon+' '+item.name+' · '+item.description).join('<br>')

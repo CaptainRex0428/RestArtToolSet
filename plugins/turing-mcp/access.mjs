@@ -163,6 +163,7 @@ const routes={
   skills:{plugin:'sync',command:'skill_find',task:'search',requiresTask:'skill_find'},
   assets:{plugin:'sync',command:'asset_status',task:'search',extra:'assets',requiresTask:'asset_check',projectWide:true},
   hub:{plugin:'sync',command:'git_query',task:'search',knowledge:true},
+  delivery:{plugin:'sync',command:'git_status',task:'search',knowledge:true},
   exchange:{plugin:'sync',command:'exchange_query',task:'search',knowledge:true},
   experience:{plugin:'distill',command:'search',task:'search'},
   tools:{plugin:'catalog',command:'status',task:'search'},

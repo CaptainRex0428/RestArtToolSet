@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "skills": [
     {
       "skillId": "turing-sync",
       "entry": "SKILL.md",
-      "description": "仅在明确要求检查运行环境、配置、盘点、交换或查找时使用 Turing Sync。可管理侧边栏项目的私有设置，核对恢复与贡献计划，配置 DEV_ROOT、TOOLS_ROOT 或 TURING_TEMP_ROOT，检查本机项目清单，通过私有文件夹交换已批准的项目记录和资产信息，查找收到的记录。向 GitHub、GitLab、自建 Git 或 WebDAV 知识库发布需单独明确批准。",
-      "fingerprint": "0d6c4ed7892f65ade6aa57bbf8ae3cca74e7cb8b8c4712e76440c0f3b146b0f0",
+      "description": "仅在明确要求检查运行环境、配置、盘点、交换、查找、同步指定定稿或核对回执时使用 Turing Sync。可管理项目私有设置，核对恢复与贡献计划，配置 DEV_ROOT、TOOLS_ROOT 或 TURING_TEMP_ROOT，检查本机清单，通过私有文件夹交换已批准的记录和资产信息。向 GitHub、GitLab、自建 Git 或 WebDAV 知识库发布需单独明确批准。",
+      "fingerprint": "c4704cf2bfeff323c75dea718c4e0449c791397fd3337e2f2a406c13f00819c1",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 13641,
-          "sha256": "fe54cef2218f678f2c5fea225f835a81465387be4cd442d5e4f248f16d0229f8",
+          "bytes": 15573,
+          "sha256": "48ab9b20b7c3825123854bb8789ebfee3d4b2f00acf994a76fdde5016a6d265a",
           "links": []
         }
       ]

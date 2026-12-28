@@ -234,19 +234,19 @@ export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || j
     if (previous) {
       const { savedAt, ...original } = previous
       requireThat(digest(original) === digest(record), 'eventId already used for a different record.')
-      return { ...describe(state), status: 'unchanged', eventId: record.eventId, savedAt }
+      return { ...describe(state), target:'project', transfer:false, status: 'unchanged', eventId: record.eventId, savedAt }
     }
 
     const now = Date.now()
     const expiresAt = action === 'preview' ? now + 15 * 60_000 : input.expiresAt
     const previewId = digest([project, state.projectId, state.revision, record, inspect(root, state.projectId, record.evidence), expiresAt])
-    if (action === 'preview') return { ...describe(state), target:'project', status: 'preview', record, previewId, expiresAt }
+    if (action === 'preview') return { ...describe(state), target:'project', transfer:false, status: 'preview', record, previewId, expiresAt }
     requireThat(input.confirm === true && Number.isSafeInteger(expiresAt) && expiresAt > now
       && input.previewId === previewId, 'Missing, stale or changed confirmation. Run preview again.')
     const savedAt = new Date(now).toISOString()
     const collection=record.kind==='note'?'notes':'records'
     const next = save({ ...state, revision: state.revision + 1, [collection]: [...(state[collection]??[]), { ...record, savedAt }] })
-    return { ...describe(next), target:'project', status: 'saved', eventId: record.eventId, savedAt }
+    return { ...describe(next), target:'project', transfer:false, status: 'saved', eventId: record.eventId, savedAt }
   }
   return ['bind', 'pause', 'resume', 'apply', 'knowledge_apply', 'design_apply','finish'].includes(action)
     ? exclusive(base, file, execute) : execute(readState(file))

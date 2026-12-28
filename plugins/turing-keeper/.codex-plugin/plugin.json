@@ -1,21 +1,21 @@
 {
   "name": "turing-keeper",
-  "version": "0.4.1",
-  "description": "查看项目私有记录，依据选定文件梳理设计决策，在修改功能前核对相关约束。",
+  "version": "0.4.2",
+  "description": "辅助决策，整理结论和必要依据。你明确指定哪条定稿要进自己的知识库后，Keeper 才交给 Sync 处理。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "hooks": "./hooks/hooks.json",
   "interface": {
     "displayName": "Turing Keeper",
-    "shortDescription": "查找项目决策、依据和私有笔记。",
-    "longDescription": "按模块或任务查找设计决策，核对作为依据的文件是否有变化。保存决策或项目里程碑前，先查看本机草稿。",
+    "shortDescription": "辅助决策，按你的要求把定稿交给 Sync 入库。",
+    "longDescription": "对照项目资料，理清选项、依据和取舍，整理成一份供你核对的定稿。默认不记聊天和操作过程。只有你点明哪一条要入库，才交给 Sync 按授权推送到你配置的知识库。公开发布需另行同意，推送结果以目标端回执为准。",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools",
     "brandColor": "#E96836",
     "defaultPrompt": [
-      "查看这个项目的本机记录。",
-      "修改之前，帮我查一下与本次任务相关的设计决策。",
-      "根据我选的文件，整理一份功能设计草稿供我核对。"
+      "帮我比较这几个方案，列出取舍和关键依据。",
+      "修改前，查一下当时为什么这样设计，核对依据有没有变化。",
+      "把我选的这条决策整理成定稿，准备存入我的知识库，先给我看预览。"
     ]
   }
 }

@@ -40,7 +40,17 @@ function setup(t){
     const plan=call('preview')
     call('queue',{profile:plan.profile,public:true,confirm:true,previewId:plan.previewId,ids:plan.items.filter(x=>x.action==='push').map(x=>x.id)})
   }
-  return {base,file,exec,call,queue}
+  function knowledge(profile,patch={}){
+    const store=env.TURING_KEEPER_HOME
+    keeper('bind',{root,projectId},store)
+    const input={root,projectId,knowledgeRequested:true,knowledgeId:'choice',title:'设计判断',summary:'采用已核实的方案。',version:1,
+      section:'经验库',scenario:'设计与创作',assetType:'知识与规范',body:'先核对目标，再比较选项。',
+      level:'reviewed',visibility:'public',validation:'verified',...patch}
+    const {previewId,expiresAt}=keeper('knowledge_preview',input,store)
+    const {contentId}=keeper('knowledge_apply',{...input,previewId,expiresAt,confirm:true},store)
+    return {profile,knowledgeId:input.knowledgeId,version:input.version,contentId}
+  }
+  return {base,file,exec,call,queue,knowledge}
 }
 
 test('Hub normalizes only the declared provider and keeps credential references bound to their destination',()=>{
@@ -104,6 +114,7 @@ function mockDav(t){
       if(state.conflict)return send(412)
       state.body=body
       state.etag='"version'+(state.puts+1)+'"'
+      if(state.afterWrite)state.afterWrite()
       if(state.lost)return req.destroy(Error(secret))
       send(state.puts===1?201:204,'',state.etag)
     })
@@ -142,6 +153,61 @@ test('WebDAV candidate, directory, conditional initialization, offline queries a
   assert.equal(call('query').total,0)
   await assert.rejects(exec('probe'),/DAV_AUTH/)
   assert.equal(state.gets,reads)
+})
+
+test('WebDAV verifies the exact knowledge version and reconciles a lost acknowledgement without another PUT',async t=>{
+  const {exec,call,knowledge}=setup(t),state=mockDav(t)
+  const {profile}=exec('configure',{...dav,confirm:true})
+  const approved={profile,confirm:true}
+  await exec('init',{...approved,public:true})
+  function enqueue(ref){
+    const {previewId}=call('preview',{includeKnowledge:true})
+    call('queue',{...approved,public:true,includeKnowledge:true,previewId,ids:[ref.contentId]})
+  }
+  const status=ref=>call('status',ref).delivery
+  const first=knowledge(profile)
+  enqueue(first)
+  const result=await call('run',approved)
+  const reads=state.gets
+  assert.equal(result.head,hash(state.body))
+  assert.equal(result.pushed,1)
+  const receipt=status(first)
+  assert.equal(receipt.status,'pushed')
+  assert.ok(receipt.verified&&receipt.pushed)
+  assert.equal(receipt.checkedAt,result.checkedAt)
+  assert.equal(receipt.head,result.head)
+  assert.equal(state.gets,reads)
+  const second=knowledge(profile,{version:2,supersedes:first.contentId})
+  assert.equal(status(first).status,'conflict')
+  assert.equal(status(second).status,'awaiting_approval')
+  enqueue(second)
+  state.lost=true
+  await assert.rejects(call('run',approved),/DAV_NETWORK/)
+  assert.equal(status(second).status,'unknown')
+  assert.equal(status(second).verified,false)
+  assert.equal(state.puts,3)
+  assert.equal((await call('run',approved)).pushed,0)
+  assert.equal(state.puts,3)
+  assert.equal(status(second).status,'already_present')
+  assert.ok(status(second).verified&&!status(second).pushed)
+  assert.equal(call('status').pending,0)
+})
+
+test('WebDAV does not accept an acknowledgement after the selected Keeper version changed',async t=>{
+  const {exec,call,knowledge}=setup(t),state=mockDav(t)
+  const {profile}=exec('configure',{...dav,confirm:true})
+  const approved={profile,confirm:true}
+  await exec('init',{...approved,public:true})
+  const first=knowledge(profile)
+  const {previewId}=call('preview',{includeKnowledge:true})
+  call('queue',{...approved,public:true,includeKnowledge:true,previewId,ids:[first.contentId]})
+  let second
+  state.afterWrite=()=>{second=knowledge(profile,{version:2,supersedes:first.contentId,visibility:'private',body:'private-project-evidence'})}
+  await assert.rejects(call('run',approved),/Changed Hub publication scope/)
+  assert.equal(call('status',first).delivery.status,'conflict')
+  assert.equal(call('status',second).delivery.status,'local_only')
+  assert.equal(state.puts,2)
+  assert.ok(!state.body.includes('private-project-evidence'))
 })
 
 test('WebDAV refuses invalid ETags, redirects and unsafe updates and keeps uncertain writes queued',async t=>{

@@ -1,4 +1,4 @@
-# Turing MCP 0.4.1
+# Turing MCP 0.4.2
 
 在 RestArtToolSet 里找到 Turing MCP，点击「＋」。安装后新开一个 Codex 任务，试着问「用 Turing MCP 看看本机装了哪些插件」。单独安装时可以检查本机安装状态。要查设计和笔记，请再安装 Keeper。要查询本机资源索引、检查资产或提议修改通用技能，请再安装 Sync。
 
@@ -67,7 +67,7 @@
 | 「这个工具登记过吗？」 | `turing_asset_check` | 需另授予资产权限。默认只列本项目引用。带上完整候选资料才能检查编号、位置及同名同来源冲突。 |
 | 「预览登记这个工具，再看看怎样让本项目引用它。」 | `turing_asset_preview` | 需资产权限。登记、添加引用、取消引用分开处理，均不安装软件。 |
 
-如果只说「记一下」，就留在当前项目里。Keeper 负责记录和回顾项目设计，Distill 提炼可复用的方法。只有明确说「存到我的知识库」才走知识草稿流程。预览和保存都不会自动发布或访问远端。
+Keeper 帮你比较方案、核对依据和整理定稿。默认不收录聊天、原始素材或操作流水。只说「记一下」时，按需留在当前项目。Distill 负责提炼可复用的方法。只有你点明哪一条要存到自己的知识库，Turing MCP 才协调入库预览。预览和本机保存都不会自动发布或访问远端。
 
 只有默认聚合检索能从唯一授权的目录识别项目。指定来源或调用其他工程操作时，请提供 `projectId` 和已授权的根目录 `root`。共用一个目录的两个项目，编号仍然不同。搜索和知识草稿只用选定目录。变更提案和资产检查面向整个项目。项目有多个目录时，先核对所有目录的权限，并明确同意使用 `allRoots=true`。
 
@@ -78,6 +78,14 @@
 Turing MCP 不提供写入、安装、上传或任意命令执行工具。拿到预览后，先核对目标项目、内容、影响范围和到期时间。没有明确同意就停在这一步。要保存时，重新检查权限，只在原插件中使用对应的 `keeper_knowledge_apply`、`sync_contribution_apply`、`sync_asset_apply`、`distill_apply`、`catalog_apply` 或 `manager_install_apply`。按预览中的 `input` 传入原参数，附上 `previewId`、`expiresAt` 和 `confirm=true`。有变化或已过期时重新预览。
 
 查重不会显示其他项目的登记详情。登记工具时，路径用 `${TOOLS_ROOT}/工具目录`，开发项目用 `${DEV_ROOT}/项目目录`。安装和验收说明只供人查看。要共享其他项目的资产，请在 Manager 中单独审核。
+
+## 核对入库进度
+
+`turing_knowledge_preview` 默认预览一条私有草稿。若你已审定正文和可见范围，且有验证或采用依据，可传 `finalized`，写明 `visibility`、`level`、`validation`。已有草稿时请另审新版本，用原版内容标识填写 `supersedes`。用户核准后由 Keeper 保存到本机。私有内容不外传，共享版仅限私有目录交换，公开候选还需在 Sync 单独核对目标、内容和版本，批准后才能排队并按授权推送。
+
+只查结果时，用 `turing_search` 传 `root`、`projectId`、简短 `query`、`sources=["hub"]` 和 `delivery={profile,knowledgeId,version,contentId}`。不带其他筛选条件。需要项目的知识同步权限，以及 `turing_search`、`keeper_query`、`keeper_knowledge_query`、`sync_git_status` 的授权。工具只读 Sync 0.8.1 或更高版本在本机保留的单条回执，不联网。
+
+只有项目、目标、条目、版本和内容标识都匹配，且 `verified=true`、`status=pushed`、`pushed=true`，才说明该次同步已推送并从目标端读回。已核验的 `already_present` 表示目标已有同一版。待审、排队或查询命中都不能证明已推送。回执缺失、过期或结果不明时，先核对，不重复发送。详见[交接与回执核对](skills/turing-mcp/references/knowledge.md)。
 
 ## 选一条经验或候选
 

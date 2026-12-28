@@ -5,7 +5,10 @@ import {reason,check} from './access.mjs'
 import {promptHook} from './prompt-hook.mjs'
 import {run,tools} from './gateway.mjs'
 
-const name='turing-mcp',version='0.4.1'
+const name='turing-mcp',version='0.4.2'
+const instructions='先检索当前项目获授权的技能、工具、经验和知识库资料。Keeper 辅助决策、整理定稿。'+
+  '用户明确要求该条入库后，才协调本机预览和 Sync 回执核对。私有内容不外传，公开另批。'+
+  '本插件只读。保存、排队、检索命中均不能证明已推送，须核对 Sync 返回的目标、项目、编号、版本和内容标识。'
 function call(key,data){
   preflight(name,version,key)
   return run(key,data)
@@ -18,7 +21,7 @@ function message(req){
       const protocols=['2024-11-05','2025-03-26','2025-06-18','2025-11-25']
       const requested=req.params?.protocolVersion
       reply.result={protocolVersion:protocols.includes(requested)?requested:protocols.at(-1),
-        serverInfo:{name,version},capabilities:{tools:{}}}
+        serverInfo:{name,version},capabilities:{tools:{}},instructions}
       break
     }
     case 'ping':reply.result={};break

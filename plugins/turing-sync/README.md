@@ -1,4 +1,4 @@
-# Turing Sync 0.8.0
+# Turing Sync 0.8.1
 
 Turing Sync maintains a local inventory and can exchange selected project notes and asset metadata through a private folder. It runs on Node.js 22.13+ without npm dependencies. It never installs software or executes inventory instructions. A separately approved scope change can edit a project's `.codex/config.toml`. A reviewed Manager migration can relocate an entire development or tools directory. Inventory and private exchange use local files. A separate client transfers private folders. The optional public Hub uses Git and requires separate publication approval.
 
@@ -121,7 +121,26 @@ Include `includeKnowledge=true` in both the preview and its matching confirmatio
 
 Use `exchange_query` or `git_query` to find previously received entries. Both default to the latest effective version per project and knowledge ID. Set `history=true` to include older versions. A same-version fork blocks transfer. Review both versions, cancel any stale approval, then create a new Keeper version with the reviewed predecessor as `baseEntry` and its project-bound hash as `supersedes`. The remote predecessor can be found in the Git conflict preview. Review the merged result separately. Newer public versions can skip unpublished revisions.
 
-`git_run` rechecks the current Keeper version, visibility, active binding and exact target before publication. Changed entries and old grants remain visible as stale pending IDs. Pausing a project, switching profiles or upgrading a pre-0.5 queue requires new approval. Use `git_cancel` first. If a push was interrupted, check the remote before retrying. Cancellation is local only. An already published record remains visible until a later public revision is distributed or the repository owner takes independent action.
+`git_run` rechecks the current Keeper version, visibility, active binding and exact target before publication and after reading back the destination. Changed entries and old grants remain visible as stale pending IDs. Pausing a project, switching profiles or upgrading a pre-0.5 queue requires new approval. Use `git_cancel` first. If a push was interrupted, check the remote before retrying. Cancellation is local only. An already published record remains visible until a later public revision is distributed or the repository owner takes independent action.
+
+### Check a Keeper handoff
+
+Keeper helps the user decide and prepare a final record. A request to keep a project note, a local save, a task ending or a handoff from Turing MCP grants no right to publish. Only process a specific knowledge version requested by the user. Keep private records in the project. A successful private folder write confirms only the local file. Obtain separate approval of each public version and its destination.
+
+After an authorized project run, use `sync_git_status` (CLI `git_status`) with the original `root`, `projectId`, target `profile` from `git_profile`, and Keeper's `knowledgeId`, integer `version` and `contentId`. The last four fields are optional as a group. Without them the call reports queue totals and pending IDs. It never contacts the provider. The `delivery` field ties an exact version to the latest completed project check.
+
+| Status | What the user can conclude |
+| --- | --- |
+| `local_only` | This version is private, shared or obsolete. No public handoff. |
+| `awaiting_approval` | The local project has no matching queue entry or receipt. Review and approve publication separately. |
+| `queued` | Approved locally. Delivery remains unconfirmed. |
+| `conflict`, `unknown`, or an error | Stop and inspect the project, target and current version. Never report a successful upload. |
+| `pushed` | With `verified=true` and `pushed=true`, that run wrote and read back the exact version. |
+| `already_present` | With `verified=true` and `pushed=false`, the version was present when checked. This run did not publish it. |
+
+Check all returned IDs and report the verification time (`checkedAt`, Unix milliseconds) and `head` (commit or WebDAV content digest). This is a point-in-time receipt. Sync rejects expired snapshots after 24 hours, changed approvals, conflicting local versions and older caches without readback evidence. A global refresh, a query hit and the run's total count cannot prove individual delivery.
+
+Git fetches the exact data ref again after pushing and checks the commit and index. WebDAV verifies a conditional PUT with a fresh GET. If a knowledge write becomes uncertain, the pending ID is retained. The next explicitly authorized run checks the target without resending that ID. Confirmed copies are reported as already present. For a missing version, cancel the old entry with permission and obtain fresh approval before sending again. Other eligible queue entries can still be published by the same run.
 
 ## Knowledge Hub
 

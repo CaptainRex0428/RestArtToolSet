@@ -5,6 +5,8 @@ description: "规划或修改已授权项目的功能前，用 Turing Keeper 查
 
 # Keeper Design Context
 
+Keeper 辅助决策。本次回顾只查与当前选择有关的结论、理由和证据，注明遗漏和不确定性。不要自动记下讨论、复制私有设计或启动同步。用户明确要求某一条入库时，交由 `turing-keeper` 另行整理定稿。推送须由 Sync 核对目标端回执。
+
 Use only the bundled Keeper tools for this read-only lookup. For changes to project memory, use `keeper-design-distill` only on explicit request. Do not bind, resume, install, save or sync anything as part of a lookup.
 
 1. Identify the selected, authorized sidebar project and the one relevant bound directory. Always pass the stable `projectId` and exact absolute `root`. For an ambiguous match ask for the project instead of guessing. On denial, missing binding or pause, stop this lookup. Do not try another plugin, another folder or direct access to a private store.

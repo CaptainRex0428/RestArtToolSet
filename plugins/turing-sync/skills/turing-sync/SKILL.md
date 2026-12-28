@@ -1,9 +1,18 @@
 ---
 name: turing-sync
-description: "仅在明确要求检查运行环境、配置、盘点、交换或查找时使用 Turing Sync。可管理侧边栏项目的私有设置，核对恢复与贡献计划，配置 DEV_ROOT、TOOLS_ROOT 或 TURING_TEMP_ROOT，检查本机项目清单，通过私有文件夹交换已批准的项目记录和资产信息，查找收到的记录。向 GitHub、GitLab、自建 Git 或 WebDAV 知识库发布需单独明确批准。"
+description: "仅在明确要求检查运行环境、配置、盘点、交换、查找、同步指定定稿或核对回执时使用 Turing Sync。可管理项目私有设置，核对恢复与贡献计划，配置 DEV_ROOT、TOOLS_ROOT 或 TURING_TEMP_ROOT，检查本机清单，通过私有文件夹交换已批准的记录和资产信息。向 GitHub、GitLab、自建 Git 或 WebDAV 知识库发布需单独明确批准。"
 ---
 
 Use the bundled turing_sync MCP tools. If unavailable, use Node with the absolute path to sync.mjs two levels above this file, with the operation and a JSON argument or UTF-8 stdin. No package installation is required.
+
+## Keeper 定稿交接
+
+Keeper 辅助决策，整理结论和必要依据。普通聊天、操作过程、原始素材与杂项不默认收录。未指定入库时，工作留在项目内。结束任务不触发同步。用户明确要求将某条定稿存入自己的知识库后，才接收 Keeper 或 Turing MCP 的交接。交接、本机保存和入队都不授予公开权限。
+
+1. 核对当前项目、定稿和用户配置的目标。私有记录只留在项目内。共享记录仅可经另行授权的私有文件夹交换，写入文件夹不能证明其他设备收到。不得为发布自行改变可见性。
+2. 公开定稿按下方 Knowledge Hub 步骤操作。核对 `sync_git_profile` 返回的目标，在 `sync_git_preview` 和 `sync_git_queue` 都传 `includeKnowledge=true`。确认项目、`knowledgeId` 和 `version` 与 Keeper 定稿相符，预览条目的外层 `id` 等于该定稿的 `contentId`。只将用户单独批准公开的条目加入队列。说明 `sync_git_run` 会处理整个项目下已批准的队列，获准后再执行。
+3. 用 `sync_git_status` 离线核对单条结果。传入原 `root`、`projectId`、`profile`、`knowledgeId`、`version`、`contentId`。逐项比对 `delivery`。仅在 `verified=true`、`pushed=true`、`status=pushed` 且带 `head` 和 `checkedAt` 时报告该次已推送。`verified=true` 且 `status=already_present` 表示目标已有同版，本次未重发。说明核实时间，不把历史回执当成实时状态。
+4. 本机记录、预览、排队、全局镜像、推送总数或查询命中都不能证明单条入库。冲突、失败、回执缺失或结果不明时如实报告，勿自动重试。对写入结果不明的定稿，下一次获准同步只核对该条，不重复发送。其他已批准的条目仍可能发布。确认目标缺少该版本后，如需重发，先经用户同意取消旧排队项，再重新预览并取得批准。
 
 ## Sidebar projects
 

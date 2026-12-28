@@ -242,5 +242,9 @@ export function exchange(op,o,page) {
     if (push) receipt.pushed++
     else receipt.pulled++
   }
+  if(selected.some(item=>item.action==='push'&&item.entry.type==='knowledge')){
+    receipt.peerVerified=false
+    receipt.nextAction='已写入私有文件夹，尚未核实其他设备是否收到。知识库回执需另查。'
+  }
   return receipt
 }

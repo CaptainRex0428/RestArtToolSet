@@ -159,8 +159,11 @@ function bare(config,task,probeOnly=false) {
 export function withHub(config,prior,task) {
   const target=config.url
   return bare(config,git=>{
-    git(['fetch','--no-tags','--no-recurse-submodules',target,ref])
-    const head=gitId(git(['rev-parse','--verify','FETCH_HEAD^{commit}']))
+    function fetchHead(){
+      git(['fetch','--no-tags','--no-recurse-submodules',target,ref])
+      return gitId(git(['rev-parse','--verify','FETCH_HEAD^{commit}']))
+    }
+    const head=fetchHead()
     audit(git,head,prior)
     const items=decode(git(['cat-file','blob',head+':hub/index.json']))
     const push = (next,guard)=>{
@@ -171,8 +174,15 @@ export function withHub(config,prior,task) {
       const tree=gitId(git(['mktree'],'040000 tree '+sub+'\thub\n'))
       const commit=gitId(git(['commit-tree',tree,'-p',head,'-m','Append approved Hub records']))
       guard()
-      git(['push','--porcelain',target,commit+':'+ref])
-      return commit
+      const spec=commit+':'+ref
+      const response=git(['push','--porcelain',target,spec])
+      const updates=response.split(/\r?\n/).map(line=>line.split('\t')).filter(row=>row[1]===spec)
+      // A successful local command alone cannot confirm a particular remote version.
+      // A concurrent writer can even publish the identical commit before this push.
+      config.guard()
+      check(fetchHead()===commit && git(['cat-file','blob',commit+':hub/index.json'])===raw &&
+        updates.length===1 && [' ','='].includes(updates[0][0]),'GIT_RECEIPT_UNKNOWN: 请核对知识库中的实际版本，勿直接重发。')
+      return {head:commit,written:updates[0][0]===' '}
     }
     return task(head,items,push)
   })

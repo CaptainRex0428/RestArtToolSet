@@ -1,20 +1,20 @@
 {
   "name": "turing-mcp",
-  "version": "0.4.1",
-  "description": "为已授权项目检索技能、智能体、工具、经验和知识库文档。",
+  "version": "0.4.2",
+  "description": "为已授权项目检索技能、智能体、工具、经验和知识库文档，按你的要求预览 Keeper 定稿、核对 Sync 回执。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Turing MCP",
-    "shortDescription": "开始任务时，先查项目资料和知识库。",
-    "longDescription": "核对当前项目授权，按任务检索可用技能、智能体、工具和经验，并查找已同步到本机的知识库文档。保存改动仍需到原插件确认。",
+    "shortDescription": "查项目资料和知识库，核对定稿的入库进度。",
+    "longDescription": "按项目权限查找技能、智能体、工具、经验和知识库文档。你指定一条定稿入库后，Turing MCP 协调 Keeper 预览和 Sync 回执查询。保存和推送仍由原插件按授权执行。",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools",
     "brandColor": "#157B78",
     "defaultPrompt": [
       "这个项目能用哪些图灵工具？",
-      "查一下项目记忆和设计决策。",
-      "预览技能、智能体和钩子的改动。"
+      "查一下相关的项目决策和知识库文档。",
+      "我想把这条定稿存入知识库，先给我看预览。"
     ]
   },
   "hooks": "./hooks/hooks.json"

@@ -89,7 +89,8 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.4.1')
+  assert.equal(rpc[0].result.serverInfo.version,'0.4.2')
+  assert.match(rpc[0].result.instructions,/Keeper 辅助决策.*Sync 回执.*只读/)
   assert.equal(rpc[1].result.tools.length,11)
   assert.ok(rpc[1].result.tools.every(t=>/[\p{Script=Han}]/u.test(t.description)))
   assert.ok(rpc[1].result.tools.every(t=>t.annotations.readOnlyHint&&!t.annotations.openWorldHint))
@@ -108,6 +109,10 @@ test('closed schemas reject unknown fields, projectless reads, expansion, approv
   for(const [op,data] of [
     ['knowledge_preview',{...args,knowledgeRequested:false}],['knowledge_preview',{...args,knowledgeRequested:undefined}],
     ['knowledge_preview',{...args,visibility:'public'}],['knowledge_preview',{...args,confirm:true}],
+    ['knowledge_preview',{...args,finalized:{visibility:'public'}}],
+    ['knowledge_preview',{...args,finalized:{visibility:'public',level:'reviewed',validation:'unverified'}}],
+    ['knowledge_preview',{...args,finalized:{visibility:'public',level:'reviewed',validation:'verified',confirm:true}}],
+    ['search',{query:'map',sources:['hub'],delivery:{profile:'github-v1',knowledgeId:'map',version:1}}],
     ['distill_preview',{input:{projectId:'other'}}],['distill_preview',{input:{root:scope.root}}],
     ['catalog_preview',{input:{confirm:true}}],['catalog_preview',{input:{management:true}}],
     ['install_preview',{pluginId:'turing-three-d',mode:'auto'}],['install_preview',{pluginId:'turing-three-d',action:'remove'}],
@@ -125,6 +130,86 @@ test('closed schemas reject unknown fields, projectless reads, expansion, approv
 const win=process.platform==='win32'
 const cli=win?path.join(process.env.LOCALAPPDATA||'','Programs/OpenAI/Codex/bin/codex.exe'):'codex'
 const nativeTest=(name,fn)=>test(name,{skip:win?!fs.existsSync(cli):!(process.env.PATH||'').split(path.delimiter).some(d=>fs.existsSync(path.join(d,cli)))},fn)
+
+nativeTest('an explicit draft can be revised, reviewed and queued without implicit transmission or a false delivery claim',t=>{
+  const {scope,init,call,sync,keeper,configure,grant,packages}=fixture(t)
+  init()
+  const {profile}=sync('git_configure',{url:'https://github.com/example/reviewed.git',confirm:true})
+  const draft=call('knowledge_preview',{...scope,...args})
+  assert.equal(draft.preview.handoff.nextTool,'keeper_knowledge_apply')
+  assert.equal(keeper('knowledge_query',scope).total,0)
+  const local=keeper('knowledge_apply',approve(draft))
+  const ref=row=>({profile,knowledgeId:args.knowledgeId,version:row.record.version,contentId:row.contentId})
+  const receipt=(row,patch={})=>call('search',{...scope,query:'map',sources:['hub'],delivery:ref(row),...patch})
+  assert.equal(receipt(local).error,'KNOWLEDGE_NOT_AUTHORIZED')
+  configure({action:'settings',switches:{knowledge:true}})
+  const grants=['keeper','sync','mcp','knowledge']
+  grant(projectId,grants)
+  assert.equal(receipt(local).delivery.status,'local_only')
+  assert.equal(sync('git_preview',{...scope,includeKnowledge:true}).total,0)
+  const {version,supersedes}=local.handoff.revision
+  const next={...scope,...args,version,supersedes,body:'Use 18 point labels at the chosen viewing distance.',
+    finalized:{visibility:'public',level:'reviewed',validation:'verified'}}
+  const review=call('knowledge_preview',next)
+  assert.equal(review.status,'review',JSON.stringify(review))
+  assert.equal(review.input.visibility,'public')
+  assert.equal(review.input.finalized,undefined)
+  assert.equal(review.requiresExplicitApproval,true)
+  assert.equal(keeper('knowledge_query',scope).items[0].id,local.contentId)
+  assert.equal(sync('git_preview',{...scope,includeKnowledge:true}).total,0)
+  const saved=keeper('knowledge_apply',approve(review))
+  assert.equal(saved.handoff.pushed,false)
+  const unchanged=call('knowledge_preview',next)
+  assert.equal(unchanged.status,'unchanged')
+  assert.deepEqual(unchanged.handoff,saved.handoff)
+  assert.equal(receipt(local).delivery.status,'conflict')
+  assert.equal(receipt(saved).delivery.status,'awaiting_approval')
+  for(const patch of [{entryId:saved.contentId},{sources:['knowledge']},{sources:['hub','notes']},{limit:2}]){
+    assert.equal(receipt(saved,patch).error,'INVALID_INPUT')
+  }
+  const plan=sync('git_preview',{...scope,includeKnowledge:true})
+  assert.equal(plan.pending,0)
+  assert.deepEqual(plan.items.map(r=>r.id),[saved.contentId])
+  const queue={...scope,profile,includeKnowledge:true,previewId:plan.previewId,ids:[saved.contentId],confirm:true}
+  assert.ok(sync('git_queue',queue).error)
+  assert.equal(sync('git_queue',{...queue,public:true}).pending,1)
+  const checked=receipt(saved)
+  assert.equal(checked.network,false)
+  assert.equal(checked.delivery.status,'queued')
+  assert.equal(checked.delivery.verified,false)
+  assert.equal(checked.delivery.pushed,false)
+  assert.doesNotMatch(JSON.stringify(checked),/pendingIds|github.com|18 point|Map labels/)
+  configure({action:'assign',projectId,packages,items:['exclude:sync_git_status']})
+  grant(projectId,grants)
+  assert.equal(receipt(saved).error,'PACKAGE_NOT_ASSIGNED')
+})
+
+nativeTest('delivery reads reject a legacy summary, a mismatched receipt or a stale success',t=>{
+  const {scope,init,call,entries,codex,configure,grant}=fixture(t)
+  init()
+  configure({action:'settings',switches:{knowledge:true}})
+  grant(projectId,['keeper','sync','mcp','knowledge'])
+  const profile='gitlab-'+'a'.repeat(64),head='d'.repeat(40)
+  const ref={profile,knowledgeId:'map',version:2,contentId:'f'.repeat(64)}
+  const row={...ref,projectId,head,checkedAt:Date.now(),status:'pushed',verified:true,pushed:true,nextAction:'已核对。'}
+  // Simulate older or inconsistent companion responses inside the disposable cache only.
+  function read(delivery){
+    const reply={profile,projectId,head,pending:0,received:3,pushed:1,delivery}
+    for(const file of [entries['turing-sync'],path.join(codex,'.tmp/marketplaces/restart-toolset/plugins/turing-sync/sync.mjs')]){
+      fs.writeFileSync(file,'console.log(JSON.stringify('+JSON.stringify(reply)+'))')
+    }
+    return call('search',{...scope,query:'map',sources:['hub'],delivery:ref})
+  }
+  assert.equal(read().error,'SOURCE')
+  for(const change of [{projectId:'other'},{profile:'github-v1'},{knowledgeId:'other'},{version:1},
+    {contentId:'c'.repeat(64)},{checkedAt:Date.now()-86400001},{head:'0'.repeat(40)},
+    {status:'queued'},{verified:false},{pushed:false}]){
+    assert.equal(read({...row,...change}).error,'SOURCE')
+  }
+  assert.deepEqual(read(row).delivery,row)
+  const present={...row,status:'already_present',pushed:false}
+  assert.deepEqual(read(present).delivery,present)
+})
 
 nativeTest('installed CLI and stdio MCP search a single authorized root, skip partial denials and never apply a draft',t=>{
   const {call,root,scope,init,keeper,grant,packages,configure}=fixture(t)

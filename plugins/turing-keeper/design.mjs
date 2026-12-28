@@ -32,9 +32,9 @@ const approval=['previewId','expiresAt','confirm']
 const filters=['designId','query','module','paths','history','offset','limit']
 export function designTools(tool){
   return [
-    tool('design_preview','根据一个受管目录中选定的文件预览私有设计记录。核对文件哈希和引用行号，不写入。',draft,true,optional),
-    tool('design_apply','用户明确批准后，重新核对依据和授权，保存已审核的本机设计版本。',[...draft,...approval],false,optional),
-    tool('design_context','按编号、模块、关键词或路径查找本机设计记录。只复核指定路径，查历史需提供设计编号。结果只作参考。', ['projectId'],true,filters)
+    tool('design_preview','根据一个受管目录中选定的文件梳理设计取舍和依据，预览私有记录。区分观察、冲突与用户已确认的决定，不写入。',draft,true,optional),
+    tool('design_apply','用户明确批准后，重新核对依据和授权，仅在本机保存项目设计。私有设计不交给 Sync。',[...draft,...approval],false,optional),
+    tool('design_context','按编号、模块、关键词或路径查找决策依据。只核对指定路径，查历史需提供设计编号。仅供参考，不记录聊天或上传。', ['projectId'],true,filters)
   ]
 }
 

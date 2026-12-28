@@ -6,12 +6,14 @@
 | --- | --- |
 | [Turing Manager 0.10.1](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
 | [Turing Keeper 0.4.2](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.8.1](plugins/turing-sync/README.md) | 管理项目和本机目录，交换设置，按授权推送定稿并核对每条回执 |
+| [Turing Sync 0.8.2](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
 | [Turing MCP 0.4.2](plugins/turing-mcp/README.md) | 查询项目资料和知识库，协调 Keeper 预览与 Sync 回执查询，预览通用能力变更 |
 | [Turing Distill 0.2.1](plugins/turing-distill/README.md) | 从选定的项目文件中提炼方法，检查依赖，保留项目自己的规则 |
 | [Turing Catalog 0.2.0](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [3D 0.1.0](plugins/turing-three-d/README.md) | 三维建模、服装、虚幻引擎和游戏开发，还可以核对网格、材质和导出结果 |
 | [Design](plugins/turing-design/README.md)、[Development](plugins/turing-development/README.md)、[Media](plugins/turing-media/README.md)、[Education](plugins/turing-education/README.md)、[Operations](plugins/turing-operations/README.md)、[Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 这 7 个包均可安装、分配给项目。19 个方向待蒸馏，暂时没有可调用的技能。 |
+
+**[搭建知识库图解](plugins/turing-sync/skills/turing-sync/references/setup.md)** · 从空库开始、接入已有网站或核对第一条记录。安装 Sync 后，在 Codex 里说「帮我搭建知识库，先讲步骤，不要连接或写入」。
 
 ## 第一次安装
 

@@ -66,7 +66,7 @@ function snapshot(file) {
     throw e
   }
 }
-const VERSION='0.8.1'
+const VERSION='0.8.2'
 export function run(op,o={}) {
   if(op==='requirements_status')return requirementsStatus('turing-sync',VERSION)
   const remote=['git_probe','git_init','git_refresh','git_run'].includes(op)

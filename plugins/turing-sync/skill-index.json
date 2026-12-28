@@ -1,18 +1,137 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "skills": [
     {
       "skillId": "turing-sync",
       "entry": "SKILL.md",
-      "description": "仅在明确要求检查运行环境、配置、盘点、交换、查找、同步指定定稿或核对回执时使用 Turing Sync。可管理项目私有设置，核对恢复与贡献计划，配置 DEV_ROOT、TOOLS_ROOT 或 TURING_TEMP_ROOT，检查本机清单，通过私有文件夹交换已批准的记录和资产信息。向 GitHub、GitLab、自建 Git 或 WebDAV 知识库发布需单独明确批准。",
-      "fingerprint": "c4704cf2bfeff323c75dea718c4e0449c791397fd3337e2f2a406c13f00819c1",
+      "description": "在用户要求搭建知识库、接入已有网站、配置 GitHub、GitLab、自建 Git SSH 或 WebDAV、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。",
+      "fingerprint": "88c4476c8499fc347485d64dc5f147c479537a05bd00efe1ed9e59373db4473a",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 15573,
-          "sha256": "48ab9b20b7c3825123854bb8789ebfee3d4b2f00acf994a76fdde5016a6d265a",
+          "bytes": 2973,
+          "sha256": "1a71bcaec2476e34a485ca5acb8b71b737a4af8a88e4e8adab8269ead9f24340",
+          "links": [
+            {
+              "label": "如何搭建知识库 · 怎么搭建知识库 · 帮我搭建知识库 · 如何搭建我们的知识库 · 知识库搭建 · 从零建库 · 架构图与插件安装",
+              "path": "references/setup.md"
+            },
+            {
+              "label": "配置知识库 · GitHub Pages 与已有网站 /hub/ · GitLab · 自建 Git SSH · WebDAV · 空库初始化",
+              "path": "references/providers.md"
+            },
+            {
+              "label": "项目授权 · 首条定稿 · 知识分类 · 发布知识 · 入库回执",
+              "path": "references/publish.md"
+            },
+            {
+              "label": "镜像检索 · 迁机与换电脑 · 知识库排障",
+              "path": "references/troubleshoot.md"
+            },
+            {
+              "label": "项目设置与恢复 · 贡献计划 · 功能包解析 · 插件可见性与资产引用 · DEV_ROOT、TOOLS_ROOT、TURING_TEMP_ROOT",
+              "path": "references/projects.md"
+            },
+            {
+              "label": "环境检查 · 本机盘点 · 项目索引与回退",
+              "path": "references/inventory.md"
+            },
+            {
+              "label": "私有文件夹交换 · 版本与冲突",
+              "path": "references/exchange.md"
+            }
+          ]
+        },
+        {
+          "path": "references/setup.md",
+          "bytes": 5535,
+          "sha256": "0cf50a1e06ff919cc0777aaa4b319e1eb305ed95858b8ee0bbd2cbafa77e581a",
+          "links": [
+            {
+              "label": "私有文件夹交换",
+              "path": "references/exchange.md"
+            },
+            {
+              "label": "目标接入指南",
+              "path": "references/providers.md"
+            },
+            {
+              "label": "首条记录示例",
+              "path": "references/publish.md"
+            },
+            {
+              "label": "本机查询",
+              "path": "references/troubleshoot.md"
+            }
+          ]
+        },
+        {
+          "path": "references/exchange.md",
+          "bytes": 2990,
+          "sha256": "00cecd6ce78a1a52465ff037a1bd28898ba17bfbef72b6fd3cdaa842393d261f",
+          "links": []
+        },
+        {
+          "path": "references/providers.md",
+          "bytes": 6727,
+          "sha256": "e7f29214fba19ec465304b5a80bff9bd66d5708e946b6a194f8ff2a905736b83",
+          "links": [
+            {
+              "label": "检索验收",
+              "path": "references/troubleshoot.md"
+            },
+            {
+              "label": "第一条定稿",
+              "path": "references/publish.md"
+            }
+          ]
+        },
+        {
+          "path": "references/troubleshoot.md",
+          "bytes": 5008,
+          "sha256": "5005fe60a10a6494c10b1d1d08cc10b027b4e450a65b58073bd8e4f149578cb1",
+          "links": [
+            {
+              "label": "逐条回执",
+              "path": "references/publish.md"
+            },
+            {
+              "label": "同一知识库目标",
+              "path": "references/providers.md"
+            }
+          ]
+        },
+        {
+          "path": "references/publish.md",
+          "bytes": 7923,
+          "sha256": "878fb73c79e6d8294b2bd96621afe953bea5755db3d3f594b5b46f7cc8044c50",
+          "links": [
+            {
+              "label": "接入目标",
+              "path": "references/providers.md"
+            },
+            {
+              "label": "私有目录交换",
+              "path": "references/exchange.md"
+            },
+            {
+              "label": "故障处理",
+              "path": "references/troubleshoot.md"
+            }
+          ]
+        },
+        {
+          "path": "references/projects.md",
+          "bytes": 5156,
+          "sha256": "c7c20f937fa90a4985df871432eb4f0ec9ec2025928860250ec08fb8834d42b1",
+          "links": []
+        },
+        {
+          "path": "references/inventory.md",
+          "bytes": 2471,
+          "sha256": "6714218b1a8a3dc4c9c1479807e94162dcffb30bbcf51e7f3d72f5a7bdadf4dc",
           "links": []
         }
       ]

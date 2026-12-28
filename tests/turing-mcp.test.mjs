@@ -5,6 +5,8 @@ import os from 'node:os'
 import path from 'node:path'
 import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
+import {checkedIndex,matchRefs} from '../plugins/turing-sync/skill-index.mjs'
+import {hubAddress} from '../plugins/turing-sync/hub-address.mjs'
 
 const repo=fileURLToPath(new URL('../',import.meta.url))
 const pkg='turing-mcp',projectId='alpha'
@@ -130,6 +132,78 @@ test('closed schemas reject unknown fields, projectless reads, expansion, approv
 const win=process.platform==='win32'
 const cli=win?path.join(process.env.LOCALAPPDATA||'','Programs/OpenAI/Codex/bin/codex.exe'):'codex'
 const nativeTest=(name,fn)=>test(name,{skip:win?!fs.existsSync(cli):!(process.env.PATH||'').split(path.delimiter).some(d=>fs.existsSync(path.join(d,cli)))},fn)
+
+test('the Sync setup guide routes specific questions to indexed, package-local references',()=>{
+  const plugin=path.join(repo,'plugins/turing-sync')
+  const index=checkedIndex(plugin)
+  const route='skills/turing-sync/references/'
+  assert.equal(index.version,JSON.parse(fs.readFileSync(path.join(plugin,'requirements.json'),'utf8')).version)
+  const queries=[
+    ['setup',['搭建知识库','如何搭建我们的知识库','知识库搭建','从零建库']],
+    ['providers',['配置知识库','GitHub Pages','GitLab','WebDAV','自建 Git','空库初始化']],
+    ['publish',['首条定稿','入库回执','项目授权','知识分类']],
+    ['troubleshoot',['迁机','排障','镜像检索']]
+  ]
+  const allowed=id=>id==='turing-sync'
+  for(const [name,topics] of queries){
+    for(const topic of topics){
+      const hits=matchRefs(index,topic,allowed)
+      assert.ok(hits.some(hit=>hit.path===route+name+'.md'),topic)
+      assert.ok(hits.every(hit=>hit.version===index.version&&!('body' in hit)))
+    }
+  }
+  assert.deepEqual(matchRefs(index,'搭建知识库',()=>false),[])
+  assert.deepEqual(matchRefs(index,'水彩写生技法',allowed),[])
+  const read=file=>fs.readFileSync(path.join(plugin,route,file+'.md'),'utf8')
+  const providers=read('providers')
+  // Validate the published examples with the same offline parser used by Sync.
+  for(const provider of ['github','gitlab','ssh','webdav']){
+    const row=providers.split('\n').find(line=>line.startsWith('|')&&line.split('|')[1].includes('`'+provider+'`'))
+    const examples=[...row?.split('|')[2]?.matchAll(/`([^`]+)`/g)??[]]
+    assert.ok(examples.length,provider)
+    for(const [,url] of examples)assert.equal(hubAddress(url,provider).provider,provider)
+  }
+  for(const term of ['codex/knowledge','hub/index.json','gh-pages','hub.json','sync_git_init']){
+    assert.ok(providers.includes(term),term)
+  }
+  assert.match(read('setup')+providers,/\/hub\//)
+  assert.match(read('setup')+providers+read('publish'),/```mermaid/)
+  assert.match(read('publish'),/sync_git_status/)
+  assert.match(read('publish'),/already_present/)
+  const guide='plugins/turing-sync/'+route+'setup.md'
+  assert.ok(fs.readFileSync(path.join(repo,'README.md'),'utf8').includes(guide+')'))
+})
+
+nativeTest('an installed Sync guide is searchable through scoped MCP and its example previews privately without a target',t=>{
+  const {scope,call,entries,init,sync,keeper,grant}=fixture(t)
+  const query={...scope,pluginId:'turing-sync',query:'搭建知识库'}
+  assert.equal(call('skill_find',query).error,'PROJECT_NOT_AUTHORIZED')
+  init()
+  assert.equal(sync('git_profile',{}).configured,false)
+  const request={jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'turing_skill_find',arguments:query}}
+  const [rpc]=call('mcp',JSON.stringify(request)+'\n')
+  const found=JSON.parse(rpc.result.content[0].text)
+  assert.deepEqual(found.items,sync('skill_find',query).items)
+  assert.equal(found.items?.[0]?.path,'skills/turing-sync/references/setup.md')
+  assert.ok(found.items.every(hit=>!('body' in hit)))
+  assert.deepEqual(call('skill_find',{...query,query:'水彩写生技法'}).items,[])
+  const {items}=call('skill_find',{...query,query:'首条定稿'})
+  assert.equal(items?.[0]?.path,'skills/turing-sync/references/publish.md')
+  const example=fs.readFileSync(path.join(path.dirname(entries['turing-sync']),items[0].path),'utf8')
+  const snippet=example.match(/```json\s*([\s\S]*?)\s*```/)
+  assert.ok(snippet,'a runnable first-entry JSON example is required')
+  const fields=JSON.parse(snippet[1])
+  for(const key of ['root','projectId','confirm','previewId'])assert.ok(!(key in fields))
+  const draft=call('knowledge_preview',{...scope,...fields})
+  assert.equal(draft.requiresExplicitApproval,true,JSON.stringify(draft))
+  assert.equal(draft.preview.record.visibility,'private')
+  assert.equal(draft.preview.handoff.pushed,false)
+  assert.equal(keeper('knowledge_query',scope).total,0)
+  assert.equal(sync('git_profile',{}).configured,false)
+  assert.deepEqual(fs.readdirSync(scope.root),[])
+  grant(projectId,['mcp','keeper'])
+  assert.equal(call('skill_find',query).error,'GRANT_REQUIRED')
+})
 
 nativeTest('an explicit draft can be revised, reviewed and queued without implicit transmission or a false delivery claim',t=>{
   const {scope,init,call,sync,keeper,configure,grant,packages}=fixture(t)

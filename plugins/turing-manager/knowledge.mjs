@@ -5,8 +5,12 @@ import {dedicatedKey,standardPath,reservedPath} from './knowledge-keys.mjs'
 
 const branch='codex/knowledge'
 const check=(ok,message='KNOWLEDGE_URL')=>{if(!ok)throw Error(message)}
-const profilePattern=/^(?:github-v1|(?:github|gitlab|ssh|webdav)-[a-f0-9]{64})$/
-export const knowledgeErrors=['KNOWLEDGE_KEY_UNSAFE','KNOWLEDGE_OPENSSH','KNOWLEDGE_UPDATE','KNOWLEDGE_MISSING',
+const profilePattern=/^(?:github-v1|(?:github|gitlab|ssh|webdav|sftp|local|smb|api)-[a-f0-9]{64})$/
+const extra=['local','smb','sftp','api']
+const aliasAuth=provider=>provider==='webdav'||provider==='api'
+const credential=(provider,ref)=>provider==='api'&&[undefined,''].includes(ref)?'':credentialAlias(ref)
+export const knowledgeErrors=['FOLDER_TARGET','FOLDER_CONFLICT','FOLDER_FORMAT','FOLDER_NETWORK','SFTP_TARGET','SFTP_NETWORK','API_TARGET',
+ 'KNOWLEDGE_KEY_UNSAFE','KNOWLEDGE_OPENSSH','KNOWLEDGE_UPDATE','KNOWLEDGE_MISSING',
  'GIT_KEY_REQUIRED','DAV_DIRECTORY','DAV_AUTH','DAV_NETWORK','DAV_CONFLICT','DAV_FORMAT','DAV_TARGET','GIT_AUTH','GIT_NETWORK','GIT_FAILED','GIT_HOST_KEY','GIT_TARGET','GIT_FORMAT']
 function fail(e,fallback){
  throw Error(knowledgeErrors.includes(e?.message)?e.message:fallback)
@@ -14,7 +18,8 @@ function fail(e,fallback){
 function address(value,provider){
  try{return hubAddress(value,provider)}catch(e){
   if(e.message==='The plugin marketplace is not a knowledge repository')throw Error('KNOWLEDGE_MARKET')
-  throw Error(provider==='webdav'?'DAV_TARGET':'KNOWLEDGE_URL')
+  if(e.message==='GIT_TARGET')throw Error('KNOWLEDGE_URL')
+  fail(e,'KNOWLEDGE_URL')
  }
 }
 function localKey(value){
@@ -27,7 +32,7 @@ function sameHost(a,b){
  return a?.ssh&&b.ssh&&a.host===b.host&&a.port===b.port&&a.provider===b.provider
 }
 function details(a){
- const descriptor={...a,branch:a.provider==='webdav'?'WebDAV':branch}
+ const descriptor={...a,branch:({webdav:'WebDAV',local:'Local',smb:'SMB',sftp:'SFTP',api:'HTTPS API'})[a.provider]||branch}
  if(a.ssh){
   descriptor.knownHosts=knownHostsPath(a)
   if(a.provider==='github')descriptor.settings='https://github.com/settings/ssh/new'
@@ -44,7 +49,7 @@ export function inspectAddress({url,provider,convert,credentialRef,auth}){
   a=address('git@'+a.host+':'+new URL(a.url).pathname.slice(1),a.provider)
  }
  const view=details(a)
- if(a.provider==='webdav'&&credentialRef)view.target=credentialTarget(a.url,credentialRef)
+ if(aliasAuth(a.provider)&&credentialRef)view.target=credentialTarget(a.url,credentialRef,a.provider)
  if(a.ssh&&auth==='dedicated')view.pair=dedicatedKey(a)
  return view
 }
@@ -56,18 +61,18 @@ export function knowledgeManager(resolve=runtime,call=sync){
   if(tool.managed)return {view:{blocked:'MANAGED'}}
   const [major,minor,patch]=tool.version.split('.').map(Number)
   if(!(major>0||minor>5||minor===5&&patch>=4))return {view:{blocked:'UPGRADE'}}
-  const modern=major>0||minor>=8
+  const modern=major>0||minor>=8,extended=major>0||minor>=9
   let config
   try{config=await call('git_profile',{})}catch{throw Error('KNOWLEDGE_READ')}
   check(typeof config?.configured==='boolean','KNOWLEDGE_READ')
-  if(!config.configured)return {view:{configured:false,modern,url:'',provider:'github',revision:'',hasKey:false,branch,needsCorrection:config.needsCorrection===true}}
+  if(!config.configured)return {view:{configured:false,modern,extended,url:'',provider:'github',revision:'',hasKey:false,branch,needsCorrection:config.needsCorrection===true}}
   const a=address(config.url,config.provider),view=details(a)
   check(config.branch===view.branch&&profilePattern.test(config.profile)&&typeof config.keyPath==='string','KNOWLEDGE_READ')
-  const credentialRef=a.provider==='webdav'?credentialAlias(config.credentialRef):''
+  const credentialRef=aliasAuth(a.provider)?credential(a.provider,config.credentialRef):''
   const key=config.keyPath
   const dedicated=!!(a.ssh&&key&&path.relative(standardPath(a),key)==='')
   check(!key||dedicated||!reservedPath(key),'KNOWLEDGE_KEY')
-  return {view:{...view,modern,configured:true,credentialRef,revision:config.profile,hasKey:!!key,needsKey:a.ssh&&!key,dedicated},key}
+  return {view:{...view,modern,extended,configured:true,credentialRef,revision:config.profile,hasKey:!!key,needsKey:a.ssh&&!key,dedicated},key}
  }
  async function reviewed(revision){
   const state=await current()
@@ -78,13 +83,14 @@ export function knowledgeManager(resolve=runtime,call=sync){
   const a=address(args.url,args.provider)
   const {view:before,key}=await reviewed(args.revision)
   const {auth}=args
+  check(before.extended||!extra.includes(a.provider),'KNOWLEDGE_UPDATE')
   check(before.modern||a.provider==='github'&&!a.ssh,'KNOWLEDGE_UPDATE')
   check(a.ssh?['dedicated','file','keep','generate'].includes(auth):auth==='default','KNOWLEDGE_KEY')
   check(auth!=='keep'||key&&sameHost(before,a)&&!before.dedicated,'KNOWLEDGE_KEY')
   check(auth==='file'||args.keyPath===undefined,'KNOWLEDGE_KEY')
-  const dav=a.provider==='webdav'
+  const dav=aliasAuth(a.provider)
   check(dav||args.credentialRef===undefined)
-  const credentialRef=dav?credentialAlias(args.credentialRef):''
+  const credentialRef=dav?credential(a.provider,args.credentialRef):''
   const pair=['generate','dedicated'].includes(auth)?dedicatedKey(a):null
   if(auth==='generate')check(!pair,'STALE')
   if(auth==='dedicated')check(pair,'KNOWLEDGE_MISSING')
@@ -101,6 +107,7 @@ export function knowledgeManager(resolve=runtime,call=sync){
  async function save({next,auth,fingerprint}){
   const {view,key}=await reviewed(next.expectedProfile)
   const a=address(next.url,next.provider)
+  check(view.extended||!extra.includes(a.provider),'KNOWLEDGE_UPDATE')
   if(auth==='generate')return {prepared:true,pair:dedicatedKey(a,true)}
   if(auth==='dedicated')check(dedicatedKey(a)?.fingerprint===fingerprint,'STALE')
   check(view.url!==next.url||view.provider!==a.provider||(key||'')!==(next.keyPath||'')||(view.credentialRef||'')!==(next.credentialRef||''),'STALE')
@@ -113,6 +120,7 @@ export function knowledgeManager(resolve=runtime,call=sync){
  }
  function usable(view){
   check(view.configured,'STALE')
+  check(view.extended||!extra.includes(view.provider),'KNOWLEDGE_UPDATE')
   if(view.ssh){
    check(view.modern,'KNOWLEDGE_UPDATE')
    check(view.hasKey&&(!view.dedicated||dedicatedKey(view)),'KNOWLEDGE_MISSING')

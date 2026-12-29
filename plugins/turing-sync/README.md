@@ -1,4 +1,4 @@
-# Turing Sync 0.8.3
+# Turing Sync 0.9.0
 
 [从零搭建知识库](skills/turing-sync/references/setup.md) · [接入已有仓库或网站](skills/turing-sync/references/providers.md) · [预览首条定稿和核对回执](skills/turing-sync/references/publish.md) · [查询、迁机与排障](skills/turing-sync/references/troubleshoot.md)
 
@@ -150,7 +150,7 @@ Git fetches the exact data ref again after pushing and checks the commit and ind
 
 In Manager open 知识库 or use the PowerShell helper above. There is no default destination. Existing explicitly saved GitHub profiles retain their original identity, queues and mirror. Recheck the target and pending items after any change. The same publication rules apply to every provider, including a privately hosted one. Project-only notes, credentials and private synchronization settings stay outside Hub.
 
-### Select a repository
+### Select a knowledge destination
 
 `git_profile {}` returns `configured=false` until a target is saved. A previously saved plugin marketplace URL stays inert. To test a candidate without saving, use `git_probe` with `provider`, `url`, the relevant credential reference and `expectedProfile` (current profile ID or the empty string). After approval submit the same fields to `git_configure` with `confirm=true`. Never put a password, private key or token into chat, a URL or tool arguments.
 
@@ -160,6 +160,14 @@ In Manager open 知识库 or use the PowerShell helper above. There is no defaul
 | `gitlab` | `git@gitlab.com:group/sub/repo.git`, `ssh://git@lab.example:2222/group/repo.git` or `https://lab.example/group/repo.git` | SSH key path or HTTPS credential with username `oauth2` |
 | `ssh` | `service@code.example:repos/notes` or `ssh://service@code.example:2222/srv/git/notes` | SSH key path. Relative and absolute server paths preserve the supplied suffix |
 | `webdav` | `https://dav.example/path/` | Local credential alias in `credentialRef`. Sync uses the single file `hub.json` in that directory |
+| `local` | `D:\Knowledge\Team` or `/mnt/team/notes` | A dedicated existing directory accessible by the current user |
+| `smb` | `\\nas\share\notes` | Windows UNC with system-managed credentials. Mount first and choose local on other platforms |
+| `sftp` | `sftp://writer@nas.example:2222/notes/` | OpenSSH subsystem, pinned host and a dedicated key path |
+| `api` | `https://kb.example/api/hub` | Exact Hub JSON endpoint, anonymous or an optional Basic credential alias |
+
+Local, SMB and SFTP use an existing directory with one canonical `hub.json`. Initialization requires an empty directory and specific approval. Use a trusted filesystem with cooperative exclusive locks and atomic rename. Local/SMB initialization requires hard links. SFTP requires v3 with the OpenSSH POSIX rename extension. Do not run concurrent writers against asynchronous cloud replicas.
+
+HTTPS API uses the WebDAV conditional resource protocol without PROPFIND. The first anonymous GET must return 200, 401 or 404 with `X-RestArt-Hub: 1` before credentials can be sent. A GET must include the marker for success and missing resources. Return a strong ETag and canonical bytes on success. For creation require `If-None-Match: *` and return 201. For updates require `If-Match` and return 200 or 204. Mismatched preconditions must return 412 on both GET and PUT. The API uses separate `RTA_API_WORK_URL`, `RTA_API_WORK_USER`, `RTA_API_WORK_PASSWORD` or the exact Manager-provided Windows credential name.
 
 Git requires 2.29 or later and never checks out a worktree. The only data file is `hub/index.json` on `codex/knowledge`. HTTPS Git uses a noninteractive Git Credential Manager generic credential scoped to the repository path. Redirects are disabled. For SSH use Manager to generate a dedicated key, add its public key to the selected account, then test. Alternatively provide an existing dedicated absolute `keyPath`. Legacy profiles without a key remain readable but connections fail with `GIT_KEY_REQUIRED` until the key is selected. Default identities and agent fallback are disabled. GitHub.com and GitLab.com on port 22 use pinned Ed25519 host keys from the [GitHub fingerprints](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) and [GitLab.com settings](https://docs.gitlab.com/user/gitlab_com/). For other hosts or ports verify the host key independently with the administrator. Add the verified public host key to the returned `knownHostsPath` with an exact hostname or `[host]:port`, key type and public key. Wildcards and automatic first-use trust are unsupported.
 

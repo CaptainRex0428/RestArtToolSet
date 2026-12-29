@@ -1,25 +1,25 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.8.3",
+  "version": "0.9.0",
   "skills": [
     {
       "skillId": "turing-sync",
       "entry": "SKILL.md",
-      "description": "在用户要求搭建知识库、接入已有网站、配置 GitHub、GitLab、自建 Git SSH 或 WebDAV、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。",
-      "fingerprint": "88c4476c8499fc347485d64dc5f147c479537a05bd00efe1ed9e59373db4473a",
+      "description": "在用户要求搭建知识库、接入已有网站、配置 GitHub、GitLab、自建 Git SSH、WebDAV、本机或挂载目录、SMB、SFTP 或兼容的 HTTPS API、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。",
+      "fingerprint": "c6a486d06a5264f4da5393e9f780d569ec7385b437c18c7cc29f3f9b6335be79",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 2973,
-          "sha256": "1a71bcaec2476e34a485ca5acb8b71b737a4af8a88e4e8adab8269ead9f24340",
+          "bytes": 3084,
+          "sha256": "98e964327323b7c466edd4fdfe95c651c28ef1045658b2d9263a4d3b911f79e4",
           "links": [
             {
               "label": "如何搭建知识库 · 怎么搭建知识库 · 帮我搭建知识库 · 如何搭建我们的知识库 · 知识库搭建 · 从零建库 · 架构图与插件安装",
               "path": "references/setup.md"
             },
             {
-              "label": "配置知识库 · GitHub Pages 与已有网站 /hub/ · GitLab · 自建 Git SSH · WebDAV · 空库初始化",
+              "label": "配置知识库 · GitHub Pages 与已有网站 /hub/ · GitLab · 自建 Git SSH · WebDAV · 本机或挂载目录 · SMB · SFTP · HTTPS API · 空库初始化",
               "path": "references/providers.md"
             },
             {
@@ -75,8 +75,8 @@
         },
         {
           "path": "references/providers.md",
-          "bytes": 6727,
-          "sha256": "e7f29214fba19ec465304b5a80bff9bd66d5708e946b6a194f8ff2a905736b83",
+          "bytes": 8621,
+          "sha256": "99631a1d45e94e8e4a17c2a4072b5366aeaff14dc0a13f51a935dfac60a62740",
           "links": [
             {
               "label": "检索验收",

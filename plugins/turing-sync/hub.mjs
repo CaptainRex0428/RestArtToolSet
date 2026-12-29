@@ -9,7 +9,13 @@ import {branch,profileFor,currentProfile,checkKey} from './hub-profile.mjs'
 import {withHub,decode,oid,probe,bootstrap} from './hub-git.mjs'
 import {withDav,probeDav,bootstrapDav} from './hub-dav.mjs'
 
-const remote=(config,prior,task)=>config.provider==='webdav'?withDav(config,task):withHub(config,prior,task)
+import {withFolder,probeFolder,bootstrapFolder} from './hub-folder.mjs'
+
+const adapters=new Map([
+  ...['local','smb','sftp'].map(id=>[id,{run:withFolder,probe:probeFolder,init:bootstrapFolder}]),
+  ...['api','webdav'].map(id=>[id,{run:withDav,probe:probeDav,init:bootstrapDav}])
+])
+const remote=(config,prior,task)=>adapters.has(config.provider)?adapters.get(config.provider).run(config,task):withHub(config,prior,task)
 const mapResult=(value,fn)=>value instanceof Promise?value.then(fn):fn(value)
 
 const idPattern=/^[a-f0-9]{64}$/
@@ -171,7 +177,7 @@ function sync(file,state,source,o,config) {
         guard()
       }
     }
-    const next=batch.length?push([...remote,...batch].sort(sort),beforeWrite):{head,written:false}
+    const next=batch.length?push([...remote,...batch].sort(sort),beforeWrite,guard):{head,written:false}
     return mapResult(next,({head,written})=>{
       guard()
       for (const row of batch) published.add(row.id)
@@ -288,7 +294,7 @@ export function hub(op,o,page,gitPath) {
     const current=currentProfile()
     check(current.config?.profile===config?.profile&&current.epoch===epoch,'Hub profile changed')
   }
-  const test=target=>target.provider==='webdav'?probeDav(target):probe(target)
+  const test=target=>(adapters.get(target.provider)?.probe??probe)(target)
   if (op==='git_configure'||op==='git_probe'&&o.url!==undefined) {
     const next=profileFor(base,o.url,o.keyPath,o.provider,o.credentialRef)
     checkKey(next.keyPath)
@@ -321,7 +327,7 @@ export function hub(op,o,page,gitPath) {
   }else if (fields[op].includes('profile')) check(o.profile===config.profile,'Hub profile changed')
   if (op==='git_init') {
     check(o.public===true,'Confirm public repository initialization')
-    return config.provider==='webdav'?bootstrapDav(config):bootstrap(config,guard)
+    return (adapters.get(config.provider)?.init??bootstrap)(config,guard)
   }
   const dir=directory(path.dirname(config.mirror))
   if (global) return exclusive(config.mirror,()=>refresh(config.mirror,config))

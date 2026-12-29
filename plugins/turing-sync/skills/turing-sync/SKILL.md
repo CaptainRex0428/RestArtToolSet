@@ -1,6 +1,6 @@
 ---
 name: turing-sync
-description: "在用户要求搭建知识库、接入已有网站、配置 GitHub、GitLab、自建 Git SSH 或 WebDAV、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。"
+description: "在用户要求搭建知识库、接入已有网站、配置 GitHub、GitLab、自建 Git SSH、WebDAV、本机或挂载目录、SMB、SFTP 或兼容的 HTTPS API、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。"
 ---
 
 # Turing Sync
@@ -10,7 +10,7 @@ description: "在用户要求搭建知识库、接入已有网站、配置 GitHu
 | 当前任务 | 按需读取 |
 | --- | --- |
 | 第一次使用 | [如何搭建知识库 · 怎么搭建知识库 · 帮我搭建知识库 · 如何搭建我们的知识库 · 知识库搭建 · 从零建库 · 架构图与插件安装](references/setup.md) |
-| 已有地址 | [配置知识库 · GitHub Pages 与已有网站 /hub/ · GitLab · 自建 Git SSH · WebDAV · 空库初始化](references/providers.md) |
+| 已有地址 | [配置知识库 · GitHub Pages 与已有网站 /hub/ · GitLab · 自建 Git SSH · WebDAV · 本机或挂载目录 · SMB · SFTP · HTTPS API · 空库初始化](references/providers.md) |
 | 整理一条记录 | [项目授权 · 首条定稿 · 知识分类 · 发布知识 · 入库回执](references/publish.md) |
 | 查不到结果 | [镜像检索 · 迁机与换电脑 · 知识库排障](references/troubleshoot.md) |
 | 管理工程 | [项目设置与恢复 · 贡献计划 · 功能包解析 · 插件可见性与资产引用 · DEV_ROOT、TOOLS_ROOT、TURING_TEMP_ROOT](references/projects.md) |

@@ -1,3 +1,4 @@
+import vm from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import os from 'node:os'
@@ -12,7 +13,7 @@ import {hubAddress} from '../plugins/turing-manager/hub-address.mjs'
 const source=name=>fileURLToPath(new URL('../plugins/'+name,import.meta.url))
 const ssh={provider:'gitlab',url:'ssh://git@lab.example.org:2222/group/sub/notes.git'}
 const dav={provider:'webdav',url:'https://dav.example.org/files/me@example.org/项目 资料/',credentialRef:'TEAM'}
-function isolate(t){
+function isolate(t,version='0.8.0'){
  const root=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'knowledge-fixture-')))
  const home=path.join(root,'home'),tmp=path.join(root,'temp')
  fs.mkdirSync(home)
@@ -28,10 +29,10 @@ function isolate(t){
  const sync=source('turing-sync/sync.mjs')
  assert.ok(fs.statSync(sync).isFile())
  const mock=(op,data)=>{
-  assert.ok(['git_profile','git_configure'].includes(op))
+  assert.ok(['git_profile','git_configure'].includes(op)||op==='git_probe'&&data.provider==='local'&&data.url===path.join(home,'fixture'))
   return JSON.parse(execFileSync(process.execPath,[sync,op],{input:JSON.stringify(data),cwd:home,encoding:'utf8',windowsHide:true}))
  }
- const manager=knowledgeManager(()=>({version:'0.8.0'}),mock)
+ const manager=knowledgeManager(()=>({version}),mock)
  return {home,tmp,manager}
 }
 test('Manager and Sync share address parsing, convert HTTPS and isolate authentication services',()=>{
@@ -137,4 +138,62 @@ test('legacy SSH users must select a key before testing or fetching',async()=>{
  assert.equal((await manager.status()).needsKey,true)
  await assert.rejects(manager.probe(profile),/KNOWLEDGE_MISSING/)
  await assert.rejects(manager.mirror(profile),/KNOWLEDGE_MISSING/)
+})
+
+test('address hints are offline and ambiguous HTTPS never selects a protocol',()=>{
+ const suggest=vm.runInNewContext(fs.readFileSync(source('turing-manager/knowledge.js'),'utf8')+';suggestKnowledgeProvider',{})
+ for(const [url,kind] of [
+  ['https://kb.example.org/',''],['https://dav.example.org/hub.json',''],['https://github.com.example.org/team/notes',''],
+  ['https://github.com/example/manual.git','github'],['git@gitlab.com:user/manual.git','gitlab'],
+  ['ssh://git@host.invalid/team/repo.git','ssh'],['sftp://me@files.invalid/hub/','sftp'],
+  ['/mnt/nas/Hub','local'],['D:\\Hub','local'],['\\\\nas\\docs\\hub','smb']
+ ])assert.equal(suggest(url),kind)
+})
+test('Manager tests only the selected local folder and saves after a separate approval',async t=>{
+ const {home,manager}=isolate(t,'0.9.0')
+ const url=path.join(home,'fixture')
+ fs.mkdirSync(url)
+ const args={provider:'local',url,revision:'',auth:'default'}
+ assert.deepEqual(await manager.probe('',args),{hub:false,empty:true})
+ const preview=await manager.preview(args)
+ assert.equal(preview.view.branch,'Local')
+ assert.equal((await manager.status()).configured,false)
+ await manager.save(preview.plan)
+ assert.deepEqual(fs.readdirSync(url),[])
+ const saved=await manager.status()
+ assert.equal(saved.url,url)
+ assert.match(saved.revision,/^local-/)
+ await assert.rejects(manager.save(preview.plan),/STALE/)
+ await assert.rejects(manager.preview({...args,revision:saved.revision,credentialRef:'TEAM'}),/KNOWLEDGE_URL/)
+})
+test('SFTP, UNC and compatible endpoints save without touching remote services or leaking SSH paths',async t=>{
+ const {home,manager}=isolate(t,'0.9.0')
+ const keyPath=path.join(home,'mock-key')
+ fs.writeFileSync(keyPath,'FAKE')
+ const endpoint={provider:'api',url:'https://notes.invalid/content/',auth:'default'}
+ assert.equal(inspectAddress(endpoint).url,endpoint.url)
+ assert.match(inspectAddress({...endpoint,credentialRef:'TEAM'}).target,/^RestArtToolSet\/API\/TEAM\//)
+ const rows=[endpoint,{...endpoint,credentialRef:'TEAM'},
+   {provider:'sftp',url:'sftp://me@host.invalid:2222/team/docs/',auth:'file',keyPath}]
+ if(process.platform==='win32')rows.push({provider:'smb',url:'\\\\nas.invalid\\team\\knowledge',auth:'default'})
+ for(const args of rows){
+  const {revision}=await manager.status()
+  const {view,plan}=await manager.preview({...args,revision})
+  assert.equal(view.url,args.url)
+  await manager.save(plan)
+  const status=await manager.status()
+  assert.equal(status.provider,args.provider)
+  assert.equal(status.credentialRef,args.credentialRef||'')
+  assert.equal(status.hasKey,!!args.keyPath)
+  assert.doesNotMatch(JSON.stringify([status,view]),/mock-key|keyPath|FAKE/)
+ }
+})
+test('Sync 0.8 keeps Git and DAV, and does not receive unknown folder or API commands',async ()=>{
+ const manager=knowledgeManager(()=>({version:'0.8.3'}),async op=>{
+  assert.equal(op,'git_profile')
+  return {configured:false}
+ })
+ const args={provider:'api',auth:'default',url:'https://kb.invalid/index',revision:''}
+ await assert.rejects(manager.preview(args),/KNOWLEDGE_UPDATE/)
+ await assert.rejects(manager.probe('',args),/KNOWLEDGE_UPDATE/)
 })

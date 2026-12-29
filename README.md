@@ -4,10 +4,10 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.10.2](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
+| [Turing Manager 0.11.0](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
 | [Turing Keeper 0.4.3](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.8.3](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
-| [Turing MCP 0.4.4](plugins/turing-mcp/README.md) | 查询项目资料和知识库，协调 Keeper 预览与 Sync 回执查询，预览通用能力变更 |
+| [Turing Sync 0.9.0](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
+| [Turing MCP 0.4.5](plugins/turing-mcp/README.md) | 查询项目资料和知识库，协调 Keeper 预览与 Sync 回执查询，预览通用能力变更 |
 | [Turing Distill 0.2.3](plugins/turing-distill/README.md) | 从选定的项目文件中提炼方法，检查依赖，保留项目自己的规则 |
 | [Turing Catalog 0.2.2](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [3D 0.1.1](plugins/turing-three-d/README.md) | 三维建模、服装、虚幻引擎和游戏开发，还可以核对网格、材质和导出结果 |
@@ -34,7 +34,7 @@ codex plugin add turing-manager@restart-toolset
 
 在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。升级后请检查 PostToolUse，Codex 可能要求重新确认。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.10.2** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.11.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 
@@ -247,16 +247,20 @@ Keeper 负责定稿，Turing MCP 协调预览和回执查询，Sync 按你的配
 
 ## 知识库连接与发布
 
-打开 **Manager → 设置 → 知识库**，或在 Codex 里说「配置知识库地址」。请先启用 Manager 0.10.0 和 Sync 0.8.0 或更高版本。每台电脑独立配置，使用同一份 Sync 设置的工程共用一个目标。知识库、插件市场和私有备份互相独立。
+打开 **Manager → 设置 → 知识库**，或在 Codex 里说「配置知识库地址」。请先启用 Manager 0.11.0 和 Sync 0.9.0 或更高版本。每台电脑独立配置，使用同一份 Sync 设置的工程共用一个目标。知识库、插件市场和私有备份互相独立。
 
 | 服务 | 地址示例 | 单独确认初始化后创建的内容 |
 | --- | --- | --- |
 | GitHub | `https://github.com/owner/notes.git` | 数据分支和 GitHub Pages 模板 |
 | GitLab.com 或自托管 GitLab | `https://git.example.org/team/sub/notes.git` | 数据分支 |
 | 远程 Git SSH | `ssh://user@host.example.org:2222/srv/git/notes` | 数据分支，沿用真实仓库路径 |
+| 本机或挂载目录 | `D:\Knowledge\Hub` | 目录中的 `hub.json` 索引 |
+| SMB 共享目录 | `\\nas\share\Hub` | Windows 共享目录中的 `hub.json` 索引 |
+| SFTP 目录 | `sftp://user@files.example.org/team/hub/` | 服务器目录中的 `hub.json` 索引 |
+| 自建 HTTPS API | `https://kb.example.org/api/hub` | 兼容接口提供的 JSON 索引 |
 | WebDAV | `https://dav.example.org/项目 资料/` | 已有目录中的 `hub.json` 索引 |
 
-1. 粘贴地址。GitHub 和 GitLab 可以直接使用 HTTPS，也可以点「一键转为 SSH」。首次生成专用密钥需确认，只把公钥添加到仓库账号。WebDAV 使用本机凭据别名。
+1. 粘贴地址。Manager 只根据格式建议连接方式。自建 HTTPS 服务需要手动选择连接方式。普通网页不能直接同步。GitHub 和 GitLab 可以直接使用 HTTPS，也可以点「一键转为 SSH」。首次生成专用密钥需确认，只把公钥添加到仓库账号。WebDAV 使用本机凭据别名。
 2. 点「测试连接」。这一步只检查读取权限。核对地址和认证方式后点「预览保存」，再确认执行。保存不会创建仓库、初始化索引或上传记录。
 3. 换电脑或切换密钥后，重新检查授权。旧配置下的待发条目不会自动移入新队列。请从项目原始记录重新预览，只将仍获准的条目加入新队列。
 

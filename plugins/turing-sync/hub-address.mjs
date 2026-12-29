@@ -14,14 +14,16 @@ export function credentialAlias(name){
   requireValid(typeof name==='string'&&/^[A-Z][A-Z0-9_]{0,31}$/.test(name),'DAV_TARGET')
   return name
 }
-export function credentialTarget(url,alias){
-  const target=hubAddress(url,'webdav').url
-  return 'RestArtToolSet/WebDAV/'+credentialAlias(alias)+'/'+createHash('sha256').update(target).digest('hex')
+export function credentialTarget(url,alias,provider='webdav'){
+  const target=hubAddress(url,provider).url
+  return (provider==='api'?'RestArtToolSet/API/':'RestArtToolSet/WebDAV/')+credentialAlias(alias)+'/'+createHash('sha256').update(target).digest('hex')
 }
 export function hubAddress(url,provider='github'){
-  const dav=provider==='webdav'
-  const check=valid=>requireValid(valid,dav?'DAV_TARGET':'GIT_TARGET')
-  check(['github','gitlab','ssh','webdav'].includes(provider)&&typeof url==='string'&&url.length<=2048&&!/[\\?#\x00-\x1f\x7f]/.test(url))
+  if(provider==='local'||provider==='smb')return folderAddress(url,provider)
+  if(provider==='sftp')return sftpAddress(url)
+  const api=provider==='api',dav=provider==='webdav'||api
+  const check=valid=>requireValid(valid,api?'API_TARGET':dav?'DAV_TARGET':'GIT_TARGET')
+  check(['github','gitlab','ssh','webdav','api'].includes(provider)&&typeof url==='string'&&url.length<=2048&&!/[\\?#\x00-\x1f\x7f]/.test(url))
   const match=/^(?:(https):\/\/|(?:(ssh):\/\/)?([A-Za-z_][A-Za-z0-9._-]{0,63})@)([a-zA-Z0-9.-]+)(?::([1-9][0-9]{0,4}))?([/:])(.*)$/u.exec(url)
   check(match)
   const [,https,prefix,user,server,portText,separator,raw]=match
@@ -40,7 +42,8 @@ export function hubAddress(url,provider='github'){
       check(s&&!/^(?:\.|\.\.)$|[\\/%\x00-\x1f\x7f?#]/.test(s))
       try{return encodeURIComponent(s)}catch{check(false)}
     }):[]
-    if(pieces.at(-1)!=='hub.json'||raw.endsWith('/'))pieces.push('hub.json')
+    if(api){if(raw.endsWith('/'))pieces.push('')}
+    else if(pieces.at(-1)!=='hub.json'||raw.endsWith('/'))pieces.push('hub.json')
     const target='https://'+host+(port===443?'':':'+port)+'/'+pieces.join('/')
     check(target.length<=2048)
     return {url:target,provider,host,port,ssh}
@@ -58,4 +61,39 @@ export function hubAddress(url,provider='github'){
   requireValid(!(host==='github.com'&&/^captainrex0428\/restarttoolset$/i.test(parts.join('/'))),'The plugin marketplace is not a knowledge repository')
   const base=https?'https://'+authority+'/':prefix?'ssh://'+user+'@'+authority+'/':user+'@'+host+':'
   return {url:base+parts.join('/')+(provider==='ssh'?'':'.git'),provider,host,port,ssh}
+}
+
+function folderAddress(url,provider){
+  const smb=provider==='smb',windows=process.platform==='win32'
+  const check=ok=>requireValid(ok,'FOLDER_TARGET')
+  check(typeof url==='string'&&url.length<=2048&&!/[\0-\x1f\x7f"*<>?|]/.test(url))
+  const raw=windows?url.replaceAll('/','\\'):url
+  if(smb)check(windows&&/^\\\\[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\\[^\\$@]+\\/i.test(raw))
+  else check(windows?/^[a-z]:\\/i.test(raw):/^\/(?!\/)/.test(raw)&&!raw.includes('\\'))
+  const parts=raw.slice(smb?2:windows?3:1).replace(/[\\/]$/,'').split(path.sep)
+  check(parts.length>=(smb?3:1)&&parts.every(part=>part&&part===part.trim()&&
+    !/[.:]$|:|^\.{1,2}$|^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)|^(?:\.ssh|\.codex|\.turing|\.git|\.agents|hub\.json)$/i.test(part)))
+  const normalized=path.normalize(raw).replace(/[\\/]$/,'')
+  const protectedRoots=[os.homedir(),process.env.CODEX_HOME,process.env.TURING_SYNC_HOME,process.env.TURING_KEEPER_HOME]
+  check(protectedRoots.every((p,i)=>!p||path.relative(p,normalized)!==''&&
+    (i===0||path.relative(p,normalized).split(path.sep)[0]==='..'||path.isAbsolute(path.relative(p,normalized)))))
+  return {provider,url:normalized,ssh:false,host:smb?parts[0]:'',port:0}
+}
+function sftpAddress(url){
+  const check=ok=>requireValid(ok,'SFTP_TARGET')
+  check(typeof url==='string'&&url.length<=2048&&!/[\\?#\x00-\x1f\x7f]/.test(url))
+  const match=/^sftp:\/\/([a-zA-Z_][a-zA-Z0-9._-]{0,63})@([a-zA-Z0-9.-]+)(?::([1-9][0-9]{0,4}))?\/(.+)$/.exec(url)
+  check(match)
+  const [,user,name,p,tail]=match,host=name.toLowerCase(),port=Number(p||22)
+  check(port<=65535&&!['github.com','gitlab.com'].includes(host))
+  try{hubAddress('ssh://'+user+'@'+host+':'+port+'/test','ssh')}catch{check(false)}
+  const parts=tail.replace(/\/$/,'').split('/').map(part=>{
+    let s
+    try{s=decodeURIComponent(part)}catch{check(false)}
+    check(/^[\p{L}\p{N}_][\p{L}\p{N}_. -]{0,200}$/u.test(s)&&!/[. ]$/.test(s)&&s.toLowerCase()!=='hub.json')
+    return s
+  })
+  const normalized='sftp://'+user+'@'+host+(port===22?'':':'+port)+'/'+parts.map(encodeURIComponent).join('/')+'/'
+  check(normalized.length<=2048)
+  return {provider:'sftp',url:normalized,user,host,port,ssh:true,folder:'/'+parts.join('/')}
 }

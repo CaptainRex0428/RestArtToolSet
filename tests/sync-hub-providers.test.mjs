@@ -352,3 +352,99 @@ test('Git invokes a stand-in SSH transport with the exact server path and port, 
   assert.equal(call('run',{profile,confirm:true}).pushed,1)
   assert.equal(exec('refresh',{profile,confirm:true}).received,1)
 })
+
+test('dedicated local Hub checks emptiness, exclusive writes, links, isolated grants and verified reads',async t=>{
+  const {base,exec,call,queue,file}=setup(t)
+  const url=path.join(base,'folder with spaces'),provider='local',candidate={provider,url,expectedProfile:''}
+  fs.mkdirSync(url)
+  const index=path.join(url,'hub.json'),lock=path.join(url,'.restart-hub.lock')
+  for(const bad of [base,path.parse(base).root,url+'/../escape',url+'/con.txt',index,process.env.TURING_SYNC_HOME,process.env.CODEX_HOME])
+    assert.throws(()=>hubAddress(bad,provider),/FOLDER_TARGET/)
+  assert.ok((await exec('probe',candidate)).empty)
+  assert.ok(!fs.existsSync(file))
+  const {profile}=exec('configure',{...candidate,confirm:true})
+  assert.match(profile,/^local-/)
+  const args={profile,confirm:true}
+  const init=()=>exec('init',{...args,public:true})
+  assert.throws(()=>exec('init',args))
+  fs.writeFileSync(path.join(url,'unrelated'),'untouched')
+  await assert.rejects(init(),/FOLDER_CONFLICT/)
+  assert.ok(!fs.existsSync(index))
+  fs.unlinkSync(path.join(url,'unrelated'))
+  await init()
+  await assert.rejects(init(),/FOLDER_CONFLICT/)
+  assert.equal(fs.readFileSync(index,'utf8'),'{"schema":1,"items":[]}')
+  queue('one')
+  fs.mkdirSync(lock)
+  await assert.rejects(call('run',args),/FOLDER_CONFLICT/)
+  fs.rmdirSync(lock)
+  assert.equal((await call('run',args)).pushed,1)
+  assert.equal((await exec('refresh',args)).received,1)
+  assert.equal(call('query').total,1)
+  assert.deepEqual(fs.readdirSync(url),['hub.json'])
+  const copy=path.join(base,'copy')
+  fs.linkSync(index,copy)
+  await assert.rejects(exec('probe'),/FOLDER_TARGET/)
+  fs.unlinkSync(copy)
+  fs.writeFileSync(index,'{}')
+  await assert.rejects(exec('probe'),/FOLDER_FORMAT/)
+  const alias=path.join(base,'redirect')
+  fs.symlinkSync(url,alias,'junction')
+  await assert.rejects(exec('probe',{provider,url:alias,expectedProfile:profile}),/FOLDER_TARGET/)
+})
+
+test('UNC is only accepted in the dedicated provider and never opens a share on configure',t=>{
+  const {exec}=setup(t),url='\\\\nas.invalid\\share\\notes'
+  assert.throws(()=>hubAddress(url,'local'))
+  for(const invalid of ['\\\\?\\C:\\data','\\\\nas\\share','\\\\nas\\C$\\Windows',url+'\\..\\bad','\\\\nas@SSL\\DavWWWRoot\\x'])
+    assert.throws(()=>hubAddress(invalid,'smb'))
+  if(process.platform==='win32')assert.equal(exec('configure',{url,provider:'smb',confirm:true}).url,url)
+  else assert.throws(()=>hubAddress(url,'smb'))
+})
+
+test('HTTPS API verifies identity anonymously and supports conditional creation, update and readback',async t=>{
+  const {exec,call,queue}=setup(t)
+  const provider='api',url='https://api.invalid/service/hub',credentialRef='SCOPE'
+  const candidate={provider,url,credentialRef,expectedProfile:''}
+  const env={RTA_API_SCOPE_URL:url,RTA_API_SCOPE_USER:'tester',RTA_API_SCOPE_PASSWORD:secret}
+  const old={...process.env}
+  Object.assign(process.env,env)
+  t.after(()=>{for(const k of Object.keys(env))if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k]})
+  let marker=false,body,puts=0,requests=0,authed=0
+  t.mock.method(https,'request',(target,{method,headers,rejectUnauthorized},callback)=>{
+    requests++
+    assert.equal(target,url)
+    assert.ok(rejectUnauthorized)
+    const req=new EventEmitter()
+    req.end=data=>queueMicrotask(()=>{
+      const send=(statusCode,content='')=>{
+        const res=Object.assign(new EventEmitter(),{statusCode,headers:{etag:'"v'+puts+'"','x-restart-hub':marker?'1':undefined},complete:true})
+        callback(res)
+        res.emit('data',Buffer.from(content))
+        res.emit('end')
+        req.emit('close')
+      }
+      if(!headers.Authorization)return send(401)
+      authed++
+      assert.ok(marker)
+      if(method==='GET')return headers['If-Match']?send(412):body?send(200,body):send(404)
+      assert.equal(method,'PUT')
+      if(body)assert.equal(headers['If-Match'],'"v'+puts+'"')
+      else assert.equal(headers['If-None-Match'],'*')
+      body=data
+      send(++puts===1?201:204)
+    })
+    return req
+  })
+  assert.notEqual(credentialTarget(url,credentialRef,'api'),credentialTarget(url,credentialRef))
+  const {profile}=exec('configure',{...candidate,confirm:true})
+  assert.equal(requests,0)
+  await assert.rejects(exec('probe'),/API_TARGET/)
+  assert.equal(authed,0)
+  marker=true
+  assert.ok((await exec('probe')).empty)
+  await exec('init',{profile,confirm:true,public:true})
+  queue('api')
+  assert.equal((await call('run',{profile,confirm:true})).pushed,1)
+  assert.equal(puts,2)
+})

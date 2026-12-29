@@ -12,10 +12,10 @@ const errors={
  KNOWLEDGE_MISSING:'未找到本机专用密钥。请生成密钥并上传公钥，或改用已有密钥文件。',
  KNOWLEDGE_OPENSSH:'未找到系统 OpenSSH。请安装系统的 OpenSSH 客户端，再打开管理器。',
  KNOWLEDGE_KEY_UNSAFE:'专用密钥缺失、权限异常或无法配对。请保留原文件，检查用户目录和密钥权限，也可以改选其他密钥文件。',
- KNOWLEDGE_UPDATE:'请安装并启用 Sync 0.8.0 或更高版本，再打开管理器。',
+ KNOWLEDGE_UPDATE:'请安装并启用 Sync 0.9.0 或更高版本，再打开管理器。',
  KNOWLEDGE_READ:'无法读取知识库设置，请核对本机 Sync 配置。',
  KNOWLEDGE_SAVE:'未能确认保存结果。请重新读取，核对地址、密钥文件和本机权限。',
- KNOWLEDGE_TEST:'无法确认连接结果。请核对地址、凭据、网络和仓库读取权限。',
+ KNOWLEDGE_TEST:'无法确认连接结果。请核对地址、凭据、网络和读取权限。',
  GIT_KEY_REQUIRED:'已停止使用个人默认密钥。请选择或生成专用密钥，也可以手动指定本机密钥。',
  GIT_AUTH:'访问被拒绝。请确认已把公钥添加到正确的账号，并检查仓库读取权限。使用 HTTPS 时，请检查本机凭据。',
  GIT_NETWORK:'无法连接 Git 服务。请核对主机名、端口、网络与代理。',
@@ -23,11 +23,18 @@ const errors={
  GIT_FAILED:'Git 操作未完成。请核对仓库地址、访问权限和 Git 安装。',
  GIT_TARGET:'请使用所选服务的仓库克隆地址。',
  GIT_FORMAT:'仓库中的知识库索引格式异常，请核对目标分支和索引文件。',
- DAV_TARGET:'请填写 WebDAV 的 HTTPS 目录或 hub.json 地址，并检查凭据别名。',
+ FOLDER_TARGET:'请检查专用目录是否存在，填写绝对路径，避开链接和 hub.json 文件。',
+ FOLDER_NETWORK:'无法读取目录。请检查路径、挂载状态和访问权限。',
+ FOLDER_CONFLICT:'请检查索引是否正在更新。首次初始化需选择空目录。',
+ FOLDER_FORMAT:'目录中的 hub.json 格式不符。请勿覆盖已有文件。',
+ SFTP_TARGET:'请填写 sftp://账号@主机/目录/ 并指定 SSH 密钥。',
+ SFTP_NETWORK:'无法访问 SFTP 目录。请检查系统 OpenSSH、主机指纹、密钥和目录权限。',
+ API_TARGET:'请核对 HTTPS 接口地址。兼容服务须返回 X-RestArt-Hub: 1，网页地址可能不适用。',
+ DAV_TARGET:'请核对 HTTPS 地址和凭据别名。服务不能要求跳转。',
  DAV_DIRECTORY:'未找到可用的 WebDAV 目录。请先创建目录，并确认服务器支持 PROPFIND 和目录读取。',
- DAV_AUTH:'WebDAV 凭据缺失或访问被拒绝。请核对凭据名称、应用密码和目录读取权限。',
- DAV_NETWORK:'WebDAV 连接失败。请核对地址、HTTPS 证书、网络与代理。',
- DAV_CONFLICT:'远端索引已有变化。请先刷新本机镜像，再核对差异。',
+ DAV_AUTH:'凭据缺失或访问被拒绝。请核对凭据名称、应用密码和目录读取权限。',
+ DAV_NETWORK:'HTTPS 连接失败。请核对地址、HTTPS 证书、网络与代理。',
+ DAV_CONFLICT:'远端索引已变化，或服务未提供强 ETag。请先核对服务和最新索引。',
  DAV_FORMAT:'远端文件不是有效的知识库索引。请核对地址，不要覆盖原文件。',
  PINNED:'有工程指定了插件版本。请先核对工程分配。',RECOVERY:'上次更新未完成。请保留 CODEX_HOME 中的 .restart-toolset-update 目录，核对文件后再操作。',NETWORK:'暂时无法访问 GitHub。请检查网络和代理。',TIMEOUT:'操作超时。请先核对当前版本。',ROOTS_REQUIRED:'请先在「工具与开发目录」核对并设置两处有效目录。',ASSET_UNSAFE:'请使用不含凭据或参数的来源。安装与验证只填写文字说明。',ASSET_INVALID_PATH:'工具路径从 ${TOOLS_ROOT}/ 开始，工程路径从 ${DEV_ROOT}/ 开始。请用正斜杠。',ASSET_INVALID_INPUT:'请检查编号、类别、版本和必填项。',ASSET_DUPLICATE_ID:'该编号已经登记。',ASSET_DUPLICATE_LOCATION:'该逻辑路径已经登记。',ASSET_DUPLICATE_SOURCE:'同名同来源的资产已登记，请直接引用。',ASSET_UNAVAILABLE:'资产或授权已变化，请重新打开登记页。',ASSET_ALREADY_ATTACHED:'该工程已引用这项资产。',SYNC:'请在「插件管理」安装或启用 Sync。',BUSY:'请等本机当前操作结束后重试。',INPUT:'请重新选择要操作的项目。',STALE:'配置或预览已变化，请重新核对。',SOURCE:'市场来源或缓存不匹配。请在 Codex 核对来源和版本。',CLI:'未找到 Codex 命令。可回到插件目录点「＋」安装。',ACCESS:'当前权限或配置不允许这项操作，请先核对授权和配置冲突。'}
 const pluginNames={'turing-mcp':'Turing MCP','turing-keeper':'Keeper','turing-sync':'Sync','turing-manager':'Manager','turing-distill':'Distill','turing-catalog':'Catalog','turing-design':'Design','turing-three-d':'3D','turing-development':'Development','turing-media':'Media','turing-education':'Education','turing-operations':'Operations','turing-sales':'Sales','turing-career':'Career'}
@@ -307,7 +314,7 @@ $('approve').onclick=()=>act(async()=>{
  $('review').close()
  document.dispatchEvent(new Event('managementchange'))
  const result=await post('confirm',{ticket,confirm:true,...consent})
- if(action==='knowledge'&&result.prepared){knowledge.prepared();return msg('已生成专用密钥。请复制公钥并添加到仓库账号。')}
+ if(action==='knowledge'&&result.prepared){knowledge.prepared();return msg('已生成专用密钥。请复制公钥并添加到对应账号。')}
  if(action==='usage'){await localPages.open();return msg('已保存本机观察设置。')}
  selected=''
  await showPage(page,page==='projects'?info.currentId:'')

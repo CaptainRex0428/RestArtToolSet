@@ -58,19 +58,20 @@ function windowsHeader(target){
   check(result.status===0&&typeof result.stdout==='string'&&/^[A-Za-z0-9+/]+={0,2}$/.test(result.stdout),'DAV_AUTH')
   return result.stdout
 }
-export function davAuth({url,credentialRef},env=process.env,lookup=windowsHeader){
-  const target=credentialTarget(url,credentialRef)
-  const base='RTA_HUB_'+credentialRef+'_'
+export function davAuth({url,credentialRef,provider='webdav'},env=process.env,lookup=windowsHeader){
+  const target=credentialTarget(url,credentialRef,provider)
+  const base=(provider==='api'?'RTA_API_':'RTA_HUB_')+credentialRef+'_'
   const [address,user,password]=['URL','USER','PASSWORD'].map(k=>env[base+k])
   try{
     if([address,user,password].every(x=>x===undefined))return 'Basic '+lookup(target)
-    check(valid(user)&&!user.includes(':')&&valid(password)&&hubAddress(address,'webdav').url===url,'DAV_AUTH')
+    check(valid(user)&&!user.includes(':')&&valid(password)&&hubAddress(address,provider).url===url,'DAV_AUTH')
     return 'Basic '+Buffer.from(user+':'+password).toString('base64')
   }catch{throw Error('DAV_AUTH')}
 }
 function request(config,method='GET',conditions={},body,beforeSend=config.guard){
   config.guard()
-  const headers={Authorization:davAuth(config),Accept:'application/json','Cache-Control':'no-cache',...conditions}
+  const headers={Accept:'application/json','Cache-Control':'no-cache',...conditions}
+  if(config.provider!=='api'||config.credentialRef)headers.Authorization=davAuth(config)
   if(body){
     headers['Content-Type']=method==='PROPFIND'?'application/xml; charset=utf-8':'application/json'
     headers['Content-Length']=String(Buffer.byteLength(body))
@@ -92,9 +93,14 @@ function request(config,method='GET',conditions={},body,beforeSend=config.guard)
         const status=res.statusCode
         if(!res.complete||size>limit)return fail()
         if(res.headersDistinct?.etag?.length>1)return reject(Error('DAV_CONFLICT'))
+        if(config.discover){
+          if(![200,401,404].includes(status)||res.headers['x-restart-hub']!=='1')return reject(Error('API_TARGET'))
+          return resolve({status})
+        }
         if([401,403].includes(status))return reject(Error('DAV_AUTH'))
         if([409,423,428].includes(status))return reject(Error('DAV_CONFLICT'))
         if(status>=300&&status<400)return reject(Error('DAV_TARGET'))
+        if(config.provider==='api'&&[200,404].includes(status)&&method==='GET'&&res.headers['x-restart-hub']!=='1')return reject(Error('API_TARGET'))
         resolve({status,etag:res.headers.etag,body:Buffer.concat(chunks)})
       })
     })
@@ -103,7 +109,7 @@ function request(config,method='GET',conditions={},body,beforeSend=config.guard)
     req.on('error',fail)
     req.end(body)
   }).catch(err=>{
-    if(['DAV_CONFLICT','DAV_AUTH','DAV_TARGET'].includes(err.message))throw err
+    if(['DAV_CONFLICT','DAV_AUTH','DAV_TARGET','API_TARGET'].includes(err.message))throw err
     throw Error('DAV_NETWORK')
   })
 }
@@ -112,8 +118,10 @@ function strong(tag){
   return tag
 }
 async function read(config){
+  if(config.provider==='api'&&config.credentialRef)await request({...config,credentialRef:'',discover:true})
   const result=await request(config)
   if(result.status===404){
+    if(config.provider==='api')return null
     const parent=await request(config,'PROPFIND',{Depth:'0',Accept:'application/xml'},
       '<D:propfind xmlns:D="DAV:"><D:prop><D:resourcetype/></D:prop></D:propfind>')
     const xml=parent.body.toString('utf8')

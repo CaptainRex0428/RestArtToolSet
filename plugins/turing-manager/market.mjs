@@ -67,7 +67,7 @@ export function child(file,args,input,timeout=60000){
    if(!e)return resolve(out)
    let key=''
    try{key=JSON.parse(err).error.split(/[^A-Z_]/)[0]}catch{}
-   reject(Error(e.killed?'TIMEOUT':workspaceErrors.includes(key)||packErrors.includes(key)||/^(?:DAV|GIT)_[A-Z_]+$/.test(key)?key:/^SCOPE_|^PROJECT_|^PACKAGE_/.test(key)?'ACCESS':/^PRIVATE_/.test(key)?'PRIVATE':'FAILED'))
+   reject(Error(e.killed?'TIMEOUT':workspaceErrors.includes(key)||packErrors.includes(key)||/^(?:DAV|GIT|SFTP|FOLDER|API)_[A-Z_]+$/.test(key)?key:/^SCOPE_|^PROJECT_|^PACKAGE_/.test(key)?'ACCESS':/^PRIVATE_/.test(key)?'PRIVATE':'FAILED'))
   })
   p.stdin.on('error',()=>{})
   p.stdin.end(input===undefined?'':JSON.stringify(input))

@@ -19,7 +19,7 @@ const deliveryRef={
   type:'object',additionalProperties:false,required:['profile','knowledgeId','version','contentId'],
   description:'仅用于核对 Sync 在本机保存的单条回执。指定 root、projectId、简短 query 和唯一来源 hub，不附带 entryId。',
   properties:{
-    profile:{type:'string',pattern:'^(?:github-v1|(?:github|gitlab|ssh|webdav)-[a-f0-9]{64})$'},
+    profile:{type:'string',pattern:'^(?:github-v1|(?:github|gitlab|ssh|webdav|api|local|smb|sftp)-[a-f0-9]{64})$'},
     knowledgeId:name,version:{type:'integer',minimum:1},contentId:{type:'string',pattern:'^[a-f0-9]{64}$'}
   }
 }

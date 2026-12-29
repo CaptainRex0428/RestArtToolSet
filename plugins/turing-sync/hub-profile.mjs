@@ -14,7 +14,8 @@ export function profileFor(base,url,keyPath='',provider='github',credentialRef='
   check(!isMarket(url),'The plugin marketplace is not a knowledge repository')
   const address=hubAddress(url,provider)
   const normalized=address.url
-  if(provider==='webdav')credentialAlias(credentialRef)
+  if(provider==='sftp')check(keyPath,'SFTP_TARGET')
+  if(provider==='webdav'||provider==='api'&&credentialRef)credentialAlias(credentialRef)
   else check(credentialRef==='','GIT_TARGET')
   if (keyPath) {
     const parent=path.basename(path.dirname(keyPath))
@@ -28,7 +29,7 @@ export function profileFor(base,url,keyPath='',provider='github',credentialRef='
   }
   const profile=normalized===legacyUrl && !keyPath?'github-v1':provider+'-'+hash(JSON.stringify([normalized,credentialRef||keyPath]))
   const mirror=path.join(base,profile,'hub.json')
-  return {profile,url:normalized,provider,keyPath,credentialRef,branch:provider==='webdav'?'WebDAV':branch,
+  return {profile,url:normalized,provider,keyPath,credentialRef,branch:({webdav:'WebDAV',api:'HTTPS API',sftp:'SFTP',local:'Local',smb:'SMB'})[provider]||branch,
     knownHostsPath:knownHostsPath(address,base),mirror}
 }
 export function checkKey(keyPath) {

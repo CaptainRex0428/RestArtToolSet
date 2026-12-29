@@ -118,7 +118,7 @@ summary{cursor:pointer;color:var(--accent-light)}
 .knowledge .fields input{font:14px var(--mono);min-height:44px;border-radius:4px}
 .knowledge #kAuthRow,.kButtons,.knowledge .kGrid h2:not(:first-child){margin-top:20px}
 .knowledge .kGrid h2{margin-bottom:10px}
-.knowledge .kLocation{grid-template-columns:minmax(125px,.55fr) minmax(0,1.5fr)}
+.knowledge .kLocation{grid-template-columns:minmax(0,1.5fr) minmax(180px,.7fr)}
 .knowledge .kStatus{align-self:start}
 .knowledge .kStatus h3{margin-top:24px}
 .knowledge .kGrid>*,.knowledge label,.knowledge input{min-width:0}
@@ -127,7 +127,7 @@ summary{cursor:pointer;color:var(--accent-light)}
 .knowledge #kConvert,.knowledge #kLocal button,.knowledge details{margin-top:10px}
 .knowledge #kResult{color:var(--accent-light)}
 .knowledge #kAuthHelp{font-size:14px;color:var(--text-secondary)}
-@media(max-width:620px){.knowledge .kLocation{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:960px){.knowledge .kLocation{grid-template-columns:minmax(0,1fr)}}
 .kStatus{min-width:0;background:var(--bg-base);border:1px solid var(--bg-border-light);border-radius:8px;padding:17px}
 .kStatus code{padding:0;background:none;font:14px/1.6 var(--mono);color:var(--accent-light);margin:12px 0 4px}
 .kStatus .line{margin-top:16px}

@@ -27,7 +27,7 @@
 
 ## 二、先测试，再保存
 
-1. 在 Manager 点「测试连接」。这一步会读取远端，不会保存配置，也不能证明能写入。核对结果后点「预览保存」，确认目标再保存。保存只改本机设置。
+1. 在 Manager 点「测试连接」。这一步会读取远端，不会保存配置，也不能证明能写入。点「保存」，核对目标后点「确认执行」。保存只改本机设置。
 2. 不用 Manager 时先读 `sync_git_profile`。若 `configured=false`，先取得用户选定的目标。经授权测试候选地址时调用 `sync_git_probe`，带 `provider`、`url`、对应的 `keyPath` 或 `credentialRef`，以及 `expectedProfile`。该值是当前配置的 `profile`，未配置时传空字符串。测试已经保存的目标用 `sync_git_probe` 空参数。
 3. 用户明确批准保存时，带原候选字段和 `confirm=true` 调用 `sync_git_configure`。再读 `sync_git_profile`，核对规范化地址和新的 `profile`。发现目标已变化，停止并重新预览。
 

@@ -44,7 +44,7 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
    '<option value="file">'+authLabel.file+'</option></select></label><label id="kKeyRow" hidden>密钥文件的绝对路径<input id="kKey" autocomplete="off" spellcheck="false" maxlength="2048"></label></div>'+
    '<div class="fields" id="kDav" hidden><label>凭据别名<input id="kAlias" autocomplete="off" spellcheck="false" maxlength="32" placeholder="TEAM" value="'+esc(saved.credentialRef||'')+'"></label></div>'+
    '<div id="kAuthHelp"></div><div id="kLocal" aria-live="polite"></div>'+
-   '<h2>3　测试连接并保存</h2><div class="line kButtons">'+btn('probe','测试连接','id="kProbe" disabled')+btn('knowledge','预览保存','id="kPreview" disabled',true)+'</div>'+
+   '<h2>3　测试连接并保存</h2><div class="line kButtons">'+btn('probe','测试连接','id="kProbe" disabled')+btn('knowledge','保存','id="kPreview" disabled',true)+'</div>'+
    '<small>测试只读取填写的目标，不保存设置，也不检查写入权限。</small><p id="kResult" role="status"></p></div>'+
    '<aside class="kStatus"><h2>已保存的目标</h2><code>'+esc(url||'尚未保存地址')+'</code>'+
    '<small>'+(!configured?'请先配置地址。':esc(labels[provider])+' · '+esc(authName(saved)))+'</small>'+

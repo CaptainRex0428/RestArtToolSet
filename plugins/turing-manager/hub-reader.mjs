@@ -82,7 +82,7 @@ function summary(row,events){
  return item
 }
 
-export function readMirror(profile){
+export function readMirror(profile,{graph=false}={}){
  try{
   const state=readSnapshot(profile)
   if(state===null)return {status:'missing',checkedAt:null,items:[],partial:false}
@@ -96,9 +96,13 @@ export function readMirror(profile){
    check(row.id>prior&&Object.keys(row).join(',')==='id,projectId,entry')
    prior=row.id
    const item=summary(row,events)
-   if(item.type!=='knowledge'){items.push(item);continue}
+   if(item.type!=='knowledge'){if(!graph)items.push(item);continue}
    const key=item.projectId+'/'+row.entry.knowledgeId
-   if((latest.get(key)?.version??0)<item.version)latest.set(key,item)
+   if((latest.get(key)?.version??0)<item.version){
+    const {knowledgeId,related,capabilities}=row.entry
+    const {projectId,title,section,version}=item
+    latest.set(key,graph?{projectId,title,section,version,knowledgeId,related,capabilities}:item)
+   }
   }
   items.push(...latest.values())
   const checkedAt=state.checkedAt??null

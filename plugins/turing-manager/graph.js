@@ -1,7 +1,7 @@
 'use strict'
 
 const managerObserved=new Set(['读取入口','执行脚本','MCP 调用'])
-const managerReferences=new Set(['项目引用','登记引用','技能依赖','引用母版','依赖'])
+const managerReferences=new Set(['项目引用','登记引用','技能依赖','引用母版','依赖','技能参考','技能引用','知识引用'])
 function managerMatchRelation(label,relation){
  return !relation||label===relation||relation==='观测事件'&&managerObserved.has(label)||
   relation==='当前配置'&&!managerObserved.has(label)&&!['历史版本','已保存的索引','经验来源','项目能力','提炼自','提炼方法','项目覆盖','替代'].includes(label)
@@ -14,7 +14,7 @@ function managerEdgeStyle(edge,target){
  if(managerReferences.has(edge.label)&&!target.unresolved)return {ink:'#629fff'}
  return {}
 }
-const managerMembership=new Set([...managerObserved,'授权可用','整包分配','单项分配','已保存的索引','登记引用','项目能力','项目发现','项目引用','配置启用','配置停用','项目配置'])
+const managerMembership=new Set([...managerObserved,'授权可用','整包分配','单项分配','已保存的索引','登记引用','项目能力','项目发现','项目引用','配置启用','配置停用','项目配置','收录工具','知识关联'])
 const managerHomePitch=.393
 
 // Count against the full local snapshot. Multiple labels on the same target
@@ -53,6 +53,10 @@ function managerReach(root,hops){
   for(const {node,label,out} of point.links){
    if(levels.has(node))continue
    if(owner&&(node.sourceProject&&node.sourceProject!==owner||node.kind==='project'&&node.id!==owner))continue
+   if(root.core==='plugin'&&root.kind==='plugin'){
+    if(node.kind==='plugin'||level&&!out&&node.kind!=='project')continue
+    if(out&&!managerContains.has(label))continue
+   }
    if(root.kind==='project'){
     if(point===root){
      if(!out||!managerMembership.has(label))continue
@@ -66,8 +70,9 @@ function managerReach(root,hops){
 }
 
 // Traverse in either direction for exploration. Keep the recorded direction and label for inspection.
-function managerGraphView({nodes,edges},{query='',kind='',relation='',center='',hops=1}={}){
- const index=new Map(nodes.map(n=>[n.id,{...n,links:[]}]))
+function managerGraphView({nodes,edges,view='projects'},{query='',kind='',relation='',center='',hops=1}={}){
+ const core=view==='plugins'?'plugin':view==='knowledge'?'knowledge':'project'
+ const index=new Map(nodes.map(n=>[n.id,{...n,core,links:[]}]))
  let stats
  for(const n of index.values())if(n.kind==='project'&&(!Number.isInteger(n.directCount)||!Number.isInteger(n.weight))){
   stats??=managerProjectStats({nodes,edges})
@@ -108,7 +113,7 @@ function managerGraphView({nodes,edges},{query='',kind='',relation='',center='',
   return true
  })
  points.sort((a,b)=>Number(b===root)-Number(a===root)||b.links.length-a.links.length)
- return {points,lines}
+ return {points,lines,core}
 }
 
 // Rows select by direct membership. Each row mixes independent geometries.
@@ -242,14 +247,56 @@ function managerOrbit(p,r,j){
 // Membership is deliberately bounded: one recorded project assignment,
 // optionally followed by one package-component link. Never traverse arbitrary
 // neighbours or use names to infer membership. Keep one star per record.
-function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
- const projects=points.filter(n=>n.kind==='project')
+// The rendered level never filters the searchable snapshot or changes edges.
+function managerCentral(n,core){
+ return n.kind===core||core==='knowledge'&&['reference','script'].includes(n.kind)
+}
+function managerLayer(n,core){
+ if(managerCentral(n,core))return 0
+ if(n.kind==='direction'||n.kind==='project')return 1
+ return ['reference','script','tool'].includes(n.kind)?3:2
+}
+function managerDetailLevel(zoom,focused){
+ return zoom>=1.9?3:zoom>=1.2?2:focused?2:zoom<.8?0:1
+}
+const managerContains=new Set(['包含组件','包含方向','方向技能','技能参考','声明工具'])
+function managerCluster(points,lines,core){
+ const roots=points.filter(n=>managerCentral(n,core))
+ const children=new Map()
+ for(const {a,b,label} of lines){
+  if(!managerContains.has(label)&&!(core==='knowledge'&&label==='能力关联'))continue
+  const [parent,child]=core==='knowledge'&&label!=='能力关联'?[b,a]:[a,b]
+  if(!children.has(parent))children.set(parent,new Set())
+  children.get(parent).add(child)
+ }
+ for(const root of roots){
+  const queue=new Set([root])
+  for(const p of queue)for(const child of children.get(p)||[]){
+   if(managerCentral(child,core)||queue.has(child))continue
+   child.owners.add(root)
+   queue.add(child)
+  }
+  root.weight=queue.size-1
+  root.directCount=children.get(root)?.size||0
+ }
+ // A project or referencing node can sit between systems. Never propagate
+ // these incidental links as ownership, nor infer membership from names.
+ for(const {a,b,label} of lines)if(a.kind==='project'&&(managerMembership.has(label)||label==='知识关联')){
+  if(b.kind===core)a.owners.add(b)
+  else for(const owner of b.owners)a.owners.add(owner)
+ }
+ return roots
+}
+function managerGraphLayout({points,lines,core='project'},stretchX=1,stretchY=1){
+ const classic=core==='project'
  const packs=new Map()
  for(const n of points){
   n.owners=new Set()
   n.system=null
   n.orbit=null
  }
+ const projects=classic?points.filter(n=>n.kind===core):managerCluster(points,lines,core)
+ if(classic){
  for(const n of points){
   const owner=n.sourceProject&&projects.find(p=>p.id===n.sourceProject)
   if(owner)n.owners.add(owner)
@@ -263,6 +310,7 @@ function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
  }
  const direct=new Map(points.filter(n=>n.kind==='plugin').map(n=>[n,[...n.owners]]))
  for(const [n,plugins] of packs)for(const p of plugins)for(const owner of direct.get(p))n.owners.add(owner)
+ }
  const islands=new Map()
  const shared=[]
  const loose=[]
@@ -273,7 +321,7 @@ function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
  }
  for(const root of projects)add(root)
  for(const n of points){
-  if(n.kind==='project')continue
+  if(managerCentral(n,core))continue
   if(n.owners.size===1){
    islands.get(n.owners.values().next().value).members.push(n)
   }else if(n.owners.size){
@@ -284,12 +332,12 @@ function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
   }
  }
  const groups=[...islands.values()]
- for(const g of groups)if(g.root.kind!=='project')g.weight=g.members.length
- groups.sort((a,b)=>Number(b.root.kind==='project')-Number(a.root.kind==='project')||b.weight-a.weight)
+ for(const g of groups)if(!managerCentral(g.root,core))g.weight=g.members.length
+ groups.sort((a,b)=>Number(managerCentral(b.root,core))-Number(managerCentral(a.root,core))||b.weight-a.weight)
  let total=0
  for(const g of groups){
   g.mass=Math.sqrt(1+g.weight**.76)
-  if(!projects.length||g.root.kind==='project')total+=g.mass*g.mass
+  if(!projects.length||managerCentral(g.root,core))total+=g.mass*g.mass
  }
  // The same membership count always gives the same disc area. A smooth
  // upper bound leaves space for companions without clipping the main system.
@@ -353,7 +401,7 @@ function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
   occupied.push({x,y:y*cy-z*sy/stretchY,r})
  }
  groups.forEach((g,i)=>{
-  const primary=g.root.kind==='project'
+  const primary=managerCentral(g.root,core)
   // Unassigned packages keep their real members but never compete with
   // projects for the centre or the optical particle budget.
   const companion=projects.length>0&&!primary
@@ -374,7 +422,11 @@ function managerGraphLayout({points,lines},stretchX=1,stretchY=1){
   const count=g.members.length
   g.members.forEach((n,j)=>{
    const radius=.16+((projects.length||groups.length)>=3 ? .62 : .76)*Math.sqrt((j+.67)/count)
-   const [ou,ov,ow]=managerOrbit(g.profile,radius,j)
+   const layer=managerLayer(n,core)
+   const distance=classic?radius:[0,.24,.52,.81][layer]+.13*((j*.618)%1)
+   const angle=j*golden+g.profile.offset
+   const [ou,ov,ow]=classic?managerOrbit(g.profile,distance,j):
+    [distance*Math.cos(angle),distance*Math.sin(angle),.09*Math.sin(angle*1.7)]
    const u=r*ou,v=r*ov,w=r*ow
    const ca=Math.cos(g.axis),sa=Math.sin(g.axis)
    const slope=Math.sqrt(1-g.tilt*g.tilt),qy=v*g.tilt-w*slope
@@ -411,7 +463,7 @@ function managerGalaxyParticles(points){
   stars.push(2.5*random()-1.25,2.5*random()-1.25,2.5*random()-1.25,flare?9+random()*6:1.45+bright*1.9,
     k*.95,k*.97,k,flare?2:1,0,0,0,0,1,0,1)
  }
- const projects=points.filter(n=>n.kind==='project')
+ const projects=points.filter(n=>managerCentral(n,n.core||'project'))
  const systems=(projects.length?projects:points.filter(n=>n.system?.root===n&&n.system.weight>0)).map(n=>n.system)
  const weight=g=>g.r*g.r
  const total=systems.reduce((a,g)=>a+weight(g),0)||1
@@ -756,6 +808,7 @@ const managerStarPalette=new Map([
  ['project','#ff932d'],['plugin','#4eacff'],['skill','#39e69e'],
  ['agent','#b888ff'],['tool','#ffd64c'],['mcp','#32e5f3'],
  ['hook','#ff639b'],['data','#99baff'],['template','#d8ed87'],
+ ['direction','#e99df5'],['reference','#9fc5ff'],['knowledge','#ffd985'],
  ['script','#e0a883'],['asset','#c6d5e5']
 ])
 function managerStarColor(kind){return managerStarPalette.get(kind)||'#d9dee9'}
@@ -805,7 +858,11 @@ function managerPrepareArcs(lines){
 
 let managerOrbitPaused
 function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,pose,focusProject}){
- const color=n=>managerStarColor(n.kind)
+ const core=data.view==='plugins'?'plugin':data.view==='knowledge'?'knowledge':'project'
+ const classic=core==='project'
+ const category=classic?'项目':core==='plugin'?'插件':'知识'
+ const muted=n=>!classic&&(n.unresolved||['pending','disabled','missing','unavailable'].includes(n.state))
+ const color=n=>muted(n)?'#818a9a':managerStarColor(n.kind)
  const make=(parent,tag,cls='',text='')=>{
   const el=document.createElement(tag)
   el.className=cls
@@ -829,21 +886,21 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
  const opt=(parent,text,id)=>{make(parent,'option','',text).value=id}
  const panel=make(host,'div','mg-network')
  const filters=make(panel,'div','mg-filters')
- const project=dropdown(filters,'聚焦项目',()=>{
+ const project=dropdown(filters,'聚焦'+category,()=>{
   if(project.value&&onProject?.(project.value))return
-  if(project.value) focus(project.value,hops,false)
+  if(project.value) focus(project.value,classic?hops:Math.max(hops,3),false)
   else clear()
  })
- opt(project,'全部项目','')
- const projects=data.nodes.filter(n=>n.kind==='project')
- for(const n of projects)opt(project,n.label+(n.identifier?' · '+n.identifier:''),n.id)
+ opt(project,'全部'+category,'')
+ const projects=data.nodes.filter(n=>managerCentral(n,core))
+ for(const n of projects)opt(project,(n.displayName||n.label)+(n.identifier&&n.identifier!==n.label?' · '+n.identifier:''),n.id)
  project.hidden=!projects.length
  const relation=dropdown(filters,'关系类型',()=>refresh(true))
  opt(relation,'全部关系','')
  opt(relation,'当前配置','当前配置')
  opt(relation,'观测事件','观测事件')
  for(const value of new Set(data.edges.map(e=>e.label)))opt(relation,value,value)
- button(filters,'重置',()=>{clear();if(data.sidebarOnly===false)sidebar.click()})
+ button(filters,'重置',()=>{clear();if(classic&&data.sidebarOnly===false)sidebar.click()})
  let kind='',query='',center='',hops=managerDepth(pose?.hops)
  const range=make(filters,'label','mg-depth')
  make(range,'span','','关联层数')
@@ -865,7 +922,7 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
  const sky=managerSky(stage,schedule)
  const canvas=make(stage,'canvas','mg-overlay')
  canvas.tabIndex=0
- label(canvas,'项目星图。方向键旋转，加减键缩放。按 Esc 取消选择。也可以从列表选择节点。')
+ label(canvas,category+'星图。方向键旋转，加减键缩放。按 Esc 取消选择。也可以从列表选择节点。')
  let ctx
  try{ctx=canvas.getContext('2d')}catch{}
  if(!ctx)stage.classList.add('mg-list-only')
@@ -875,6 +932,7 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
  const camera=make(stage,'div','mg-camera')
  const sidebar=make(camera,'button','mg-sidebar','只看侧栏')
  sidebar.type='button'
+ sidebar.hidden=!classic
  sidebar.dataset.local='sidebar'
  sidebar.setAttribute('aria-pressed',String(data.sidebarOnly!==false))
  sidebar.title='按 Codex 侧栏筛选项目，保留全局资源'
@@ -923,14 +981,16 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
   const {points,lines}=view
   managerGraphLayout(view)
   stage.dataset.nodes=String(points.length)
+  if(!classic)stage.dataset.rendered=points.length?'':'0'
   scope.hidden=!center
-  scopeName.textContent='聚焦 · '+(data.nodes.find(n=>n.id===center)?.label||'')
+  const focused=data.nodes.find(n=>n.id===center)
+  scopeName.textContent='聚焦 · '+(focused?.displayName||focused?.label||'')
   slider.value=String(hops)
   value.textContent=hops+' 层'
   slider.setAttribute('aria-valuetext',value.textContent)
   levels=new Map()
   stage.dataset.hops=String(hops)
-  const projectCounts=new Map(points.filter(n=>n.kind==='project').map(n=>[n.id,n.system.weight]))
+  const projectCounts=new Map(points.filter(n=>n.kind==='project').map(n=>[n.id,n.system?.weight??n.weight]))
   onView(points.map(n=>n.id),query,kind,lines.map(l=>({from:l.a.id,to:l.b.id,label:l.label})),relation.value,projectCounts,{center,hops,relation:relation.value})
   stats.textContent=points.length+' 个节点 · '+lines.length+' 条关系'
   canvas.hidden=help.hidden=!ctx||!points.length
@@ -939,6 +999,7 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
   empty.textContent=points.length?'无法绘图。请从列表选择节点查看关联。':
    data.nodes.length?'没找到匹配项。请换个关键词或重置筛选。':'当前范围内暂无项目或资源。'
   if(keepCamera!==true)resetCamera()
+  else ratio.textContent=Math.round(zoom*100)+'%'
   select(selected)
  }
  function reveal(id){
@@ -1015,7 +1076,7 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
   if(disposed||document.hidden)return
   const {points,lines}=view
   const paused=managerOrbitPaused??preference.matches
-  const moving=points.length>1||points[0]?.kind==='project'
+  const moving=points.length>1||points[0]&&managerCentral(points[0],core)
   const state=!ctx||!moving?'idle':paused?managerOrbitPaused?'paused':'reduced':'running'
   if(stage.dataset.motion!==state){
    stage.dataset.motion=state
@@ -1092,7 +1153,12 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
   }
   const size=Math.max(1.2,Math.min(2.7,Math.sqrt(spanX*spanY/points.length)*.108))
   // Orthographic camera: depth affects intensity and occlusion, not scale.
+  const level=classic||query||kind||relation.value||!projects.length||center&&!projects.some(p=>p.id===center)?3:managerDetailLevel(zoom,!!center)
+  let rendered=0
   for(const [i,n] of points.entries()){
+   n.drawn=classic||managerLayer(n,core)<=level||n===pinned||n===current||n.id===center||weights.has(n)||active.has(n)
+   if(!n.drawn){n.visible=false;continue}
+   rendered++
    let px=n.x,py=n.y,pz=n.z
    if(n.orbit){
     const {root,axis,tilt,spin}=n.system
@@ -1108,9 +1174,13 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
    n.depth=matrix[2]*px+matrix[5]*py+matrix[8]*pz
    n.px=ox+x*spanX*zoom
    n.py=oy+y*spanY*zoom
-   const weight=n.kind==='project'?(points.length===1?4:2.95):(n.kind==='plugin'?1.51:1.29)*(.92+.22*Math.sin(i*2.4))
+   const weight=managerCentral(n,core)?(points.length===1?4:2.95):(n.kind==='plugin'?1.51:1.29)*(.92+.22*Math.sin(i*2.4))
    n.r=size*weight*(1+.9*(weights.get(n)||0)+.38*(active.get(n)||0))*Math.sqrt(zoom)
    n.visible=n.px+n.r>=0&&n.px-n.r<=w&&n.py+n.r>=0&&n.py-n.r<=h
+  }
+  if(!classic&&stage.dataset.rendered!==String(rendered)){
+   stage.dataset.rendered=String(rendered)
+   stats.textContent='显示 '+rendered+' / '+points.length+' 个节点 · '+lines.length+' 条关系'
   }
   const power=Math.min(1.13,Math.sqrt(spanX*spanY)/286)*(1-.38*selection)
   const cameraFrame={x:ox,y:oy,sx,cx,sy,cy,matrix,layout,kx:spanX*zoom,ky:spanY*zoom,power,clock}
@@ -1154,6 +1224,7 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
   }
   const milestones=[]
   function edge({a,b,bend,observed,ink:tint},strength){
+   if(!a.drawn||!b.drawn)return
    const x=b.px-a.px,y=b.py-a.py,d=Math.hypot(x,y)
    const [bx,by,bz]=bend
    const u=(matrix[0]*bx+matrix[3]*by+matrix[6]*bz)*spanX*zoom
@@ -1169,12 +1240,12 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
    if(!strength){
     // Same quadratic as the flowing arc, with a screen-space dash period.
     const depth=(a.depth+b.depth)*.5+z
-    const ink=Math.min(.44,Math.max(.18,.34+depth*.12))*Math.min(1,clear/10)
+    const ink=(classic?Math.min(.44,Math.max(.18,.34+depth*.12)):Math.min(.70,Math.max(.32,.50+depth*.1)))*Math.min(1,clear/10)
       *Math.min(1,Math.sqrt(36/degree))
     if(!gpu){
      ctx.globalAlpha=ink
      ctx.strokeStyle=c1
-     ctx.lineWidth=observed?1.4:.68
+     ctx.lineWidth=observed?1.4:classic?.68:1
      ctx.setLineDash?.(observed?[]:[3,5])
      ctx.beginPath()
      ctx.moveTo(a.px,a.py)
@@ -1192,7 +1263,7 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
      const px=a.px+x*t+u*h,py=a.py+y*t+v*h
      z2=a.depth+(b.depth-a.depth)*t+z*h
      const next=path+Math.hypot(px-ax,py-ay)
-     ribbon(ax,ay,px,py,observed?1.55:.78,i<=count/2?c1:c2,i<count/2?c1:c2,observed?ink*1.4:ink,observed?-1:-2-path,observed?-1:-2-next)
+     ribbon(ax,ay,px,py,observed?1.55:classic?.78:1.14,i<=count/2?c1:c2,i<count/2?c1:c2,observed?ink*1.4:ink,observed?-1:-2-path,observed?-1:-2-next)
      ax=px;ay=py;z1=z2;path=next
     }
     return
@@ -1226,14 +1297,17 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
    }
   }
   if(!gpu)ctx.setLineDash([3,5])
-  for(const line of lines)if(!bright.has(line))edge(line,0)
+  // Keep sparse focused views legible over the particle disc without
+  // adding connectors or changing any recorded direction.
+  const idle=!classic&&center&&lines.length<=140?.34*(1-selection):0
+  for(const line of lines)if(!bright.has(line))edge(line,idle)
   if(!gpu)ctx.setLineDash([])
   for(const [line,strength] of bright)edge(line,strength)
   gpu?.finishEdges()
   function dot(n){
    if(!n.visible)return
    const ink=color(n)
-   const base=Math.min(1,.92+n.depth*.23)
+   const base=Math.min(1,.92+n.depth*.23)*(muted(n)?.48:1)
    const alpha=base*(1-.58*selection)+(weights.get(n)||0)*(1-.42*base)+(active.get(n)||0)*(.91-.42*base)
    if(gpu)gpu.vertex(0,0,0,ink,alpha,n)
    else{
@@ -1298,7 +1372,7 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
    else ctx.rect(x,y,width,22)
    ctx.fill()
    ctx.stroke()
-   ctx.fillStyle=hot?'#0a0a0f':'#ebebf1'
+   ctx.fillStyle=hot?'#0a0a0f':muted(n)?'#b1bacb':'#ebebf1'
    ctx.fillText(name,x+7,y+11)
   }
   for(const box of oldLabels){
@@ -1308,20 +1382,21 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
   const zones=[stats,camera,help,filters,scope,...document.querySelectorAll('header,.benchHead,#benchFloat,.benchBrowse,#benchDetail,#benchToggle')].filter(el=>el.offsetWidth)
   const boxes=zones.map(el=>el.getBoundingClientRect())
   const limit=current?Math.max(9,Math.min(24,Math.floor(w*h/17500))):Math.max(3,Math.min(10,Math.ceil(w*h/42000)))
-  const score=n=>n.links.length+(n.kind==='plugin'?2:n.kind==='project'?100:0)
+  const score=n=>n.links.length+(managerCentral(n,core)?1000:n.kind==='direction'?15:n.kind==='plugin'?2:0)
   const candidates=current?friends.keys():points.slice().sort((a,b)=>score(b)-score(a))
   let checked=0
   for(const n of candidates){
    if(!n.visible)continue
    if(labels.length>=limit||++checked>limit*6)break
-   if(!current&&projects.length&&(n.kind!=='project'||center&&points.length>1))continue
-   const text=Array.from(n.displayName||n.label)
+   if(!current&&!classic&&!managerCentral(n,core)&&level===1&&!center)continue
+   if(!current&&classic&&projects.length&&(n.kind!=='project'||center&&points.length>1))continue
+   const text=Array.from((n.displayName||n.label)+(!classic&&n.state==='pending'?' · 待蒸馏':''))
    const max=w<500?(current?17:13):(current?30:22)
    const name=text.length>max?text.slice(0,max).join('')+'…':text.join('')
    const length=ctx.measureText(name).width+14
    if(length>w-12)continue
    const prior=previous.get(n)
-   const pad=n.r+(n===current?10:n.kind==='project'?Math.min(74,n.system.r*spanY*.52):8)
+   const pad=n.r+(n===current?10:managerCentral(n,core)?Math.min(74,n.system.r*spanY*.52):8)
    const aim=n.px>(friends?.has(n)?current.px:ox)?1:-1
    const anchor=n===current||labels.length<5
    let best=Infinity,chosen
@@ -1347,7 +1422,7 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
      if(boxes.some(b=>x<b.right+4&&right>b.x-4&&y<b.bottom+3&&bottom>b.y-3))continue
      const endX=Math.min(right,Math.max(x,n.px)),endY=Math.min(bottom,Math.max(y,n.py))
      const gap=Math.hypot(endX-n.px,endY-n.py)-n.r
-     if(gap<4||gap>best||(!current&&n.kind==='project'&&gap<pad*.76))continue
+     if(gap<4||gap>best||(!current&&managerCentral(n,core)&&gap<pad*.76))continue
      if(points.length<=360&&points.some(p=>{
       if(!p.visible||p===n||current&&p!==current&&!friends.has(p))return false
       const pad=p.r+3

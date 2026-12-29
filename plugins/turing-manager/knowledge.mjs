@@ -216,5 +216,13 @@ export function knowledgeManager(resolve=runtime,call=sync){
   }
   return {onlineUrl:view.onlineUrl}
  }
- return {status:async()=>(await current()).view,preview,save,probe,mirror,browse,online}
+ async function graph(){
+  const {view}=await current()
+  check(view.configured,'KNOWLEDGE_READ')
+  const result=readMirror(view.revision,{graph:true})
+  const after=await reviewed(view.revision)
+  check(after.view.provider===view.provider&&after.view.url===view.url,'STALE')
+  return result
+ }
+ return {status:async()=>(await current()).view,preview,save,probe,mirror,browse,online,graph}
 }

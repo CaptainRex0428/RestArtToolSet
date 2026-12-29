@@ -61,7 +61,7 @@ export function reader(limit,allowed=()=>true){
   return ''
  }
  function json(p){try{return JSON.parse(read(p,131072))}catch{return null}}
- return {names,json,read,file:p=>!!safe(p,true,1048576),directory:p=>!!safe(p)}
+ return {names,json,read,file:(p,max=1048576)=>!!safe(p,true,max),directory:p=>!!safe(p)}
 }
 
 export function settings(raw,limit){

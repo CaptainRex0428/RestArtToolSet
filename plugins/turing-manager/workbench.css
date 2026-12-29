@@ -216,3 +216,11 @@ main.wrap:has(#benchContent),body:has(#benchContent) header .wrap{max-width:1920
 .benchKey span:nth-child(2):before{color:#629fff}
 .benchKey span:nth-child(3):before{border-top:2px solid #40eadf}
 .benchKey span:nth-child(4):before{border-top:2px solid #ffc563}
+.benchTitle{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.benchViews button{min-width:50px}
+.benchRow[data-muted=true]{color:#acb2c0}
+.benchRow[data-muted=true] svg{color:#878f9f}
+#benchContent [data-kind=direction]{--ink:var(--star-direction)}
+#benchContent [data-kind=knowledge]{--ink:var(--star-knowledge)}
+#benchContent [data-kind=reference]{--ink:var(--star-reference)}
+@media(max-width:560px){.benchTitle{width:100%;justify-content:space-between;gap:6px}.benchViews button{min-width:44px}}

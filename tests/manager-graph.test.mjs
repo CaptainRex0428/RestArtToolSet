@@ -361,3 +361,45 @@ test('resource groups use stable projects, current scope, direct evidence and a 
  assert.equal(market.length,1)
  assert.deepEqual(Array.from(market[0].resources,x=>x.node.id),['x','y'])
 })
+
+test('plugin focus follows declared containment, never a shared project or the label of another skill',()=>{
+ const universe={view:'plugins',nodes:['plugin','direction','skill','reference','tool','project','plugin','skill'].map((kind,i)=>({kind,id:String(i),label:'3D'})),
+  edges:[[0,1,'包含方向'],[1,2,'方向技能'],[0,2,'包含组件'],[2,3,'技能参考'],[0,4,'声明工具'],[5,0,'整包分配'],[5,6,'整包分配'],[6,7,'包含组件'],[2,7,'技能引用']].map(([a,b,label])=>({from:String(a),to:String(b),label}))}
+ const scene=view(universe,{center:'0',hops:5})
+ layout(scene)
+ assert.equal(scene.points.length,6)
+ assert.ok(scene.points.every(p=>p.system.root.id==='0'&&[p.x,p.y,p.z].every(Number.isFinite)))
+ assert.equal(scene.lines.length,6)
+ const all=view(universe)
+ layout(all)
+ assert.equal(all.points.find(p=>p.id==='7').system.root.id,'6')
+ assert.equal(all.points.find(p=>p.id==='5').owners.size,2)
+})
+
+test('knowledge renders package documents without a mirror and retains their source and original skill ID',()=>{
+ const workbench=readFileSync(new URL('../plugins/turing-manager/workbench.js',import.meta.url),'utf8')
+ const {name,level}=runInNewContext(source+'\n'+workbench+'\n;({name:managerDisplayName,level:managerDetailLevel})')
+ const skill={kind:'skill',id:'a',identifier:'three-d-model-review',source:'turing-three-d@restart-toolset · 0.2.0',label:'original'}
+ skill.displayName=name(skill)
+ assert.equal(skill.displayName,'模型检查')
+ assert.equal(name({...skill,source:'elsewhere',displayName:undefined}),undefined)
+ assert.equal(name({kind:'direction',identifier:'unreal'}),'TuringTA 技术美术')
+ const universe={view:'knowledge',nodes:[skill,{kind:'reference',id:'b',label:'GLB'}],edges:[{from:'a',to:'b',label:'技能参考'}]}
+ const scene=view(universe)
+ layout(scene)
+ assert.ok(scene.points.every(p=>p.system.root.id==='b'))
+ assert.equal(view(universe,{query:'模型检查'}).points.length,1)
+ assert.equal(view(universe,{query:skill.identifier}).points.length,1)
+ assert.deepEqual([level(.6),level(1),level(1,true),level(2)],[0,1,2,3])
+ assert.equal(scene.lines[0].a.id,'a')
+})
+
+test('knowledge market scope excludes unrelated Hub records even for the same project',()=>{
+ const workbench=readFileSync(new URL('../plugins/turing-manager/workbench.js',import.meta.url),'utf8')
+ const subset=runInNewContext(source+'\n'+workbench+'\n;managerKnowledgeScope')
+ const nodes=['plugin','skill','reference','project','knowledge','knowledge'].map((kind,id)=>({kind,id,market:'restart-toolset'}))
+ const edges=[[0,1,'包含组件'],[1,2,'技能参考'],[3,4,'知识关联'],[3,5,'知识关联'],[4,1,'能力关联'],[4,5,'知识引用']].map(([from,to,label])=>({from,to,label}))
+ const filtered=subset({nodes,edges})
+ assert.deepEqual(filtered.nodes.map(n=>n.id),[0,1,2,3,4])
+ assert.equal(filtered.edges.length,4)
+})

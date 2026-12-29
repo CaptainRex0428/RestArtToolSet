@@ -118,7 +118,8 @@ function controller(input,now,updater,openFolder,pickFolder){
    return updater.status()
   }
   if(op==='local'){
-   only(data,['index','lineage','rootIndex','marketOnly','days','sidebarOnly'])
+   only(data,['index','lineage','rootIndex','marketOnly','days','sidebarOnly','view'])
+   if(data.view!==undefined)check(['projects','plugins','knowledge'].includes(data.view))
    if(data.sidebarOnly!==undefined)check(typeof data.sidebarOnly==='boolean')
    if(data.days!==undefined)check([0,7,30,90].includes(data.days))
    for(const id of [data.index,data.lineage])check(id===undefined||typeof id==='string'&&/^[a-f0-9]{24}$/.test(id))
@@ -128,7 +129,7 @@ function controller(input,now,updater,openFolder,pickFolder){
    let verified=[]
    try{verified=inventory().rows}catch{}
    const marketOnly=data.marketOnly===undefined?true:data.marketOnly===true||!!data.index||!!data.lineage
-   return localView({sidebar,supplied:input.supplied,sidebarOnly:data.sidebarOnly,days:data.days,focus:input.currentId,index:data.index,verified,lineage:data.lineage,rootIndex:data.rootIndex,marketOnly,distill:distillStatus,
+   return localView({sidebar,supplied:input.supplied,sidebarOnly:data.sidebarOnly,days:data.days,focus:input.currentId,index:data.index,verified,lineage:data.lineage,rootIndex:data.rootIndex,marketOnly,distill:distillStatus,view:data.view,mirror:knowledge.graph,
     sync:verified.some(r=>r.id==='turing-sync'&&r.status==='ready')?sync:null})
   }
   if(op==='knowledge'){
@@ -170,7 +171,7 @@ function controller(input,now,updater,openFolder,pickFolder){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.12.2')]
+   const reports=[requirementsStatus('turing-manager','0.13.0')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))

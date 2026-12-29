@@ -30,6 +30,21 @@ function managerLocalScope(view,marketOnly,stats){
 
 // Build each group from the currently allowed snapshot. Labels and folder
 // names are presentation only. Never use either as a project or resource key.
+function managerKnowledgeScope(view){
+ // Only explicit package membership and capability IDs can establish a link.
+ // Do not pull in another record for sharing a project or a related topic.
+ const keep=new Set(view.nodes.filter(n=>n.kind==='plugin'&&n.market==='restart-toolset').map(n=>n.id))
+ const children=new Map()
+ for(const {from,to,label} of view.edges)if(managerContains.has(label)){
+  if(!children.has(from))children.set(from,[])
+  children.get(from).push(to)
+ }
+ for(const id of keep)for(const child of children.get(id)||[])keep.add(child)
+ for(const e of view.edges)if(e.label==='能力关联'&&keep.has(e.to))keep.add(e.from)
+ const projects=new Set(view.nodes.filter(n=>n.kind==='project').map(n=>n.id))
+ for(const e of view.edges)if(projects.has(e.from)&&keep.has(e.to))keep.add(e.from)
+ return {...view,nodes:view.nodes.filter(n=>keep.has(n.id)),edges:view.edges.filter(e=>keep.has(e.from)&&keep.has(e.to))}
+}
 function managerResourceGroups(graph,hops,query='',filter=''){
  const term=query.trim().toLowerCase()
  const matches=n=>[n.label,n.displayName,n.shortDescription,n.identifier,n.purpose,n.detail,n.source].some(v=>v?.toLowerCase().includes(term))
@@ -56,8 +71,24 @@ function managerResourceGroups(graph,hops,query='',filter=''){
  return groups
 }
 
+// Labels are presentation only. Search and evidence retain the exact identifiers.
+function managerDisplayName(n){
+ const id=n.identifier
+ if(!id)return n.displayName
+ if(n.kind==='plugin'&&n.market==='restart-toolset')return id==='turing-three-d'?'Turing 3D':pluginLabel(id)
+ if(n.kind==='direction'){
+  if(id==='three-d')return '三维建模'
+  if(id==='unreal')return 'TuringTA 技术美术'
+ }
+ if(n.kind!=='skill'||!n.source?.startsWith('turing-three-d@restart-toolset · '))return n.displayName
+ const skillNames={'turing-three-d':'三维创作指导','turing-unreal':'Unreal 导入与性能检查','turing-garment':'数字服装指导',
+  'three-d-blender-bridge':'Blender 连接','three-d-model-review':'模型检查','three-d-material-review':'材质检查','three-d-export-check':'导出检查'}
+ return Object.hasOwn(skillNames,id)?skillNames[id]:n.displayName
+}
 function localWorkbench({post,act,showPage}){
- const names={project:'项目',plugin:'插件',skill:'技能',agent:'Agent',tool:'工具',mcp:'MCP',hook:'Hook',asset:'登记工程',script:'脚本',template:'模板',data:'数据'}
+ const tabs={projects:'项目',plugins:'插件',knowledge:'知识'}
+ let mode='projects'
+ const names={direction:'方向',reference:'参考资料',knowledge:'知识',project:'项目',plugin:'插件',skill:'技能',agent:'Agent',tool:'工具',mcp:'MCP',hook:'Hook',asset:'登记工程',script:'脚本',template:'模板',data:'数据'}
  function summary(id){
   const {weight,directCount}=projectStats.get(id)
   const {name,range,number}=managerGalaxyProfile(id,directCount)
@@ -145,7 +176,8 @@ function localWorkbench({post,act,showPage}){
    '<small class="drKey">'+(marketOnly?'仅显示与 RestArtToolSet 相关的项目。':'')+'第 1 层显示项目直接关联的资源。向右拖动可展开组件和依赖。发现、引用和配置记录不代表已调用或已授权。</small>'+
    '<div id="directoryGroups"></div><div id="directoryPages" class="line"></div></dialog>'
  }
- function leave(){
+ function leave(reset=true){
+  if(reset){mode='projects';marketOnly=false;sidebarOnly=true}
   window.removeEventListener('scroll',releaseFloor)
   narrow.removeEventListener('change',responsive)
   dispose?.()
@@ -166,7 +198,7 @@ function localWorkbench({post,act,showPage}){
   }
   for(const {label,other,out} of edges.get(n.id)){
    if(!managerMatchRelation(label,relationFilter)||selectedLevels&&!selectedLevels.has(other.id))continue
-   const reverse={'项目能力':'来源项目','整包分配':'分配此包的项目','单项分配':'分配此项的项目','登记引用':'引用此项的项目','依赖':'依赖此项','提炼方法':'使用此方法','提炼自':'基于此项提炼','替代':'替代此项','历史版本':'后续版本','经验来源':'关联经验的能力','引用母版':'引用此母版','项目覆盖':'采用此规则'}
+   const reverse={'包含方向':'所属插件','包含组件':'所属插件','方向技能':'所属方向','技能参考':'引用此资料的技能','声明工具':'声明此工具','知识关联':'关联项目','能力关联':'关联知识','知识引用':'引用此知识','项目能力':'来源项目','整包分配':'分配此包的项目','单项分配':'分配此项的项目','登记引用':'引用此项的项目','依赖':'依赖此项','提炼方法':'使用此方法','提炼自':'基于此项提炼','替代':'替代此项','历史版本':'后续版本','经验来源':'关联经验的能力','引用母版':'引用此母版','项目覆盖':'采用此规则'}
    add(out?'→ '+label:'← '+(reverse[label]||label),other)
   }
   for(const [id,depth] of selectedLevels||[]){
@@ -174,11 +206,13 @@ function localWorkbench({post,act,showPage}){
   }
   return grouped
  }
+ const states={pending:'待蒸馏',missing:'缺失',unavailable:'不可用',disabled:'已停用',installed:'已安装',active:'已有入口',declared:'仅声明'}
+ const condition=n=>mode==='projects'?'':n.unresolved?'未核实':Object.hasOwn(states,n.state)?states[n.state]:''
  function card(n,description,badge=''){
-  return '<button data-local="node:'+n.id+'" class="benchRow" data-kind="'+n.kind+'" aria-pressed="'+(n.id===selected)+'">'+icon(n.kind)+'<span>'+esc(n.displayName||n.label)+'</span><small>'+esc(description)+'</small>'+badge+'</button>'
+  return '<button data-local="node:'+n.id+'" class="benchRow" data-muted="'+(!!condition(n)&&(n.unresolved||['pending','missing','disabled','unavailable'].includes(n.state)))+'" data-kind="'+n.kind+'" aria-pressed="'+(n.id===selected)+'">'+icon(n.kind)+'<span>'+esc(n.displayName||n.label)+'</span><small>'+esc((condition(n)?condition(n)+' · ':'')+description)+'</small>'+badge+'</button>'
  }
  function sourceControl(n){
-  if(!n.sourceRoots)return ''
+  if(!n.sourceRoots||marketOnly)return ''
   const active=lineage===n.id
   const choice=n.sourceRoots>1?'<select id="benchSourceRoot" aria-label="查看能力来源的目录">'+Array.from({length:n.sourceRoots},(_,i)=>'<option value="'+i+'"'+(active&&rootIndex===i?' selected':'')+'>第 '+(i+1)+' 个目录</option>').join('')+'</select>':''
   return '<div class="line">'+choice+button('sources',active?'重新读取来源':'查看能力来源')+
@@ -193,7 +227,7 @@ function localWorkbench({post,act,showPage}){
  }
  function evidence(n){
   return edges.get(n.id).filter(e=>managerMatchRelation(e.label,relationFilter)&&e.sources?.length&&(!selectedLevels||selectedLevels.has(e.other.id))).map(e=>{
-   const title=(e.out?'→ ':'← ')+e.other.label+(e.other.identifier?' · '+e.other.identifier:'')+' · '+e.label
+   const title=(e.out?'→ ':'← ')+(e.other.displayName||e.other.label)+(e.other.identifier?' · '+e.other.identifier:'')+' · '+e.label
    const records=(e.records||[]).map(r=>'<small class="'+(r.failureCount?'warn':'')+'">'+esc(r.directory+' · '+r.count+' 次 · 成功 '+r.successCount+' · 失败 '+r.failureCount+' · 结果未知 '+r.unknownCount+' · 最近 '+new Date(r.lastAt).toLocaleString('zh-CN')+' · '+r.version.slice(0,12))+'</small>').join('')
    return '<li><button data-local="node:'+e.other.id+'">'+esc(title)+'</button><small>'+esc(e.sources.join('、'))+'</small>'+records+'</li>'
   }).join('')
@@ -208,10 +242,10 @@ function localWorkbench({post,act,showPage}){
   const links=[...groups(n)].map(([key,list])=>'<details '+(list.size<=8?'open':'')+'><summary>'+esc(key)+' · '+list.size+'</summary><div class="benchLinks">'+[...list.values()].map(v=>card(v,names[v.kind]+' · '+(v.purpose||v.source))).join('')+'</div></details>').join('')
   panel.innerHTML='<div class="between"><div class="line"><span class="pill" data-kind="'+n.kind+'">'+icon(n.kind)+names[n.kind]+'</span><h2>'+esc(n.displayName||n.label)+'</h2></div>'+
    '<div class="line">'+button('focus','聚焦此项','accent')+button('deselect','取消选择')+'</div></div>'+
-   '<small>来源 · '+esc(n.source)+(n.identifier||n.displayName?'　编号 · '+esc(n.identifier||n.label):'')+'</small><p>'+esc(n.detail)+'</p>'+(n.shortDescription?'<p>'+esc(n.shortDescription)+'</p>':'')+
-   (n.kind==='project'?summary(n.id)+observer(n)+'<div class="line">'+editProject(n)+'<small>'+esc(projectStatus(n))+'</small></div>'+sourceControl(n):'')+
+   '<small>'+esc(condition(n)?condition(n)+' · ':'')+'来源 · '+esc(n.source||'本机清单')+(n.identifier||n.displayName?'　原始编号 · '+esc(n.identifier||n.label):'')+'</small><p>'+esc(n.detail||n.purpose||'')+'</p>'+(n.shortDescription?'<p>'+esc(n.shortDescription)+'</p>':'')+
+   (n.kind==='project'?(mode==='projects'?summary(n.id)+observer(n):'')+'<div class="line">'+editProject(n)+'<small>'+esc(projectStatus(n))+'</small></div>'+sourceControl(n):'')+
    ((degree.get(n.id)||0)<edges.get(n.id).length?'<small>部分关联已隐藏。点「重置」恢复。</small>':'')+
-   (n.indexable?'<div class="line">'+button('index','读取已保存的索引')+'<small>索引来自已保存的快照。只读前 4 个目录，每个目录最多 500 条，共不超过 800 条。切换范围时会重新核对权限。索引只在「全局」显示。项目声明按授权另行读取。</small></div>':'')+
+   (mode==='projects'&&n.indexable?'<div class="line">'+button('index','读取已保存的索引')+'<small>索引来自已保存的快照。只读前 4 个目录，每个目录最多 500 条，共不超过 800 条。切换范围时会重新核对权限。索引只在「全局」显示。项目声明按授权另行读取。</small></div>':'')+
    (proof?'<details class="benchEvidence" open><summary>关联依据</summary><ul>'+proof+'</ul></details>':'')+
    (links||(n.kind==='project'?'':'<small>当前范围内没有可展示的直接关联。</small>'))
  }
@@ -327,7 +361,7 @@ function localWorkbench({post,act,showPage}){
   return true
  }
  function choose(action){
-  const [op,id]=action.split(':')
+  const [op,...parts]=action.split(':'),id=parts.join(':')
   if(op==='directory'){
    resetDirectory()
    $('projectDirectory').showModal()
@@ -360,10 +394,16 @@ function localWorkbench({post,act,showPage}){
    $('benchGraph').scrollIntoView({block:'nearest'})
    return
   }
-  if(op==='scope'||op==='sidebar'){
+  if(op==='scope'||op==='sidebar'||op==='view'){
+   if(op==='view'&&(!Object.hasOwn(tabs,id)||id===mode))return
    if(op==='scope'&&marketOnly===(id==='market'))return
    return act(()=>{
-    if(op==='sidebar')sidebarOnly=!sidebarOnly
+    if(op==='view'){
+     // A view switch drops the previous selection and explicit local source.
+     mode=id
+     if(mode==='projects')sidebarOnly=true
+     marketOnly=false
+    }else if(op==='sidebar')sidebarOnly=!sidebarOnly
     else marketOnly=id==='market'
     selected=query=kind=lineage=index=relationFilter=resourceFilter=''
     selectedLevels=undefined
@@ -381,7 +421,7 @@ function localWorkbench({post,act,showPage}){
      rootIndex=Number($('benchSourceRoot')?.value??0)
      if(index!==selected)index=''
     }
-    if(op==='index'&&rows.get(selected)?.indexable)index=selected
+    if(op==='index'&&mode==='projects'&&rows.get(selected)?.indexable)index=selected
     return open()
    })
   }
@@ -408,27 +448,34 @@ function localWorkbench({post,act,showPage}){
   }
  }
  async function open(focusProject='',resetScope=false){
-  const host=$('overview'),pose=dispose?.pose()
-  if(resetScope&&pose)Object.assign(pose,{center:'',relation:'',hops:1})
+  const host=$('overview'),pose=dispose?.pose(),classic=mode==='projects'
+  const switcher='<div class="benchScope benchViews" role="group" aria-label="星图视图">'+Object.entries(tabs).map(([id,name])=>button('view:'+id,name,'',mode===id)).join('')+'</div>'
+  if(resetScope&&pose)Object.assign(pose,{center:'',relation:'',hops:1,zoom:1})
   dispose?.()
   for(const kind of Object.keys(names))host.style.setProperty('--star-'+kind,managerStarColor(kind))
   dispose=undefined
   host.innerHTML='<section role="status">正在读取本机清单…</section>'
   try{
    // Each request rechecks the previous explicit index grant on the server.
-   const request={marketOnly,days,sidebarOnly}
-   if(!marketOnly&&index)request.index=index
+   const request={marketOnly,days,sidebarOnly:classic&&sidebarOnly,view:mode}
+   if(classic&&!marketOnly&&index)request.index=index
    if(lineage&&!marketOnly)Object.assign(request,{lineage,rootIndex})
    const snapshot=await post('local',request)
    index=snapshot.index||''
    lineage=snapshot.lineage||''
    rootIndex=snapshot.sourceRoot||0
    const totals=managerProjectStats(snapshot)
-   view=managerLocalScope(snapshot,marketOnly,totals)
+   view={...managerLocalScope(snapshot,classic&&marketOnly,totals),view:mode}
+   if(mode==='knowledge'&&marketOnly)view=managerKnowledgeScope(view)
+   if(!classic)view.nodes=view.nodes.map(n=>{
+    const displayName=managerDisplayName(n)
+    return displayName?{...n,displayName}:n
+   })
    projectStats=new Map(view.nodes.filter(n=>n.kind==='project').map(n=>[n.id,totals.get(n.id)]))
   }catch(e){
-   leave()
-   host.innerHTML='<section class="panel">未能读取本机清单。请重新打开此页。</section>'
+   leave(false)
+   host.innerHTML='<section class="panel">未能读取本机清单。请切换视图或刷新。</section>'+switcher+button('refresh','刷新本机数据')
+   for(const b of host.querySelectorAll('[data-local]'))b.onclick=()=>choose(b.dataset.local)
    throw e
   }
   groupGraph=undefined
@@ -449,32 +496,39 @@ function localWorkbench({post,act,showPage}){
   else if(marketOnly&&!assigned&&total)scopeHint='当前快照没有显示项目的直接关联。请在「设置 → 工程配置」核对分配和授权。'
   else if(marketOnly&&total)scopeHint='项目位于各自星系的中心。'+scopeHint
   const context=marketOnly?(view.sidebar?'侧栏快照 '+new Date(view.sidebarAt).toLocaleString('zh-CN')+'。':'未收到侧栏快照。'):'全局资源快照。'
-  const notes=[view.skipped?'有 '+view.skipped+' 条项目记录无效或超过读取上限，已跳过。':'',!marketOnly&&!view.sidebar?'未收到 Codex 的本机项目清单。请让宿主用 list_projects 重新打开 Manager。':marketOnly&&!view.sync?'请核对 Sync 的启用状态。只显示当前可读取的关联。':marketOnly&&!view.assets?'未能读取本机资产登记。':'',view.truncated?'已达到读取上限，只展示部分条目。':'',view.indexNote,view.lineageNote].filter(Boolean)
-  if(sidebarOnly){
+  const notes=[view.skipped?'有 '+view.skipped+' 条项目记录无效或超过读取上限，已跳过。':'',classic&&!marketOnly&&!view.sidebar?'未收到 Codex 的本机项目清单。请让宿主用 list_projects 重新打开 Manager。':marketOnly&&!view.sync?'请核对 Sync 的启用状态。只显示当前可读取的关联。':classic&&marketOnly&&!view.assets?'未能读取本机资产登记。':'',view.truncated?'已达到读取上限，只展示部分条目。':'',view.indexNote,view.lineageNote].filter(Boolean)
+  const hint=mode==='knowledge'?marketOnly?'仅显示本市场的插件资料和明确引用这些能力的知识条目。':'可检索插件参考资料、脚本与本机知识镜像。选中条目查看来源和引用。':'选择插件查看方向和技能。放大或搜索可查看参考资料、脚本和工具。'
+  if(!classic)scopeHint=hint
+  if(mode==='knowledge'){
+   const status={stale:'本机知识镜像已过期，内容可能有更新。',partial:'知识镜像仅部分可读。',empty:'本机镜像暂无知识条目。',unavailable:'未读取到知识库镜像。仍可检索已安装插件的资料。'}
+   if(Object.hasOwn(status,view.knowledgeStatus))notes.unshift(status[view.knowledgeStatus])
+  }
+  if(classic&&sidebarOnly){
    if(view.sidebarSource==='registry')notes.unshift('没有收到侧栏列表，暂用 Codex 本机项目注册表，可能与当前侧栏不同。')
    else if(view.sidebarSource!=='live')notes.unshift('无法核对当前侧栏，已隐藏项目。请重新打开管理器，或关闭「只看侧栏」。')
    else if(!total&&!marketOnly)notes.unshift('当前侧栏没有本机项目。关闭「只看侧栏」可查看其他本机项目。')
   }
   const metric=(value,label)=>'<div><strong>'+value+'</strong><small>'+label+'</small></div>'
-  host.innerHTML='<div id="benchContent"><section class="benchHead"><div class="benchLine"><div class="benchTitle"><h1>项目星图</h1></div>'+
-   '<div class="benchMetrics"><small>范围内</small>'+metric(total,'项目')+metric(rows.size-total,'资源')+metric(view.edges.length,'关联')+'</div>'+
-   '<div class="line">'+button('directory','项目资源','drOpen')+
+  const mainCount=classic?total:mode==='plugins'?counts.get('plugin')||0:view.nodes.filter(n=>managerCentral(n,'knowledge')).length
+  host.innerHTML='<div id="benchContent"><section class="benchHead"><div class="benchLine"><div class="benchTitle"><h1>'+tabs[mode]+'星图</h1>'+switcher+'</div>'+
+   '<div class="benchMetrics"><small>范围内</small>'+metric(mainCount,tabs[mode])+metric(rows.size-mainCount,'资源')+metric(view.edges.length,'关联')+'</div>'+
+   '<div class="line">'+(classic?button('directory','项目资源','drOpen'):'')+
    '<label class="benchPeriod">观察时段<select id="benchDays">'+[7,30,90,0].map(d=>'<option value="'+d+'"'+(d===days?' selected':'')+'>'+(d?'近 '+d+' 天':'全部')+'</option>').join('')+'</select></label>'+'<div class="benchScope" role="group" aria-label="数据范围">'+button('scope:all','全局','',!marketOnly)+button('scope:market','RestArtToolSet 相关','',marketOnly)+'</div>'+
    (view.index?button('unload','收起索引'):'')+button('refresh','刷新本机数据')+'</div></div>'+
    (view.lineage?'<div class="line benchSource"><small>能力来源 · '+esc(rows.get(view.lineage)?.label)+' · 目录 '+(view.sourceRoot+1)+'</small>'+button('hideSources','收起来源')+'</div>':'')+
    (notes.length?'<p class="warn" role="status">'+esc(notes.join(' '))+'</p>':'')+'</section>'+
-   '<div class="benchKey"><span>分配与配置</span><span>已核实引用</span><span>观测事件</span><span>同类事件 ≥ 10 次</span><small>读取入口不代表执行。次数包含失败和结果未知的记录。</small></div>'+
+   '<div class="benchKey"><span>'+(classic?'分配与配置':'归属与声明')+'</span><span>已核实引用</span><span>观测事件</span><span>同类事件 ≥ 10 次</span><small>'+(classic?'读取入口不代表执行。次数包含失败和结果未知的记录。':'箭头指向关联目标。灰色表示待蒸馏、缺失、未核实或停用。声明不代表已调用。')+'</small></div>'+
    '<div class="benchColumns"><section id="benchGraph" aria-label="项目星图"><div id="benchStage"></div>'+
    '<button type="button" data-local="toggle" id="benchToggle" aria-controls="benchFloat">关联概览</button>'+
    '<aside id="benchFloat" aria-label="关联概览" hidden><select id="benchPick" aria-label="选择节点查看关联"></select>'+
    '<small>拖动滑块调整关联层数。箭头指向记录中的目标。</small><h3>关系类型</h3><div id="benchTypes"></div>'+
    '<h3 id="benchRankTitle">关联较多的节点</h3><div id="benchRank"></div></aside></section>'+
-   '<aside class="benchBrowse"><div class="between"><h2>'+(marketOnly?'本机资源':'本机项目与资源')+'</h2><small id="benchCount" role="status"></small></div>'+
+   '<aside class="benchBrowse"><div class="between"><h2>'+(classic?marketOnly?'本机资源':'本机项目与资源':tabs[mode]+'与资源')+'</h2><small id="benchCount" role="status"></small></div>'+
    '<input id="benchQuery" aria-label="搜索项目和资源" type="search" autocomplete="off" placeholder="搜索名称、编号、来源或说明">'+
    '<div id="benchFilters" class="line" role="group" aria-label="当前项目和关系下的资源类型"></div>'+
    '<small class="benchLegend">星点颜色区分类型，条目右侧是直接关系数</small><div id="benchList"></div><div id="benchPager" class="line"></div></aside>'+
    '<section id="benchDetail" aria-label="来源与关联"></section></div>'+
-   '<small class="benchNote">'+esc(marketOnly?'只显示本市场的插件、组件和能核实关联的项目与引用。':context+'。仅在授权范围内核对项目声明。')+' 时段只筛选观测事件。本页不上传数据。</small>'+projectDialog()+'</div>'
+   '<small class="benchNote">'+esc(!classic?hint:marketOnly?'只显示本市场的插件、组件和能核实关联的项目与引用。':context+'。仅在授权范围内核对项目声明。')+' 时段只筛选观测事件。本页不上传数据。</small>'+projectDialog()+'</div>'
   $('benchContent').onclick=e=>{
    const b=e.target.closest('button[data-local]')
    if(b)choose(b.dataset.local)

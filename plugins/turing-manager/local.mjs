@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto'
 import path from 'node:path'
 import {hostResources,reader} from './resources.mjs'
+import {capabilityView} from './capability-view.mjs'
 import {declarations,declarationStatus,definitionKey} from './declarations.mjs'
 import {approvedItems} from './pack-state.mjs'
 import {usageEnabled,readUsage} from './usage-reader.mjs'
@@ -77,7 +78,7 @@ function sharedDirectories(projects,unmapped){
  }).length]))
 }
 
-export async function localView({sidebar,supplied,sidebarOnly=false,focus,index,verified,sync,distill,lineage,rootIndex=0,marketOnly=true,days=30}){
+export async function localView({sidebar,supplied,sidebarOnly=false,focus,index,verified,sync,distill,lineage,rootIndex=0,marketOnly=true,days=30,view='projects',mirror}){
  const nodes=new Map(),edges=[],seen=new Map()
  const out={truncated:false,skipped:sidebar?.skipped||0,sidebar:sidebar?.source||null,sidebarAt:sidebar?.at||null,sync:false,assets:false,focus:'',index:'',indexNote:''}
  // Membership is an exact ID join, never a path, a label or a proposed
@@ -188,7 +189,7 @@ export async function localView({sidebar,supplied,sidebarOnly=false,focus,index,
    edge(index,id,'已保存的索引')
   }
  }
- const hostSkills=new Map()
+ const hostSkills=new Map(),heads=new Map()
  hostResources({node,edge,limit,verified,onSkill(name,id,plugin){
   for(const key of plugin?[name,plugin+':'+name]:[name])
    hostSkills.set(key,hostSkills.has(key)?null:id)
@@ -211,7 +212,10 @@ export async function localView({sidebar,supplied,sidebarOnly=false,focus,index,
     {identifier:clean(r.identifier)?r.identifier:'',sourceProject:lineage})
    if(!id)continue
    refs.set(r.id,id)
-   if(r.head===true)edge(lineage,id,'项目能力')
+   if(r.head===true){
+    edge(lineage,id,'项目能力')
+    if(id&&sourceId(r.identifier))heads.set(r.identifier,heads.has(r.identifier)?null:id)
+   }
   }
   for(const e of sourceEdges){
    const from=refs.get(e?.from),to=refs.get(e?.to)
@@ -353,6 +357,9 @@ export async function localView({sidebar,supplied,sidebarOnly=false,focus,index,
    }
   }
  }
+ const graph=view==='projects'?{nodes:[...nodes.values()],edges}:await capabilityView({
+  view,marketOnly,mirror,verified,projects,registry,liveProject,heads,owner,node,edge,nodes,edges,idFor,limit,out
+ })
  if(registry&&readRegistry()?.revision!==registry.revision)throw Error('STALE')
- return {...out,nodes:[...nodes.values()],edges}
+ return {...out,view,...graph}
 }

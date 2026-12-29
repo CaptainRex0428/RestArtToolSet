@@ -1,6 +1,6 @@
 {
   "name": "turing-manager",
-  "version": "0.12.2",
+  "version": "0.13.0",
   "description": "打开 RestArtToolSet 本机面板，核对项目关联、授权、插件安装和私有设置。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
@@ -10,7 +10,7 @@
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#9238E1",
-    "shortDescription": "查看项目星图，管理插件、项目授权和知识库连接。",
+    "shortDescription": "查看项目、插件和知识的关联，管理项目授权和知识库连接。",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools",
     "defaultPrompt": ["打开管理器", "配置当前工程", "查看功能包安装计划"]

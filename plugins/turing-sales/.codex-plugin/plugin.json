@@ -1,9 +1,12 @@
 {
   "name": "turing-sales",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "销售访谈、方案沟通与客户跟进。当前版本只提供目录，技能待蒸馏。",
   "interface": {
     "displayName": "Turing Sales",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/composer.png",
+    "brandColor": "#76B900",
     "shortDescription": "销售访谈、方案沟通与客户跟进 · 待蒸馏",
     "developerName": "RestArtToolSet",
     "category": "Productivity"

@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url'
 import {independentPanel} from './panel-process.mjs'
 import {requirementsStatus,preflight} from './requirements.mjs'
 
-const version='0.10.1'
+const version='0.10.2'
 const string={type:'string'}
 const schema=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false})
 const project=schema({projectId:string,projectKind:{const:'local',type:'string'},hostId:{const:'local',type:'string'},label:string,path:string,rootPaths:{type:'array',items:string,minItems:1,maxItems:64}},['projectId','projectKind','hostId','label','path','rootPaths'])

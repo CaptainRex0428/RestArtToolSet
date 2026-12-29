@@ -1,11 +1,14 @@
 {
   "name": "turing-sync",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "指导搭建知识库或接入已有网站，核对项目索引，通过私有文件夹交换已批准的记录。用户确认目标、条目和版本并批准公开后，才向 GitHub、GitLab、自建 Git 或 WebDAV 知识库发布定稿，随后逐条核对回执。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Turing Sync",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/composer.png",
+    "brandColor": "#0977F6",
     "shortDescription": "搭建知识库，核对同步范围和入库回执。",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools",

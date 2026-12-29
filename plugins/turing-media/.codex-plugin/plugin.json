@@ -1,9 +1,12 @@
 {
   "name": "turing-media",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "自媒体、视频与音频。当前版本只提供目录，技能待蒸馏。",
   "interface": {
     "displayName": "Turing Media",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/composer.png",
+    "brandColor": "#E83184",
     "shortDescription": "自媒体、视频与音频 · 待蒸馏",
     "developerName": "RestArtToolSet",
     "category": "Productivity"

@@ -1,4 +1,4 @@
-# Turing Manager 0.10.1
+# Turing Manager 0.10.2
 
 在 Codex 里说「打开管理器」。Manager 打开时会自动读取本机 Codex 项目注册表，首页显示本机项目星图。点右上角「设置」可以管理插件、目录和项目。
 

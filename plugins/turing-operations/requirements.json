@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "plugin": "turing-operations",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "category": "机构与管理",
   "requirements": [
     {

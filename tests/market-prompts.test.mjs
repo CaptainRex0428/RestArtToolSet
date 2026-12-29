@@ -5,12 +5,48 @@ import path from 'node:path'
 import os from 'node:os'
 import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
+import {crc32,inflateSync} from 'node:zlib'
+import {createHash} from 'node:crypto'
 import {checkedIndex} from '../plugins/turing-sync/skill-index.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const json=file=>JSON.parse(fs.readFileSync(file,'utf8'))
 const packages=json(path.join(root,'.agents/plugins/marketplace.json')).plugins
 const chinese=(text,label)=>assert.match(text,/\p{Script=Han}/u,label)
+
+test('marketplace: every package ships distinct local PNGs for the card and composer',()=>{
+ const seen=new Set()
+ for(const {name} of packages){
+  const dir=path.join(root,'plugins',name)
+  const ui=json(path.join(dir,'.codex-plugin/plugin.json')).interface
+  assert.match(ui.brandColor,/^#[a-f0-9]{6}$/i,name)
+  for(const [key,file,size] of [['logo','icon',256],['composerIcon','composer',64]]){
+   const label=name+' '+key
+   assert.equal(ui[key],'./assets/'+file+'.png',label)
+   const asset=path.join(dir,ui[key])
+   assert.ok(fs.lstatSync(asset).isFile(),label)
+   const png=fs.readFileSync(asset)
+   assert.ok(png.length<=2_000_000,label)
+   assert.equal(png.subarray(0,16).toString('hex'),'89504e470d0a1a0a0000000d49484452',label)
+   assert.equal(png.readUInt32BE(16),size,label)
+   assert.equal(png.readUInt32BE(20),size,label)
+   const blocks=[]
+   for(let pos=8;pos<png.length;){
+    const end=pos+8+png.readUInt32BE(pos)
+    const kind=png.toString('ascii',pos+4,pos+8)
+    assert.equal(crc32(png.subarray(pos+4,end)),png.readUInt32BE(end),label)
+    if(kind==='IDAT')blocks.push(png.subarray(pos+8,end))
+    pos=end+4
+    if(pos===png.length)assert.equal(kind,'IEND',label)
+   }
+   const data=inflateSync(Buffer.concat(blocks),{maxOutputLength:size*(size*8+8)})
+   assert.ok(data.length>size,label)
+   const hash=createHash('sha256').update(data).digest('hex')
+   assert.ok(!seen.has(hash),label+' duplicates an existing image')
+   seen.add(hash)
+  }
+ }
+})
 
 test('marketplace: only packages with real skills offer Chinese starter prompts',()=>{
  for(const {name} of packages){

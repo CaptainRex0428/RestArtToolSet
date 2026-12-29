@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline'
 import { readFileSync } from 'node:fs'
 import { designAvailable, keeper } from './core.mjs'
 
-const VERSION='0.4.2'
+const VERSION='0.4.3'
 // Static instructions travel with the standalone plugin, even without hooks.
 const instructions='Keeper 辅助决策，整理结论和必要依据供用户核对。默认不收录聊天、原始素材或操作过程。'+
   '项目记录按需私存。仅当用户明确指定某条定稿入库时，才由 Turing MCP 协调、Sync 按授权推送。'+

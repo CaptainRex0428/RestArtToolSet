@@ -3,7 +3,7 @@ import {createInterface} from 'node:readline'
 import {preflight,requirementsStatus} from './requirements.mjs'
 import {catalog} from './library.mjs'
 import {featurePackages} from './project-policy.mjs'
-const name='turing-catalog',version='0.2.0'
+const name='turing-catalog',version='0.2.1'
 const str={type:'string'},bool={type:'boolean'},int={type:'integer'}
 const list=items=>({type:'array',items})
 const schema=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false})

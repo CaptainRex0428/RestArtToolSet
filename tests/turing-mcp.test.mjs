@@ -91,7 +91,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.4.2')
+  assert.equal(rpc[0].result.serverInfo.version,'0.4.3')
   assert.match(rpc[0].result.instructions,/Keeper 辅助决策.*Sync 回执.*只读/)
   assert.equal(rpc[1].result.tools.length,11)
   assert.ok(rpc[1].result.tools.every(t=>/[\p{Script=Han}]/u.test(t.description)))
@@ -557,7 +557,7 @@ nativeTest('pending packages never pre-authorize a future skill on this or a sib
   assert.ok(ticket.previewId)
 
   // Simulate a reviewed market upgrade, only in the isolated fixture.
-  const version='0.1.1'
+  const version=meta.version.replace(/\d+$/,n=>String(Number(n)+1))
   write('.codex-plugin/plugin.json',{...meta,version,skills:'./skills/'})
   write('requirements.json',{...requirements,version})
   pack.slots.find(s=>s.skillId===skill).status='active'

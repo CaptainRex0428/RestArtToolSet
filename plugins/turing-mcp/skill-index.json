@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-mcp",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "skills": [
     {
       "skillId": "turing-mcp",

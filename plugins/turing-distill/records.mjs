@@ -22,7 +22,25 @@ function evidence(scan,cited){
   const seen=new Set(cited.map(s=>s.path))
   return cited.concat(scan.report.files.filter(f=>!seen.has(f.path)).map(({path,sha256})=>({path,sha256})))
 }
+function documentText(item){
+  keys(item,['type','title','document'])
+  const doc=item.document
+  const headings={context:'背景与目标',decision:'选择与依据',implementation:'实现过程',verification:'复测步骤',
+    result:'结果与证据状态',boundary:'适用边界',rollback:'回退方法'}
+  keys(doc,['projectType','keywords',...Object.keys(headings)])
+  list(doc.keywords,12)
+  const words=doc.keywords.map(word=>clean(word,60).trim())
+  check(new Set(words.map(word=>word.normalize('NFKC').toLowerCase())).size===words.length,'DUPLICATE_KEYWORD')
+  const body=Object.entries(headings).map(([key,label])=>{
+    const value=clean(doc[key],key==='implementation'?20000:5000,true).replace(/\r\n/g,'\n')
+    // Reserve the evidence delimiter for the trusted source list added by recordPlan.
+    check(!/^## 证据\s*$/m.test(value),'INVALID_DOCUMENT')
+    return '## '+label+'\n\n'+value+'\n\n'
+  }).join('')
+  return '项目类型　'+clean(doc.projectType,100)+'\n\n检索词　'+words.join('、')+'\n\n'+body
+}
 function method(item,scan){
+  if(Object.hasOwn(item,'document'))return documentText(item)
   keys(item,['type','title','steps','variants','limits'])
   list(item.steps,24)
   list(item.variants,8)

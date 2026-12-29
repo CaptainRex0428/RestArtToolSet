@@ -118,8 +118,11 @@ function plan(input,ctx,expiresAt){
       const saved=planner(input,index,inspected,put,extraction.report)
       if(action==='candidate')assessment=classifySubject(projectDirections(ctx,index),{
         id,name:id,kind:input.candidate.kind,description:input.candidate.description,features:[]})
-      if(policy.effective)group=arrangement(ctx,inspected,extraction.report,id,put,index)
-      catalog=prepareCatalog(ctx,extraction)
+      // A narrative document must remain private even if the project allows reorganization.
+      if(!(action==='record'&&input.record.document)){
+        if(policy.effective)group=arrangement(ctx,inspected,extraction.report,id,put,index)
+        catalog=prepareCatalog(ctx,extraction)
+      }
       if(!saved&&!writes.length&&!catalog)return {status:'unchanged',...(action==='candidate'?{review:candidateReview(input.candidate)}:{}),structure:policy,classification:extraction.report,group}
     }else{
       check(action==='update'||input.pack||inspected,'INVALID_SOURCE')

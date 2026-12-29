@@ -21,7 +21,7 @@ const properties={
   query:strings,offset:{type:'integer',minimum:0},limit:{type:'integer',minimum:1,maximum:32},history:{type:'boolean'},
   citations:{type:'array',items:{type:'object',required:['path','line'],properties:{path:strings,line:{type:'integer',minimum:1}}}},
   designRef:{type:'object',required:['designId','version','contentId'],properties:{designId:strings,version:{type:'integer'},contentId:strings}},
-  record:{type:'object',description:'Method, architecture, standard or experience and supporting evidence. See the corresponding skill.'},
+  record:{type:'object',description:'编写知识或经验文档用 type=method 和 document，见 knowledge-writer。单项方法、架构、规范和故障仍按各自技能填写。'},
   candidate:{type:'object',required:['kind','description','body'],properties:{kind:{enum:['skill','agent']},description:strings,body:strings,
     solution:{type:'object',additionalProperties:false,description:'复用方案。缺项保留为草稿，结果仅为提交者提供的证据。',
       properties:Object.fromEntries(Object.entries(solutionFields).map(([key,description])=>[key,{type:'string',description,minLength:1,maxLength:key==='implementation'?12000:2000}]))}}},
@@ -41,7 +41,7 @@ const tools=[
   tool('status','读取项目索引。用 directions=true 查看各方向范围，或传入 direction 评估提案，不保存。',scope,['directions','direction']),
   tool('inspect',lookup+'检查选定路径，或用 groupId 复核已有分组并定位原始入口。不运行代码，不改文件。',scope,['paths','groupId']),
   tool('search','用 query 或 terms 搜索本机记录。仅当用户明确选定入库或贡献对象时，改用 select 和 purpose。不传输、不写入。',scope,['query','terms','history','offset','limit','select','purpose']),
-  tool('preview',lookup+'预览记录、候选能力、工具提取、项目方向、适配、更新或回退。复用成熟方案时传 candidate.solution，核对 review.missing，代码不会自动运行。一起核对项目结构与本机 Catalog 待审条目，不写入。',common,options),
+  tool('preview',lookup+'编写经验文档用 record.document，提取技能用 candidate，两者都要时分开提交。另可核对工具提取、项目方向、适配、更新或回退。复用成熟方案时传 candidate.solution，核对 review.missing，代码不会自动运行。一起核对项目结构与本机 Catalog 待审条目，不写入。',common,options),
   tool('apply','仅在用户明确批准后应用原预览，保持范围和源文件哈希一致。',[...common,'previewId','expiresAt','confirm'],options)
 ]
 const error=e=>/^[A-Z_]{3,50}$/.test(e?.message)?e.message:'CHECK_INPUT_OR_PATHS'

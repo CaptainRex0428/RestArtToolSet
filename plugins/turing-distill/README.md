@@ -1,8 +1,14 @@
-# Turing Distill 0.2.5
+# Turing Distill 0.2.6
 
 想从现有项目提炼可复用的方法，先在 Manager 的「工程配置」里选中 Codex 侧边栏项目，关联本机目录，分配 Distill 并授予本机权限。插件使用 Node.js 22.13.0 或更高版本。检查文件不会改动项目。
 
 只想记下本项目为什么这样设计，用 Keeper 的 `keeper-design-distill`。下次修改前可用 `keeper-design-context` 查阅原决定。Distill 需要引用设计时，只保留 `designRef` 中的 `designId`、`version` 和 `contentId`。它通过已安装、已启用且获授权的 Keeper 复核当前版本和原证据。两边不会重复记一份正文。
+
+## 提取技能和写文档可以分开做
+
+- 只提取技能时，用 `capability-builder` 提供可执行的候选，附触发条件、限制和正反例。不会另写一篇经验文档。
+- 只写知识或经验文档时，用 [knowledge-writer](skills/knowledge-writer/SKILL.md) 交代背景、取舍、实现和验证，附证据与检索词。不会生成技能。只需登记一条报错与修法时，沿用 `experience-distiller`。
+- 两者都要时，选用[分开交付](skills/knowledge-writer/references/pair.md)。两份成果共享来源，各用一个编号，分别验收、分别决定是否保存。保存项目文档不会发布技能或上传知识库。
 
 ## 先查现有方案
 

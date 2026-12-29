@@ -1,22 +1,22 @@
 {
   "name": "turing-distill",
-  "version": "0.2.5",
-  "description": "检查已授权的项目文件，追踪依赖，提炼可复用的方法，列出项目适配时需要调整的内容。",
+  "version": "0.2.6",
+  "description": "从已授权的项目提取可复用技能、编写经验文档，或分别交付两份成果。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Turing Distill",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
-    "shortDescription": "从项目文件中提炼可复用的技能。",
-    "longDescription": "沿引用关系追踪依赖，对比相近的技能和工具，记录验证过的做法。你可以先核对项目适配方案，应用后也能回退。",
+    "shortDescription": "提取项目技能，编写知识与经验文档。",
+    "longDescription": "从项目证据里整理可复用的做法。技能写明触发条件和步骤，经验文档讲清选型、实现、验证与局限。可单独编写，也可分别交付。",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools",
     "brandColor": "#CE26E6",
     "defaultPrompt": [
-      "从我选的项目文件里提炼通用做法。",
-      "比较这两个技能及其依赖，看看哪些可以复用。",
-      "把成熟方案的实现、验证和故障修法整理成技能候选。"
+      "只提取技能，给我一份可复测的技能候选。",
+      "只编写经验文档，讲清实现、依据和验证结果。",
+      "提取技能并编写经验文档，两份成果分别交付。"
     ]
   }
 }

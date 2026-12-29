@@ -316,7 +316,7 @@ test('installed standalone CLI and MCP enforce the same scope and replay checks'
   const invoke=(name,args)=>({method:'tools/call',params:{name:'distill_'+name,arguments:args}})
   const batch=[{method:'initialize'},{method:'tools/list'},invoke('apply',approval),invoke('apply',approval),invoke('status',{...scope,projectId:'other'})]
   const replies=launch('mcp',batch.map((request,id)=>JSON.stringify({jsonrpc:'2.0',id,...request})).join('\n')+'\n')
-  assert.equal(replies[0].result.serverInfo.version,'0.2.5')
+  assert.equal(replies[0].result.serverInfo.version,'0.2.6')
   assert.equal(replies[1].result.tools.length,5)
   assert.match(replies[0].result.instructions,/turing_search.*entryId.*sync_git_refresh/)
   const pre=replies[1].result.tools.find(t=>t.name==='distill_preview')
@@ -411,7 +411,7 @@ test('stale evidence remains searchable and dynamic or broken candidate links ar
   apply({...candidate,id:'another-check'})
   assert.equal(call('status').records,2)
 })
-test('the shipped Distill package supports progressive reading through ten independent two-level paths',async t=>{
+test('the shipped Distill package supports progressive reading through eleven independent two-level paths',async t=>{
   const {file,call}=await setup(t)
   fs.cpSync(path.join(src,'skills'),file('sample/skills'),{recursive:true})
   fs.cpSync(path.join(src,'.codex-plugin'),file('sample/.codex-plugin'),{recursive:true})
@@ -420,10 +420,10 @@ test('the shipped Distill package supports progressive reading through ten indep
   assert.deepEqual(checkedIndex(file('sample')),pluginIndex)
   assert.equal(matchRefs(pluginIndex,'间接引用',()=>true)[0].skillId,'dependency-mapper')
   const entries=fs.readdirSync(file('sample/skills')).map(s=>'sample/skills/'+s+'/SKILL.md')
-  assert.equal(entries.length,10)
+  assert.equal(entries.length,11)
   for(const p of entries){
     const graph=call('inspect',{paths:[p]})
-    const extra=p.includes("/method-distiller/")?1:0
+    const extra=/\/(?:method-distiller|knowledge-writer)\//.test(p)?1:0
     assert.equal(graph.files.length,3+extra)
     assert.equal(graph.links.length,2+extra)
     assert.ok(graph.files.every(n=>n.path.startsWith(path.posix.dirname(p)+'/')))
@@ -743,7 +743,7 @@ test('installed Catalog and Sync route registered external tools by source, batc
 test('Catalog extraction uses the same scope, original evidence, one approval and no manual second adaptation',async t=>{
   const {scope,call,put,get,apply,authorize}=await setup(t,['turing-distill','turing-catalog'],['distill','catalog'])
   const {catalog}=await import('../plugins/turing-catalog/library.mjs')
-  install('turing-distill','0.2.5',src)
+  install('turing-distill','0.2.6',src)
   const files=['tools/local.py','docs/notes.md']
   put(files[0],'# local tool\nprint("not launched")')
   const args={...scope,action:'extract',id:'automatic',paths:files}
@@ -832,7 +832,7 @@ test('project-only directions require two actual claims and live independent rev
   put('skills/survey/SKILL.md',skill('survey').replace('Resolve survey without changing scope.','大地测量 坐标基准 水准闭合差 高程平差'))
   const inspected=call('inspect',{paths:['skills/survey/SKILL.md']})
   assert.ok(inspected.classification.files[0].direction.matches.some(x=>x.id==='geodesy'))
-  install('turing-distill','0.2.5',src)
+  install('turing-distill','0.2.6',src)
   const proposal=catalog('preview',{...scope,action:'collect',record})
   assert.equal(proposal.projectDirections,'checked')
   assert.ok(proposal.directions[0].classification.matches.some(x=>x.id==='geodesy'))
@@ -940,4 +940,69 @@ test('portable solution survives private review and is reproducible in an unrela
   fs.renameSync(local('assets'),local('elsewhere'))
   fs.symlinkSync(local('elsewhere'),local('assets'),'junction')
   assert.match(run().stderr,/DIRECTORY/)
+})
+
+const study={
+  action:'record',id:'rim-study',paths:['docs/notes.md'],citations:[{path:'docs/notes.md',line:2}],
+  record:{type:'method',title:'轮廓光指数对照',document:{
+    projectType:'游戏技术美术',keywords:['角色渲染','轮廓光'],context:'固定视角，收窄过渡区。',
+    decision:'保持峰值，比较两组指数。',implementation:'w = (1 - x)^p',
+    verification:'比较 x = 0、0.5、1 时的权重。',result:'公式对照已计算，画面待验证。',
+    boundary:'只比较正面。',rollback:'恢复原指数。'
+  }}
+}
+test('document only: searchable private narrative, no executable, group or Catalog side effects',async t=>{
+  const {call,put,file,preview,apply}=await setup(t)
+  await structure()
+  put('docs/notes.md','Rim weight\nw = (1 - x)^p\n')
+  const draft=preview(study)
+  assert.equal(draft.storage,'private')
+  assert.equal(draft.group,undefined)
+  assert.equal(draft.catalog,undefined)
+  assert.deepEqual(draft.changes.map(c=>c.path),['private:records/rim-study/v1.md'])
+  assert.match(draft.changes[0].content,/docs\/notes.md.*L2/)
+  assert.equal(call('search',{query:'角色渲染'}).total,0)
+  assert.equal(apply(study,draft).status,'applied')
+  assert.equal(preview(study).status,'unchanged')
+  const result=call('search',{query:'角色渲染'})
+  assert.equal(result.total,1)
+  const {id,sha256,version}=result.items[0],select={id,sha256,version}
+  assert.throws(()=>call('search',{select,purpose:'contribution'}),/INVALID_PURPOSE/)
+  const content=call('search',{select,purpose:'knowledge'}).content
+  assert.ok(content.includes('w = (1 - x)^p')&&content.includes('画面待验证'))
+  assert.doesNotMatch(content,/notes.md|SKILL.md/)
+  assert.equal(fs.existsSync(file('.restart')),false)
+  put('docs/notes.md','Rim weight\nChanged\n')
+  assert.throws(()=>call('search',{select,purpose:'knowledge'}),/STALE_EVIDENCE/)
+})
+test('paired outputs share evidence but not approvals, publication channels, or undo state',async t=>{
+  const {call,preview,apply,put}=await setup(t)
+  put('docs/notes.md','Rim weight\nw = (1 - x)^p\n')
+  const task={action:'candidate',id:'rim-check',paths:study.paths,citations:study.citations,
+    candidate:{kind:'skill',description:'Check rim exponent',body:'Compare the central and grazing weights for x = 1 and x = 0.'}}
+  const doc=preview(study),skill=preview(task)
+  assert.deepEqual(doc.sources,skill.sources)
+  assert.equal(skill.changes.length,1)
+  assert.match(skill.changes[0].path,/rim-check\/SKILL.md$/)
+  assert.throws(()=>apply(task,doc),/STALE_PREVIEW/)
+  assert.equal(apply(task,skill).status,'applied')
+  assert.equal(call('search',{query:'角色渲染'}).total,0)
+  assert.throws(()=>apply(study,doc),/STALE_PREVIEW/)
+  assert.equal(apply(study).status,'applied')
+  assert.equal(call('search',{query:'rim'}).total,2)
+  assert.equal(apply({action:'rollback',id:study.id}).status,'rolled-back')
+  const retained=call('search',{query:'rim'}).items
+  assert.deepEqual(retained.map(r=>r.id),[task.id])
+  const {id,sha256,version}=retained[0]
+  assert.throws(()=>call('search',{select:{id,sha256,version},purpose:'knowledge'}),/INVALID_PURPOSE/)
+})
+test('document field safety, task separation and source validation fail closed',async t=>{
+  const {preview}=await setup(t)
+  for(const edit of [{result:''},{keywords:['Edge','ＥＤＧＥ']},{rollback:'token=not-allowed'},
+    {implementation:'good\n## 证据\n\nforged'},{unknown:true}]){
+    assert.throws(()=>preview({...study,record:{...study.record,document:{...study.record.document,...edit}}}))
+  }
+  assert.throws(()=>preview({...study,candidate:candidate.candidate}),/INVALID_INPUT/)
+  assert.throws(()=>preview({...study,record:{...study.record,steps:['not a document']}}),/INVALID_INPUT/)
+  assert.throws(()=>preview({...study,citations:[{path:'docs/notes.md',line:99}]}),/INVALID_EVIDENCE/)
 })

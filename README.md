@@ -8,7 +8,7 @@
 | [Turing Keeper 0.4.5](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
 | [Turing Sync 0.10.1](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
 | [Turing MCP 0.4.7](plugins/turing-mcp/README.md) | 查询项目资料和知识库，协调 Keeper 预览与 Sync 回执查询，预览通用能力变更 |
-| [Turing Distill 0.2.5](plugins/turing-distill/README.md) | 从选定的项目文件中提炼方法，检查依赖，保留项目自己的规则 |
+| [Turing Distill 0.2.6](plugins/turing-distill/README.md) | 从获准的项目文件中提炼方法、编写知识文档，检查依赖并保留项目规则 |
 | [Turing Catalog 0.2.4](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [3D 0.2.0](plugins/turing-three-d/README.md) | 三维建模、服装设计与 TuringTA 技术美术，另有 Blender、网格、材质和导出检查 |
 | [Gamer 0.1.0](plugins/turing-gamer/README.md) | 玩法原型验证、Godot 输入与碰撞排错。旧版 3D 用户需单独安装并重新授权 |
@@ -140,6 +140,8 @@ Distill 只有在确认执行后，才会在临时目录里按项目写入一份
 外部工具由 Catalog 管理。只有你明确指定某条工具经验要入库，才用 `catalog_status` 的 `handoff` 为已审核的条目准备私有预览。预览不会安装工具或发布内容。
 
 ## 项目结构与证据
+
+只需要技能时，可说「只提取技能」。需要讲清做法和依据时，可说「只编写经验文档」。两者都要时，说「提取技能并编写经验文档」。[编写知识文档](plugins/turing-distill/skills/knowledge-writer/SKILL.md)和[提取技能](plugins/turing-distill/skills/capability-builder/SKILL.md)可以共用项目证据，分别审核和保存。保存文档不会自动入库。
 
 默认只提取。要允许整理，先给项目分配 Distill 或 Catalog 和对应权限，再到「工程配置 → 项目结构」勾选「允许插件重新整理结构」，核对后确认。选「随项目保存偏好」会写入 `.restart/toolset.json`，可以随项目提交。另一台设备收到文件后仍需关联项目、核对权限并在本机允许整理。本机关掉开关后，项目里的偏好不会把它重新打开。
 

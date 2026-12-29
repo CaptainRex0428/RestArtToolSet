@@ -180,7 +180,13 @@ test('the Sync setup guide routes specific questions to indexed, package-local r
   assert.ok(fs.readFileSync(path.join(repo,'README.md'),'utf8').includes(guide+')'))
 })
 
+const distillIntents=[
+  ['turing-distill','capability-builder','build',['只提取技能','提取技能']],
+  ['turing-distill','knowledge-writer','document',['只编写经验文档','编写知识文档','编写经验文档']],
+  ['turing-distill','knowledge-writer','pair',['提取技能并编写经验文档']]
+]
 const guideRoutes=[
+  ...distillIntents,
   ['turing-distill','capability-builder','build',['工具搭建','搭建工具']],
   ['turing-catalog','installation-planning','modes',['工具安装说明','安装说明']],
   ['turing-catalog','tool-categorization','packages',['玩法设计']],
@@ -209,6 +215,25 @@ nativeTest('installed guide searches are scoped separately from the tool and gam
     assert.ok(found.items?.some(x=>x.path==='skills/'+skill+'/references/'+file+'.md'),JSON.stringify(found))
     assert.ok(found.items.every(x=>x.pluginId===pluginId&&!('body' in x)))
   }
+  for(const [,skill,file,topics] of distillIntents){
+    for(const query of topics){
+      const result=call('skill_find',{...scope,query,limit:1})
+      assert.equal(result.items?.[0]?.path,'skills/'+skill+'/references/'+file+'.md',query)
+    }
+  }
+  const source=path.join(scope.root,'lighting.md')
+  fs.writeFileSync(source,'Measure rim intensity from the normal and view vectors.\n')
+  const document={projectType:'游戏',keywords:['轮廓光'],context:'着色器材质',decision:'法线与视线保持相同坐标系',
+    implementation:'计算视线与法线点积。',verification:'对比正面与侧面强度。',result:'待验证',boundary:'光滑表面',rollback:'恢复原材质。'}
+  const input={action:'record',id:'rim-study',paths:['lighting.md'],citations:[{path:'lighting.md',line:1}],
+    record:{type:'method',title:'轮廓光',document}}
+  const request={id:1,method:'tools/call',jsonrpc:'2.0',params:{name:'turing_distill_preview',arguments:{...scope,input}}}
+  const [reply]=call('mcp',JSON.stringify(request)+'\n')
+  const reviewed=JSON.parse(reply.result.content[0].text)
+  assert.equal(reviewed.applyWith,'distill_apply',JSON.stringify(reviewed))
+  assert.deepEqual(reviewed.input.record.document,document)
+  assert.ok(reviewed.requiresExplicitApproval&&reviewed.hubLookup)
+  assert.equal(fs.existsSync(path.join(scope.root,'.restart','distill')),false)
   grant(projectId,['mcp','sync'])
   for(const [pluginId,,,[query]] of guideRoutes.filter(([id])=>authors.includes(id))){
     assert.deepEqual(call('skill_find',{...scope,pluginId,query}).items,[])

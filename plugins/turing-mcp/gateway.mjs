@@ -1,5 +1,5 @@
 import {featurePackages,packageIds} from './project-policy.mjs'
-import {taskSources,taskSearch} from './task-context.mjs'
+import {taskSources,taskSearch,taskTerms} from './task-context.mjs'
 import {automaticProject,session,overview,check,reason} from './access.mjs'
 
 const scope={
@@ -36,7 +36,8 @@ const note={type:'string',minLength:1,maxLength:320}
 const reviewFields={type:'object',properties:{scope:note,tests:{type:'array',items:note,minItems:1,maxItems:8},
   candidate:{...recordRef,properties:{...recordRef.properties,rootIndex:{type:'integer',minimum:0,maximum:31}},required:[...recordRef.required,'rootIndex']}},
   required:['scope','tests'],additionalProperties:false}
-const knowledge={recordRef,
+const topic={type:'string',minLength:1,maxLength:80,description:'可选的本机知识库短主题。请省略路径、凭据、代码和原文。只用于检索，不参与审批。'}
+const knowledge={topic,recordRef,
   knowledgeRequested:{type:'boolean',const:true,description:'仅在用户明确指定该条内容入库后填写。'},
   finalized:{type:'object',additionalProperties:false,required:['visibility','level','validation'],
     description:'仅在用户已审定正文、明确选择可见范围且有验证或采用依据时填写。仍只预览本机记录，不授权发送。不能和 recordRef 同用。',
@@ -63,15 +64,15 @@ function tool(key,description,params={},required=[]){
 export const tools=[
   tool('capabilities','不传参数时只检查安装状态。提供 root 和 projectId 后，核对该项目可用的功能，不读取其他插件中的项目数据。'),
   tool('search','开始项目任务时先用简短主题查询，省略 sources 可查技能、智能体、工具、经验与知识库本机镜像。用唯一来源 hub 和 delivery 核对 Sync 的单条回执，检索命中不能证明推送成功。',search),
-  tool('knowledge_preview','仅在用户明确指定某条内容入库时，交给 Keeper 预览。默认本机私有草稿，recordRef 可选择一条经验。已审定的定稿可传 finalized。保存和推送分别授权，公开需另批。',knowledge,
+  tool('knowledge_preview','预览前按独立授权查同项目的知识库本机镜像，核对 hubLookup。仅在用户明确指定某条内容入库时，交给 Keeper 预览。默认本机私有草稿，recordRef 可选择一条经验。已审定的定稿可传 finalized。保存和推送分别授权，公开需另批。',knowledge,
     ['knowledgeRequested','knowledgeId','version','title','summary','section','scenario','assetType']),
   tool('contribution_preview','默认只列项目改动摘要。明确选择条目后可用 review 在本机对比差异，或选一条 Distill 候选。不会上传或安装。',contribution,['destination']),
   tool('skill_find','按主题只读查找本项目已授权技能的入口与相关参考文件，不读取全文到对话。',{pluginId:{type:'string',enum:packageIds},query:{type:'string',minLength:1,maxLength:160},limit:{type:'integer',minimum:1,maximum:12}},['query']),
   tool('pack_resolve','读取本项目已分配的功能包、排除项与分层规则，检查冲突。',{pluginId},['pluginId']),
   tool('install_preview','预览在本机安装功能包和配套工具的影响。只能交回 Manager 确认执行，不会自动分配、授权或启用。',{pluginId,
     mode:{type:'string',enum:['light','standard','full']},action:{type:'string',enum:['install','detach','rollback']}},['pluginId']),
-  tool('distill_preview','只预览选定项目的蒸馏方案，不写知识库。需要保存时交回 Distill。',{input:proposal},['input']),
-  tool('catalog_preview','预览工具收纳方案，保留原始来源。需要保存时交回 Catalog。',{input:proposal},['input']),
+  tool('distill_preview','预览前按独立授权查同项目的知识库本机镜像，核对 hubLookup。只预览选定项目的蒸馏方案，不写知识库。需要保存时交回 Distill。',{topic,input:proposal},['input']),
+  tool('catalog_preview','预览前按独立授权查同项目的知识库本机镜像，核对 hubLookup。预览工具收纳方案，保留原始来源。需要保存时交回 Catalog。',{topic,input:proposal},['input']),
   tool('asset_check','列出项目引用。可核对待登记资产的编号、位置和来源是否重复，不返回全局清单。',{asset,allRoots}),
   tool('asset_preview','用 asset 预览项目资产登记，或按 id 预览引用和解除引用。不安装，不执行其他操作。',
     {action:{type:'string',enum:['register','attach','detach']},asset,id:name,allRoots},['action'])
@@ -83,7 +84,7 @@ function validate(schema,value){
   // override or approval token from a caller-provided proposal.
   if(schema===proposal){
     check(value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length>0&&Object.keys(value).length<=64)
-    const reserved=new Set(['root','projectId','roots','allRoots','management','confirm','expiresAt','previewId','applyWith','__proto__','prototype','constructor'])
+    const reserved=new Set(['root','projectId','roots','allRoots','management','confirm','expiresAt','previewId','applyWith','topic','hubLookup','__proto__','prototype','constructor'])
     for(const key of Object.keys(value))check(!reserved.has(key)&&/^[a-zA-Z][a-zA-Z0-9_]*$/.test(key))
     return
   }
@@ -259,6 +260,44 @@ function dispatch(access,key,args){
   return review(access,key,{projectId,...data},allRoots,'sync_asset_apply')
 }
 
+// The optional lookup has its own read-only route, never the preview's grant.
+// No body, evidence path, URL or approval data is a fallback search term.
+function lookupHub(access,key,{root,projectId,topic,input,title}){
+  const skipped=reason=>({status:'skipped',reason,network:false})
+  const value=topic??(key==='knowledge_preview'?title:
+    key==='distill_preview'?input.candidate?.description??input.record?.title??input.id:
+    input.record?.name??input.id)
+  if(typeof value!=='string'||!value.trim())return skipped('NO_TOPIC')
+  const query=value.normalize('NFKC').trim()
+  if(query.length>80||!/^[\p{L}\p{N} .,，。()（）_-]+$/u.test(query)||
+    /(?:password|passwd|token|secret|api[_ -]?key|bearer|authorization|cookie|private[_ -]?key|密钥|口令|密码|令牌|凭据|sk-|gh[pousr]_|github_pat_|AKIA[A-Z0-9]{16}|\d{11}|[a-z0-9_-]{32,})/i.test(query))
+    return skipped('UNSAFE_TOPIC')
+  if(!taskTerms(query).length)return skipped('NO_TOPIC')
+  const allowed=access.eligibility('hub')
+  if(allowed!=='permitted')return skipped(allowed)
+  const search=session('search',{root,projectId})
+  let hub
+  try{hub=taskSearch(search,{root,projectId,query},['hub']).results.hub}
+  finally{search.finish()}
+  if(hub.status!=='ok')return {...skipped(hub.reason),...(hub.nextStep?{nextStep:hub.nextStep}:{})}
+  const items=hub.items.map(({id,type,reference,version})=>{
+    check(/^[a-f0-9]{64}$/.test(id),'SOURCE')
+    if(type==='asset'){
+      check(/^[\p{L}\p{N}_][\p{L}\p{N}_.+ -]{0,179}$/u.test(reference)&&
+        (version===null||typeof version==='string'&&/^[\w.+-]{1,64}$/.test(version)),'SOURCE')
+    }else{
+      check(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(reference)&&
+        (type==='note'?version===undefined:type==='knowledge'&&Number.isSafeInteger(version)&&version>0),'SOURCE')
+    }
+    return {id,reference,version:version??null}
+  })
+  const nextStep=hub.cache!=='snapshot'
+    ?'镜像为空或过期。仅获本次联网许可时，核对 sync_git_profile，用 sync_git_refresh 刷新后重新检索。'
+    :items.length?'用 turing_search 指定唯一来源 hub 和 entryId 复核正文、来源和版本，再决定复用、补充或新建。'
+    :'只反映当前项目和主题的本机查询。结果不完整时请缩小范围复查。'
+  return {status:'ok',cache:hub.cache,partial:hub.partial,items,network:false,nextStep}
+}
+
 export function run(key,args,{automatic=false}={}){
   const selected=tools.find(t=>t.name==='turing_'+key)
   check(selected)
@@ -270,7 +309,17 @@ export function run(key,args,{automatic=false}={}){
   check(args.root&&args.projectId)
   const access=session(key,args,automatic?8500:15000)
   if(automatic)check(access.automatic()==='eligible','PROJECT_NOT_AUTHORIZED')
+  let hubLookup
+  if(['distill_preview','catalog_preview','knowledge_preview'].includes(key)){
+    if(key==='knowledge_preview')check(args.knowledgeRequested===true)
+    // Skip optional reads on denial. Existing dispatch validates design evidence
+    // and enforces its own route, preserving the original error order.
+    if(access.eligibility(key)==='permitted')hubLookup=lookupHub(access,key,args)
+    const {topic,...request}=args
+    args=request
+  }
   const result=dispatch(access,key,args)
+  if(hubLookup)result.hubLookup=hubLookup
   access.finish()
   if(resolve){
     const current=automaticProject(requested)

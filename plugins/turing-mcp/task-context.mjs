@@ -36,7 +36,7 @@ function excerpt(value,terms){
 }
 const doc=(row,terms)=>{
   const e=row.entry
-  return {id:clip(row.id),type:clip(e.type),reference:clip(e.knowledgeId??e.eventId??e.id),
+  return {id:clip(row.id),type:clip(e.type),reference:clip(e.knowledgeId??e.eventId??e.id,e.type==='asset'?180:144),
     title:clip(e.title),version:e.version,snippet:excerpt([e.summary,e.body].filter(Boolean).join(' '),terms)}
 }
 const fallback='先在 Manager 的「知识库」核对仓库，再点「刷新本机镜像」。'

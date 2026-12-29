@@ -1,0 +1,3 @@
+plugins/turing-keeper/knowledge-contract.mjs text eol=lf
+plugins/turing-sync/knowledge-contract.mjs text eol=lf
+plugins/turing-catalog/knowledge-contract.mjs text eol=lf

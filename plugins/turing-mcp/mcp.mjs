@@ -5,8 +5,8 @@ import {reason,check} from './access.mjs'
 import {promptHook} from './prompt-hook.mjs'
 import {run,tools} from './gateway.mjs'
 
-const name='turing-mcp',version='0.4.3'
-const instructions='先检索当前项目获授权的技能、工具、经验和知识库资料。Keeper 辅助决策、整理定稿。'+
+const name='turing-mcp',version='0.4.4'
+const instructions='先检索当前项目获授权的技能、智能体、工具、经验和知识库资料。蒸馏、收录和知识预览会单独查询本机镜像，核对 hubLookup，跳过或过期不代表没有资料。Keeper 辅助决策、整理定稿。'+
   '用户明确要求该条入库后，才协调本机预览和 Sync 回执核对。私有内容不外传，公开另批。'+
   '本插件只读。保存、排队、检索命中均不能证明已推送，须核对 Sync 返回的目标、项目、编号、版本和内容标识。'
 function call(key,data){

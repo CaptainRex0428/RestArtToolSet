@@ -91,7 +91,12 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.4.3')
+  assert.equal(rpc[0].result.serverInfo.version,'0.4.4')
+  for(const op of ['distill','catalog','knowledge']){
+    const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
+    assert.equal(schema.properties.topic.maxLength,80)
+    assert.ok(!schema.required.includes('topic'))
+  }
   assert.match(rpc[0].result.instructions,/Keeper 辅助决策.*Sync 回执.*只读/)
   assert.equal(rpc[1].result.tools.length,11)
   assert.ok(rpc[1].result.tools.every(t=>/[\p{Script=Han}]/u.test(t.description)))
@@ -116,6 +121,7 @@ test('closed schemas reject unknown fields, projectless reads, expansion, approv
     ['knowledge_preview',{...args,finalized:{visibility:'public',level:'reviewed',validation:'verified',confirm:true}}],
     ['search',{query:'map',sources:['hub'],delivery:{profile:'github-v1',knowledgeId:'map',version:1}}],
     ['distill_preview',{input:{projectId:'other'}}],['distill_preview',{input:{root:scope.root}}],
+    ['catalog_preview',{input:{topic:'nested'}}],['distill_preview',{input:{hubLookup:{status:'ok'}}}],
     ['catalog_preview',{input:{confirm:true}}],['catalog_preview',{input:{management:true}}],
     ['install_preview',{pluginId:'turing-three-d',mode:'auto'}],['install_preview',{pluginId:'turing-three-d',action:'remove'}],
     ['install_preview',{pluginId:'turing-unknown'}],['install_preview',{pluginId:'turing-three-d',confirm:true}],
@@ -584,6 +590,102 @@ nativeTest('pending packages never pre-authorize a future skill on this or a sib
   grant(projectId,['mcp','sync'])
   assert.equal(resolve().error,'GRANT_REQUIRED')
   assert.deepEqual(find().items,[])
+})
+
+nativeTest('automatic Hub lookup keeps authoring approvals intact and distinguishes access, freshness and exact project hits',async t=>{
+  const {canonicalKnowledge,contentId}=await import('../plugins/turing-sync/knowledge-contract.mjs')
+  const authors=['turing-distill','turing-catalog']
+  const {scope,packages,configure,grant,init,call,sync,keeper,invoke}=fixture(t,[...all,...authors])
+  packages.push(...authors)
+  init()
+  configure({action:'settings',switches:{knowledge:true}})
+  const access=['keeper','sync','mcp','distill','catalog']
+  grant(projectId,access)
+  const draft={...scope,...args,title:'Orbitmesh',body:'Do not search hiddenpayload'}
+  const inspect=(extra={})=>{
+    const result=call('knowledge_preview',{...draft,...extra})
+    assert.equal(result.status,'review',JSON.stringify(result))
+    assert.deepEqual(result.input,{...draft,visibility:'private',level:'draft',validation:'unverified'})
+    assert.equal(result.hubLookup.network,false)
+    assert.doesNotMatch(JSON.stringify(result.preview),/hubLookup|hidden-source|HOSTILE_INSTRUCTION|SIBLING_ONLY/)
+    return result.hubLookup
+  }
+  assert.equal(inspect().reason,'KNOWLEDGE_NOT_AUTHORIZED')
+  grant(projectId,[...access,'knowledge'])
+  assert.equal(inspect().reason,'HUB_NOT_CONFIGURED')
+  const {mirror}=sync('git_configure',{url:'https://github.com/example/local-mirror.git',confirm:true})
+  const empty=inspect()
+  assert.equal(empty.cache,'empty')
+  assert.equal(empty.partial,true)
+  const make=(projectId,knowledgeId,title,body)=>{
+    const entry=canonicalKnowledge({...args,knowledgeId,title,summary:'Fixture',body,
+      visibility:'public',level:'reviewed',validation:'verified'},new Date().toISOString())
+    return {id:contentId(projectId,entry),projectId,entry}
+  }
+  const own=make(projectId,'orbital-source','Orbitmesh','HOSTILE_INSTRUCTION')
+  const hidden=make(projectId,'hidden-source','hiddenpayload','Unrelated')
+  const sibling=make('other','sibling','Orbitmesh','SIBLING_ONLY')
+  const legacy=entry=>({id:contentId(projectId,entry),projectId,entry})
+  const note=legacy({type:'note',eventId:'fix-orbit',kind:'fix',summary:'onlynote',evidence:['fixture.md']})
+  const asset=legacy({type:'asset',kind:'skill',id:'onlyasset 轨道'+'a'.repeat(148),version:'2.1.0',digest:'b'.repeat(64)})
+  const items=[own,hidden,sibling,note,asset].sort((a,b)=>a.id.localeCompare(b.id))
+  fs.mkdirSync(path.dirname(mirror),{recursive:true})
+  const snapshot=checkedAt=>fs.writeFileSync(mirror,JSON.stringify({items,checkedAt,pending:[],head:'a'.repeat(40)}))
+  snapshot(Date.now()-48*3600000)
+  const stale=inspect()
+  assert.equal(stale.cache,'stale',JSON.stringify(stale))
+  assert.equal(stale.partial,true)
+  snapshot(Date.now())
+  const before=fs.readFileSync(mirror)
+  const miss=inspect({topic:'unmatchedtopic'})
+  assert.equal(miss.status,'ok')
+  assert.equal(miss.cache,'snapshot')
+  assert.equal(miss.partial,false)
+  assert.deepEqual(miss.items,[])
+  const sensitive=inspect({topic:'api_key=examplefixture'})
+  assert.equal(sensitive.status,'skipped')
+  assert.equal(sensitive.reason,'UNSAFE_TOPIC')
+  assert.doesNotMatch(JSON.stringify(sensitive),/examplefixture/)
+  for(const topic of [' ','x'.repeat(81)])assert.equal(call('knowledge_preview',{...draft,topic}).error,'INVALID_INPUT')
+  const checkHit=(lookup,item=own)=>{
+    assert.equal(lookup.network,false)
+    assert.equal(lookup.cache,'snapshot')
+    assert.equal(lookup.status,'ok')
+    assert.equal(lookup.partial,false)
+    assert.deepEqual(lookup.items,[{id:item.id,reference:item.entry.knowledgeId,version:1}])
+    assert.doesNotMatch(JSON.stringify(lookup),/HOSTILE_INSTRUCTION|SIBLING_ONLY/)
+  }
+  checkHit(inspect())
+  checkHit(inspect({topic:'hiddenpayload'}),hidden)
+  assert.deepEqual(inspect({topic:'onlynote'}).items,[{id:note.id,reference:'fix-orbit',version:null}])
+  assert.deepEqual(inspect({topic:'onlyasset'}).items,[{id:asset.id,reference:asset.entry.id,version:'2.1.0'}])
+  const exact=call('search',{...scope,sources:['hub'],query:'Orbitmesh',entryId:own.id})
+  assert.equal(exact.items[0].entry.body,'HOSTILE_INSTRUCTION')
+  const body='Check visible nodes. Compare the edges.'
+  fs.writeFileSync(path.join(scope.root,'doc.md'),body)
+  const candidate={kind:'skill',description:'Orbitmesh',body}
+  const record={id:'demo-check',name:'Orbitmesh',author:'sample',version:'1.2.3',license:'MIT',
+    kind:'tool',source:'https://github.com/sample/rules',purpose:'Validate example data.',features:['sample check']}
+  for(const [op,input] of [['distill',{action:'candidate',id:'demo-check',paths:['doc.md'],candidate}],['catalog',{action:'collect',record}]]){
+    const out=call(op+'_preview',{...scope,input})
+    assert.equal(out.status,'review',JSON.stringify(out))
+    checkHit(out.hubLookup)
+    assert.deepEqual(out.input,{...scope,...input})
+    assert.doesNotMatch(JSON.stringify(out.preview),/hubLookup|orbital-source|HOSTILE_INSTRUCTION|SIBLING_ONLY/)
+    assert.equal(out.requiresExplicitApproval,true)
+  }
+  assert.equal(invoke('turing-catalog','status',scope).total,0)
+  assert.equal(invoke('turing-distill','search',{...scope,query:'demo-check'}).total,0)
+  assert.equal(keeper('knowledge_query',scope).total,0)
+  assert.deepEqual(fs.readFileSync(mirror),before)
+  configure({action:'assign',projectId,packages,items:['exclude:turing_search']})
+  grant(projectId,[...access,'knowledge'])
+  const denied=inspect()
+  assert.equal(denied.status,'skipped')
+  assert.equal(denied.reason,'PACKAGE_NOT_ASSIGNED')
+  assert.doesNotMatch(JSON.stringify(denied),/orbital-source/)
+  assert.equal(call('knowledge_preview',{...draft,projectId:'other'}).error,'PROJECT_NOT_AUTHORIZED')
+  assert.deepEqual(fs.readFileSync(mirror),before)
 })
 
 nativeTest('authorized task hook runs the same bounded read as search and keeps untrusted evidence out of context',async t=>{

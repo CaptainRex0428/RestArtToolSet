@@ -7,7 +7,7 @@
 | [Turing Manager 0.10.2](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
 | [Turing Keeper 0.4.3](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
 | [Turing Sync 0.8.3](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
-| [Turing MCP 0.4.3](plugins/turing-mcp/README.md) | 查询项目资料和知识库，协调 Keeper 预览与 Sync 回执查询，预览通用能力变更 |
+| [Turing MCP 0.4.4](plugins/turing-mcp/README.md) | 查询项目资料和知识库，协调 Keeper 预览与 Sync 回执查询，预览通用能力变更 |
 | [Turing Distill 0.2.3](plugins/turing-distill/README.md) | 从选定的项目文件中提炼方法，检查依赖，保留项目自己的规则 |
 | [Turing Catalog 0.2.2](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [3D 0.1.1](plugins/turing-three-d/README.md) | 三维建模、服装、虚幻引擎和游戏开发，还可以核对网格、材质和导出结果 |
@@ -126,7 +126,7 @@ Distill 只有在确认执行后，才会在临时目录里按项目写入一份
 
 ## 把做法带到下一个工程
 
-先用 Turing MCP 查已有方案，读正文后再决定直接复用、补充差异，还是单独提炼。若知识库暂时连不上，说明本机副本的状态，别把查询失败当成没有资料。
+通过 Turing MCP 预览蒸馏、工具收录或知识条目时，会按权限自动查本项目的知识库本机镜像。查看[预览时自动查重](plugins/turing-mcp/README.md#预览时自动查重)，读正文后再决定直接复用、补充差异，还是单独提炼。若知识库暂时连不上，说明本机副本的状态，别把查询失败当成没有资料。
 
 例如，检查插件的两张图标时，[双尺寸图标检查](plugins/turing-distill/skills/method-distiller/references/icons.md)提供了可复测的代码，也说明怎么区分尺寸错误和文件损坏。Distill 能把这类实现连同参数、步骤、验证记录、故障修法、适用范围和来源写进技能候选。换到另一个工程后，先用正反例复测。
 

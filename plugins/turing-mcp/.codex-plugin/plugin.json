@@ -1,6 +1,6 @@
 {
   "name": "turing-mcp",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "为已授权项目检索技能、智能体、工具、经验和知识库文档，按你的要求预览 Keeper 定稿、核对 Sync 回执。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
@@ -9,7 +9,7 @@
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "shortDescription": "查项目资料和知识库，核对定稿的入库进度。",
-    "longDescription": "按项目权限查找技能、智能体、工具、经验和知识库文档。你指定一条定稿入库后，Turing MCP 协调 Keeper 预览和 Sync 回执查询。保存和推送仍由原插件按授权执行。",
+    "longDescription": "按项目权限查找技能、智能体、工具、经验和知识库文档。蒸馏、工具收录和知识预览会按权限自动查本机知识库镜像。你指定一条定稿入库后，Turing MCP 协调 Keeper 预览和 Sync 回执查询。保存和推送仍由原插件按授权执行。",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools",
     "brandColor": "#10C66B",

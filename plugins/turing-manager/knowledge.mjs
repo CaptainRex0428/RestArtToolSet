@@ -2,6 +2,7 @@ import path from 'node:path'
 import {runtime,sync} from './market.mjs'
 import {hubAddress,credentialAlias,credentialTarget,knownHostsPath} from './hub-address.mjs'
 import {dedicatedKey,standardPath,reservedPath} from './knowledge-keys.mjs'
+import {readMirror,pagesUrl} from './hub-reader.mjs'
 
 const branch='codex/knowledge'
 const check=(ok,message='KNOWLEDGE_URL')=>{if(!ok)throw Error(message)}
@@ -72,7 +73,8 @@ export function knowledgeManager(resolve=runtime,call=sync){
   const key=config.keyPath
   const dedicated=!!(a.ssh&&key&&path.relative(standardPath(a),key)==='')
   check(!key||dedicated||!reservedPath(key),'KNOWLEDGE_KEY')
-  return {view:{...view,modern,extended,configured:true,credentialRef,revision:config.profile,hasKey:!!key,needsKey:a.ssh&&!key,dedicated},key}
+  return {view:{...view,modern,extended,configured:true,credentialRef,revision:config.profile,hasKey:!!key,needsKey:a.ssh&&!key,dedicated,
+    onlineUrl:pagesUrl(a)},key}
  }
  async function reviewed(revision){
   const state=await current()
@@ -151,5 +153,20 @@ export function knowledgeManager(resolve=runtime,call=sync){
   await reviewed(revision)
   return {received:row.received}
  }
- return {status:async()=>(await current()).view,preview,save,probe,mirror}
+ async function browse(revision){
+  const {view}=await reviewed(revision)
+  check(view.configured,'STALE')
+  // Offline access never depends on a current SSH key or remote connectivity.
+  const result=readMirror(revision)
+  const after=await reviewed(revision)
+  check(after.view.provider===view.provider&&after.view.url===view.url,'STALE')
+  return result
+ }
+ async function online(revision){
+  const {view}=await reviewed(revision)
+  check(view.configured,'STALE')
+  check(view.onlineUrl,'KNOWLEDGE_URL')
+  return {onlineUrl:view.onlineUrl}
+ }
+ return {status:async()=>(await current()).view,preview,save,probe,mirror,browse,online}
 }

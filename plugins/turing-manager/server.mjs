@@ -132,6 +132,10 @@ function controller(input,now,updater,openFolder,pickFolder){
   }
   if(op==='knowledge'){
    if(data?.action==='status'){only(data,['action']);return knowledge.status()}
+   if(data?.action==='browse'||data?.action==='online'){
+    only(data,['action','revision'])
+    return knowledge[data.action](data.revision)
+   }
    if(data?.action==='inspect'){
     only(data,['action','url','provider','auth','credentialRef','convert'])
     check(data.convert===undefined||data.convert===true)
@@ -165,7 +169,7 @@ function controller(input,now,updater,openFolder,pickFolder){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.11.2')]
+   const reports=[requirementsStatus('turing-manager','0.11.3')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))

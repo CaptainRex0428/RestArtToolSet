@@ -248,7 +248,7 @@ function describe(v){
 }
 async function click(b){
  const action=b.dataset.act,i=Number(b.dataset.idx)
- if(page==='knowledge'&&['probe','mirror','convert','copyTarget','copyPublic'].includes(action))return knowledge[action]()
+ if(page==='knowledge'&&['probe','mirror','browse','online','convert','copyTarget','copyPublic'].includes(action))return knowledge[action]()
  if(['knowledge','roots'].includes(page)&&action==='manageSync')return showPage('plugins')
  if(page==='roots'&&action.endsWith('Move'))return roots.click(action)
  if(action==='setupPack')return showPage('projects','',b.dataset.id)

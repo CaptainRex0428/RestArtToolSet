@@ -4,7 +4,7 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.11.2](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
+| [Turing Manager 0.11.3](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
 | [Turing Keeper 0.4.4](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
 | [Turing Sync 0.9.2](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
 | [Turing MCP 0.4.6](plugins/turing-mcp/README.md) | 查询项目资料和知识库，协调 Keeper 预览与 Sync 回执查询，预览通用能力变更 |
@@ -15,6 +15,8 @@
 | [Design](plugins/turing-design/README.md)、[Development](plugins/turing-development/README.md)、[Media](plugins/turing-media/README.md)、[Education](plugins/turing-education/README.md)、[Operations](plugins/turing-operations/README.md)、[Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 这 7 个包均可安装、分配给项目。20 个方向待蒸馏，暂时没有可调用的技能。 |
 
 **[搭建知识库图解](plugins/turing-sync/skills/turing-sync/references/setup.md)** · 从空库开始、接入已有网站或核对第一条记录。安装 Sync 后，在 Codex 里说「帮我搭建知识库，先讲步骤，不要连接或写入」。
+
+[浏览已保存的知识库](plugins/turing-manager/README.md#浏览已保存的知识库) · 在 Manager 的「设置 → 知识库」中点「打开本地知识库」，离线搜索本机镜像。保存的是 GitHub 个人站点仓库时，还可以点「打开线上知识库」访问该站点的 `/hub/` 页面。
 
 **[业务包和配套工具安装说明](plugins/turing-catalog/skills/installation-planning/references/modes.md)** · [选择业务包](plugins/turing-catalog/skills/tool-categorization/references/packages.md) · [把搭建工具的经验整理成技能](plugins/turing-distill/skills/capability-builder/references/build.md)
 
@@ -37,7 +39,7 @@ codex plugin add turing-manager@restart-toolset
 
 在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。升级后请检查 PostToolUse，Codex 可能要求重新确认。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.11.2** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.11.3** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 

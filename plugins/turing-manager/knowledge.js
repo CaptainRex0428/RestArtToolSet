@@ -21,8 +21,10 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
   v.dedicated?authLabel.dedicated:v.hasKey?'已指定本机密钥':v.ssh?'请选择密钥':'HTTPS · 本机凭据管理器'
  let saved,info,timer,seq=0
  async function render(){
-  clearTimeout(timer);seq++
-  saved=await post('knowledge',{action:'status'})
+  clearTimeout(timer)
+  const request=++seq,status=await post('knowledge',{action:'status'})
+  if(request!==seq)return
+  saved=status
   if(saved.blocked){
    const help={UPGRADE:'请先将 Sync 更新到 0.9.0 或更高版本，再新开任务。',SYNC:'请先安装并启用 Sync 0.9.0 或更高版本。',MANAGED:'当前用户默认关闭了 Sync。请到「授权矩阵」核对插件开关。'}
    at('overview').innerHTML='<section class="panel"><h1>知识库</h1><p>'+help[saved.blocked]+'</p>'+btn('manageSync','查看插件管理')+'</section>'
@@ -49,6 +51,10 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
    '<aside class="kStatus"><h2>已保存的目标</h2><code>'+esc(url||'尚未保存地址')+'</code>'+
    '<small>'+(!configured?'请先配置地址。':esc(labels[provider])+' · '+esc(authName(saved)))+'</small>'+
    (configured?'<small>'+esc(folder(provider)?'索引文件 hub.json':provider==='api'?'远端 JSON 索引':'数据分支 '+saved.branch)+'</small>':'')+
+   '<div class="kOpen">'+btn('browse','打开本地知识库','id="kBrowse" aria-haspopup="dialog"'+(configured?'':' disabled'))+
+   btn('online','打开线上知识库','id="kOnline"'+(canOpenOnline(saved)?'':' disabled'))+'</div>'+
+   (configured?'<small>'+esc(canOpenOnline(saved)?'线上地址 '+saved.onlineUrl:'此目标仅支持本地浏览。线上入口仅适用于 GitHub 个人站点仓库。')+'</small>':'')+
+   '<dialog id="kReader" aria-labelledby="kReaderTitle"></dialog>'+
    '<div class="line">'+btn('mirror','刷新本机镜像','id="kMirror" disabled')+'</div><small>只拉取已保存目标的索引。切换目标不会迁移原队列。</small>'+
    '<h3>新建知识库</h3><p id="kInit"></p><small>初始化会写入目标，需要单独确认。知识默认留在项目，是否入库由你决定。</small></aside></div></section>'
   let original=configured
@@ -170,6 +176,98 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
     row.hub?'连接成功，已找到知识库。':dav?'未找到有效索引。':'连接成功，尚未找到知识库分支。'
   }catch(e){if(n===seq&&at('kResult'))at('kResult').textContent=errors[e.message]||errors.KNOWLEDGE_TEST}
  }
+ // A saved GitHub Pages repository is the only target with a known public route.
+ function canOpenOnline(profile){
+  if(!profile.configured||profile.provider!=='github'||!profile.onlineUrl)return false
+  const repo=/^(?:https:\/\/github\.com\/|git@github\.com:)([a-z0-9][a-z0-9-]{0,38})\/\1\.github\.io(?:\.git)?$/i.exec(profile.url)
+  return !!repo&&profile.onlineUrl==='https://'+repo[1].toLowerCase()+'.github.io/hub/'
+ }
+ async function online(){
+  const target=saved,button=at('kOnline')
+  if(!button||button.disabled||!canOpenOnline(target))return
+  const row=await post('knowledge',{action:'online',revision:target.revision})
+  if(target!==saved||!button.isConnected)return
+  if(row.onlineUrl!==target.onlineUrl)throw Error('STALE')
+  window.open(row.onlineUrl,'_blank','noopener,noreferrer')
+ }
+ async function browse(){
+  const target=saved,button=at('kBrowse')
+  if(!button||button.disabled||!target.configured)return
+  let row
+  try{row=await post('knowledge',{action:'browse',revision:target.revision})}
+  catch(error){
+   if(target!==saved||!button.isConnected)return
+   if(error.message==='KNOWLEDGE_READ')return msg('本机镜像无法读取。请核对已保存的目标，再手动刷新本机镜像。',true)
+   throw error
+  }
+  if(target!==saved||!button.isConnected)return
+  const dialog=at('kReader')
+  const stamp=Number.isFinite(row.checkedAt)?' · 上次核对 '+new Date(row.checkedAt).toLocaleString('zh-CN'):''
+  const hint={missing:'还没有本机镜像。关闭窗口后，点「刷新本机镜像」并确认。',empty:'已读取镜像，知识库里还没有条目。',
+   stale:'镜像已过期。需要最新内容时，请关闭窗口并手动刷新本机镜像。',ready:''}[row.status]
+  dialog.innerHTML='<div class="between"><h2 id="kReaderTitle">本地知识库</h2><button type="button" id="kClose">关闭</button></div>'+
+   '<small>离线浏览'+esc(stamp)+'</small><small>'+esc(target.url)+'</small>'+
+   (hint?'<p class="kHint">'+hint+'</p>':'')+
+   (row.partial?'<p class="kHint">仅显示部分内容，搜索范围限于已读取的条目。</p>':'')
+  at('kClose').onclick=()=>dialog.close()
+  dialog.onclose=()=>dialog.replaceChildren()
+  if(row.items.length){
+   const content=document.createElement('div')
+   content.innerHTML='<label class="kSearch">搜索条目<input id="kSearch" type="search" maxlength="160" autocomplete="off" placeholder="标题、正文、分类或项目编号"></label>'+
+    '<small id="kMatches" role="status"></small><div id="kEntries"></div>'+
+    '<div class="between" id="kPages"><button type="button" id="kPrev">上一页</button><span id="kPage"></span><button type="button" id="kNext">下一页</button></div>'
+   dialog.append(content)
+   const limit=20,search=at('kSearch'),list=at('kEntries')
+   const entries=row.items.map(item=>{
+    const kind=({note:'项目记录',asset:'资产',knowledge:'知识条目'})[item.type]||item.type
+    const note=({decision:'决策',progress:'进展',fix:'修复',test:'测试',blocker:'阻碍'})[item.title]
+    const title=item.type==='note'&&note?note+' · '+item.summary.slice(0,60):item.title||item.id
+    const meta=[item.projectId,item.section,item.scenario,item.assetType,kind,item.version?'v'+item.version:''].filter(Boolean).join(' · ')
+    return {item,title,meta,key:[title,meta,item.summary,item.body,item.id].join('\n').toLowerCase()}
+   })
+   let matches=entries,page=0
+   function display(){
+    const first=page*limit,pages=Math.ceil(matches.length/limit)
+    at('kMatches').textContent=matches.length?'共 '+matches.length+' 条':'没有匹配的条目，请换个关键词。'
+    at('kPages').hidden=pages<=1
+    at('kPrev').disabled=page===0
+    at('kNext').disabled=page>=pages-1
+    at('kPage').textContent=(page+1)+' / '+pages
+    list.replaceChildren()
+    for(const {item,title,meta} of matches.slice(first,first+limit)){
+     const detail=document.createElement('details')
+     const summary=document.createElement('summary')
+     summary.textContent=title
+     const info=document.createElement('small')
+     info.textContent=meta
+     summary.append(info)
+     detail.append(summary)
+     for(const text of [item.summary,item.body]){
+      if(!text)continue
+      const p=document.createElement('p')
+      p.textContent=text
+      detail.append(p)
+     }
+     const id=document.createElement('small')
+     id.textContent=item.id
+     detail.append(id)
+     list.append(detail)
+    }
+    list.scrollTop=0
+   }
+   search.oninput=()=>{
+    const query=search.value.trim().toLowerCase()
+    matches=query?entries.filter(entry=>entry.key.includes(query)):entries
+    page=0
+    display()
+   }
+   at('kPrev').onclick=()=>{page--;display()}
+   at('kNext').onclick=()=>{page++;display()}
+   display()
+  }
+  dialog.showModal()
+  at('kSearch')?.focus()
+ }
  async function mirror(){
   if(at('kMirror').disabled||!window.confirm('从 '+saved.url+' 刷新本机索引？不会上传内容。'))return
   const n=seq
@@ -187,5 +285,5 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
    '<p>只保存本机配置，共用此配置的工程都会切换。不会连接远端、初始化知识库或授予发布权限。</p>'+
    (v.before?'<p class="warn">原队列不会迁移。切回后，待发布内容需要重新审核。</p>':'')
  }
- return {render,draft,probe,describe,mirror,convert,prepared:update,copyPublic:()=>copy('kPublic'),copyTarget:()=>copy('kTarget')}
+ return {render,draft,probe,describe,mirror,browse,online,convert,prepared:update,copyPublic:()=>copy('kPublic'),copyTarget:()=>copy('kTarget')}
 }

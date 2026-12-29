@@ -95,6 +95,7 @@ async function setup(t,options={}){
 }
 
 test('Catalog installed projections match Manager and each reviewed recipe has valid metadata',()=>{
+  assert.deepEqual(fs.readFileSync(join(repo,'plugins/turing-keeper/knowledge-contract.mjs')),fs.readFileSync(join(repo,'plugins/turing-catalog/knowledge-contract.mjs')))
   for(const f of ['tool-store.mjs','tool-recipes.mjs'])assert.deepEqual(fs.readFileSync(join(repo,'plugins/turing-manager',f)),fs.readFileSync(join(repo,'plugins/turing-catalog',f)))
   for(const tool of tools)assert.equal(validateRecord(tool).id,tool.id)
 })
@@ -154,11 +155,44 @@ test('MCP and CLI only see the assigned project and only expose three operations
   const calls=[{method:'initialize'},{method:'tools/list'},...([a,b,{...b,root:a.root}].map(args=>({method:'tools/call',params:{name:'catalog_status',arguments:args}})))]
   const out=command('mcp',calls.map((r,i)=>JSON.stringify({...r,id:i+1,jsonrpc:'2.0'})).join('\n')+'\n')
     .trim().split('\n').map(s=>JSON.parse(s).result)
-  assert.equal(out[0].serverInfo.version,'0.2.1')
+  assert.equal(out[0].serverInfo.version,'0.2.2')
+  assert.match(out[0].instructions,/turing_search.*sync_git_refresh.*entryId/)
+  assert.ok(out[1].tools[0].annotations.readOnlyHint)
+  assert.equal(out[1].tools[0].inputSchema.properties.handoff.properties.knowledgeRequested.const,true)
   assert.deepEqual(out[1].tools.map(t=>t.name),['catalog_status','catalog_preview','catalog_apply'])
   assert.equal(JSON.parse(out[2].content[0].text).total,1)
   assert.equal(JSON.parse(out[3].content[0].text).total,0)
   assert(out[4].isError)
+})
+test('Catalog handoff checks project, source review, revision, user intent and Keeper scope without writing',async t=>{
+  const {a,b}=await setup(t)
+  commit(a,{action:'collect',record:demo()})
+  const row=()=>catalog('status',a)
+  const handoff={knowledgeRequested:true,id:'rule-check',fingerprint:row().items[0].fingerprint,expectedRevision:1,
+    knowledgeId:'rule-check-guide',version:1,scenario:'设计与创作',reason:'Repeatable validation',environment:'Node',
+    usage:'Run on copies',example:'Two checks passed',lesson:'Reject missing fields',limits:'Does not repair data'}
+  const prepare=(patch={},extra={})=>catalog('status',{...a,handoff:{...handoff,...patch},...extra})
+  assert.throws(()=>prepare())
+  await save({action:'link',projectId:a.projectId,sidebarId:a.projectId,name:a.projectId,roots:[a.root],packages:['turing-sync','turing-catalog','turing-keeper']})
+  await save({action:'authorize',projectId:a.projectId,grants:['catalog','keeper','sync']})
+  assert.throws(()=>prepare(),/REVIEW/)
+  commit(a,{action:'review',id:handoff.id,verified:true})
+  assert.throws(()=>prepare(),/STALE/)
+  handoff.expectedRevision=row().revision
+  const before=row(),result=prepare()
+  assert.equal(result.input.source,demo().source)
+  assert.equal(result.input.section,'工具库')
+  assert.equal(result.transfer,false)
+  assert.equal(result.saved,false)
+  assert.doesNotMatch(result.input.body,/sha256|releases/)
+  for(const patch of [{knowledgeRequested:false},{version:2},{lesson:'口令=hidden'},{fingerprint:'0'.repeat(64)},
+    {usage:'line\nbreak'},{visibility:'public'},{confirm:true},{reason:''},{lesson:'C:\\Users\\person\\notes'}])assert.throws(()=>prepare(patch))
+  for(const extra of [{query:'abc'},{exportIds:[handoff.id]},{root:b.root},{offset:0}])assert.throws(()=>prepare({},extra))
+  assert.deepEqual(row(),before)
+  commit(a,{action:'replace',record:demo({purpose:'Revised scope'}),previous:handoff.fingerprint})
+  assert.throws(()=>prepare({expectedRevision:row().revision}),/STALE/)
+  await save({action:'authorize',projectId:a.projectId,grants:['catalog','sync']})
+  assert.throws(()=>prepare())
 })
 test('fresh native installation and the reviewed tool use one plan, no assignment, rollback keeps the host package',async t=>{
   const {a,add,bind,toolFile}=await setup(t,{missing:true})

@@ -1,6 +1,7 @@
 import path from 'node:path'
 import {structurePolicy} from './project-structure.mjs'
 import {directionLookup,extract} from './direction-lookup.mjs'
+import {prepareHandoff} from './handoff.mjs'
 import {projectScope,privateHome} from './project-policy.mjs'
 import {tools,builtins,artifactUrl} from './tool-recipes.mjs'
 import {check,fields,digest,folder,ticket,lock,save,validateRecord,verifiedRow,validateBinding,catalogFile,catalogData} from './tool-store.mjs'
@@ -116,15 +117,25 @@ function read(data,o){
 }
 export function catalog(op,o){
   check(op==='status'||typeof o?.action==='string'&&Object.hasOwn(changeFields,o.action))
-  check(fields(o,[...who,...(op==='status'?['query','offset','limit','exportIds']:
+  check(fields(o,[...who,...(op==='status'?['query','offset','limit','exportIds','handoff']:
     ['action',...(changeFields[o?.action]??[]),...(op==='apply'?approval:[])])])&&
     ['status','preview','apply'].includes(op)&&typeof o.projectId==='string')
   if(op==='status')check(o.query===undefined||typeof o.query==='string'&&o.query.length<=200)
   const root=folder(o.root)
   const scope=operation=>projectScope(root,o.projectId,'catalog',undefined,operation)
   const active=scope(op)
-  const structure=structurePolicy(root,o.projectId)
   const file=catalogFile(root,o.projectId)
+  if(op==='status'&&Object.hasOwn(o,'handoff')){
+    check(fields(o,[...who,'handoff']))
+    const keeper=()=>projectScope(root,o.projectId,'keeper',undefined,'knowledge_preview')
+    check(keeper().epoch===active.epoch,'CATALOG_STALE')
+    const data=catalogData(file)
+    const result=prepareHandoff(data,o)
+    check(digest(data)===digest(catalogData(file))&&scope('status').epoch===active.epoch&&
+      keeper().epoch===active.epoch,'CATALOG_STALE')
+    return result
+  }
+  const structure=structurePolicy(root,o.projectId)
   if(op==='status'){
     const result=read(catalogData(file),o)
     const lookup=directionLookup(root,o.projectId)

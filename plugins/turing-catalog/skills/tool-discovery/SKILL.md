@@ -5,9 +5,9 @@ description: "在项目内查找已有工具、插件、模型和工作流，按
 
 先用当前项目的 projectId 和实际根目录 root 调用 catalog_status。未绑定、无 catalog 授权或无查询权限时停止。
 
-按当前问题选读一项。
+先查目录和已授权的知识库。用 turing_search 查主题，按命中编号读正文。收录前先判断能否复用，查不到时说明检索范围和缺口。
 
-- [已有线索，先查重](references/lookup.md)
+- [核对出处、检索知识库并查重](references/lookup.md)
 - [收录新链接或从项目提取工具](references/collect.md)
 
 检查结果中的 structure 和 directions。只有明确要求提取时才查看指定项目文件。方向匹配不授予安装权限。

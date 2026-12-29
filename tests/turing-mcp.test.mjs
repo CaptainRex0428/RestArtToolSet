@@ -642,6 +642,9 @@ nativeTest('authorized task hook runs the same bounded read as search and keeps 
   const report=call('search',payload)
   assert.equal(report.network,false,JSON.stringify(report))
   const r=report.results
+  assert.equal(r.hub.cache,'snapshot')
+  assert.equal(r.hub.partial,false)
+  assert.equal(r.hub.status,'ok')
   assert.equal(r.hub.items[0].reference,'materials',JSON.stringify(report))
   assert.match(r.hub.items[0].snippet,/HOSTILE_INSTRUCTION/)
   const exact=entryId=>call('search',{...scope,sources:['hub'],query:'材质通道',entryId})
@@ -740,4 +743,35 @@ nativeTest('task reads recheck only live dependencies between complete snapshots
     input:JSON.stringify({scope,manager:dir('manager'),keeper:dir('keeper'),sync:dir('sync'),market,codex}),
     timeout:30000,windowsHide:true})
   assert.equal(result.status,0,result.stderr)
+})
+
+nativeTest('Catalog handoff from a reviewed source previews privately through Keeper and MCP without writes',t=>{
+  const {scope,invoke,call,keeper,grant,packages,init}=fixture(t,[...all,'turing-catalog'])
+  packages.push('turing-catalog')
+  init()
+  grant(projectId,['keeper','sync','mcp','catalog'])
+  const catalog=(op,input)=>invoke('turing-catalog',op,{...scope,...input})
+  for(const input of [{action:'collect',id:'jq'},{action:'review',id:'jq',verified:true}]){
+    const preview=catalog('preview',input)
+    assert.equal(catalog('apply',approve({input,preview})).status,'saved',JSON.stringify(preview))
+  }
+  const {revision,items}=catalog('status')
+  const handoff={knowledgeRequested:true,id:'jq',fingerprint:items[0].fingerprint,expectedRevision:revision,
+    knowledgeId:'jq-check',version:1,scenario:'设计与创作',reason:'Read JSON',environment:'Shell',
+    usage:'jq .name',example:'Extracted name',lesson:'Validate input',limits:'Requires JSON'}
+  const rpc=invoke('turing-catalog','mcp',JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',
+    params:{name:'catalog_status',arguments:{...scope,handoff}}})+'\n')[0].result
+  assert.ok(!rpc.isError,JSON.stringify(rpc))
+  const {input}=JSON.parse(rpc.content[0].text)
+  assert.equal(input.source,items[0].record.source)
+  for(const draft of [keeper('knowledge_preview',input),call('knowledge_preview',input).preview]){
+    assert.equal(draft.record.visibility,'private')
+    assert.equal(draft.record.level,'draft')
+    assert.equal(draft.record.validation,'unverified')
+    assert.equal(draft.handoff.pushed,false)
+  }
+  assert.equal(keeper('knowledge_query',scope).total,0)
+  assert.equal(catalog('status').revision,revision)
+  grant(projectId,['sync','mcp','catalog'])
+  assert.ok(catalog('status',{handoff}).error)
 })

@@ -2,8 +2,12 @@ import fs from 'node:fs'
 import {createInterface} from 'node:readline'
 import {preflight,requirementsStatus} from './requirements.mjs'
 import {catalog} from './library.mjs'
+import {handoffSchema} from './handoff.mjs'
 import {featurePackages} from './project-policy.mjs'
-const name='turing-catalog',version='0.2.1'
+const name='turing-catalog',version='0.2.2'
+const instructions='收录或整理选型经验前，先用 catalog_status 核对本机目录。项目已授权时，用 turing_search 按短主题查全部来源，核对 results.hub 的 status、cache、partial 和 items。'+
+  '已获准联网刷新时先核对 sync_git_profile，再用 sync_git_refresh 刷新并复查，不用 sync_git_run。按命中 id 用单一来源 hub 与 entryId 查正文，对照来源、版本和适用条件决定复用、增补或新建。'+
+  '未配置、未授权、空镜像、过期、截断或查询失败时说明缺口，仅按可用证据处理。Distill 保留可复用实现，Catalog 整理同源的选型与用法。仅用户指定该条入库时用 handoff 准备私有预览参数，不自动保存或发布。'
 const str={type:'string'},bool={type:'boolean'},int={type:'integer'}
 const list=items=>({type:'array',items})
 const schema=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false})
@@ -25,8 +29,8 @@ function tool(op,description,properties,required){
     annotations:{readOnlyHint:op!=='apply',openWorldHint:false,destructiveHint:op==='apply'}}
 }
 const tools=[
-  tool('status','仅在已授权项目中查看工具清单与原始出处。用 exportIds 取出指定已审核条目供迁移复核。',{query:str,offset:int,limit:int,exportIds:list(str)},[]),
-  tool('preview','预览收录、审核、关联、解除关联、替换、导入、停用或回退。不会联网或安装。',request,['action']),
+  tool('status','查本机目录与原始出处，结合 turing_search 核对已有知识。exportIds 用于迁移复核。仅用户明确指定一条已审核记录入库后，单独用 handoff 生成 Keeper 私有预览参数。不会保存或推送。',{query:str,offset:int,limit:int,exportIds:list(str),handoff:handoffSchema},[]),
+  tool('preview','先查项目目录及可用的知识库。预览收录、审核、关联、解除关联、替换、导入、停用或回退。不会联网或安装。',request,['action']),
   tool('apply','用户确认后保存同一预览的目录变更。不会下载、安装或授权。',{...request,previewId:str,expiresAt:int,confirm:bool},['action','previewId','expiresAt','confirm'])
 ]
 function invoke(op,input){
@@ -40,7 +44,7 @@ function rpc(req){
   if(req?.id===undefined)return
   const reply={jsonrpc:'2.0',id:req.id}
   const protocols=['2024-11-05','2025-03-26','2025-06-18','2025-11-25']
-  if(req.method==='initialize')reply.result={protocolVersion:protocols.includes(req.params?.protocolVersion)?req.params.protocolVersion:protocols.at(-1),serverInfo:{name,version},capabilities:{tools:{}}}
+  if(req.method==='initialize')reply.result={protocolVersion:protocols.includes(req.params?.protocolVersion)?req.params.protocolVersion:protocols.at(-1),serverInfo:{name,version},capabilities:{tools:{}},instructions}
   else if(req.method==='tools/list')reply.result={tools}
   else if(req.method==='ping')reply.result={}
   else if(req.method==='tools/call'){

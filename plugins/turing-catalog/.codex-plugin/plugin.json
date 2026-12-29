@@ -1,21 +1,21 @@
 {
   "name": "turing-catalog",
-  "version": "0.2.1",
-  "description": "保留工具出处，核对许可和版本，将已审核的工具关联到业务包。",
+  "version": "0.2.2",
+  "description": "先查已有方案，核对工具和工作流的出处、许可与版本。按你的要求整理选型经验，交给 Keeper 预览。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Turing Catalog",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
-    "shortDescription": "收录工具，确认哪些适合随包使用。",
-    "longDescription": "按项目整理插件、工具和工作流，保留原作者、用途、特性与许可。可预览关联和撤销。安装由 Manager 单独确认。",
+    "shortDescription": "查工具来源，整理选型经验和配套用法。",
+    "longDescription": "核对项目目录和可用的知识库资料，保留工具的原作者、许可、版本和使用条件。你指定哪条经验要入库后，才整理这一条的私有预览参数。工具关联、安装和公开发布分别确认。",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools",
     "brandColor": "#F4A300",
     "defaultPrompt": [
       "查看本项目已收录的工具。",
-      "核对这个工具的出处和版本。",
+      "查查知识库里有没有用过这个工具的经验，再核对出处和版本。",
       "给 3D 项目预览配套工具。"
     ]
   }

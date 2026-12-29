@@ -109,13 +109,39 @@ export function recordPlan(input,index,scan,put){
     ...(prior?{supersedes:prior.sha256}:{}),...(designRef?{designRef}:{}),...(rules?{rules}:{})})
   return true
 }
+export const solutionFields={
+  "parameters": "输入、输出和可调参数",
+  "steps": "执行流程",
+  "implementation": "可复用实现",
+  "test": "验证方法和正反例",
+  "result": "已有结果与证据",
+  "troubleshooting": "故障、根因和修法",
+  "boundary": "适用边界",
+  "source": "来源、版本与复用条件"
+}
+export function candidateReview({solution={}}){
+  keys(solution,Object.keys(solutionFields))
+  const missing=Object.keys(solutionFields).filter(key=>!Object.hasOwn(solution,key))
+  return {missing,verified:false,execution:'not-run',status:missing.length?'draft':'needs-review'}
+}
+function renderSolution(candidate){
+  const review=candidateReview(candidate)
+  if(candidate.solution===undefined)return ''
+  const sections=Object.entries(solutionFields).map(([key,title])=>{
+    if(review.missing.includes(key))return '## '+title+'\n\n待补充'
+    const value=clean(candidate.solution[key],key==='implementation'?12000:2000,true)
+    check(!/(?:^|\n)\s*(?:```|~~~)/.test(value),'INVALID_CANDIDATE')
+    return '## '+title+'\n\n'+(key==='implementation'?'```text\n'+value+'\n```':value.trim())
+  })
+  return '\n\n候选方案仅供审阅。以下结果来自提交者，Distill 未执行代码或核验结果。\n\n'+sections.join('\n\n')
+}
 export function candidatePlan(input,index,scan,put){
   const {id,candidate,designRef}=input
-  keys(candidate,['kind','description','body'])
-  const {kind,description,body}=candidate
+  keys(candidate,['kind','description','body','solution'])
+  const {kind,description}=candidate
   check(['skill','agent'].includes(kind))
   clean(description,300)
-  clean(body,12000,true)
+  const body=clean(candidate.body,12000,true).trim()+renderSolution(candidate)
   check(!body.includes('"""')&&!body.includes("'''")&&!body.includes('\u0000'),'INVALID_CANDIDATE')
   const file=local+'candidates/'+id+'/'+(kind==='skill'?'SKILL.md':'agent.toml')
   const refs=references(file,body,kind)

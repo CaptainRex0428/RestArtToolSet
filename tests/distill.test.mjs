@@ -316,8 +316,12 @@ test('installed standalone CLI and MCP enforce the same scope and replay checks'
   const invoke=(name,args)=>({method:'tools/call',params:{name:'distill_'+name,arguments:args}})
   const batch=[{method:'initialize'},{method:'tools/list'},invoke('apply',approval),invoke('apply',approval),invoke('status',{...scope,projectId:'other'})]
   const replies=launch('mcp',batch.map((request,id)=>JSON.stringify({jsonrpc:'2.0',id,...request})).join('\n')+'\n')
-  assert.equal(replies[0].result.serverInfo.version,'0.2.2')
+  assert.equal(replies[0].result.serverInfo.version,'0.2.3')
   assert.equal(replies[1].result.tools.length,5)
+  assert.match(replies[0].result.instructions,/turing_search.*entryId.*sync_git_refresh/)
+  const pre=replies[1].result.tools.find(t=>t.name==='distill_preview')
+  assert.match(pre.description,/turing_search.*review.missing/)
+  assert.ok(pre.inputSchema.properties.candidate.properties.solution.properties.implementation)
   assert.equal(JSON.parse(replies[2].result.content[0].text).status,'applied')
   assert.equal(replies[3].result.isError,true)
   assert.equal(replies[4].result.isError,true)
@@ -419,8 +423,9 @@ test('the shipped Distill package supports progressive reading through ten indep
   assert.equal(entries.length,10)
   for(const p of entries){
     const graph=call('inspect',{paths:[p]})
-    assert.equal(graph.files.length,3)
-    assert.equal(graph.links.length,2)
+    const extra=p.includes("/method-distiller/")?1:0
+    assert.equal(graph.files.length,3+extra)
+    assert.equal(graph.links.length,2+extra)
     assert.ok(graph.files.every(n=>n.path.startsWith(path.posix.dirname(p)+'/')))
     assert.ok(graph.links.some(l=>l.from!==p&&l.to!==p))
   }
@@ -738,7 +743,7 @@ test('installed Catalog and Sync route registered external tools by source, batc
 test('Catalog extraction uses the same scope, original evidence, one approval and no manual second adaptation',async t=>{
   const {scope,call,put,get,apply,authorize}=await setup(t,['turing-distill','turing-catalog'],['distill','catalog'])
   const {catalog}=await import('../plugins/turing-catalog/library.mjs')
-  install('turing-distill','0.2.2',src)
+  install('turing-distill','0.2.3',src)
   const files=['tools/local.py','docs/notes.md']
   put(files[0],'# local tool\nprint("not launched")')
   const args={...scope,action:'extract',id:'automatic',paths:files}
@@ -827,7 +832,7 @@ test('project-only directions require two actual claims and live independent rev
   put('skills/survey/SKILL.md',skill('survey').replace('Resolve survey without changing scope.','大地测量 坐标基准 水准闭合差 高程平差'))
   const inspected=call('inspect',{paths:['skills/survey/SKILL.md']})
   assert.ok(inspected.classification.files[0].direction.matches.some(x=>x.id==='geodesy'))
-  install('turing-distill','0.2.2',src)
+  install('turing-distill','0.2.3',src)
   const proposal=catalog('preview',{...scope,action:'collect',record})
   assert.equal(proposal.projectDirections,'checked')
   assert.ok(proposal.directions[0].classification.matches.some(x=>x.id==='geodesy'))
@@ -875,4 +880,64 @@ test('installed CLI and MCP reject manual adaption while structure is disabled',
   assert.equal(JSON.parse(direct.stderr).error,'STRUCTURE_DISABLED')
   const rpc=invoke('mcp',{jsonrpc:'2.0',method:'tools/call',id:1,params:{name:'distill_preview',arguments:selected}})
   assert.equal(JSON.parse(rpc.stdout).result.content[0].text,'STRUCTURE_DISABLED')
+})
+
+test('portable solution survives private review and is reproducible in an unrelated directory',async t=>{
+  const {preview,apply,call,temp,put}=await setup(t)
+  const hit=matchRefs(checkedIndex(src),'双尺寸图标检查',()=>true)[0]
+  assert.equal(hit.path,'skills/method-distiller/references/icons.md')
+  // Only execute this committed, reviewed fixture. Never execute candidate or project input.
+  const [core,runner]=Array.from(fs.readFileSync(path.join(src,hit.path),'utf8').matchAll(/```js\r?\n([\s\S]*?)```/g),m=>m[1])
+  const solution={parameters:'256 and 64 pixel buffers',steps:'Check dimensions then CRC then inflate.',
+    implementation:core,test:'Valid pair, swap and corrupt.',result:'Fixture reported OK.',
+    troubleshooting:'CRC mismatch means a damaged block. Export again.',boundary:'No visual assessment.',
+    source:'RestArtToolSet 9c54985, review usage rights.'}
+  const plan={...candidate,id:'icon-check',candidate:{kind:'skill',description:'Check two PNG icons',body:'Use the reviewed function with two buffers.',solution}}
+  const draft=preview(candidate)
+  assert.equal(draft.review.status,'draft')
+  assert.ok(draft.review.missing.includes('implementation'))
+  const withSolution=s=>({...plan,candidate:{...plan.candidate,solution:s}})
+  const partial=preview(withSolution({steps:'No tests yet'}))
+  assert.match(partial.changes[0].content,/待补充/)
+  for(const text of ['[link](../file.md)','api_key=bad','\n```\n','process.env.HOME',' '])
+    assert.throws(()=>preview(withSolution({...solution,implementation:text})))
+  const marker=path.resolve('distill-never-created.marker')
+  preview(withSolution({...solution,implementation:"import fs from 'node:fs'\nfs.writeFileSync('distill-never-created.marker','unexpected')"}))
+  assert.ok(!fs.existsSync(marker))
+  const p=preview(plan)
+  assert.deepEqual(p.review,{status:'needs-review',execution:'not-run',verified:false,missing:[]})
+  assert.throws(()=>apply(withSolution({...solution,test:'changed'}),p),/STALE_PREVIEW/)
+  assert.deepEqual(apply(plan,p).review,p.review)
+  const {id,version,sha256}=call('search',{query:'CRC mismatch'}).items[0]
+  const request={purpose:'contribution',select:{id,version,sha256}}
+  const {content}=call('search',request)
+  for(const value of Object.values(solution))assert.ok(content.includes(value))
+  assert.equal(content,p.changes[0].content)
+  assert.doesNotMatch(content,/docs\/notes/)
+  put('docs/notes.md','changed')
+  assert.throws(()=>call('search',request),/STALE_EVIDENCE/)
+  const cwd=path.join(temp,'other')
+  const local=f=>path.join(cwd,f)
+  const ui={logo:'./assets/icon.png',composerIcon:'./assets/composer.png'}
+  const manifest=()=>write(local('.codex-plugin/plugin.json'),{interface:ui})
+  manifest()
+  fs.cpSync(path.join(src,'assets'),local('assets'),{recursive:true})
+  const checkFile=local('check.mjs')
+  write(checkFile,core+'\n'+runner)
+  const run=()=>spawnSync(process.execPath,[checkFile],{cwd,encoding:'utf8',timeout:5000})
+  assert.equal(run().stdout.trim(),'OK')
+  const small=local('assets/composer.png'),png=fs.readFileSync(small)
+  fs.copyFileSync(local('assets/icon.png'),small)
+  assert.match(run().stderr,/WIDTH composerIcon/)
+  png[29]^=1
+  fs.writeFileSync(small,png)
+  assert.match(run().stderr,/CRC composerIcon/)
+  ui.logo='../outside.png'
+  manifest()
+  assert.match(run().stderr,/PATH logo/)
+  ui.logo='./assets/icon.png'
+  manifest()
+  fs.renameSync(local('assets'),local('elsewhere'))
+  fs.symlinkSync(local('elsewhere'),local('assets'),'junction')
+  assert.match(run().stderr,/DIRECTORY/)
 })

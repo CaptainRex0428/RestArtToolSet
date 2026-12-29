@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-catalog",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "skills": [
     {
       "skillId": "compatibility-review",
@@ -182,15 +182,15 @@
       "skillId": "tool-discovery",
       "entry": "SKILL.md",
       "description": "在项目内查找已有工具、插件、模型和工作流，按出处去重，或把新链接收为待审条目。",
-      "fingerprint": "10d5174ff8c3e6368b50bd0ffbe4a71801beb1ab26765ac8bd2a3fb4d17b9ff6",
+      "fingerprint": "0631ac344e3568d76af80268fbd956f384192e56c0ddfd1e996a0034c72869c2",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 596,
-          "sha256": "f7a329d7fe1693ee42144037ba0c9c0f585c1de5ff0f465a99a9e4b359bfffb1",
+          "bytes": 752,
+          "sha256": "87c226f6cd2066c6b502f5a303d1dbd8e0e05c429e43615949bc4e3a4e1b06d3",
           "links": [
             {
-              "label": "已有线索，先查重",
+              "label": "核对出处、检索知识库并查重",
               "path": "references/lookup.md"
             },
             {
@@ -201,8 +201,8 @@
         },
         {
           "path": "references/lookup.md",
-          "bytes": 873,
-          "sha256": "621ce5be5447bfee1701009b69e5e67e289a07ee7be5112cadda76c58a48a851",
+          "bytes": 1580,
+          "sha256": "feb2b1039c763b0c5fb2376dd8887c703279c265d67fd97deb55b18321931174",
           "links": []
         },
         {
@@ -251,13 +251,13 @@
     {
       "skillId": "tool-review",
       "entry": "SKILL.md",
-      "description": "评估候选工具的收益、许可和使用条件，判断是否保留待审状态或提出审核。",
-      "fingerprint": "0c92ad09b6abf05674506695b3d18750e1f816a4718fb565b9a30b69f694e6e1",
+      "description": "评估工具的收益、许可和使用条件。核对来源和已有知识，在用户指定单条入库时整理选型经验与用法。",
+      "fingerprint": "b7b3f12099b91ad82fa03b91191959adc78ebc9c6de80a44cd11f70cce306fbe",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 453,
-          "sha256": "ffff9f988015df72c6b71af663bb20ee6800a48431098bdb12f22f1f2e0e74d2",
+          "bytes": 663,
+          "sha256": "b116ed62adbaf47470cb51dcbba2eb893431e99d49d30b1a7ad423b0b9ebbc3d",
           "links": [
             {
               "label": "比较方案和使用成本",
@@ -266,6 +266,10 @@
             {
               "label": "核对许可和审核条件",
               "path": "references/approval.md"
+            },
+            {
+              "label": "从已审核来源整理知识库案例",
+              "path": "references/knowledge.md"
             }
           ]
         },
@@ -279,6 +283,12 @@
           "path": "references/approval.md",
           "bytes": 970,
           "sha256": "892a4111e93eae6a5f2ca2aa86631cf84f542eaacab5a823a3bdb33ed366d802",
+          "links": []
+        },
+        {
+          "path": "references/knowledge.md",
+          "bytes": 2744,
+          "sha256": "81746461d09f7983552d2f7a575b26dec59a75bb7225a3c6cad95be9b54d3ace",
           "links": []
         }
       ]

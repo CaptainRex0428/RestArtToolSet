@@ -7,7 +7,7 @@ import {tempRoot} from './temp-root.mjs'
 import {outputPath,outputRead,localFile,vault,under} from './scope.mjs'
 import {enabled} from './installed.mjs'
 import {inspect} from './inspect.mjs'
-import {candidatePlan,recordPlan,search,selectedRecord} from './records.mjs'
+import {candidateReview,candidatePlan,recordPlan,search,selectedRecord} from './records.mjs'
 import {loadIndex,problems,status,portable,privateState} from './index.mjs'
 import {adapt} from './adapt.mjs'
 import {structurePolicy} from './project-structure.mjs'
@@ -120,7 +120,7 @@ function plan(input,ctx,expiresAt){
         id,name:id,kind:input.candidate.kind,description:input.candidate.description,features:[]})
       if(policy.effective)group=arrangement(ctx,inspected,extraction.report,id,put,index)
       catalog=prepareCatalog(ctx,extraction)
-      if(!saved&&!writes.length&&!catalog)return {status:'unchanged',structure:policy,classification:extraction.report,group}
+      if(!saved&&!writes.length&&!catalog)return {status:'unchanged',...(action==='candidate'?{review:candidateReview(input.candidate)}:{}),structure:policy,classification:extraction.report,group}
     }else{
       check(action==='update'||input.pack||inspected,'INVALID_SOURCE')
       if(inspected)check(inspected.selected.every(s=>extraction.report.files.some(r=>s.path===r.path&&r.category==='project')),'UNSAFE_ENTRY')
@@ -140,7 +140,7 @@ function plan(input,ctx,expiresAt){
       version:binding.version,fingerprint:binding.fingerprint,packageFingerprint:binding.packageFingerprint}}:{}),
     changes:writes.filter(w=>w.path!==vault).map(w=>({path:w.path,before:encode(w.before),after:encode(w.after),content:w.path===manifest?undefined:w.after})),
     sources,issues:inspected?.report.issues??[],designRef,structure:policy,classification:extraction?.report,group,catalog:catalog?.summary,
-    assessment,...(action==='direction'?{marketActive:false,scope:'project'}:{})}
+    ...(action==='candidate'?{review:candidateReview(input.candidate)}:{}),assessment,...(action==='direction'?{marketActive:false,scope:'project'}:{})}
   return {preview,writes,catalog,policy,sources}
 }
 function commit(ctx,input,plan,dir){
@@ -177,7 +177,7 @@ function commit(ctx,input,plan,dir){
     if(catalog)receipt=applyCatalog(ctx,catalog)
     fs.renameSync(rollbackFile,last)
     return {status:input.action==='rollback'?'rolled-back':'applied',target:'project',id:input.id,
-      group:plan.preview.group,classification:plan.preview.classification,structure:policy,catalog:receipt,
+      ...(plan.preview.review?{review:plan.preview.review}:{}),group:plan.preview.group,classification:plan.preview.classification,structure:policy,catalog:receipt,
       projectId:ctx.projectId,revision:value.revision,paths:writes.filter(w=>w.path!==vault).map(w=>w.path)}
   }catch(error){
     if(receipt)applyCatalog(ctx,prepareCatalog(ctx,null,receipt))

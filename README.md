@@ -8,8 +8,8 @@
 | [Turing Keeper 0.4.3](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
 | [Turing Sync 0.8.3](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
 | [Turing MCP 0.4.3](plugins/turing-mcp/README.md) | 查询项目资料和知识库，协调 Keeper 预览与 Sync 回执查询，预览通用能力变更 |
-| [Turing Distill 0.2.2](plugins/turing-distill/README.md) | 从选定的项目文件中提炼方法，检查依赖，保留项目自己的规则 |
-| [Turing Catalog 0.2.1](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
+| [Turing Distill 0.2.3](plugins/turing-distill/README.md) | 从选定的项目文件中提炼方法，检查依赖，保留项目自己的规则 |
+| [Turing Catalog 0.2.2](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [3D 0.1.1](plugins/turing-three-d/README.md) | 三维建模、服装、虚幻引擎和游戏开发，还可以核对网格、材质和导出结果 |
 | [Design](plugins/turing-design/README.md)、[Development](plugins/turing-development/README.md)、[Media](plugins/turing-media/README.md)、[Education](plugins/turing-education/README.md)、[Operations](plugins/turing-operations/README.md)、[Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 这 7 个包均可安装、分配给项目。19 个方向待蒸馏，暂时没有可调用的技能。 |
 
@@ -123,6 +123,14 @@ Distill 只有在确认执行后，才会在临时目录里按项目写入一份
 3. 要查已配置的知识库，在 Manager 开启知识同步和项目知识权限。到「知识库」保存目标地址，点「刷新本机镜像」并确认。它只拉取该目标的知识库索引。日常任务只查询本机已有的副本，不会把问题发给远端。
 4. 在 Codex CLI 输入 [`/hooks`](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)，核对 `turing-mcp@restart-toolset` 的 `UserPromptSubmit` 命令和来源，再信任这一项。首次安装和定义变更后都要检查。插件已启用时，Hook 仍可能待审核。
 5. 在项目里新开任务，例如「先查这个项目里关于材质通道的经验和文档，再帮我安排导出检查」。查看 `turing_search` 的来源和条目编号。没有自动触发时，可以直接说「用 Turing MCP 查询当前项目的材质通道」。详见[各来源的授权和排障](plugins/turing-mcp/README.md#任务检索)。
+
+## 把做法带到下一个工程
+
+先用 Turing MCP 查已有方案，读正文后再决定直接复用、补充差异，还是单独提炼。若知识库暂时连不上，说明本机副本的状态，别把查询失败当成没有资料。
+
+例如，检查插件的两张图标时，[双尺寸图标检查](plugins/turing-distill/skills/method-distiller/references/icons.md)提供了可复测的代码，也说明怎么区分尺寸错误和文件损坏。Distill 能把这类实现连同参数、步骤、验证记录、故障修法、适用范围和来源写进技能候选。换到另一个工程后，先用正反例复测。
+
+外部工具由 Catalog 管理。只有你明确指定某条工具经验要入库，才用 `catalog_status` 的 `handoff` 为已审核的条目准备私有预览。预览不会安装工具或发布内容。
 
 ## 项目结构与证据
 

@@ -77,9 +77,18 @@ function sharedDirectories(projects,unmapped){
  }).length]))
 }
 
-export async function localView({sidebar,focus,index,verified,sync,distill,lineage,rootIndex=0,marketOnly=true,days=30}){
+export async function localView({sidebar,supplied,sidebarOnly=false,focus,index,verified,sync,distill,lineage,rootIndex=0,marketOnly=true,days=30}){
  const nodes=new Map(),edges=[],seen=new Map()
  const out={truncated:false,skipped:sidebar?.skipped||0,sidebar:sidebar?.source||null,sidebarAt:sidebar?.at||null,sync:false,assets:false,focus:'',index:'',indexNote:''}
+ // Membership is an exact ID join, never a path, a label or a proposed
+ // relink. An empty host response differs from an unavailable snapshot.
+ const host=sidebar?.source==='codex'&&supplied&&!supplied.skipped&&supplied.complete!==false
+ const fallback=!supplied&&sidebar?.source==='codex'&&sidebar.complete&&!sidebar.skipped
+ const sideRows=host?supplied.projects:fallback?sidebar.projects.filter(p=>!p.archived&&!p.historical&&!p.fallback):[]
+ const current=new Map(sideRows.map(p=>[p.projectId,p]))
+ out.sidebarOnly=sidebarOnly
+ out.sidebarSource=host?'live':fallback?'registry':'unavailable'
+ const visible=p=>!sidebarOnly||current.has(p.sidebarId)
  const limit=()=>{out.truncated=true}
  function node(key,kind,label,source,detail,extra={}){
   const id=idFor(key)
@@ -115,10 +124,10 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
   try{
    state=await sync('private_status',{})
    try{listing=await sync('asset_status',{management:true})}catch{}
-   selected=state.projects.find(p=>idFor(projectKey(p))===index&&indexAllowed(p))
+   selected=state.projects.find(p=>visible(p)&&idFor(projectKey(p))===index&&indexAllowed(p))
    if(selected)saved=await savedIndex(selected,sync,limit)
    if(lineage&&canDistill&&(!index||index===lineage)){
-    owner=state.projects.find(p=>idFor(projectKey(p))===lineage&&canReadSources(p))
+    owner=state.projects.find(p=>visible(p)&&idFor(projectKey(p))===lineage&&canReadSources(p))
     if(owner&&Number.isInteger(rootIndex)&&rootIndex>=0&&rootIndex<owner.roots.length){
      try{
       const doc=await distill('status',{projectId:owner.projectId,root:owner.roots[rootIndex]},8000)
@@ -139,12 +148,16 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
  out.assets=!!listing
  if(index&&!saved)out.indexNote='当前项目没有可读取的索引权限，或配置已变化。'
  if(lineage&&!sources)out.lineageNote='没有读到能力来源。请核对项目授权、目录和 Distill 版本。'
- const projects=state?.projects||[],mapped=new Set(projects.map(p=>p.sidebarId))
- const unmapped=(sidebar?.projects||[]).filter(p=>!mapped.has(p.projectId))
- const shared=sharedDirectories(projects,unmapped)
+ const all=state?.projects||[],mapped=new Set(all.map(p=>p.sidebarId))
+ const projects=all.filter(visible)
+ const remainingSide=(sidebar?.projects||[]).filter(p=>!mapped.has(p.projectId))
+ const unmapped=sidebarOnly?sideRows.filter(p=>!mapped.has(p.projectId)):remainingSide
+ // Hidden projects still count as overlap and authorization boundaries.
+ const shared=sharedDirectories(all,remainingSide)
+ const sharedSide=new Map(remainingSide.map(p=>[p.projectId,shared.get(p)]))
  // Both views use the same permission-checked graph. The browser applies
  // the market filter only after resolving each unique resource identity.
- const evidence=declarations(state,limit,sidebar,syncRow)
+ const evidence=declarations(state&&{...state,projects},limit,sidebar,syncRow)
  const guard=reader(limit)
  let registry
  try{if(state){const live=readRegistry();if(live?.revision===state.revision)registry=live}}catch{}
@@ -155,11 +168,12 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
   q.sidebarId===p.sidebarId&&q.roots.length===p.roots.length&&q.roots.every((r,i)=>r===p.roots[i]))
  for(const p of projects){
   const detail=!linked(p)?'待关联':p.grants.length?'已授权 · '+p.grants.filter(k=>Object.hasOwn(grants,k)).map(k=>grants[k]).join('、'):'已关联 · 未授权'
-  const id=node(projectKey(p),'project',p.name,'Sync 项目',detail,{indexable:!!sync&&indexAllowed(p),sourceRoots:!!sync&&canDistill&&canReadSources(p)?p.roots.length:0,identifier:clean(p.projectId?.replaceAll(':','_'))?p.projectId:'',sharedRoots:shared.get(p),discovery:declarationStatus(p,evidence)})
+  const name=sidebarOnly?current.get(p.sidebarId).label:p.name
+  const id=node(projectKey(p),'project',name,'Sync 项目',detail,{indexable:!!sync&&indexAllowed(p),sourceRoots:!!sync&&canDistill&&canReadSources(p)?p.roots.length:0,identifier:clean(p.projectId?.replaceAll(':','_'))?p.projectId:'',sharedRoots:shared.get(p),discovery:declarationStatus(p,evidence)})
   if(focus&&focus===p.sidebarId)out.focus=id
  }
  for(const p of unmapped){
-  const id=node('side:'+p.projectId,'project',p.label,sidebar.source==='paste'?'手动导入的侧栏':'Codex 本机项目','项目注册表 · '+p.rootPaths.length+' 个目录',{indexable:false,sourceRoots:0,identifier:clean(p.projectId?.replaceAll(':','_'))?p.projectId:'',sharedRoots:shared.get(p),discovery:'unmapped'})
+  const id=node('side:'+p.projectId,'project',p.label,sidebar.source==='paste'?'手动导入的侧栏':'Codex 本机项目','项目注册表 · '+p.rootPaths.length+' 个目录',{indexable:false,sourceRoots:0,identifier:clean(p.projectId?.replaceAll(':','_'))?p.projectId:'',sharedRoots:sharedSide.get(p.projectId),discovery:'unmapped'})
   if(focus===p.projectId)out.focus=id
  }
  if(saved){
@@ -261,7 +275,9 @@ export async function localView({sidebar,focus,index,verified,sync,distill,linea
  }
  const allowed=new Map(projects.filter(p=>linked(p)&&p.grants.includes('assets')&&!p.items.includes('exclude:sync_asset_status')).map(p=>[p.projectId,idFor(projectKey(p))]))
  const refs=new Map((listing?.references||[]).map(r=>[r.id,r.projectIds]))
+ const visibleIds=new Set(projects.map(p=>p.projectId))
  for(const a of listing?.assets||[]){
+  if(sidebarOnly&&refs.get(a.id)?.length&&!refs.get(a.id).some(projectId=>visibleIds.has(projectId)))continue
   const id=node('registered:'+a.id,types.includes(a.kind)?a.kind:'asset',a.name,'本机资产登记',a.id+' · '+a.version+' · 登记记录')
   for(const key of refs.get(a.id)||[]){
    const from=allowed.get(key)

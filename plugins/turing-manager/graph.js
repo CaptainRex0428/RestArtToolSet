@@ -843,7 +843,7 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
  opt(relation,'当前配置','当前配置')
  opt(relation,'观测事件','观测事件')
  for(const value of new Set(data.edges.map(e=>e.label)))opt(relation,value,value)
- button(filters,'重置',clear)
+ button(filters,'重置',()=>{clear();if(data.sidebarOnly===false)sidebar.click()})
  let kind='',query='',center='',hops=managerDepth(pose?.hops)
  const range=make(filters,'label','mg-depth')
  make(range,'span','','关联层数')
@@ -873,10 +873,18 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
  const stats=make(stage,'small','mg-count')
  stats.setAttribute('role','status')
  const camera=make(stage,'div','mg-camera')
- label(button(camera,'−',()=>zoomBy(.8)),'缩小')
+ const sidebar=make(camera,'button','mg-sidebar','只看侧栏')
+ sidebar.type='button'
+ sidebar.dataset.local='sidebar'
+ sidebar.setAttribute('aria-pressed',String(data.sidebarOnly!==false))
+ sidebar.title='按 Codex 侧栏筛选项目，保留全局资源'
+ const zoomOut=button(camera,'−',()=>zoomBy(.8))
+ label(zoomOut,'缩小')
  const ratio=button(camera,'100%',resetCamera)
+ ratio.className='mg-ratio'
  label(ratio,'恢复初始视角')
- label(button(camera,'＋',()=>zoomBy(1.25)),'放大')
+ const zoomIn=button(camera,'＋',()=>zoomBy(1.25))
+ label(zoomIn,'放大')
  const preference=window.matchMedia('(prefers-reduced-motion: reduce)')
  const motion=button(camera,'',()=>{
   managerOrbitPaused=!(managerOrbitPaused??preference.matches)
@@ -925,7 +933,8 @@ function managerGraph({host,data,selected='',onSelect,onView,onProject,onReach,p
   const projectCounts=new Map(points.filter(n=>n.kind==='project').map(n=>[n.id,n.system.weight]))
   onView(points.map(n=>n.id),query,kind,lines.map(l=>({from:l.a.id,to:l.b.id,label:l.label})),relation.value,projectCounts,{center,hops,relation:relation.value})
   stats.textContent=points.length+' 个节点 · '+lines.length+' 条关系'
-  canvas.hidden=camera.hidden=help.hidden=!ctx||!points.length
+  canvas.hidden=help.hidden=!ctx||!points.length
+  zoomOut.hidden=ratio.hidden=zoomIn.hidden=canvas.hidden
   empty.hidden=!canvas.hidden
   empty.textContent=points.length?'无法绘图。请从列表选择节点查看关联。':
    data.nodes.length?'没找到匹配项。请换个关键词或重置筛选。':'当前范围内暂无项目或资源。'

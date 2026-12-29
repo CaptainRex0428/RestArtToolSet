@@ -91,4 +91,5 @@
  #workspace .ws-bundle .ws-all{font-size:12px;gap:4px;min-width:43px}
 }
 #wsProjectStatus,#wsAssignment,#wsPermissions{scroll-margin-top:7rem}
-#wsManaged{display:grid;gap:10px;min-width:0}#wsManaged [hidden]{display:none}
+#wsManaged{display:grid;gap:10px;min-width:0}#wsManaged [hidden],#wsCandidateHelp[hidden]{display:none}
+#wsCandidateHelp{line-height:1.6}#wsManaged [data-side] small{overflow-wrap:anywhere}

@@ -81,7 +81,7 @@ function localWorkbench({post,act,showPage}){
  }
  const icon=k=>'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="'+(paths[k]||paths.data)+'"/></svg>'
  const button=(key,label,cls='',pressed)=>'<button type="button" data-local="'+esc(key)+'" class="'+cls+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+(Object.hasOwn(paths,key)?icon(key):'')+esc(label)+'</button>'
- let selected='',index='',lineage='',rootIndex=0,dispose,rows,edges,view,kind='',query='',marketOnly=false,days=30
+ let selected='',index='',lineage='',rootIndex=0,dispose,rows,edges,view,kind='',query='',marketOnly=false,sidebarOnly=true,days=30
  let visible=[],offset=0,collapsed,lastFilters,scopeHint,degree=new Map(),projectStats=new Map()
  const narrow=matchMedia('(max-width:1099px)')
  const size=24
@@ -360,12 +360,16 @@ function localWorkbench({post,act,showPage}){
    $('benchGraph').scrollIntoView({block:'nearest'})
    return
   }
-  if(op==='scope'){
-   if(marketOnly===(id==='market'))return
+  if(op==='scope'||op==='sidebar'){
+   if(op==='scope'&&marketOnly===(id==='market'))return
    return act(()=>{
-    marketOnly=id==='market'
-    lineage=index=''
-    return open()
+    if(op==='sidebar')sidebarOnly=!sidebarOnly
+    else marketOnly=id==='market'
+    selected=query=kind=lineage=index=relationFilter=resourceFilter=''
+    selectedLevels=undefined
+    rootIndex=groupPage=0
+    expanded.clear()
+    return open('',true)
    })
   }
   if(['refresh','index','unload','sources','hideSources'].includes(op)){
@@ -403,15 +407,16 @@ function localWorkbench({post,act,showPage}){
    list()
   }
  }
- async function open(focusProject=''){
+ async function open(focusProject='',resetScope=false){
   const host=$('overview'),pose=dispose?.pose()
+  if(resetScope&&pose)Object.assign(pose,{center:'',relation:'',hops:1})
   dispose?.()
   for(const kind of Object.keys(names))host.style.setProperty('--star-'+kind,managerStarColor(kind))
   dispose=undefined
   host.innerHTML='<section role="status">正在读取本机清单…</section>'
   try{
    // Each request rechecks the previous explicit index grant on the server.
-   const request={marketOnly,days}
+   const request={marketOnly,days,sidebarOnly}
    if(!marketOnly&&index)request.index=index
    if(lineage&&!marketOnly)Object.assign(request,{lineage,rootIndex})
    const snapshot=await post('local',request)
@@ -439,12 +444,17 @@ function localWorkbench({post,act,showPage}){
   if(!counts.has(kind))kind=''
   const total=counts.get('project')||0
   const assigned=view.edges.some(e=>rows.get(e.from)?.kind==='project'&&managerMembership.has(e.label))
-  scopeHint=marketOnly?'悬停查看关联，点选查看来源。':'全局列出本机项目。只有获准读取的目录才会显示项目声明。'
+  scopeHint=marketOnly?'悬停查看关联，点选查看来源。':sidebarOnly?'按侧栏筛选项目，保留全局资源。关闭「只看侧栏」可查看其他本机项目。':'全局列出本机项目。只有获准读取的目录才会显示项目声明。'
   if(marketOnly&&!total&&rows.size)scopeHint='当前只显示 RestArtToolSet 相关资源。要查找项目，请在「设置 → 工程配置」核对项目关联、插件分配和授权。'
   else if(marketOnly&&!assigned&&total)scopeHint='当前快照没有显示项目的直接关联。请在「设置 → 工程配置」核对分配和授权。'
   else if(marketOnly&&total)scopeHint='项目位于各自星系的中心。'+scopeHint
   const context=marketOnly?(view.sidebar?'侧栏快照 '+new Date(view.sidebarAt).toLocaleString('zh-CN')+'。':'未收到侧栏快照。'):'全局资源快照。'
   const notes=[view.skipped?'有 '+view.skipped+' 条项目记录无效或超过读取上限，已跳过。':'',!marketOnly&&!view.sidebar?'未收到 Codex 的本机项目清单。请让宿主用 list_projects 重新打开 Manager。':marketOnly&&!view.sync?'请核对 Sync 的启用状态。只显示当前可读取的关联。':marketOnly&&!view.assets?'未能读取本机资产登记。':'',view.truncated?'已达到读取上限，只展示部分条目。':'',view.indexNote,view.lineageNote].filter(Boolean)
+  if(sidebarOnly){
+   if(view.sidebarSource==='registry')notes.unshift('没有收到侧栏列表，暂用 Codex 本机项目注册表，可能与当前侧栏不同。')
+   else if(view.sidebarSource!=='live')notes.unshift('无法核对当前侧栏，已隐藏项目。请重新打开管理器，或关闭「只看侧栏」。')
+   else if(!total&&!marketOnly)notes.unshift('当前侧栏没有本机项目。关闭「只看侧栏」可查看其他本机项目。')
+  }
   const metric=(value,label)=>'<div><strong>'+value+'</strong><small>'+label+'</small></div>'
   host.innerHTML='<div id="benchContent"><section class="benchHead"><div class="benchLine"><div class="benchTitle"><h1>项目星图</h1></div>'+
    '<div class="benchMetrics"><small>范围内</small>'+metric(total,'项目')+metric(rows.size-total,'资源')+metric(view.edges.length,'关联')+'</div>'+

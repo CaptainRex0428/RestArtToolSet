@@ -68,13 +68,24 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  let focus,current,sidebar,packs=[],page='projects',chosen='',candidate='',linking=false,manual=false,mode='preferences',remote=[],reading=false,lastReview,checkTimer,checkRevision,checkMinutes=0
  let filter='active',query=''
  const bucket=p=>p.localArchived||p.sidebarStatus==='archived'?'archived':p.sidebarStatus==='absent'?'absent':p.sidebarStatus==='unknown'?'unknown':'active'
- const matchesProject=p=>(filter==='all'||bucket(p)===filter)&&[p.name,p.projectId,p.sidebarId,...p.roots].some(s=>s?.toLowerCase().includes(query.trim().toLowerCase()))
+ const matchesProject=p=>(filter==='all'||(p.rootPaths?'candidate':bucket(p))===filter)&&[p.label,p.path,p.name,p.projectId,p.sidebarId,...(p.rootPaths||p.roots)].some(s=>s?.toLowerCase().includes(query.trim().toLowerCase()))
+ function unlinkedProjects(){
+  const linked=new Set(current.projects.map(p=>p.sidebarId))
+  return (sidebar?.projects||[]).filter(p=>!p.archived&&!linked.has(p.projectId))
+ }
  function filterManaged(){
+  const unbound=unlinkedProjects()
   const visible=new Set(current.projects.filter(matchesProject).map(p=>p.projectId))
-  for(const el of $('wsManaged').querySelectorAll('[data-id]'))el.hidden=!visible.has(el.dataset.id)
-  $('wsTotal').textContent='显示 '+visible.size+' / '+current.projects.length+' 个项目'
-  $('wsEmpty').hidden=visible.size>0
-  if(chosen&&!visible.has(chosen)){
+  const candidates=new Set(unbound.filter(matchesProject).map(p=>p.projectId))
+  const count=visible.size+candidates.size
+  for(const el of $('wsManaged').querySelectorAll('[data-id],[data-side]')){
+   el.hidden=el.dataset.side?!candidates.has(el.dataset.side):!visible.has(el.dataset.id)
+   if(el.hidden)el.setAttribute('aria-pressed','false')
+  }
+  $('wsTotal').textContent='显示 '+count+' / '+(current.projects.length+unbound.length)+' 个项目'
+  $('wsEmpty').hidden=count>0
+  $('wsCandidateHelp').hidden=filter!=='candidate'&&filter!=='all'
+  if(chosen?!visible.has(chosen):candidate&&!candidates.has(candidate)){
    // Clear project-specific actions as soon as the active filter hides their target.
    chosen=candidate='';linking=false
    $('workspaceExtras').hidden=true
@@ -150,16 +161,17 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   if(s.revision!==current?.revision){remote=[];lastReview=null}
   current=s;sidebar=source
   if(!selected())chosen=''
-  if(!sidebar?.projects.some(p=>p.projectId===candidate))candidate=''
+  if(candidate&&!available().some(p=>p.projectId===candidate)){candidate='';linking=false}
   readMenu()
   if(focus){
    const exact=typeof focus==='object',id=exact?focus.id:focus
    const direct=exact&&focus.sidebar?null:s.projects.find(p=>p.projectId===id)
    const sidebarId=exact&&!focus.sidebar?'':id
    chosen=direct?.projectId||s.projects.find(p=>p.sidebarId===sidebarId)?.projectId||''
-   candidate=!chosen&&sidebar?.projects.some(p=>p.projectId===sidebarId)?sidebarId:''
+   candidate=!chosen&&unlinkedProjects().some(p=>p.projectId===sidebarId)?sidebarId:''
    linking=!!candidate
    if(selected())filter=bucket(selected())
+   else if(candidate)filter='candidate'
    focus=''
   }
   render()
@@ -423,11 +435,11 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  }
  function projects(){
   const list=sidebar?.projects||[]
-  const importNote=sidebar?'自动来源 · Codex 本机项目注册表 · '+fmt(sidebar.at)+' · '+list.length+' 个本机项目'+(sidebar.skipped?'，已跳过 '+sidebar.skipped+' 个其他项目':''):'正在等待 Codex 本机项目注册表。重新打开 Manager 会自动读取。'
+  const importNote=sidebar?'Codex 本机项目记录 · '+fmt(sidebar.at)+' · '+list.length+' 个本机项目'+(sidebar.skipped?'，已跳过 '+sidebar.skipped+' 个其他项目':''):'正在等待 Codex 本机项目注册表。重新打开 Manager 会自动读取。'
   const top=block('从 Codex 自动读取项目',caption(importNote)+'<div class="ws-row">'+button('candidates','重新读取本机项目')+(sidebar?button('forget','清空暂存'):'')+'</div>'+
    caption('Manager 打开时自动读取 CODEX_HOME 的项目元数据，不读取项目正文，也不自动绑定、授权或上传。选中项目后，点击「关联项目」并确认。')+
    '<details '+(manual?'open':'')+'><summary>手动导入项目列表</summary><label>粘贴 list_projects 返回的 JSON<textarea id="wsPaste" rows="4" placeholder="schemaVersion 2 · projects"></textarea></label>'+button('import','读取列表')+'</details>')
-  const unbound=list.filter(s=>!s.archived&&!current.projects.some(p=>p.sidebarId===s.projectId))
+  const unbound=unlinkedProjects()
   const p=selected()
   const association=p=>!p.linked?'待关联':'已关联 · '+(p.grants.length?'已授权 '+p.grants.length+' 项':'未授权')
   const overlap=p=>{
@@ -437,12 +449,13 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
     return a===b||a.startsWith(b+'/')||b.startsWith(a+'/')
    })))
   }
-  const labels={active:'当前项目',archived:'已归档',absent:'不在侧栏',unknown:'状态未知',all:'全部'}
-  const controls=select('wsFilter','筛选项目',Object.entries(labels).map(([k,n])=>[k,n+' · '+(k==='all'?current.projects:current.projects.filter(q=>bucket(q)===k)).length]),filter)+
-   input('wsFilterText','搜索已管理项目',query,'名称、编号或目录')+'<small id="wsTotal" role="status"></small>'
+  const labels={active:'当前项目',candidate:'本机候选',archived:'已归档',absent:'不在侧栏',unknown:'状态未知',all:'全部'}
+  const controls=select('wsFilter','筛选项目',Object.entries(labels).map(([k,n])=>[k,n+' · '+(k==='all'?current.projects.length+unbound.length:k==='candidate'?unbound.length:current.projects.filter(q=>bucket(q)===k).length)]),filter)+
+   input('wsFilterText','搜索项目',query,'名称、编号或目录')+'<small id="wsTotal" role="status"></small>'
   const entries=current.projects.map(r=>'<button class="ws-project" data-id="'+esc(r.projectId)+'" aria-pressed="'+(r===p)+'"><b>'+esc(r.name)+'</b><small>'+esc((r.localArchived?'本机归档 · ':r.sidebarStatus==='archived'?'Codex 已归档 · ':bucket(r)==='active'?'':labels[bucket(r)]+' · ')+association(r)+' · '+r.roots.length+' 个目录')+'</small><small>'+esc(r.projectId)+'</small></button>').join('')
-  const candidates=unbound.map(r=>'<button class="ws-project" data-side="'+esc(r.projectId)+'" aria-pressed="'+(!p&&candidate===r.projectId)+'"><b>'+esc(r.label)+'</b><small>'+r.rootPaths.length+' 个目录 · 未管理</small><small>'+esc(r.path)+'</small></button>').join('')
-  const left=block('已管理 · '+current.projects.length,controls+'<div id="wsManaged">'+entries+'</div><small id="wsEmpty" hidden>没有匹配的项目。可切换到「全部」或清空搜索。</small>'+'<h4>本机候选 · '+unbound.length+'</h4>'+(candidates||caption('列表中暂无未关联项目。')))
+  const candidates=unbound.map(r=>'<button class="ws-project" data-side="'+esc(r.projectId)+'" aria-pressed="'+(!p&&candidate===r.projectId)+'"><b>'+esc(r.label)+'</b><small>'+r.rootPaths.length+' 个目录 · 本机候选 · 未关联</small><small>'+(r.fallback?'本机配置':r.historical?'历史记录':'Codex 项目')+'</small><small>'+esc(r.path)+'</small><small>'+esc(r.projectId)+'</small></button>').join('')
+  const left=block('项目列表',controls+'<small id="wsCandidateHelp" hidden>本机候选来自 Codex 的本机记录，可能包含历史项目。关联和授权需要分别确认。</small>'+
+   '<div id="wsManaged">'+entries+candidates+'</div><small id="wsEmpty" hidden>没有匹配的项目。可切换到「全部」或清空搜索。</small>')
   let right=''
   if(p){
    const roots=p.roots.map(root=>'<div class="ws-root">'+esc(root)+'</div>').join('')
@@ -474,10 +487,10 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
     caption('前两项只影响本机。不再自动恢复的项目仍可在自选恢复时找回。取消管理会解除分配。第三项会记录删除标记，其他设备在同步后才受影响。三种方式都保留源码、知识和原侧边栏。')+button('remove','移除项目'))
   }
   if(linking||!p&&candidate){
-   const options=available(),chosenSide=options.find(r=>r.projectId===candidate)
+   const options=p?available():unbound.filter(s=>s.projectId===candidate),chosenSide=options.find(r=>r.projectId===candidate)
    const matches=p?options.filter(s=>s.label.toLowerCase()===p.name.toLowerCase()||s.rootPaths.some(r=>p.roots.includes(r))):[]
-   const matchesText=!options.length?'暂无可选候选。可先导入本机项目或稍后关联。':matches.length>1?'找到多个相似项目。请逐一核对目录，手动选择。':matches.length?'建议核对 '+matches[0].label+' · '+matches[0].path+'（'+(matches[0].label.toLowerCase()===p.name.toLowerCase()?'同名':'同一目录')+'）':'请核对名称和目录。没有找到时可以稍后关联。'
-   const form=select('wsLocal','本机侧边栏项目',[['','请选择项目'],...options.map(s=>[s.projectId,s.label+' · '+s.path])],candidate)
+   const matchesText=!options.length?'没有可关联的本机项目。可先导入本机项目或稍后关联。':matches.length>1?'找到多个相似项目。请逐一核对目录，手动选择。':matches.length?'建议核对 '+matches[0].label+' · '+matches[0].path+'（'+(matches[0].label.toLowerCase()===p.name.toLowerCase()?'同名':'同一目录')+'）':'请核对名称和目录。没有找到时可以稍后关联。'
+   const form=p?select('wsLocal','本机项目',[['','请选择项目'],...options.map(s=>[s.projectId,s.label+(s.fallback?'（本机配置）':s.historical?'（历史记录）':'')+' · '+s.path+' · '+s.projectId])],candidate):caption('本机编号 · '+candidate)
    const overlap=chosenSide&&chosenSide.rootPaths.some(r=>list.some(s=>s!==chosenSide&&s.rootPaths.includes(r)))
    const same=!p&&chosenSide?.sameRoots?.length?current.projects.filter(q=>chosenSide.sameRoots.includes(q.projectId)):[]
    const duplicate=same.length?caption('目录与「'+same.map(q=>q.name).join('」「')+'」完全相同。可选择原项目更换关联，保留分配并重新授权。')+
@@ -489,7 +502,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
     (p?refControls(p,chosenSide):'')+caption('建立关联不会自动授权。更换目录会撤销已有授权。')+button('link','关联项目',true):''
    right+=block('确认本机映射',caption(matchesText)+form+fields+button('skip','稍后关联'))
   }
-  if(!right)right=block('选择一个项目',caption('可从本机候选加入管理。换机后请先选择待关联项目，再指定对应的侧边栏项目。'))
+  if(!right)right=block('选择一个项目',caption('要管理新的 Codex 项目，请将筛选切换到「本机候选」。换机后，请先选原项目，再关联本机的侧栏项目。'))
   const active=p?.name||list.find(s=>s.projectId===candidate)?.label
   const anchor=active?'<div class="ws-anchor"><b>当前项目 · '+esc(active)+'</b>'+button('backlist','返回项目列表')+'</div>':''
   return top+'<div class="ws-columns"><div id="wsList">'+left+'</div><div id="wsDetails">'+anchor+right+(active?'<div class="ws-anchor ws-last">'+button('backlist','返回项目列表')+'</div>':'')+'</div></div>'
@@ -776,7 +789,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   $('wsDialog').close()
   lastReview=null
   if(checkMinutes)stopTimer('配置已变更。需要继续检查时，请重新选择间隔。')
-  if(body.action==='link'){chosen=saved.projects.find(p=>p.sidebarId===body.sidebarId)?.projectId||'';filter='all';query=''}
+  if(body.action==='link'){chosen=saved.projects.find(p=>p.sidebarId===body.sidebarId)?.projectId||'';focus=chosen?{id:chosen}:null;filter='active';query=''}
   linking=false;candidate='';remote=[]
   if(body.action==='remove')chosen=''
   if(body.action==='restore'){mode='preferences';chosen=''}
@@ -864,7 +877,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    chosen=prior;filter='all';query='';linking=true;render()
   },
   link(){
-   const body={action:'link',sidebarId:value('wsLocal'),name:value('wsName'),roots:values('wsRoot')}
+   const body={action:'link',sidebarId:chosen?value('wsLocal'):candidate,name:value('wsName'),roots:values('wsRoot')}
    const projectId=chosen||value('wsStable')
    if(projectId)body.projectId=projectId
    if(!body.roots.length||body.roots.length>32)return alert('请选择 1 至 32 个目录。',true)
@@ -981,7 +994,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   if(e.target.name==='wsAllRoots')$('wsFindings').replaceChildren()
   if(e.target.id==='wsRefRoot'||e.target.name==='wsRefKind')$('wsRefResult').replaceChildren()
   if(e.target.id==='wsSearchRoot')$('wsResult').replaceChildren()
-  if(e.target.id==='wsLocal'){candidate=e.target.value;render()}
+  if(e.target.id==='wsLocal'){candidate=e.target.value;linking=!!chosen||!!candidate;render()}
   if(e.target.id==='wsProvider')$('wsFields').innerHTML=providerFields(e.target.value)
   changed(e.target.closest('[data-edit]'))
   if(e.target.id==='wsRestoreMode'){mode=e.target.value;render()}
@@ -1005,7 +1018,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    filter='active';query=''
    focus=id
    page=next
-   if(focus||preferred){chosen=candidate='';linking=false}
+   if(focus||preferred||!selected()){chosen=candidate='';linking=false}
    $('wsBody').replaceChildren()
    $('workspaceExtras').hidden=true
    $('wsNav').hidden=true

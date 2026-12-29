@@ -163,7 +163,7 @@ test('runtime comparison, unknown versions, authorization and connectivity are d
     problem=stderr
     assert.throws(()=>run('git_probe'),e=>e.message.startsWith(code) && !e.message.includes('SENSITIVE_OUTPUT'))
   }
-  assert.equal(calls,6)
+  assert.equal(calls,3) // One ls-remote --symref per failed probe.
 })
 
 test('a hypothetical package can verify a plain file without executing any declared instruction',t=>{
@@ -193,7 +193,7 @@ test('a hypothetical package can verify a plain file without executing any decla
 
 test('fresh Sync CLI and MCP return no implicit GitHub location',t=>{
   const {invoke,settings}=setup(t)
-  const expected={configured:false,branch:'codex/knowledge'}
+  const expected={configured:false,branch:'HEAD'}
   assert.deepEqual(JSON.parse(invoke([cli,'git_profile'],'{}').stdout),expected)
   const request=JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'sync_git_profile',arguments:{}}})
   const row=JSON.parse(invoke([cli,'mcp'],request+'\n').stdout).result

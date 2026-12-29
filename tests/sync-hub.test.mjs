@@ -1,4 +1,7 @@
 import {fileURLToPath} from 'node:url'
+import secure from 'node:https'
+import {Readable} from 'node:stream'
+import {EventEmitter} from 'node:events'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -7,12 +10,14 @@ import os from 'node:os'
 import child from 'node:child_process'
 import {keeper} from '../plugins/turing-keeper/core.mjs'
 import {run} from '../plugins/turing-sync/sync.mjs'
-import {branch} from '../plugins/turing-sync/hub-profile.mjs'
-import {decode} from '../plugins/turing-sync/hub-git.mjs'
+import {branch,profileFor} from '../plugins/turing-sync/hub-profile.mjs'
+import {decode,siteEntries} from '../plugins/turing-sync/hub-git.mjs'
 
-const target='git@github.com:CaptainRex0428/CaptainRex0428.github.io.git'
-const profile='github-v1',ref='refs/heads/'+branch
+const target='git@github.com:example/knowledge.git'
+const profile=profileFor('.',target).profile,ref='refs/heads/main'
 const https='https://github.com/example/notes.git'
+const site='git@github.com:Example/Example.github.io.git'
+const siteHTTPS='https://github.com/example/example.github.io.git'
 function setup(t) {
   const temp=fs.realpathSync.native(os.tmpdir()),base=fs.mkdtempSync(path.join(temp,'toolset-test-'))
   const env={...process.env}
@@ -29,11 +34,12 @@ function setup(t) {
   const git=(...args)=>child.execFileSync('git',args,{cwd:base,encoding:'utf8',windowsHide:true,
     env:{...env,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:path.join(base,'empty.gitconfig'),GIT_ALLOW_PROTOCOL:'file'}}).trim()
   const remote=path.join(base,'one.git'),second=path.join(base,'two.git')
-  for(const repo of [remote,second])git('init','-q','--bare','--template=',repo)
+  for(const repo of [remote,second])git('init','-q','--bare','--initial-branch=main','--template=',repo)
   const flags={offline:false,pushes:0,https:false}
   // No command from this test can use the network, even on a URL mismatch.
   t.mock.method(child,'spawnSync',(exe,args,opts)=>{
     assert.ok(path.isAbsolute(exe) && /^git(\.exe)?$/i.test(path.basename(exe)))
+    if(flags.noGit)assert.fail('website-only refresh attempted a Git subprocess')
     if (args[0]==='--version') return spawn(exe,args,opts)
     if (args.includes(https)) {
       assert.equal(opts.env.GCM_PROVIDER,'generic')
@@ -44,13 +50,13 @@ function setup(t) {
     assert.match(opts.env.GIT_SSH_COMMAND,/StrictHostKeyChecking=yes/)
     if (args[0]==='push') {
       flags.pushes++
-      assert.ok(args.includes(target)||args.includes(https))
+      assert.ok(args.includes(target)||args.includes(https)||args.includes(site))
       assert.ok(!args.some(x=>x.startsWith('+') || x.includes('force')))
       if (flags.beforePush) flags.beforePush()
       if (flags.skipWrite) return {status:0,stdout:' \t'+args.at(-1)+'\taccepted\n'}
     }
     if (flags.offline && args[0]==='fetch') return {status:1,stderr:'CREDENTIAL_VALUE'}
-    const command=()=>spawn(exe,args.map(x=>x===target?remote:x===https?second:x),
+    const command=()=>spawn(exe,args.map(x=>x===target||x===site||x===siteHTTPS?remote:x===https?second:x),
       {...opts,env:{...opts.env,GIT_ALLOW_PROTOCOL:'file'}})
     if(args[0]==='push'&&flags.concurrentSameCommit)assert.equal(command().status,0)
     const result=command()
@@ -85,7 +91,7 @@ function setup(t) {
   return {a,b,init,flags,inspect,base,git,machine}
 }
 
-test('empty remote initializes two orphan branches only, no project needed to refresh',t=>{
+test('empty remote initializes only main, no project needed to refresh',t=>{
   const {a,init,inspect}=setup(t)
   assert.equal(a.exec('profile').profile,profile)
   assert.equal(a.exec('probe').empty,true)
@@ -93,12 +99,12 @@ test('empty remote initializes two orphan branches only, no project needed to re
   const started=init()
   assert.equal(inspect('show','-s','--format=%ae %ce',ref),'toolset@restart.invalid toolset@restart.invalid')
   assert.equal(inspect('rev-list','--count',ref),'1')
-  assert.equal(inspect('ls-tree','-r','--name-only',ref),'hub/index.json')
+  assert.equal(inspect('ls-tree','-r','--name-only',ref),'hub/index.html\nhub/index.json')
   assert.equal(inspect('show',ref+':hub/index.json'),'{"schema":1,"items":[]}')
-  const page=inspect('show','gh-pages:index.html')
-  assert.match(page,/CaptainRex0428/)
+  const page=inspect('show',ref+':hub/index.html')
+  assert.match(page,/example/)
   assert.doesNotMatch(page,/__HUB_(OWNER|REPO)__/)
-  assert.equal(inspect('ls-tree','-r','--name-only','gh-pages'),'.nojekyll\nindex.html')
+  assert.equal(inspect('for-each-ref','--format=%(refname)'),ref)
   assert.equal(a.exec('probe').hub,true)
   assert.throws(init,/empty/)
   const refresh=a.exec('refresh',{profile,confirm:true})
@@ -181,6 +187,7 @@ test('concurrent Git append rejects non-fast-forward and recovers on fresh run',
   const {a,b,init,flags,inspect}=setup(t)
   init()
   a.note('one')
+  b.exec('refresh',{profile,confirm:true})
   b.note('two')
   a.queue()
   b.queue()
@@ -238,7 +245,7 @@ test('unexpected Git trees and credential injection attempts fail closed',t=>{
   const remote=path.join(base,'one.git')
   const make=(...args)=>git('--git-dir='+remote,'-c','user.name=Test','-c','user.email=test@example.invalid',...args)
   make('read-tree',ref)
-  make('update-index','--add','--cacheinfo','120000,'+side+',unexpected')
+  make('update-index','--add','--cacheinfo','120000,'+side+',hub/index.json')
   const tree=make('write-tree')
   const changed=make('commit-tree',tree,'-p',ref,'-m','bad tree')
   make('update-ref',ref,changed)
@@ -424,6 +431,7 @@ test('knowledge over Git: approved multi-project histories, active versions and 
   approveKnowledge(a)
   assert.equal(a.sync().pushed,2)
   const c=machine('three','demo-two')
+  c.exec('refresh',{profile,confirm:true})
   const other=writeKnowledge(c,{title:'方案取舍',section:'工作流库',scenario:'设计与创作'})
   approveKnowledge(c)
   assert.equal(c.sync().pushed,1)
@@ -464,6 +472,7 @@ test('knowledge queue rechecks revisions, pause, private transitions and concurr
   assert.equal(inspect('show',ref+':hub/index.json'),'{"schema":1,"items":[]}')
   a.call('cancel',{profile,confirm:true,ids:[v3.contentId]})
   writeKnowledge(a,{knowledgeId:'fork'})
+  b.exec('refresh',{profile,confirm:true})
   const fork=writeKnowledge(b,{knowledgeId:'fork',title:'Different content'})
   approveKnowledge(a)
   approveKnowledge(b)
@@ -530,4 +539,148 @@ test('an old marketplace address stays inert and can be corrected explicitly',t=
     assert.equal(a.exec('profile').url,https)
   }
   assert.equal(flags.pushes,0)
+})
+
+function changeFile({inspect,base},name,raw){
+  const file=path.join(base,'mock-file')
+  fs.writeFileSync(file,raw)
+  const blob=inspect('hash-object','-w',file)
+  inspect('read-tree',ref)
+  inspect('update-index','--add','--cacheinfo','100644,'+blob+','+name)
+  const tree=inspect('write-tree')
+  const commit=inspect('-c','user.name=Test','-c','user.email=test@example.invalid','commit-tree',tree,'-p',ref,'-m','fixture')
+  inspect('update-ref',ref,commit)
+  return commit
+}
+
+test('Git follows symbolic HEAD, isolates explicitly selected branches and refuses stale approvals',t=>{
+  const fixture=setup(t),{a,init,inspect,flags}=fixture
+  init()
+  const before=changeFile(fixture,'src/app.js','existing website')
+  inspect('update-ref','refs/heads/team/review',before)
+  inspect('update-ref','refs/heads/codex/knowledge',before)
+  const result=a.exec('probe')
+  assert.deepEqual(result.branchNames,['main','team/review'])
+  assert.equal(result.defaultBranch,'main')
+  a.note('first')
+  a.queue()
+  inspect('symbolic-ref','HEAD','refs/heads/team/review')
+  assert.throws(a.sync,/GIT_BRANCH_CHANGED/)
+  assert.equal(flags.pushes,1)
+  assert.equal(a.exec('probe').defaultBranch,'team/review')
+  assert.throws(()=>a.exec('configure',{url:target,defaultBranch:'main',confirm:true}),/GIT_BRANCH_CHANGED/)
+  a.exec('configure',{url:target,defaultBranch:'team/review',confirm:true})
+  assert.equal(a.call('status').stale,1)
+  for(const branch of ['fake','HEAD','--all','codex/knowledge','gh-pages','../unsafe','a.lock','a:b']){
+    assert.throws(()=>a.exec('configure',{url:target,branch,confirm:true}),/GIT_BRANCH/)
+  }
+  const chosen=a.exec('configure',{url:target,branch:'main',confirm:true})
+  assert.notEqual(chosen.profile,profile)
+  assert.equal(chosen.defaultBranch,'team/review')
+  assert.equal(a.call('status').pending,0)
+  a.queue()
+  assert.equal(a.call('run',{profile:chosen.profile,confirm:true}).pushed,1)
+  assert.equal(inspect('show','main:src/app.js'),'existing website')
+  assert.equal(inspect('rev-parse','team/review'),before)
+  assert.equal(inspect('diff','--name-only',before,'main'),'hub/index.json')
+})
+
+test('personal site refresh is strict anonymous HTTPS, replaces native records and preserves the last valid mirror',async t=>{
+  const {a,flags}=setup(t)
+  const config=url=>a.exec('configure',{url,confirm:true})
+  const projectId='captainrex-hub'
+  const {digest,envelope}=await import('../plugins/turing-sync/exchange.mjs')
+  a.note('entry')
+  const entry=a.call('preview').items[0].entry
+  const item={id:digest(envelope(projectId,entry)),projectId,entry}
+  let statusCode=200,type='application/json; charset=utf-8',body=JSON.stringify({schema:1,items:[item]})
+  t.mock.method(secure,'get',(url,options,cb)=>{
+    assert.equal(url,'https://example.github.io/hub/index.json')
+    assert.equal(options.rejectUnauthorized,true)
+    assert.equal(options.agent,false)
+    assert.deepEqual(Object.keys(options.headers),['Accept','Cache-Control'])
+    const stream=Readable.from([Buffer.from(body)])
+    queueMicrotask(()=>cb(Object.assign(stream,{statusCode,headers:{'content-type':type}})))
+    return new EventEmitter()
+  })
+  flags.noGit=true
+  for(const url of [site,siteHTTPS]){
+    const {profile,siteUrl,mirror}=config(url)
+    assert.equal(siteUrl,'https://example.github.io/hub/')
+    const refresh=()=>a.exec('refresh',{profile,confirm:true})
+    body=JSON.stringify({schema:1,items:[item]})
+    assert.equal((await refresh()).received,1)
+    const previous=fs.readFileSync(mirror,'utf8')
+    statusCode=302
+    await assert.rejects(refresh(),/GIT_SITE_RESPONSE/)
+    statusCode=200
+    type='text/html'
+    await assert.rejects(refresh(),/GIT_SITE_RESPONSE/)
+    type='application/json'
+    body='x'.repeat(4194305)
+    await assert.rejects(refresh(),/GIT_SITE_SIZE/)
+    assert.equal(fs.readFileSync(mirror,'utf8'),previous)
+    body='{"schema":1,"items":[]}'
+    assert.equal((await refresh()).removed,1)
+    assert.deepEqual(JSON.parse(fs.readFileSync(mirror)).items,[])
+  }
+})
+
+test('personal site writes only the existing incremental file and never mixes an explicit alternate branch with Pages',async t=>{
+  const fixture=setup(t),{a,init,inspect,flags,machine}=fixture
+  init()
+  const select=branch=>a.exec('configure',{url:site,branch,confirm:true})
+  const selected=select('main')
+  assert.equal(selected.siteUrl,'https://example.github.io/hub/')
+  const run=()=>a.call('run',{profile:selected.profile,confirm:true})
+  a.note('first')
+  a.queue()
+  assert.throws(run,/GIT_HUB_MISSING/)
+  const before=changeFile(fixture,'public/hub/entries.json','{"schema":1,"items":[]}')
+  inspect('update-ref','refs/heads/other',before)
+  assert.equal(run().pushed,1)
+  const file='public/hub/entries.json'
+  assert.equal(inspect('diff','--name-only',before,'main'),file)
+  const data=inspect('show','main:'+file)
+  assert.equal(decode(data).length,1)
+  let gets=0
+  t.mock.method(secure,'get',(url,options,cb)=>{
+    gets++
+    queueMicrotask(()=>cb(Object.assign(Readable.from([Buffer.from(data)]),{statusCode:200,headers:{'content-type':'application/json'}})))
+    return new EventEmitter()
+  })
+  assert.equal((await a.exec('refresh',{profile:selected.profile,confirm:true})).received,1)
+  const other=select('other')
+  assert.equal(other.siteUrl,'')
+  assert.equal(a.exec('refresh',{profile:other.profile,confirm:true}).received,0)
+  a.queue()
+  assert.throws(()=>a.call('run',{profile:other.profile,confirm:true}),/GIT_SITE_READ_ONLY/)
+  assert.equal(gets,1)
+  const c=machine('reserved','captainrex-hub')
+  c.exec('configure',{url:site,defaultBranch:'main',confirm:true})
+  c.note('reserved')
+  c.queue()
+  assert.throws(()=>c.call('run',{profile:c.exec('profile').profile,confirm:true}),/GIT_RESERVED_PROJECT/)
+  assert.equal(flags.pushes,2)
+})
+
+test('site-specific publication rejects incompatible sources, tags and mismatched predecessor IDs',()=>{
+  const row=(fields={})=>({projectId:'demo',id:'a'.repeat(64),entry:{type:'knowledge',title:'Demo',summary:'Summary',body:'Body',source:'docs/method.md',knowledgeId:'demo',version:1,...fields}})
+  for(const source of ['docs/.env','docs/info.key','note:draft','docs/key.pem','https://example.org/"test"']){
+    assert.throws(()=>siteEntries([row({source})]),/GIT_SITE_CONTENT/)
+  }
+  assert.throws(()=>siteEntries([row({body:'示例 <img> 标签'})]),/GIT_SITE_CONTENT/)
+  assert.throws(()=>siteEntries([row(),row({version:2,supersedes:'b'.repeat(64)})]),/GIT_SITE_CONTENT/)
+  assert.throws(()=>siteEntries([row({type:'note',evidence:['docs/private/paper.md']})]),/GIT_SITE_CONTENT/)
+  siteEntries([row(),row({version:2,supersedes:'a'.repeat(64)})])
+})
+test('an intervening remote deletion cannot recreate the selected branch',t=>{
+  const {a,init,inspect,flags}=setup(t)
+  init()
+  a.note('test')
+  a.queue()
+  flags.quiet=true
+  flags.beforePush=()=>inspect('update-ref','-d',ref)
+  assert.throws(a.sync,/Git push/)
+  assert.equal(inspect('for-each-ref','--format=%(refname)'),'')
 })

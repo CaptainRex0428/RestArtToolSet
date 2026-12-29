@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-manager",
-  "version": "0.11.3",
+  "version": "0.12.0",
   "skills": [
     {
       "skillId": "turing-manager",
       "entry": "SKILL.md",
-      "description": "打开管理器、打开本地可视化、打开项目星图、打开离线工作台、查看离线工作台、打开 3D 关联网络、配置当前工程、配置本机目录、SMB、SFTP、WebDAV、自建 HTTPS API、GitHub、GitLab 或远程 Git SSH 知识库地址、管理我的插件、预览功能包安装、按项目配置工具、解除工具引用、回退工具变更、检查市场更新、设置自动更新、查看已授权工程、登记资产、设置开发目录、迁移工具目录或检查本机项目的插件范围。使用 RestArtToolSet 市场版本机面板。",
-      "fingerprint": "0ebef49e61921fbeedd820d4208d9bb3c5b45a3d8a6ca21564aa7941db03be65",
+      "description": "打开管理器、打开本地可视化、打开项目星图、打开离线工作台、查看离线工作台、打开 3D 关联网络、配置当前工程、配置本机目录、SMB、SFTP、WebDAV、自建 HTTPS API、GitHub、GitLab 或远程 Git SSH 知识库地址、选择知识库分支、管理我的插件、预览功能包安装、按项目配置工具、解除工具引用、回退工具变更、检查市场更新、设置自动更新、查看已授权工程、登记资产、设置开发目录、迁移工具目录或检查本机项目的插件范围。使用 RestArtToolSet 市场版本机面板。",
+      "fingerprint": "314713af5a5ed6fc2522f5517c0b2a1f797e4f9239dbb497e5b8e0e62d57e500",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 5668,
-          "sha256": "d9ea2f21153a70f4762f3048b42c96a94cd8bc1401a6ff0a1009d82156abc63d",
+          "bytes": 6078,
+          "sha256": "4e97ba63955cd8317053901ec153ad804fc589b30b3f982f3d8ff8ae38e6e355",
           "links": [
             {
               "label": "安装与回退",

@@ -143,7 +143,7 @@ function controller(input,now,updater,openFolder,pickFolder){
    }
    if(data?.action==='probe'&&data.args){
     only(data,['action','revision','confirm','args'])
-    only(data.args,['url','provider','auth','credentialRef','keyPath','revision'])
+    only(data.args,['url','provider','auth','credentialRef','keyPath','revision','branch'])
     check(data.confirm===true&&data.args.revision===data.revision)
     return knowledge.probe(data.revision,data.args)
    }
@@ -169,7 +169,7 @@ function controller(input,now,updater,openFolder,pickFolder){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.11.3')]
+   const reports=[requirementsStatus('turing-manager','0.12.0')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -229,7 +229,7 @@ function controller(input,now,updater,openFolder,pickFolder){
     plan=usagePlan(args)
     view={action:'usage',projectId:args.projectId,enabled:args.enabled,name:plan.name,roots:plan.roots}
    }else if(type==='knowledge'){
-    only(args,['url','revision','auth','keyPath','provider','credentialRef'])
+    only(args,['url','revision','auth','keyPath','provider','credentialRef','branch'])
     const result=await knowledge.preview(args)
     view=result.view
     plan=result.plan

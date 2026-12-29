@@ -3,13 +3,12 @@ import os from 'node:os'
 import {check,hash} from './scan.mjs'
 import {directory,stat,read} from './exchange.mjs'
 import {hubAddress,credentialAlias,knownHostsPath} from './hub-address.mjs'
-export const branch='codex/knowledge'
-// Only preserve the profile ID of explicitly saved legacy targets.
-const legacyUrl='git@github.com:CaptainRex0428/CaptainRex0428.github.io.git'
+import {validBranch,siteFor} from './hub-branch.mjs'
+export const branch='HEAD'
 
 const isMarket=url=>typeof url==='string' && /^(?:git@github\.com:|https:\/\/github\.com\/)CaptainRex0428\/RestArtToolSet(?:\.git)*$/i.test(url)
 
-export function profileFor(base,url,keyPath='',provider='github',credentialRef='') {
+export function profileFor(base,url,keyPath='',provider='github',credentialRef='',selectedBranch='',defaultBranch='') {
   check(typeof url==='string' && typeof keyPath==='string','GIT_TARGET')
   check(!isMarket(url),'The plugin marketplace is not a knowledge repository')
   const address=hubAddress(url,provider)
@@ -27,9 +26,13 @@ export function profileFor(base,url,keyPath='',provider='github',credentialRef='
       && /^[\p{L}\p{N} ._+:/\\-]+$/u.test(keyPath) && !keyPath.split(/[\\/]/).includes('..')
       && (process.platform!=='win32' || /^[A-Za-z]:[\\/][^:]+$/.test(keyPath)),'Invalid SSH key path')
   }
-  const profile=normalized===legacyUrl && !keyPath?'github-v1':provider+'-'+hash(JSON.stringify([normalized,credentialRef||keyPath]))
+  const git=['github','gitlab','ssh'].includes(provider)
+  check(selectedBranch===''||git&&validBranch(selectedBranch),'GIT_BRANCH')
+  check(defaultBranch===''||git&&validBranch(defaultBranch),'GIT_BRANCH')
+  const profile=provider+'-'+hash(JSON.stringify(git?['default-v2',normalized,keyPath,selectedBranch||branch]:[normalized,credentialRef||keyPath]))
   const mirror=path.join(base,profile,'hub.json')
-  return {profile,url:normalized,provider,keyPath,credentialRef,branch:({webdav:'WebDAV',api:'HTTPS API',sftp:'SFTP',local:'Local',smb:'SMB'})[provider]||branch,
+  return {profile,url:normalized,provider,keyPath,credentialRef,branch:({webdav:'WebDAV',api:'HTTPS API',sftp:'SFTP',local:'Local',smb:'SMB'})[provider]||selectedBranch||branch,
+    ...(git?{defaultBranch,siteUrl:!selectedBranch||selectedBranch===defaultBranch?siteFor(normalized,provider):''}:{}),
     knownHostsPath:knownHostsPath(address,base),mirror}
 }
 export function checkKey(keyPath) {
@@ -45,5 +48,5 @@ export function currentProfile() {
   const obj=JSON.parse(read(file,16384))
   // Older versions could save the marketplace by mistake. Leave it untouched until corrected.
   if (isMarket(obj.url)) return {base,file,epoch:'',config:null,needsCorrection:true}
-  return {base,file,epoch:obj.epoch??'',config:profileFor(base,obj.url,obj.keyPath,obj.provider,obj.credentialRef)}
+  return {base,file,epoch:obj.epoch??'',config:profileFor(base,obj.url,obj.keyPath,obj.provider,obj.credentialRef,obj.branch,obj.defaultBranch)}
 }

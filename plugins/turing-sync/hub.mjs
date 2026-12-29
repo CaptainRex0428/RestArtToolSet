@@ -6,7 +6,8 @@ import {hash,check} from './scan.mjs'
 import {directory,stat,read,approvedSource,digest,identifier,knowledgeView} from './exchange.mjs'
 import {projectScope} from './project-policy.mjs'
 import {branch,profileFor,currentProfile,checkKey} from './hub-profile.mjs'
-import {withHub,decode,oid,probe,bootstrap} from './hub-git.mjs'
+import {siteSnapshot} from './hub-site.mjs'
+import {branches,withHub,decode,oid,probe,bootstrap} from './hub-git.mjs'
 import {withDav,probeDav,bootstrapDav} from './hub-dav.mjs'
 
 import {withFolder,probeFolder,bootstrapFolder} from './hub-folder.mjs'
@@ -23,8 +24,8 @@ const validatedId=id=>typeof id==='string' && idPattern.test(id)
 const deliveryFields=['profile','knowledgeId','version','contentId']
 const snapshotTTL=86400000
 const fields={
-  git_profile:[],git_configure:['provider','url','keyPath','credentialRef','confirm','expectedProfile'],
-  git_probe:['provider','url','keyPath','credentialRef','expectedProfile'],git_init:['profile','confirm','public'],
+  git_profile:[],git_configure:['defaultBranch','branch','provider','url','keyPath','credentialRef','confirm','expectedProfile'],
+  git_probe:['branch','provider','url','keyPath','credentialRef','expectedProfile'],git_init:['profile','confirm','public'],
   git_status:deliveryFields,
   git_preview:['includeAssets','includeKnowledge','previewId','offset','limit'],
   git_queue:['profile','includeAssets','includeKnowledge','previewId','ids','confirm','public'],
@@ -121,7 +122,8 @@ function delivery(state,source,config,o){
     !Array.isArray(pushedIds)||proof!==receiptId(state,source,profile,pushedIds))
     return result('unknown','回执缺失、过期或授权已变。请获准后核对目标端。')
   const mirror=load(config.mirror)
-  if(mirror.head&&mirror.head!==state.head&&mirror.checkedAt>=state.checkedAt)
+  if(mirror.head&&mirror.head!==state.head&&mirror.checkedAt>=state.checkedAt&&
+    !(config.siteUrl&&mirror.items.some(item=>item.id===contentId)))
     return result('unknown','知识库快照已变化。请获准后重新核对项目回执。')
   return pushedIds.includes(contentId)
     ?result('pushed','上次同步已推送此版本，并从知识库读回核实。')
@@ -129,13 +131,30 @@ function delivery(state,source,config,o){
 }
 function refresh(file,config) {
   const state=load(file)
-  return remote(config,state.head,(head,items)=>{
+  if(config.siteUrl){
+    const verify=()=>{if(config.branch!==branch)check(branches(config).defaultBranch===config.branch,'GIT_BRANCH_CHANGED')}
+    verify()
+    return siteSnapshot(config).then(({head,items})=>{
+      verify()
+      config.guard()
+      const old=new Set(state.items.map(x=>x.id))
+      const pulled=items.filter(x=>!old.has(x.id)).length
+      const removed=state.items.length+pulled-items.length
+      const incremental=row=>row.projectId!=='captainrex-hub'
+      additions(state.items.filter(incremental),items.filter(incremental))
+      save(file,{head,pending:[],items,checkedAt:Date.now()})
+      return {branch:config.branch,resolvedBranch:config.defaultBranch,head,received:items.length,pulled,removed}
+    })
+  }
+  return remote(config,state.head,(head,items,unused,metadata)=>{
     config.guard()
     const pulled=additions(state.items,items)
+    if(metadata)config.observe(metadata.defaultBranch)
     save(file,{head,pending:[],items,checkedAt:Date.now()})
-    return {branch:config.branch,head,received:items.length,pulled}
+    return {branch:config.branch,head,received:items.length,pulled,...(metadata?{resolvedBranch:metadata.branch}:{})}
   })
 }
+const grant=(epoch,scope,config)=>digest([epoch,scope,config.profile,...(config.defaultBranch?[config.defaultBranch]:[])])
 function sync(file,state,source,o,config) {
   const {projectId}=state
   // Never report an earlier success as this run's result after an interruption.
@@ -143,7 +162,12 @@ function sync(file,state,source,o,config) {
     delete state.readback
     save(file,state)
   }
-  return remote(config,state.head,(head,remote,push)=>{
+  return remote(config,state.head,(head,remote,push,metadata)=>{
+    if(metadata){
+      check(config.defaultBranch||!state.pending.length||state.grant!==source.grant,'GIT_BRANCH_UNVERIFIED')
+      config.observe(metadata.defaultBranch)
+      source.grant=grant(currentProfile().epoch,source.epoch,config)
+    }
     config.guard()
     const items=remote.filter(x=>x.projectId===projectId)
     const pulled=additions(state.items,items)
@@ -161,7 +185,7 @@ function sync(file,state,source,o,config) {
         config.guard()
         projectScope(source.root,projectId,'knowledge',undefined,'git_run')
         const current=approvedSource({...o,includeAssets:!!state.pending.length,includeKnowledge:!!state.pending.length})
-        check(digest([currentProfile().epoch,current.epoch,config.profile])===source.grant,'Publication approval changed')
+        check(grant(currentProfile().epoch,current.epoch,config)===source.grant,'Publication approval changed')
         check(digest(load(file,projectId))===digest(state) && current.root===source.root &&
           current.bindingRevision===source.bindingRevision && current.revision===source.revision &&
           batch.every(row=>current.local.has(row.id)),'Changed Hub publication scope')
@@ -189,7 +213,7 @@ function sync(file,state,source,o,config) {
         updated.readback={pushedIds,proof:receiptId(updated,source,config.profile,pushedIds)}
       }
       if (digest(updated)!==digest(state)) save(file,updated)
-      return {...info(updated,source),pushed:written?batch.length:0,pulled,checkedAt:updated.checkedAt,
+      return {...info(updated,source),...(metadata?{resolvedBranch:metadata.branch}:{}),pushed:written?batch.length:0,pulled,checkedAt:updated.checkedAt,
         nextAction:'请用 sync_git_status 逐条核对定稿回执。推送总数无法说明具体哪条已入库。'}
     })
   })
@@ -261,7 +285,7 @@ function review(file,state,source,op,o,page,config) {
     const now=Date.now()
     const issued=o.previewId===undefined?now:Number(String(o.previewId).split('.')[0])
     check(Number.isSafeInteger(issued) && issued<=now && issued+900000>now,'Expired public preview')
-    const previewId=issued+'.'+digest([target,branch,file,source.root,projectId,state,source.bindingRevision,
+    const previewId=issued+'.'+digest([target,config.branch,file,source.root,projectId,state,source.bindingRevision,
       source.grant,!!o.includeKnowledge,!!o.includeAssets,o.includeAssets?source.revision:null,items,issued])
     if (o.previewId!==undefined || op==='git_queue') check(o.previewId===previewId,'Changed public preview')
     if (op==='git_preview') return {...status,target,public:true,previewId,skipped:source.skipped,
@@ -292,11 +316,12 @@ export function hub(op,o,page,gitPath) {
   const expected=active=>check(o.expectedProfile===undefined || o.expectedProfile===(active?.profile??''),'Hub profile changed')
   const guard=()=>{
     const current=currentProfile()
-    check(current.config?.profile===config?.profile&&current.epoch===epoch,'Hub profile changed')
+    check(current.config?.profile===config?.profile&&current.epoch===epoch&&current.config?.defaultBranch===config?.defaultBranch,'Hub profile changed')
   }
   const test=target=>(adapters.get(target.provider)?.probe??probe)(target)
   if (op==='git_configure'||op==='git_probe'&&o.url!==undefined) {
-    const next=profileFor(base,o.url,o.keyPath,o.provider,o.credentialRef)
+    const candidate=def=>profileFor(base,o.url,o.keyPath,o.provider,o.credentialRef,o.branch,def)
+    let next=candidate()
     checkKey(next.keyPath)
     if(op==='git_probe'){
       check(typeof o.expectedProfile==='string','Expected current profile')
@@ -306,7 +331,14 @@ export function hub(op,o,page,gitPath) {
     return exclusive(profileFile,()=>{
       const active=currentProfile()
       expected(active.config)
-      save(profileFile,{url:next.url,keyPath:next.keyPath,provider:next.provider,credentialRef:next.credentialRef,epoch:next.profile===active.config?.profile?active.epoch:randomUUID()})
+      if(o.branch||o.defaultBranch!==undefined){
+        check(next.defaultBranch!==undefined,'GIT_BRANCH')
+        const def=branches({...next,gitPath}).defaultBranch
+        check(o.defaultBranch===undefined||o.defaultBranch===def,'GIT_BRANCH_CHANGED')
+        next=candidate(def)
+      }
+      else if(next.profile===active.config?.profile&&active.config.defaultBranch)next=candidate(active.config.defaultBranch)
+      save(profileFile,{...(next.defaultBranch!==undefined?{branch:o.branch||'',defaultBranch:next.defaultBranch}:{}),url:next.url,keyPath:next.keyPath,provider:next.provider,credentialRef:next.credentialRef,epoch:next.profile===active.config?.profile&&next.defaultBranch===active.config.defaultBranch?active.epoch:randomUUID()})
       return next
     })
   }
@@ -314,8 +346,19 @@ export function hub(op,o,page,gitPath) {
   expected(config)
   if (gitPath) config.gitPath=gitPath
   config.guard=guard
+  config.observe=def=>{
+    if(config.defaultBranch===def)return
+    check(!config.defaultBranch,'GIT_BRANCH_CHANGED')
+    exclusive(profileFile,()=>{
+      guard()
+      const raw=JSON.parse(read(profileFile,16384))
+      check(!raw.defaultBranch||raw.defaultBranch===def,'GIT_BRANCH_CHANGED')
+      save(profileFile,{...raw,defaultBranch:def})
+      config.defaultBranch=def
+    })
+  }
   if (op==='git_probe'){
-    check(['provider','keyPath','credentialRef'].every(key=>o[key]===undefined),'Expected candidate URL')
+    check(['branch','provider','keyPath','credentialRef'].every(key=>o[key]===undefined),'Expected candidate URL')
     return mapResult(test(config),out=>{guard();return out})
   }
   if(op==='git_status'){
@@ -327,7 +370,10 @@ export function hub(op,o,page,gitPath) {
   }else if (fields[op].includes('profile')) check(o.profile===config.profile,'Hub profile changed')
   if (op==='git_init') {
     check(o.public===true,'Confirm public repository initialization')
-    return (adapters.get(config.provider)?.init??bootstrap)(config,guard)
+    if(adapters.has(config.provider))return adapters.get(config.provider).init(config,guard)
+    const result=bootstrap(config,guard)
+    config.observe(result.resolvedBranch)
+    return result
   }
   const dir=directory(path.dirname(config.mirror))
   if (global) return exclusive(config.mirror,()=>refresh(config.mirror,config))
@@ -337,8 +383,14 @@ export function hub(op,o,page,gitPath) {
     const state=load(file,o.projectId)
     const source=approvedSource({...o,includeAssets:!!o.includeAssets || !!state.pending.length,
       includeKnowledge:!!o.includeKnowledge || !!state.pending.length})
-    source.grant=digest([epoch,source.epoch,config.profile])
+    source.grant=grant(epoch,source.epoch,config)
     check(source.root===root,'Project moved during review')
+    if(op==='git_query'&&config.siteUrl&&!o.terms&&!Object.hasOwn(o,'entryId')){
+      const {chosen}=cachedProject(state,config,o.projectId)
+      const result=review(file,chosen,source,op,o,page,config)
+      config.guard()
+      return {...result,profile:config.profile,branch:config.branch}
+    }
     if(op==='git_query'&&(o.terms||Object.hasOwn(o,'entryId'))){
       if(Object.hasOwn(o,'entryId'))check(validatedId(o.entryId)&&typeof o.entryId==='string'&&!o.terms,'INVALID_INPUT')
       check(!o.history&&!o.query,'INVALID_INPUT')

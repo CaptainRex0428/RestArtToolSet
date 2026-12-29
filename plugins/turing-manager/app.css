@@ -119,6 +119,9 @@ summary{cursor:pointer;color:var(--accent-light)}
 .knowledge #kAuthRow,.kButtons,.knowledge .kGrid h2:not(:first-child){margin-top:20px}
 .knowledge .kGrid h2{margin-bottom:10px}
 .knowledge .kLocation{grid-template-columns:minmax(0,1.5fr) minmax(180px,.7fr)}
+.knowledge .kBranchFields{grid-template-columns:minmax(0,1fr) auto;align-items:end;margin-top:15px}
+.knowledge #kBranch{min-width:0;max-width:100%;height:42px}
+.knowledge #kFetchBranches{min-height:42px}
 .knowledge .kStatus{align-self:start}
 .knowledge .kStatus h3{margin-top:24px}
 .knowledge .kGrid>*,.knowledge label,.knowledge input{min-width:0}

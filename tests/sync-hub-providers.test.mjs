@@ -14,7 +14,7 @@ import {hash} from '../plugins/turing-sync/scan.mjs'
 
 const dav={provider:'webdav',url:'https://dav.invalid:8443/团队 1/user@example.org/',credentialRef:'TEST'}
 const url=hubAddress(dav.url,dav.provider).url
-const ref='refs/heads/codex/knowledge'
+const ref='refs/heads/main'
 const secret='fixture-only'
 function setup(t){
   const temp=fs.realpathSync.native(os.tmpdir()),base=fs.mkdtempSync(path.join(temp,'hub-provider-'))
@@ -242,7 +242,7 @@ test('offline GitLab and self-hosted SSH use isolated identities, verified hosts
   const repo=path.join(base,'fixture.git')
   const local=(...args)=>child.execFileSync('git',args,{encoding:'utf8',windowsHide:true,cwd:base,
     env:{...process.env,GIT_ALLOW_PROTOCOL:'file',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:path.join(base,'empty')}}).trim()
-  local('init','--quiet','--bare','--template=',repo)
+  local('init','--quiet','--bare','--initial-branch=main','--template=',repo)
   const spawn=child.spawnSync
   let target='git@gitlab.com:group/team/notes.git',observed=[]
   t.mock.method(child,'spawnSync',(exe,args,opts)=>{
@@ -294,7 +294,7 @@ test('a populated SHA-256 Git repository stays SHA-256 through fetch, audit and 
   const repo=path.join(base,'repo.git')
   const git=(args,input)=>child.execFileSync('git',args,{encoding:'utf8',input,windowsHide:true,cwd:base,
     env:{...process.env,GIT_ALLOW_PROTOCOL:'file',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:path.join(base,'empty')}}).trim()
-  git(['init','-q','--bare','--object-format=sha256','--template=',repo])
+  git(['init','-q','--bare','--initial-branch=main','--object-format=sha256','--template=',repo])
   const runGit=(args,input)=>git(['--git-dir='+repo,'-c','user.name=Test','-c','user.email=local@example.invalid',...args],input)
   const blob=runGit(['hash-object','-w','--stdin'],'{"schema":1,"items":[]}')
   const sub=runGit(['mktree'],'100644 blob '+blob+'\tindex.json\n')
@@ -308,6 +308,7 @@ test('a populated SHA-256 Git repository stays SHA-256 through fetch, audit and 
   })
   const {profile}=exec('configure',{provider:'gitlab',url:target,confirm:true})
   assert.equal(exec('probe').objectFormat,'sha256')
+  exec('refresh',{profile,confirm:true})
   queue('first')
   assert.equal(call('run',{profile,confirm:true}).head.length,64)
   assert.equal(exec('refresh',{profile,confirm:true}).received,1)
@@ -319,7 +320,7 @@ test('Git invokes a stand-in SSH transport with the exact server path and port, 
   const repo=path.join(base,'bare'),keyPath=path.join(base,'dedicated'),standin=path.join(base,'fixture.cjs')
   fs.writeFileSync(keyPath,'fixture')
   const target='ssh://service@code.invalid:2222/srv/git/notes'
-  child.execFileSync('git',['init','-q','--bare','--template=',repo],{cwd:base,windowsHide:true,
+  child.execFileSync('git',['init','-q','--bare','--initial-branch=main','--template=',repo],{cwd:base,windowsHide:true,
     env:{...process.env,GIT_ALLOW_PROTOCOL:'file',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:path.join(base,'empty')}})
   fs.writeFileSync(standin,[
     "const args=process.argv.slice(2),command=args.pop()",

@@ -1,25 +1,25 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.9.2",
+  "version": "0.10.0",
   "skills": [
     {
       "skillId": "turing-sync",
       "entry": "SKILL.md",
       "description": "在用户要求搭建知识库、接入已有网站、配置 GitHub、GitLab、自建 Git SSH、WebDAV、本机或挂载目录、SMB、SFTP 或兼容的 HTTPS API、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。",
-      "fingerprint": "9c7d3bfd3334fd294e1bf37798423654cf010ed7737ba1f20730f9f83f104ca9",
+      "fingerprint": "b8b86bef10caf5cd0d72221b67a2c911f587e227d87eac3d54dcdc522ccb46e5",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 3106,
-          "sha256": "c7ad081ea08f54d702f199331a42dd7a7eb42e5099a13c3e67726bd4de247aba",
+          "bytes": 3144,
+          "sha256": "279257f7f55f72cccce65e4c8c40a89f6c218278216a6961ea38731b86bffa32",
           "links": [
             {
               "label": "如何搭建知识库 · 怎么搭建知识库 · 帮我搭建知识库 · 如何搭建我们的知识库 · 知识库搭建 · 从零建库 · 架构图与插件安装 · 八种存储方式",
               "path": "references/setup.md"
             },
             {
-              "label": "配置知识库 · GitHub Pages 与已有网站 /hub/ · GitLab · 自建 Git SSH · WebDAV · 本机或挂载目录 · SMB · SFTP · HTTPS API · 空库初始化",
+              "label": "配置知识库 · 选择仓库分支 · 默认分支 · GitHub Pages 与已有网站 /hub/ · GitLab · 自建 Git SSH · WebDAV · 本机或挂载目录 · SMB · SFTP · HTTPS API · 空库初始化",
               "path": "references/providers.md"
             },
             {
@@ -46,8 +46,8 @@
         },
         {
           "path": "references/setup.md",
-          "bytes": 5855,
-          "sha256": "431b92b6c4319a4b7354fe7be9459ea801a26433df1e503d14346ef058cd8e56",
+          "bytes": 5971,
+          "sha256": "28cb91c9967659cf37008a4fe0bca00bf3caa7a926e81d32d7068d252f8f7f40",
           "links": [
             {
               "label": "私有文件夹交换",
@@ -75,8 +75,8 @@
         },
         {
           "path": "references/providers.md",
-          "bytes": 8615,
-          "sha256": "34de1be8abf3c63dad44329584698499c15319deaf79f4b639f8ed96f27aa6f5",
+          "bytes": 8675,
+          "sha256": "c76276d4709d7010f873d45c4f160ec5efa55b3abd0a60d18dc19725b9be1651",
           "links": [
             {
               "label": "检索验收",
@@ -105,8 +105,8 @@
         },
         {
           "path": "references/publish.md",
-          "bytes": 7923,
-          "sha256": "878fb73c79e6d8294b2bd96621afe953bea5755db3d3f594b5b46f7cc8044c50",
+          "bytes": 7967,
+          "sha256": "3f0919164591eeb4340bc6bdbb20dcad8346e7b4b5b5d3d78d3a813db9869920",
           "links": [
             {
               "label": "接入目标",

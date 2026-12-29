@@ -8,9 +8,9 @@
 
 ## 第一次搭建
 
-1. **准备目标**。GitHub、GitLab 和自建 Git SSH 用仓库克隆地址。想从空库开始，建库时不加 README、许可或忽略文件。WebDAV、本机或挂载目录、SMB 和 SFTP 使用已有专用目录，初始化前先确认目录为空。HTTPS API 要填兼容接口的完整地址。普通网站首页无法证明有写入接口。不要把插件市场当作知识库。
+1. **准备目标**。GitHub、GitLab 和自建 Git SSH 用仓库克隆地址。想从普通空仓库开始，建库时不加 README、许可或忽略文件。WebDAV、本机或挂载目录、SMB 和 SFTP 使用已有专用目录，初始化前先确认目录为空。HTTPS API 要填兼容接口的完整地址。普通网站首页无法证明有写入接口。不要把插件市场当作知识库。
 2. **装好要用的插件**。在 Codex 的 RestArtToolSet 市场点「＋」安装 Turing Sync。想在页面里配地址就加 Manager。要从项目整理定稿就加 Keeper。需要在对话中跨插件搜索、预览和查回执再加 Turing MCP。装好后新开任务。
-3. **先核对地址**。对 Manager 说「打开管理器」，进入「设置 → 知识库」。输入地址，按[目标接入指南](providers.md)核对连接方式。普通 HTTPS 地址可手选 WebDAV 或兼容 API。点「测试连接」，再点「保存」，核对目标后点「确认执行」。已有 Hub 直接刷新。只有确认为空且获准创建时才初始化。第一次刷新成功且 `received=0` 也可以是有效空库。
+3. **先核对地址**。对 Manager 说「打开管理器」，进入「设置 → 知识库」。输入地址，按[目标接入指南](providers.md)核对连接方式。普通 HTTPS 地址可手选 WebDAV 或兼容 API。Git 默认跟随远端主分支，也可点「获取分支」选择已有分支。点「测试连接」，再点「保存」，核对后确认。已有 Hub 直接刷新。只有确认为空且获准创建时才初始化。第一次刷新成功且 `received=0` 也可以是有效空库。
 4. **先预览一条示例**。在获准的测试项目中按[首条记录示例](publish.md)准备预览。如果只想练习预览，可跳过地址配置，在这里停下。若要验证真实推送，需要单独批准该版本公开并允许运行项目队列。
 5. **分别验收**。检查目标端回执，再在[本机查询](troubleshoot.md)中检索同一条记录。若还需要网页，单独验证网页显示。任何一步失败时报告已完成到哪一步，不跳过检查。
 
@@ -30,7 +30,7 @@ codex plugin marketplace add CaptainRex0428/RestArtToolSet --ref main
 codex plugin list --marketplace restart-toolset --available --json
 ```
 
-本指南随 Sync 0.9.2 提供。要在界面配置这八种存储方式，请使用 Manager 0.11.0 或更高版本。跟随下文演练定稿交接，请使用 Keeper 0.4.2、Turing MCP 0.4.2 或更高版本。运行时已启动且用户要求环境检查时，可调用 `sync_requirements_status`。缺依赖只说明缺项、来源和验证方法，不自行下载安装。
+本指南随 Sync 0.10.0 提供。要在界面配置这八种存储方式，请使用 Manager 0.12.0 或更高版本。跟随下文演练定稿交接，请使用 Keeper 0.4.2、Turing MCP 0.4.2 或更高版本。运行时已启动且用户要求环境检查时，可调用 `sync_requirements_status`。缺依赖只说明缺项、来源和验证方法，不自行下载安装。
 
 ## 复用这套架构
 
@@ -48,7 +48,7 @@ flowchart TD
   M["Manager 本机配置"] -.->|指定目标| F
   F -->|逐条批准公开| Q["本机队列"]
   Q -->|获准运行项目同步| S["Sync"]
-  S -->|按目标写入并读回| H["Git 数据分支、目录索引或 HTTPS API"]
+  S -->|按目标写入并读回| H["Git 已选分支、目录索引或 HTTPS API"]
   S -->|读回不确定| U["停止重发并核对"]
   S -->|读回成功| R["项目回执"]
   H -->|获准刷新| L["本机只读镜像"]
@@ -59,4 +59,4 @@ flowchart TD
 
 Distill 从获准的工程文件提炼方法、图和经验，Catalog 核对外部工具的用途、来源、版本、许可与安装条件。两者是编写和维护资料的工具，不是读者搭建 Hub 的先决条件。要贡献通用技能，走独立的代码审核流程，不能把待审脚本当作知识条目自动安装。
 
-**包内依据** · 从 Sync 插件根目录查看。运行条件见 `requirements.json`，工具入口见 `sync.mjs`，队列、回执与镜像见 `hub.mjs`。Git、WebDAV 与兼容接口、本机与共享目录、SFTP 的接入实现分别见 `hub-git.mjs`、`hub-dav.mjs`、`hub-folder.mjs`、`hub-sftp.mjs`。展示模板位于 `template/index.html`。
+**包内依据** · 从 Sync 插件根目录查看。运行条件见 `requirements.json`，工具入口见 `sync.mjs`，队列、回执与镜像见 `hub.mjs`。Git、WebDAV 与兼容接口、本机与共享目录、SFTP 的接入实现分别见 `hub-git.mjs`、`hub-dav.mjs`、`hub-folder.mjs`、`hub-sftp.mjs`。展示模板位于 `template/index.html`，个人站点镜像读取见 `hub-site.mjs`。

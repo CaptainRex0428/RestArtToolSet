@@ -7,7 +7,7 @@ import child from 'node:child_process'
 import {check} from './scan.mjs'
 import {safe,identifier,projectEntry,envelope,digest,read,stat,directory} from './exchange.mjs'
 
-const ref = 'refs/heads/'+branch
+import {validBranch,siteFor} from './hub-branch.mjs'
 const limit = 4*1024*1024
 const invalid = 'Unexpected public Hub index'
 export const oid = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/
@@ -39,7 +39,7 @@ export function decode(raw) {
 }
 
 // A fresh bare repository has no local worktree, inherited Git config, remotes or hooks.
-// Only the fixed data ref is read. All object names supplied to Git are locally generated or validated.
+// Only the checked data path is written. All object names supplied to Git are locally generated or validated.
 const ed25519={
   'github.com':'AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl',
   'gitlab.com':'AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf'
@@ -128,102 +128,143 @@ function gitId(text) {
   check(oid.test(id),'Invalid Git object ID')
   return id
 }
-function audit(git,head,prior) {
-  const log=git(['log','--format=%H%P','--raw','--root','--no-renames','--no-abbrev',head])
-    .split(/\r?\n/).filter(Boolean)
-  let expected=head,found=!prior
-  for (let i=0;i<log.length;i+=2) {
-    const commit=log[i]
-    check(expected&&commit.startsWith(expected)&&(commit.length===head.length||
-      commit.length===2*head.length&&oid.test(commit.slice(head.length))),'Non-linear Hub history')
-    if (expected===prior) found=true
-    expected=commit.slice(head.length)
-    const line=log[i+1]
-    const id='[a-f0-9]{'+head.length+'}'
-    const change=expected?':100644 100644 '+id+' '+id+' M':':000000 100644 '+'0'.repeat(head.length)+' '+id+' A'
-    check(new RegExp('^'+change+'\\thub/index\\.json$').test(line),'Unexpected Hub tree or links')
-  }
-  check(!expected && found,'Hub history changed. Review manually.')
+function refs(git,config) {
+  const output=git(['ls-remote','--symref',config.url])
+  const lines=output.split(/\r?\n/).filter(Boolean)
+  const entries=lines.filter(s=>!s.startsWith('ref: ')).map(s=>s.split('\t'))
+  check(entries.every(([id])=>oid.test(id)&&id.length===entries[0][0].length),'GIT_FORMAT')
+  const names=new Map(entries.map(([id,name])=>[name,id]))
+  const empty=!lines.length
+  const prefix='refs/heads/'
+  const heads=[...names.keys()].filter(name=>name.startsWith(prefix)).map(name=>name.slice(prefix.length))
+  const def=empty?'main':lines.find(s=>s.startsWith('ref: '+prefix)&&s.endsWith('\tHEAD'))?.slice(5+prefix.length,-5)
+  check(validBranch(def)&&(empty||names.has(prefix+def)&&names.get(prefix+def)===names.get('HEAD')),'GIT_DEFAULT_BRANCH')
+  const selected=config.branch===branch?def:config.branch
+  check(validBranch(selected)&&(selected!=='gh-pages'||selected===def)&&(empty?config.branch===branch:heads.includes(selected)),'GIT_BRANCH')
+  return {profile:config.profile,objectFormat:empty?null:entries[0][0].length===64?'sha256':'sha1',
+    branches:heads.length,branchNames:heads.filter(n=>validBranch(n)&&(n!=='gh-pages'||n===def)).sort(),branch:selected,defaultBranch:def,
+    tags:entries.filter(([,name])=>name.startsWith('refs/tags/')&&!name.endsWith('^{}')).length,
+    empty,head:names.get(prefix+selected)||null}
 }
-function bare(config,task,probeOnly=false) {
+function bare(config,task) {
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'restart-hub-'))
   try {
     const git=runner(temp,config)
-    const metadata=probeOnly?null:refs(git,config)
-    git(['init','--bare','--template=','--object-format='+(metadata?.objectFormat||'sha1'),'.'])
+    const metadata=refs(git,config)
+    git(['init','--bare','--template=','--object-format='+(metadata.objectFormat||'sha1'),'.'])
+    // Standalone bare repo; no hooks are inherited. Git exposes the exact
+    // receive-pack advertisement to pre-push, including intervening deletions.
+    // Only a validated hexadecimal constant is interpolated.
+    const old=metadata.head||'0'.repeat(40)
+    fs.mkdirSync(path.join(temp,'hooks'),{recursive:true})
+    fs.writeFileSync(path.join(temp,'hooks','pre-push'),
+      '#!/bin/sh\nwhile read -r local_ref local_oid remote_ref remote_oid; do\n  test "$remote_oid" = "'+old+'" || exit 1\ndone\n',
+      {flag:'wx',mode:0o700})
     return task(git,metadata)
   } finally {
     fs.rmSync(temp,{recursive:true,force:true,maxRetries:3})
   }
 }
+export function branches(config){return bare(config,(_,metadata)=>metadata)}
+function fetchHead(git,config,name){
+  git(['fetch','--no-tags','--no-recurse-submodules',config.url,'refs/heads/'+name])
+  return gitId(git(['rev-parse','--verify','FETCH_HEAD^{commit}']))
+}
+function readIndex(git,config,metadata) {
+  const {head,branch:name}=metadata
+  if(!head)return null
+  check(fetchHead(git,config,name)===head,'GIT_BRANCH_CHANGED')
+  const site=!!siteFor(config.url,config.provider)
+  let file=site?'public/hub/entries.json':'hub/index.json'
+  let row=git(['ls-tree','-z',head,'--',file])
+  if(!row&&site&&name!==metadata.defaultBranch){
+    file='hub/index.json'
+    row=git(['ls-tree','-z',head,'--',file])
+  }
+  if(!row)return null
+  const id=row.split('\t')[0].split(' ')[2]
+  check(oid.test(id)&&row==='100644 blob '+id+'\t'+file+'\0','Unexpected Hub tree or links')
+  const items=decode(git(['cat-file','blob',id]))
+  if(site&&file==='public/hub/entries.json')siteEntries(items)
+  return {file,items,site}
+}
+export function probe(config) {
+  return bare(config,(git,metadata)=>({...metadata,hub:!!readIndex(git,config,metadata)}))
+}
 export function withHub(config,prior,task) {
-  const target=config.url
-  return bare(config,git=>{
-    function fetchHead(){
-      git(['fetch','--no-tags','--no-recurse-submodules',target,ref])
-      return gitId(git(['rev-parse','--verify','FETCH_HEAD^{commit}']))
-    }
-    const head=fetchHead()
-    audit(git,head,prior)
-    const items=decode(git(['cat-file','blob',head+':hub/index.json']))
-    const push = (next,guard)=>{
+  return bare(config,(git,metadata)=>{
+    const {head,branch:name,defaultBranch}=metadata
+    const index=readIndex(git,config,metadata)
+    check(index,'GIT_HUB_MISSING')
+    const {file,items,site}=index
+    if(prior&&head!==prior)git(['merge-base','--is-ancestor',prior,head])
+    const push=(next,guard)=>{
+      check(!site||name===defaultBranch,'GIT_SITE_READ_ONLY')
+      if(site)siteEntries(next)
       const raw=JSON.stringify({schema:1,items:next})
       decode(raw)
       const blob=gitId(git(['hash-object','-w','--stdin'],raw))
-      const sub=gitId(git(['mktree'],'100644 blob '+blob+'\tindex.json\n'))
-      const tree=gitId(git(['mktree'],'040000 tree '+sub+'\thub\n'))
+      git(['read-tree',head])
+      git(['update-index','--cacheinfo','100644,'+blob+','+file])
+      const tree=gitId(git(['write-tree']))
+      check(git(['diff-tree','--no-commit-id','--name-only','-r','-z',head,tree])===file+'\0','Unexpected Hub tree change')
       const commit=gitId(git(['commit-tree',tree,'-p',head,'-m','Append approved Hub records']))
+      const checkRemote=refs(git,config)
+      check(checkRemote.defaultBranch===defaultBranch&&checkRemote.head===head,'GIT_BRANCH_CHANGED')
       guard()
-      const spec=commit+':'+ref
-      const response=git(['push','--porcelain',target,spec])
+      const spec=commit+':refs/heads/'+name
+      const response=git(['push','--porcelain',config.url,spec])
       const updates=response.split(/\r?\n/).map(line=>line.split('\t')).filter(row=>row[1]===spec)
-      // A successful local command alone cannot confirm a particular remote version.
-      // A concurrent writer can even publish the identical commit before this push.
       config.guard()
-      check(fetchHead()===commit && git(['cat-file','blob',commit+':hub/index.json'])===raw &&
-        updates.length===1 && [' ','='].includes(updates[0][0]),'GIT_RECEIPT_UNKNOWN: 请核对知识库中的实际版本，勿直接重发。')
+      check(fetchHead(git,config,name)===commit&&refs(git,config).defaultBranch===defaultBranch&&
+        git(['cat-file','blob',commit+':'+file])===raw&&updates.length===1&&[' ','='].includes(updates[0][0]),
+        'GIT_RECEIPT_UNKNOWN: 请核对知识库中的实际版本，勿直接重发。')
       return {head:commit,written:updates[0][0]===' '}
     }
-    return task(head,items,push)
+    return task(head,items,push,metadata)
   })
-}
-
-function refs(git,config) {
-  const output=git(['ls-remote',config.url])
-  const lines=output.split(/\r?\n/)
-  const ids=lines.filter(Boolean).map(line=>line.split('\t')[0])
-  check(ids.every(id=>oid.test(id)&&id.length===ids[0].length),'GIT_FORMAT')
-  const objectFormat=ids.length?(ids[0].length===64?'sha256':'sha1'):null
-  return {profile:config.profile,objectFormat,branches:lines.filter(line=>line.includes('\trefs/heads/')).length,tags:lines.filter(line=>line.includes('\trefs/tags/')&&!line.endsWith('^{}')).length,empty:output.trim()==='',hub:lines.some(line=>line.endsWith('\t'+ref))}
-}
-export function probe(config) {
-  return bare(config,git=>refs(git,config),true)
 }
 export function bootstrap(config,guard) {
   return bare(config,(git,metadata)=>{
     check(metadata.empty,'Not an empty Git repository')
+    check(!siteFor(config.url,config.provider),'GIT_HUB_MISSING')
     const blob=content=>gitId(git(['hash-object','-w','--stdin'],content))
     const tree=lines=>gitId(git(['mktree'],lines))
-    const index=tree('100644 blob '+blob('{"schema":1,"items":[]}')+'\tindex.json\n')
-    const root=tree('040000 tree '+index+'\thub\n')
-    const head=gitId(git(['commit-tree',root,'-m','Initialize public Hub index']))
-    if(config.provider!=='github'){
-      check(refs(git,config).empty,'Target changed during initialization')
-      guard()
-      git(['push','--porcelain',config.url,head+':'+ref])
-      return {profile:config.profile,branch,head}
+    let files='100644 blob '+blob('{"schema":1,"items":[]}')+'\tindex.json\n'
+    if(config.provider==='github'){
+      const template=new URL('./template/index.html',import.meta.url)
+      check(fs.lstatSync(new URL('./template/',import.meta.url)).isDirectory() && fs.lstatSync(template).isFile(),'Invalid Hub template')
+      const html=fs.readFileSync(template,'utf8')
+      check(html.includes('__HUB_OWNER__')&&html.includes('__HUB_REPO__')&&Buffer.byteLength(html)<=limit,'Missing Hub template fields')
+      const [owner,repo]=config.url.replace(/^.*github\.com[:/]/,'').slice(0,-4).split('/')
+      const page=html.replaceAll('__HUB_OWNER__',owner).replaceAll('__HUB_REPO__',repo)
+      files+='100644 blob '+blob(page)+'\tindex.html\n'
     }
-    const template=new URL('./template/index.html',import.meta.url)
-    check(fs.lstatSync(new URL('./template/',import.meta.url)).isDirectory() && fs.lstatSync(template).isFile(),'Invalid Hub template')
-    const html=fs.readFileSync(template,'utf8')
-    check(html.includes('__HUB_OWNER__') && html.includes('__HUB_REPO__') && Buffer.byteLength(html)<=limit,'Missing Hub template fields')
-    const [owner,repo]=config.url.replace(/^.*github\.com[:/]/,'').slice(0,-4).split('/')
-    const page=html.replaceAll('__HUB_OWNER__',owner).replaceAll('__HUB_REPO__',repo)
-    const site=tree('100644 blob '+blob('')+'\t.nojekyll\n100644 blob '+blob(page)+'\tindex.html\n')
-    const pagesHead=gitId(git(['commit-tree',site,'-m','Initialize Hub GitHub Pages template']))
+    const root=tree('040000 tree '+tree(files)+'\thub\n')
+    const head=gitId(git(['commit-tree',root,'-m','Initialize public Hub index']))
     check(refs(git,config).empty,'Target changed during initialization')
     guard()
-    git(['push','--atomic','--porcelain',config.url,head+':'+ref,pagesHead+':refs/heads/gh-pages'])
-    return {profile:config.profile,branch,head,pagesHead}
+    git(['push','--porcelain',config.url,head+':refs/heads/main'])
+    check(refs(git,config).head===head,'GIT_RECEIPT_UNKNOWN')
+    return {profile:config.profile,branch:config.branch,resolvedBranch:'main',head}
   })
+}
+
+// Additional site build invariants, after decode() has checked the common contract.
+export function siteEntries(rows){
+  const versions=new Map()
+  const clean=value=>value.trim()===value&&!/(?:www\.|\/(?:Users|home|etc|root|var|tmp|private|mnt)\/|[\u202a-\u202e\u2066-\u2069]|<\/?(?:script|iframe|img|svg|style|form|object|embed|meta|html|link|a)\b)/i.test(value)
+  for(const {projectId,entry:e,id} of rows){
+    check(projectId!=='captainrex-hub','GIT_RESERVED_PROJECT')
+    if(e.type==='knowledge'){
+      check([e.title,e.summary,e.body].every(clean)&&
+        (e.source.startsWith('https://')?!/[<>"']/.test(e.source):
+          !/^[a-z][a-z0-9+.-]*:|(?:^|\/)\.env(?:\.|$)|\.(pem|key|pfx)$/i.test(e.source)),'GIT_SITE_CONTENT')
+      versions.set(projectId+'/'+e.knowledgeId+'/'+e.version,id)
+    }else check((e.type==='note'?[e.summary,...e.evidence]:[e.id]).every(clean),'GIT_SITE_CONTENT')
+  }
+  for(const {projectId,entry:e} of rows)if(e.type==='knowledge'){
+    const prev=versions.get(projectId+'/'+e.knowledgeId+'/'+(e.version-1))
+    check(!prev||e.supersedes===prev,'GIT_SITE_CONTENT')
+  }
 }

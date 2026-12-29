@@ -27,16 +27,22 @@
 
 ## 二、先测试，再保存
 
-1. 在 Manager 点「测试连接」。这一步会读取远端，不会保存配置，也不能证明能写入。点「保存」，核对目标后点「确认执行」。保存只改本机设置。
+1. 在 Manager 点「测试连接」。这一步会读取远端，不会保存配置，也不能证明能写入。点「保存」，核对目标后点「确认执行」。保存只改本机设置。手选 Git 分支时会重新联网核对该分支。
 2. 不用 Manager 时先读 `sync_git_profile`。若 `configured=false`，先取得用户选定的目标。经授权测试候选地址时调用 `sync_git_probe`，带 `provider`、`url`、对应的 `keyPath` 或 `credentialRef`，以及 `expectedProfile`。该值是当前配置的 `profile`，未配置时传空字符串。测试已经保存的目标用 `sync_git_probe` 空参数。
 3. 用户明确批准保存时，带原候选字段和 `confirm=true` 调用 `sync_git_configure`。再读 `sync_git_profile`，核对规范化地址和新的 `profile`。发现目标已变化，停止并重新预览。
+
+### 选择仓库分支
+
+- GitHub、GitLab 和远程 Git SSH 默认跟随远端 HEAD。不要猜测默认分支名称。Manager 中点「获取分支」，或用 `sync_git_probe` 读取 `defaultBranch` 和 `branchNames`。从列表中选择后，再检查目标分支的索引。
+- 自动模式省略 `branch` 或传空字符串。手选时，把所选分支名传给探测和配置操作。保存后用 `sync_git_profile` 核对 `branch`（自动模式为 `HEAD`）和 `defaultBranch`（尚未核实时可为空）。非 Git 连接不要传这个参数。
+- 切换分支需重新核对授权和刷新镜像。不同分支的队列与回执相互独立。旧版配置没有指定分支时改为跟随默认分支，旧队列不会自动迁移。
 
 ## 三、看探测结果选路径
 
 | 实际状态 | 下一步 |
 | --- | --- |
-| `hub=true` | 已有数据分支或索引。**跳过初始化**，获准后刷新并验证格式。 |
-| Git 显示 `empty=true` 且 `hub=false` | 远端确实无引用才适合初始化。若是空的 SHA-256 仓库，按下方管理员流程处理。 |
+| `hub=true` | 已有索引。**跳过初始化**，获准后刷新并验证格式。 |
+| Git 显示 `empty=true` 且 `hub=false` | 仅普通空仓库可单独确认初始化。个人站点需先完成网站配置。 |
 | Git 显示 `empty=false` 且 `hub=false` | 仓库已有网站、README、标签或其他历史，不可用空库模板。保留原分支，交由管理员评估，或另选空库。 |
 | WebDAV 显示 `empty=true` 且 `hub=false` | 缺少 `hub.json`，父目录可读。可另行批准创建索引。不会新建目录。 |
 | 本机、SMB 或 SFTP 显示 `empty=true` | 目录为空。需另行批准创建 `hub.json`。 |
@@ -45,10 +51,9 @@
 
 **首次创建**。先说明会写入哪些资源。只有用户单独同意向该目标创建公开索引后，才调用 `sync_git_init`，原样带上已保存的 `profile`、`public=true`、`confirm=true`。Manager 的保存按钮不执行初始化。初始化成功后核对返回的 `branch` 和 `head`，再探测并刷新。写入结果不明时不要重试。
 
-- **空 GitHub 仓库**会同时创建 `codex/knowledge` 和 `gh-pages` 两个分支。前者只有 `hub/index.json`，后者包含 `index.html` 与 `.nojekyll`。模板已生成不意味着网站已上线。若需要公开网页，另行批准并在仓库 Pages 设置中选择 `gh-pages` 分支根目录，以实际发布地址为准。模板通过公开地址读取数据，不携带凭据，不能把私有仓库变成可匿名读取的网站。
-- **空 GitLab 或自建 Git**只创建数据分支 `codex/knowledge`。**WebDAV**只创建 `hub.json`。本机、SMB、SFTP 和 HTTPS API 同样只写索引，不附带网站。
-- **已有网站的 `/hub/`** 属于原网站的路由。主站可在同一仓库的站点分支中保留这个页面，只读数据分支的公开索引。没有现成页面就需要单独开发和部署。Sync 不改首页，也不会替现有网站生成 `/hub/`。首页不挂入口，公开地址和数据仍可访问。
-- **已有仓库缺分支，或空 Git 使用 SHA-256**。空库探测无法推断对象格式，自动初始化默认按 SHA-1 处理。经仓库所有者批准，由管理员在匹配的对象格式下创建独立、无父提交的 `codex/knowledge` 分支。初始树只有普通文件 `hub/index.json`，内容精确为 `{"schema":1,"items":[]}`，UTF-8 无 BOM、无尾换行。不要从主站分支派生，不复制网站文件。此后只让 Sync 线性追加，禁止改写历史。
+- **普通 Git 仓库**使用所选分支的 `hub/index.json`。初始化空库只创建首个 `main` 分支。普通 GitHub 空库同时写入 `hub/index.html` 模板，Pages 部署需单独配置。已有仓库不会另建分支。
+- **GitHub 个人网站**使用 `owner/owner.github.io` 仓库。默认分支的镜像从 `https://owner.github.io/hub/index.json` 读取。网站构建会把原生条目和获准追加的条目合并为线上索引。Git 只读写 `public/hub/entries.json`，不要覆盖生成的线上索引。手选非默认分支时，只在本地浏览该分支的增量文件或 `hub/index.json`，不能写入。网站构建和上线需要另外验证。
+- **目录与接口**只写各自的索引，不创建网站。
 
 ## 四、确认读得回来
 

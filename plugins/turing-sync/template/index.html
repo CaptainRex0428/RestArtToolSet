@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://raw.githubusercontent.com; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:,">
 <title>知识库 · AI Hub</title>
 <style>
@@ -115,11 +115,11 @@ footer{margin-top:22px;justify-content:flex-end}
 'use strict'
 const owner='__HUB_OWNER__', repo='__HUB_REPO__'
 const source=owner+'/'+repo
-const url='https://raw.githubusercontent.com/'+source+'/refs/heads/codex/knowledge/hub/index.json'
+const url='./index.json'
 const $=id=>document.getElementById(id)
 const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
 $('repo').textContent=source
-$('source').href='https://github.com/'+source+'/tree/codex/knowledge/hub'
+$('source').href='https://github.com/'+source+'/tree/HEAD/hub'
 document.title=repo+' · AI Hub'
 const noteKinds = { decision:'决策', progress:'进度', fix:'修复', test:'测试', blocker:'待解决' }
 const assetKinds = { skill:'Skill', agent:'Agent', plugin:'插件' }

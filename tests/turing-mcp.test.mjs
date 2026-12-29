@@ -169,7 +169,7 @@ test('the Sync setup guide routes specific questions to indexed, package-local r
     assert.ok(examples.length,provider)
     for(const [,url] of examples)assert.equal(hubAddress(url,provider).provider,provider)
   }
-  for(const term of ['codex/knowledge','hub/index.json','gh-pages','hub.json','sync_git_init']){
+  for(const term of ['defaultBranch','branchNames','hub/index.json','public/hub/entries.json','hub.json','sync_git_init']){
     assert.ok(providers.includes(term),term)
   }
   assert.match(read('setup')+providers,/\/hub\//)

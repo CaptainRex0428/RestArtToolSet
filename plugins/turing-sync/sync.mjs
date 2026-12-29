@@ -66,12 +66,15 @@ function snapshot(file) {
     throw e
   }
 }
-const VERSION='0.9.2'
+const VERSION='0.10.0'
 export function run(op,o={}) {
   if(op==='requirements_status')return requirementsStatus('turing-sync',VERSION)
   const remote=['git_probe','git_init','git_refresh','git_run'].includes(op)
-  const provider=remote&&(op==='git_probe'&&o.url!==undefined?o.provider:currentProfile().config?.provider)
-  const gitPath=preflight('turing-sync',VERSION,['local','smb','sftp','api','webdav'].includes(provider)?provider:op)
+  const active=remote&&!(op==='git_probe'&&o.url!==undefined)?currentProfile().config:null
+  const provider=active?.provider||o.provider
+  const website=op==='git_refresh'&&active?.siteUrl&&active.branch==='HEAD'
+  const checkOp=op==='git_configure'&&(o.branch||o.defaultBranch!==undefined)?'git_probe':op
+  const gitPath=preflight('turing-sync',VERSION,website?'website':remote&&['local','smb','sftp','api','webdav'].includes(provider)?provider:checkOp)
   if(op==='skill_find')return findSkills(o)
   if(op==='pack_resolve')return resolvePack(o)
   if(op.startsWith('private_'))return privateSettings(op,o)
@@ -155,16 +158,16 @@ const bindings={DEV_ROOT:string,TOOLS_ROOT:string}
 function tool(op,description,props,extra=[]) {
   const config=/^(private|recovery|contribution|scope|asset|temp)_/.test(op)
   const project=config||op==='requirements_status'||op.startsWith('roots_')||['git_refresh','git_configure','git_profile','git_probe','git_init'].includes(op)?{}:{root:{type:'string',description:'Authorized absolute local project directory'}}
-  return {name:'sync_'+op,description,inputSchema:{type:'object',properties:{...project,...(project.root?{projectId:string}:{}),...props},required:[...Object.keys(project),...extra],additionalProperties:false},annotations:{readOnlyHint:!op.endsWith('apply')&&!['git_queue','git_cancel','git_run','git_refresh','git_init','git_configure'].includes(op),openWorldHint:op==='private_preview'||op==='private_apply'||['git_run','git_refresh','git_probe','git_init'].includes(op)}}
+  return {name:'sync_'+op,description,inputSchema:{type:'object',properties:{...project,...(project.root?{projectId:string}:{}),...props},required:[...Object.keys(project),...extra],additionalProperties:false},annotations:{readOnlyHint:!op.endsWith('apply')&&!['git_queue','git_cancel','git_run','git_refresh','git_init','git_configure'].includes(op),openWorldHint:op==='private_preview'||op==='private_apply'||['git_run','git_refresh','git_probe','git_init','git_configure'].includes(op)}}
 }
 const transfer={projectId:string,folder:string,includeAssets:bool,includeKnowledge:bool,previewId:string}
-const targetFields={provider:{type:'string',enum:['github','gitlab','ssh','webdav','local','smb','api','sftp']},url:string,keyPath:string,credentialRef:string,expectedProfile:string}
+const targetFields={branch:{type:'string',description:'仅 Git 可用。留空跟随远端默认分支，指定时须为已有分支。'},provider:{type:'string',enum:['github','gitlab','ssh','webdav','local','smb','api','sftp']},url:string,keyPath:string,credentialRef:string,expectedProfile:string}
 const ids={type:'array',items:string,minItems:1,maxItems:100,uniqueItems:true}
 const tools=[
   ...privateTools(tool),
   tool('requirements_status','检查本机 Node.js 和 Git 版本，不联网、不安装。',{}),
   tool('git_profile','检查本机是否配置了知识库目标。没有默认目标，不得包含密钥或凭据。'),
-  tool('git_configure','确认后保存知识库地址，可附本机 SSH 密钥文件路径或 WebDAV、HTTPS API 凭据别名。不得传入令牌或密钥内容。',{...targetFields,confirm:bool},['url','confirm']),
+  tool('git_configure','确认后保存知识库地址，可附本机 SSH 密钥文件路径或 WebDAV、HTTPS API 凭据别名。不得传入令牌或密钥内容。',{...targetFields,defaultBranch:string,confirm:bool},['url','confirm']),
   tool('git_probe','只读检查已保存或候选的知识库地址，不保存配置。候选地址需要提供当前配置标识。',targetFields),
   tool('git_init','只有用户明确批准，才能初始化空 Git 仓库、空文件夹或缺少索引的 WebDAV、HTTPS API 目标。仅 GitHub 同时创建网站模板。',{profile:string,confirm:bool,public:bool},['profile','confirm','public']),
   tool('git_refresh','获取已配置的公开 Hub 索引，更新本机只读镜像。不上传。',{profile:string,confirm:bool},['profile','confirm']),

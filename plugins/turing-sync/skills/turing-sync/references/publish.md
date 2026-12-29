@@ -62,6 +62,6 @@
 
 ## 数据格式给开发者看
 
-上面的 JSON 是**预览输入**。Git 的 `codex/knowledge` 分支文件 `hub/index.json` 与 WebDAV 的 `hub.json` 共用 `schema=1`，顶层为 `{"schema":1,"items":[]}`。每个外层对象包含 `id`、`projectId` 和 `entry`。知识条目的 `entry.type` 为 `knowledge`，还有规范化后的正文、分类、版本、可见性、验证字段与创建时间。`knowledgeRequested`、授权和本机路径不写入索引。外层 `id` 由程序按项目与完整条目生成，区别于跨版本稳定的 `knowledgeId`。不要把示例直接粘贴到远端文件，手工改正文、顺序或空白都会破坏校验。
+上面的 JSON 是**预览输入**。普通 Git 仓库所选分支的 `hub/index.json`、个人站点仓库的 `public/hub/entries.json` 与 WebDAV 的 `hub.json` 共用 `schema=1`，顶层为 `{"schema":1,"items":[]}`。每个外层对象包含 `id`、`projectId` 和 `entry`。知识条目的 `entry.type` 为 `knowledge`，还有规范化后的正文、分类、版本、可见性、验证字段与创建时间。`knowledgeRequested`、授权和本机路径不写入索引。外层 `id` 由程序按项目与完整条目生成，区别于跨版本稳定的 `knowledgeId`。不要把示例直接粘贴到远端文件，手工改正文、顺序或空白都会破坏校验。
 
 **实现定位** · `project-policy.mjs:74`、`exchange.mjs:88` 核对项目和 Keeper 绑定。`knowledge-contract.mjs:4` 定义分类，`:31` 和 `:37` 规范化并校验。`hub-git.mjs:14` 校验索引，`hub.mjs:212` 处理筛选与排队，`hub.mjs:90` 核验单条回执。

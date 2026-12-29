@@ -13,7 +13,7 @@ import {hubAddress} from '../plugins/turing-manager/hub-address.mjs'
 const source=name=>fileURLToPath(new URL('../plugins/'+name,import.meta.url))
 const ssh={provider:'gitlab',url:'ssh://git@lab.example.org:2222/group/sub/notes.git'}
 const dav={provider:'webdav',url:'https://dav.example.org/files/me@example.org/项目 资料/',credentialRef:'TEAM'}
-function isolate(t,version='0.8.0'){
+function isolate(t,version='0.10.0'){
  const root=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'knowledge-fixture-')))
  const home=path.join(root,'home'),tmp=path.join(root,'temp')
  fs.mkdirSync(home)
@@ -188,12 +188,95 @@ test('SFTP, UNC and compatible endpoints save without touching remote services o
   assert.doesNotMatch(JSON.stringify([status,view]),/mock-key|keyPath|FAKE/)
  }
 })
-test('Sync 0.8 keeps Git and DAV, and does not receive unknown folder or API commands',async ()=>{
+test('Sync 0.8 does not receive new branch, folder or API commands',async ()=>{
  const manager=knowledgeManager(()=>({version:'0.8.3'}),async op=>{
   assert.equal(op,'git_profile')
   return {configured:false}
  })
+ await assert.rejects(manager.preview({...ssh,revision:'',auth:'generate'}),/KNOWLEDGE_UPDATE/)
  const args={provider:'api',auth:'default',url:'https://kb.invalid/index',revision:''}
  await assert.rejects(manager.preview(args),/KNOWLEDGE_UPDATE/)
  await assert.rejects(manager.probe('',args),/KNOWLEDGE_UPDATE/)
+})
+
+test('Git branch discovery scopes selections to one saved target and never infers a new branch',async()=>{
+ assert.deepEqual(fs.readFileSync(source('turing-manager/hub-branch.mjs')),fs.readFileSync(source('turing-sync/hub-branch.mjs')))
+ const url='https://github.com/owner/owner.github.io.git',provider='github'
+ const profile='github-'+'1'.repeat(64),nextProfile='github-'+'2'.repeat(64)
+ const args={url,provider,auth:'default',revision:profile}
+ const selected='work/验证'
+ let current={configured:true,url,provider,profile,keyPath:'',branch:'HEAD',defaultBranch:'trunk',siteUrl:'https://owner.github.io/hub/'}
+ let primary='trunk',removed=false,calls=0
+ const service=knowledgeManager(()=>({version:'0.10.0'}),async(op,input)=>{
+  if(op==='git_profile')return current
+  if(op==='git_refresh')return {branch:current.branch,resolvedBranch:selected,received:3}
+  calls++
+  if(op==='git_probe')return {profile,branch:input.branch||primary,defaultBranch:primary,
+    branches:2,branchNames:[primary,selected],hub:true,empty:false,keyPath:'redacted'}
+  assert.equal(op,'git_configure')
+  assert.equal(input.expectedProfile,current.profile)
+  assert.equal(input.confirm,true)
+  if(removed)throw Error('GIT_BRANCH')
+  current={...current,branch:input.branch||'HEAD',profile:nextProfile,defaultBranch:primary,
+   siteUrl:input.branch&&input.branch!==primary?'':'https://owner.github.io/hub/'}
+  return current
+ })
+ assert.equal((await service.status()).onlineUrl,'https://owner.github.io/hub/')
+ const choose={...args,branch:selected}
+ await assert.rejects(service.preview(choose),/GIT_BRANCH/)
+ for(const branch of ['HEAD','bad..branch','refs/end.lock','-o','x//y','\n','<img>'])
+  await assert.rejects(service.probe(profile,{...args,branch}),/GIT_BRANCH/)
+ await assert.rejects(service.preview({...dav,revision:profile,auth:'default',branch:selected}),/GIT_BRANCH/)
+ assert.equal(calls,0)
+ const reading=await service.probe(profile,args)
+ assert.deepEqual(reading,{branch:'trunk',defaultBranch:'trunk',branches:2,branchNames:['trunk',selected],hub:true,empty:false})
+ await assert.rejects(service.preview({...choose,url:'https://github.com/owner/other'}),/GIT_BRANCH/)
+ await assert.rejects(service.preview({...choose,branch:'other'}),/GIT_BRANCH/)
+ assert.deepEqual((await service.preview(args)).view.changes,[])
+ assert.equal((await service.preview(choose)).plan.next.defaultBranch,'trunk')
+ const other={...args,url:'https://github.com/owner/other.git'}
+ await service.probe(profile,other)
+ assert.equal((await service.preview(other)).plan.next.defaultBranch,'trunk')
+ primary='stable'
+ await service.probe(profile,args)
+ const drift=await service.preview(args)
+ assert.equal(drift.plan.next.defaultBranch,primary)
+ assert.deepEqual(drift.view.changes,['profile'])
+ assert.equal(drift.view.recheck,true)
+ const approval=await service.preview(choose)
+ assert.equal(approval.view.branch,selected)
+ removed=true
+ await assert.rejects(service.save(approval.plan),/GIT_BRANCH/)
+ assert.equal((await service.status()).branch,'HEAD')
+ removed=false
+ await service.probe(profile,choose)
+ await service.save((await service.preview(choose)).plan)
+ assert.equal((await service.status()).onlineUrl,'')
+ await assert.rejects(service.online(nextProfile),/KNOWLEDGE_URL/)
+ assert.deepEqual(await service.mirror(nextProfile),{received:3,resolvedBranch:selected})
+ await assert.rejects(service.save(approval.plan),/STALE/)
+})
+
+test('a published site follows HEAD without a key, while an explicitly pinned branch is rechecked before opening',async()=>{
+ const profile='github-'+'3'.repeat(64),siteUrl='https://owner.github.io/hub/'
+ const base={configured:true,url:'git@github.com:owner/owner.github.io.git',profile,provider:'github',branch:'HEAD',defaultBranch:'trunk',siteUrl,keyPath:''}
+ let current=base,primary='trunk',checks=0
+ const service=knowledgeManager(()=>({version:'0.10.0'}),async(op,input)=>{
+  if(op==='git_profile')return current
+  if(op==='git_refresh')return {branch:'HEAD',resolvedBranch:'',received:4}
+  assert.equal(op,'git_probe')
+  assert.deepEqual(input,{expectedProfile:profile})
+  checks++
+  return {profile,hub:true,empty:false,branches:2,branchNames:['trunk','preview'],branch:'trunk',defaultBranch:primary}
+ })
+ assert.deepEqual(await service.mirror(profile),{received:4,resolvedBranch:''})
+ assert.deepEqual(await service.online(profile),{onlineUrl:siteUrl})
+ assert.equal(checks,0)
+ current={...base,branch:'trunk',url:'https://github.com/owner/owner.github.io.git'}
+ assert.deepEqual(await service.online(profile),{onlineUrl:siteUrl})
+ primary='preview'
+ await assert.rejects(service.online(profile),/GIT_BRANCH_CHANGED/)
+ assert.equal(checks,2)
+ current={...current,branch:'preview'}
+ await assert.rejects(service.online(profile),/KNOWLEDGE_URL/)
 })

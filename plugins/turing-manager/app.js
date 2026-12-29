@@ -12,7 +12,7 @@ const errors={
  KNOWLEDGE_MISSING:'未找到本机专用密钥。请生成密钥并上传公钥，或改用已有密钥文件。',
  KNOWLEDGE_OPENSSH:'未找到系统 OpenSSH。请安装系统的 OpenSSH 客户端，再打开管理器。',
  KNOWLEDGE_KEY_UNSAFE:'专用密钥缺失、权限异常或无法配对。请保留原文件，检查用户目录和密钥权限，也可以改选其他密钥文件。',
- KNOWLEDGE_UPDATE:'请安装并启用 Sync 0.9.0 或更高版本，再打开管理器。',
+ KNOWLEDGE_UPDATE:'请安装并启用 Sync 0.10.0 或更高版本，再打开管理器。',
  KNOWLEDGE_READ:'无法读取知识库设置，请核对本机 Sync 配置。',
  KNOWLEDGE_SAVE:'未能确认保存结果。请重新读取，核对地址、密钥文件和本机权限。',
  KNOWLEDGE_TEST:'无法确认连接结果。请核对地址、凭据、网络和读取权限。',
@@ -22,6 +22,11 @@ const errors={
  GIT_HOST_KEY:'服务器指纹未核实或已经变化。请先向管理员核对，切勿跳过验证。',
  GIT_FAILED:'Git 操作未完成。请核对仓库地址、访问权限和 Git 安装。',
  GIT_TARGET:'请使用所选服务的仓库克隆地址。',
+ GIT_SITE_READ_ONLY:'个人站点的非默认分支只供本地浏览。若要发布，请核对默认分支并重新授权。',
+ GIT_DEFAULT_BRANCH:'无法确定仓库的默认分支，请先核对仓库设置。',
+ GIT_BRANCH_CHANGED:'远端分支已变化。请重新获取并核对目标后再操作。',
+ GIT_HUB_MISSING:'目标缺少知识库索引，请核对分支和索引位置。',
+ GIT_BRANCH:'请点「获取分支」，从当前仓库的已有分支中重新选择。',
  GIT_FORMAT:'仓库中的知识库索引格式异常，请核对目标分支和索引文件。',
  FOLDER_TARGET:'请检查专用目录是否存在，填写绝对路径，避开链接和 hub.json 文件。',
  FOLDER_NETWORK:'无法读取目录。请检查路径、挂载状态和访问权限。',
@@ -248,7 +253,7 @@ function describe(v){
 }
 async function click(b){
  const action=b.dataset.act,i=Number(b.dataset.idx)
- if(page==='knowledge'&&['probe','mirror','browse','online','convert','copyTarget','copyPublic'].includes(action))return knowledge[action]()
+ if(page==='knowledge'&&['probe','mirror','browse','online','convert','copyTarget','copyPublic'].includes(action))return knowledge[action](action==='probe'&&b.id==='kFetchBranches')
  if(['knowledge','roots'].includes(page)&&action==='manageSync')return showPage('plugins')
  if(page==='roots'&&action.endsWith('Move'))return roots.click(action)
  if(action==='setupPack')return showPage('projects','',b.dataset.id)

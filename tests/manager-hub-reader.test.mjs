@@ -20,7 +20,7 @@ function fixture(t){
  const config=(url,provider='github',credentialRef='')=>({configured:true,...profileFor(dir,url,'',provider,credentialRef)})
  const first=config('git@github.com:Example/example.github.io')
  const state={current:first,calls:0}
- const manager=knowledgeManager(()=>({version:'0.9.2'}),async(op,args)=>{
+ const manager=knowledgeManager(()=>({version:'0.10.0'}),async(op,args)=>{
   assert.equal(op,'git_profile')
   assert.deepEqual(args,{})
   state.calls++
@@ -85,7 +85,7 @@ test('public mirror is offline, latest per project, stale-aware and projects onl
  await assert.rejects(read(),/STALE/)
  assert.equal((await manager.browse(state.current.profile)).status,'missing')
  let calls=0
- const changing=knowledgeManager(()=>({version:'0.9.2'}),async()=>++calls===1?first:state.current)
+ const changing=knowledgeManager(()=>({version:'0.10.0'}),async()=>++calls===1?first:state.current)
  await assert.rejects(changing.browse(first.profile),/STALE/)
 })
 

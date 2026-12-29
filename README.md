@@ -4,9 +4,9 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.11.3](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
+| [Turing Manager 0.12.0](plugins/turing-manager/README.md) | 在「项目星图」中浏览本机项目和资源，更新插件，配置知识库、工程授权、资产和目录 |
 | [Turing Keeper 0.4.4](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.9.2](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
+| [Turing Sync 0.10.0](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
 | [Turing MCP 0.4.6](plugins/turing-mcp/README.md) | 查询项目资料和知识库，协调 Keeper 预览与 Sync 回执查询，预览通用能力变更 |
 | [Turing Distill 0.2.4](plugins/turing-distill/README.md) | 从选定的项目文件中提炼方法，检查依赖，保留项目自己的规则 |
 | [Turing Catalog 0.2.3](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
@@ -16,7 +16,7 @@
 
 **[搭建知识库图解](plugins/turing-sync/skills/turing-sync/references/setup.md)** · 从空库开始、接入已有网站或核对第一条记录。安装 Sync 后，在 Codex 里说「帮我搭建知识库，先讲步骤，不要连接或写入」。
 
-[浏览已保存的知识库](plugins/turing-manager/README.md#浏览已保存的知识库) · 在 Manager 的「设置 → 知识库」中点「打开本地知识库」，离线搜索本机镜像。保存的是 GitHub 个人站点仓库时，还可以点「打开线上知识库」访问该站点的 `/hub/` 页面。
+[浏览已保存的知识库](plugins/turing-manager/README.md#浏览已保存的知识库) · 在 Manager 的「设置 → 知识库」中点「打开本地知识库」，离线搜索本机镜像。保存的是 GitHub 个人站点仓库且使用默认分支时，还可以点「打开线上知识库」访问该站点的 `/hub/` 页面。
 
 **[业务包和配套工具安装说明](plugins/turing-catalog/skills/installation-planning/references/modes.md)** · [选择业务包](plugins/turing-catalog/skills/tool-categorization/references/packages.md) · [把搭建工具的经验整理成技能](plugins/turing-distill/skills/capability-builder/references/build.md)
 
@@ -39,7 +39,7 @@ codex plugin add turing-manager@restart-toolset
 
 在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。升级后请检查 PostToolUse，Codex 可能要求重新确认。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.11.3** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.12.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 
@@ -256,9 +256,9 @@ Keeper 负责定稿，Turing MCP 协调预览和回执查询，Sync 按你的配
 
 | 服务 | 地址示例 | 单独确认初始化后创建的内容 |
 | --- | --- | --- |
-| GitHub | `https://github.com/owner/notes.git` | 数据分支和 GitHub Pages 模板 |
-| GitLab.com 或自托管 GitLab | `https://git.example.org/team/sub/notes.git` | 数据分支 |
-| 远程 Git SSH | `ssh://user@host.example.org:2222/srv/git/notes` | 数据分支，沿用真实仓库路径 |
+| GitHub | `https://github.com/owner/notes.git` | 首个 main 分支的索引和页面模板（个人站点仓库除外） |
+| GitLab.com 或自托管 GitLab | `https://git.example.org/team/sub/notes.git` | 首个 main 分支的索引 |
+| 远程 Git SSH | `ssh://user@host.example.org:2222/srv/git/notes` | 首个 main 分支的索引，沿用真实仓库路径 |
 | 本机或挂载目录 | `D:\Knowledge\Hub` | 目录中的 `hub.json` 索引 |
 | SMB 共享目录 | `\\nas\share\Hub` | Windows 共享目录中的 `hub.json` 索引 |
 | SFTP 目录 | `sftp://user@files.example.org/team/hub/` | 服务器目录中的 `hub.json` 索引 |
@@ -269,14 +269,14 @@ Keeper 负责定稿，Turing MCP 协调预览和回执查询，Sync 按你的配
 2. 点「测试连接」。这一步只检查读取权限。点「保存」，核对地址和认证方式后点「确认执行」。保存不会创建仓库、初始化索引或上传记录。
 3. 换电脑或切换密钥后，重新检查授权。旧配置下的待发条目不会自动移入新队列。请从项目原始记录重新预览，只将仍获准的条目加入新队列。
 
-Git 仓库的索引位于 `codex/knowledge` 分支的 `hub/index.json`。空的 SHA-256 仓库需要管理员先建好这个数据分支。详细步骤见 [配置知识库](plugins/turing-manager/README.md#配置知识库)。
+在仓库地址下方选择「跟随默认分支」，或点「获取分支」再从已有分支中选择。普通 Git 仓库使用所选分支的 `hub/index.json`。对于 GitHub 个人站点，默认分支读取线上 `/hub/index.json`，Git 只保存获准追加的 `public/hub/entries.json`。非默认分支只能在本地浏览。详见 [选择仓库分支](plugins/turing-manager/README.md#选择仓库分支)。
 
 - **查看公开内容**。用 `sync_git_refresh` 刷新本机公开索引。此操作不发送项目记录。需要定时检查时，让已获授权的管理器调用它。
 - **发布项目记录**。先用 `sync_git_preview` 核对目标、项目编号、摘要和证据路径。要包含资源信息时，再选择 `includeAssets`。只有明确同意公开的条目才可用 `sync_git_queue` 加入待发列表。授权同步后，`sync_git_run` 先检查远端，再提交仍符合条件的条目。两边同号异文时暂停发布该条。
 - **核对一条定稿**。用 `sync_git_status` 指定 `root`、`projectId`、`profile`、`knowledgeId`、`version` 和 `contentId`。也可用 [Turing MCP](plugins/turing-mcp/README.md#核对入库进度) 查询该版的回执。查询只读本机最近一次核验的结果。
 - **换电脑继续**。在另一台电脑绑定同一项目编号，核对仓库后运行项目同步。如果那台电脑已有获批的待发条目，这一步也会发送它们。用 `sync_git_query` 查询本机保存的公开项目记录，使用前请核对来源和本地文件。
 
-**公开内容可能长期保留在 Git 历史里。** 发布前请逐条去除个人信息、客户资料、凭据和敏感文件名。取消待发仅影响尚未发出的条目。只有空白 GitHub 仓库可单独确认创建网页模板。GitHub Pages 仍需在仓库设置里启用。详见 [连接、初始化与发布说明](plugins/turing-sync/README.md)。
+**公开内容可能长期保留在 Git 历史里。** 发布前请逐条去除个人信息、客户资料、凭据和敏感文件名。取消待发仅影响尚未发出的条目。只有普通空白 GitHub 仓库可单独确认创建网页模板。GitHub Pages 仍需在仓库设置里启用。详见 [连接、初始化与发布说明](plugins/turing-sync/README.md)。
 
 ## 从源码开发
 

@@ -97,35 +97,107 @@
       "items": [
         {
           "id": "three-d",
-          "name": "3D",
+          "name": "三维建模",
           "status": "available",
-          "description": "Blender、建模、材质、资产流程",
+          "description": "建模、拓扑检查与模型导出",
           "icon": "🧊",
           "pluginId": "turing-three-d"
         },
         {
           "id": "garment",
-          "name": "Garment",
+          "name": "服装设计",
           "status": "available",
           "description": "服装设计、版型、Marvelous Designer",
           "icon": "🧵",
           "pluginId": "turing-three-d"
         },
         {
-          "id": "unreal",
-          "name": "Unreal",
-          "status": "available",
-          "description": "UE、Shader、技术美术",
-          "icon": "🎮",
+          "id": "animation-rigging",
+          "name": "动画与绑定",
+          "status": "pending",
+          "description": "骨骼、蒙皮和角色动作",
+          "icon": "🦴",
           "pluginId": "turing-three-d"
         },
         {
-          "id": "game-dev",
-          "name": "GameDev",
-          "status": "available",
-          "description": "Godot、游戏设计、玩法与开发",
-          "icon": "🕹️",
+          "id": "materials-textures",
+          "name": "材质与贴图",
+          "status": "pending",
+          "description": "表面材质、UV 与纹理制作",
+          "icon": "🖌️",
           "pluginId": "turing-three-d"
+        },
+        {
+          "id": "unreal",
+          "name": "TuringTA 技术美术",
+          "status": "available",
+          "description": "实时材质、着色器与渲染性能",
+          "icon": "🎨",
+          "pluginId": "turing-three-d"
+        },
+        {
+          "id": "game-planning",
+          "name": "游戏策划",
+          "status": "pending",
+          "description": "玩法定位、系统规划与设计文档",
+          "icon": "🎮",
+          "pluginId": "turing-gamer"
+        },
+        {
+          "id": "gameplay",
+          "name": "玩法设计",
+          "status": "available",
+          "description": "交互规则、玩法原型与胜负条件",
+          "icon": "🎮",
+          "pluginId": "turing-gamer"
+        },
+        {
+          "id": "level-design",
+          "name": "关卡设计",
+          "status": "pending",
+          "description": "路线、空间节奏与关卡验证",
+          "icon": "🎮",
+          "pluginId": "turing-gamer"
+        },
+        {
+          "id": "game-balance",
+          "name": "数值系统",
+          "status": "pending",
+          "description": "成长曲线、经济与战斗平衡",
+          "icon": "🎮",
+          "pluginId": "turing-gamer"
+        },
+        {
+          "id": "game-programming",
+          "name": "游戏程序",
+          "status": "pending",
+          "description": "游戏逻辑、状态与存档实现",
+          "icon": "🎮",
+          "pluginId": "turing-gamer"
+        },
+        {
+          "id": "game-ai",
+          "name": "游戏 AI",
+          "status": "pending",
+          "description": "角色决策、寻路与行为测试",
+          "icon": "🎮",
+          "pluginId": "turing-gamer"
+        },
+        {
+          "id": "game-testing",
+          "name": "游戏测试",
+          "status": "pending",
+          "description": "可玩性、缺陷复现与回归验证",
+          "icon": "🎮",
+          "pluginId": "turing-gamer"
+        },
+        {
+          "id": "game-release",
+          "name": "打包与发行",
+          "status": "pending",
+          "description": "构建、安装验证与渠道交付",
+          "icon": "🎮",
+          "pluginId": "turing-gamer"
         }
       ]
     },
@@ -134,7 +206,7 @@
       "items": [
         {
           "id": "development",
-          "name": "Development",
+          "name": "软件开发",
           "status": "pending",
           "description": "编程规范、Git、测试、工程治理",
           "icon": "💻",
@@ -142,7 +214,7 @@
         },
         {
           "id": "web",
-          "name": "Web",
+          "name": "Web 开发",
           "status": "pending",
           "description": "网站、前端、交互、浏览器测试",
           "icon": "🌐",
@@ -158,10 +230,18 @@
         },
         {
           "id": "automation",
-          "name": "Automation",
+          "name": "自动化",
           "status": "pending",
           "description": "自动化、脚本与工作流",
           "icon": "🔧",
+          "pluginId": "turing-development"
+        },
+        {
+          "id": "engine-development",
+          "name": "TuringEngineer 引擎开发",
+          "status": "pending",
+          "description": "引擎内核、渲染后端与底层模块",
+          "icon": "⚙️",
           "pluginId": "turing-development"
         }
       ]

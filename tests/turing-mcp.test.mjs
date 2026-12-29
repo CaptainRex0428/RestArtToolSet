@@ -91,7 +91,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.4.5')
+  assert.equal(rpc[0].result.serverInfo.version,'0.4.6')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -146,7 +146,7 @@ test('the Sync setup guide routes specific questions to indexed, package-local r
   assert.equal(index.version,JSON.parse(fs.readFileSync(path.join(plugin,'requirements.json'),'utf8')).version)
   const queries=[
     ['setup',['搭建知识库','如何搭建我们的知识库','知识库搭建','从零建库']],
-    ['providers',['配置知识库','GitHub Pages','GitLab','WebDAV','自建 Git','空库初始化']],
+    ['providers',['配置知识库','GitHub Pages','GitLab','WebDAV','自建 Git','空库初始化','本机或挂载目录','SMB','SFTP','HTTPS API']],
     ['publish',['首条定稿','入库回执','项目授权','知识分类']],
     ['troubleshoot',['迁机','排障','镜像检索']]
   ]
@@ -178,6 +178,41 @@ test('the Sync setup guide routes specific questions to indexed, package-local r
   assert.match(read('publish'),/already_present/)
   const guide='plugins/turing-sync/'+route+'setup.md'
   assert.ok(fs.readFileSync(path.join(repo,'README.md'),'utf8').includes(guide+')'))
+})
+
+const guideRoutes=[
+  ['turing-distill','capability-builder','build',['工具搭建','搭建工具']],
+  ['turing-catalog','installation-planning','modes',['工具安装说明','安装说明']],
+  ['turing-catalog','tool-categorization','packages',['玩法设计']],
+  ['turing-sync','turing-sync','setup',['搭建知识库']]
+]
+test('tool building, installation and Hub guides resolve only to the selected indexed skill',()=>{
+  for(const [name,skill,file,topics] of guideRoutes){
+    const index=checkedIndex(path.join(repo,'plugins',name))
+    for(const topic of topics){
+      const hits=matchRefs(index,topic,id=>id===skill)
+      assert.ok(hits.some(x=>x.path==='skills/'+skill+'/references/'+file+'.md'),topic)
+      assert.ok(hits.every(x=>x.skillId===skill&&x.pluginId===name&&!('body' in x)))
+      assert.deepEqual(matchRefs(index,topic,()=>false),[])
+    }
+  }
+})
+
+nativeTest('installed guide searches are scoped separately from the tool and game packages',t=>{
+  const authors=['turing-distill','turing-catalog']
+  const {scope,call,packages,link,grant}=fixture(t,[...all,...authors])
+  packages.push(...authors)
+  link()
+  grant(projectId,['mcp','sync','distill','catalog'])
+  for(const [pluginId,skill,file,[query]] of guideRoutes){
+    const found=call('skill_find',{...scope,pluginId,query})
+    assert.ok(found.items?.some(x=>x.path==='skills/'+skill+'/references/'+file+'.md'),JSON.stringify(found))
+    assert.ok(found.items.every(x=>x.pluginId===pluginId&&!('body' in x)))
+  }
+  grant(projectId,['mcp','sync'])
+  for(const [pluginId,,,[query]] of guideRoutes.filter(([id])=>authors.includes(id))){
+    assert.deepEqual(call('skill_find',{...scope,pluginId,query}).items,[])
+  }
 })
 
 nativeTest('an installed Sync guide is searchable through scoped MCP and its example previews privately without a target',t=>{
@@ -471,6 +506,29 @@ nativeTest('a consumer uses the published 3D pack without authoring plugins or a
   assert.deepEqual(call('skill_find',args).items,[])
 })
 
+nativeTest('Gamer and 3D can both be installed but only the assigned package exposes its skills',t=>{
+  const game='turing-gamer',three='turing-three-d',skill='turing-game-dev'
+  const {scope,packages,link,grant,call,configure}=fixture(t,[...all,three,game])
+  link()
+  const assign=(id,items=[])=>{
+    configure({action:'assign',projectId,packages:[...packages,id],items})
+    grant(projectId,['sync','mcp','packs'])
+  }
+  const find=(pluginId,query)=>call('skill_find',{...scope,pluginId,query})
+  assign(three,['skill:turing-game-dev'])
+  assert.deepEqual(find(game,skill).items,[])
+  assert.deepEqual(find(game,'玩法设计').items,[])
+  assert.ok(find(three,'TuringTA').items.some(x=>x.skillId==='turing-unreal'))
+  assert.ok(!call('pack_resolve',{...scope,pluginId:three}).items.includes(skill))
+  assign(game)
+  assert.deepEqual(call('pack_resolve',{...scope,pluginId:game}).items,[skill])
+  const hits=find(game,skill)
+  assert.ok(hits.items.some(x=>x.skillId===skill&&x.pluginId===game),JSON.stringify(hits))
+  assert.ok(find(game,'玩法设计').items.some(x=>x.skillId===skill&&x.pluginId===game))
+  assert.deepEqual(find(three,'TuringTA').items,[])
+  assert.deepEqual(find(three,'three-d-material-review').items,[])
+})
+
 nativeTest('authoring previews are bound to their original plugin and project, without automatic saves',t=>{
   const authors=['turing-catalog','turing-distill']
   const {scope,packages,link,grant,call,configure,invoke,keeper}=fixture(t,[...all,...authors])
@@ -583,10 +641,10 @@ nativeTest('pending packages never pre-authorize a future skill on this or a sib
   grant(projectId,grants)
   const ready=resolve()
   assert.deepEqual(ready.items,[skill])
-  assert.equal(ready.pending.length,3)
+  assert.deepEqual(ready.pending,pack.slots.filter(s=>s.status==='pending').map(s=>s.skillId))
   assert.deepEqual(find().items.map(s=>s.skillId),[skill])
   assert.equal(resolve({root:second,projectId:'other'}).status,'approval_required')
-  assert.equal(call('pack_resolve',{...scope,pluginId:'turing-three-d'}).skills.length,8)
+  assert.equal(call('pack_resolve',{...scope,pluginId:'turing-three-d'}).skills.length,7)
   grant(projectId,['mcp','sync'])
   assert.equal(resolve().error,'GRANT_REQUIRED')
   assert.deepEqual(find().items,[])

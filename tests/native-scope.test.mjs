@@ -289,15 +289,16 @@ test('project config requires two valid roots at preview and apply, rollback rem
 
 test('optional package flags honor local grants, preserve unrelated data and roll back successive edits',async t=>{
   const {a,cfg,file}=fixture(t)
-  const program=userToml+config('distill','catalog','three-d')
+  const program=userToml+config('distill','catalog','three-d','gamer')
   fs.writeFileSync(cfg,program)
   const previous=fake+config('catalog')
   fs.mkdirSync(path.dirname(file),{recursive:true})
   fs.writeFileSync(file,previous)
-  await save({...link('A',a),packages:['turing-sync','three-d','turing-distill']})
+  await save({...link('A',a),packages:['turing-sync','three-d','game-dev','turing-distill']})
   await save(authorize('A','sync','packs'))
   const first=await accept(project(a))
   assert.equal(first.after['three-d'],true)
+  assert.equal(first.after.gamer,false)
   const disabled={id:'turing-three-d',status:'disabled'},ready={...disabled,status:'ready'}
   assert.equal(projectEnabled(disabled,a,'A'),true)
   const baseline=read(file)
@@ -319,7 +320,7 @@ test('optional package flags honor local grants, preserve unrelated data and rol
   await accept(rollback(a))
   assert.equal(read(file),previous)
   await accept(off)
-  assert.deepEqual(readRegistry().nativeDefaults.disabled,['turing-keeper','turing-sync','turing-distill','turing-catalog','turing-three-d'])
+  assert.deepEqual(readRegistry().nativeDefaults.disabled,['turing-keeper','turing-sync','turing-distill','turing-catalog','turing-three-d','turing-gamer'])
   await accept(restore)
   assert.equal(read(cfg),program)
 })

@@ -1,21 +1,21 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "skills": [
     {
       "skillId": "turing-sync",
       "entry": "SKILL.md",
       "description": "在用户要求搭建知识库、接入已有网站、配置 GitHub、GitLab、自建 Git SSH、WebDAV、本机或挂载目录、SMB、SFTP 或兼容的 HTTPS API、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。",
-      "fingerprint": "c6a486d06a5264f4da5393e9f780d569ec7385b437c18c7cc29f3f9b6335be79",
+      "fingerprint": "156dda3e2a441354b20661cdb42cd3be6698c0366165d4cf60198616c4123772",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 3084,
-          "sha256": "98e964327323b7c466edd4fdfe95c651c28ef1045658b2d9263a4d3b911f79e4",
+          "bytes": 3106,
+          "sha256": "c7ad081ea08f54d702f199331a42dd7a7eb42e5099a13c3e67726bd4de247aba",
           "links": [
             {
-              "label": "如何搭建知识库 · 怎么搭建知识库 · 帮我搭建知识库 · 如何搭建我们的知识库 · 知识库搭建 · 从零建库 · 架构图与插件安装",
+              "label": "如何搭建知识库 · 怎么搭建知识库 · 帮我搭建知识库 · 如何搭建我们的知识库 · 知识库搭建 · 从零建库 · 架构图与插件安装 · 八种存储方式",
               "path": "references/setup.md"
             },
             {
@@ -46,8 +46,8 @@
         },
         {
           "path": "references/setup.md",
-          "bytes": 5535,
-          "sha256": "0cf50a1e06ff919cc0777aaa4b319e1eb305ed95858b8ee0bbd2cbafa77e581a",
+          "bytes": 5840,
+          "sha256": "58388305394057c5c71b59bd645d2811dfc9435e06ccc1dd0a42a485d5b99c58",
           "links": [
             {
               "label": "私有文件夹交换",

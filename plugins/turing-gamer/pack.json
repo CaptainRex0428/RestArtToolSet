@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "turing-gamer",
+  "version": "0.1.0",
+  "index": "skill-index.json",
+  "skills": [
+    "turing-game-dev"
+  ],
+  "slots": [
+    {
+      "id": "game-planning",
+      "skillId": "turing-game-planning",
+      "status": "pending"
+    },
+    {
+      "id": "gameplay",
+      "skillId": "turing-game-dev",
+      "status": "active"
+    },
+    {
+      "id": "level-design",
+      "skillId": "turing-level-design",
+      "status": "pending"
+    },
+    {
+      "id": "game-balance",
+      "skillId": "turing-game-balance",
+      "status": "pending"
+    },
+    {
+      "id": "game-programming",
+      "skillId": "turing-game-programming",
+      "status": "pending"
+    },
+    {
+      "id": "game-ai",
+      "skillId": "turing-game-ai",
+      "status": "pending"
+    },
+    {
+      "id": "game-testing",
+      "skillId": "turing-game-testing",
+      "status": "pending"
+    },
+    {
+      "id": "game-release",
+      "skillId": "turing-game-release",
+      "status": "pending"
+    }
+  ],
+  "tools": [],
+  "extends": []
+}

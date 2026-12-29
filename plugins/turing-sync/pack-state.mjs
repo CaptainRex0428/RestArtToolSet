@@ -4,24 +4,31 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {inventory,text} from './installed.mjs'
-import {featurePackages,bundleDirections,skillIds,packSelection} from './project-policy.mjs'
+import {featurePackages,bundleDirections,directionSkill,skillIds,packSelection} from './project-policy.mjs'
 
+const legacy3D=['turing-three-d','turing-garment','turing-unreal','turing-game-dev','three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check']
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 const check=ok=>{if(!ok)throw Error('PACK_INVALID')}
 export function describeFeatures(dir,id,version,building=false){
   const doc=JSON.parse(text(path.join(dir,'pack.json'),65536))
   check(doc.schema===1&&doc.id===id&&doc.version===version&&Array.isArray(doc.skills))
   const active=doc.skills,pending=[]
-  // The first released package predates slots. It remains fully usable.
-  if(id==='turing-three-d'){
-    check(equal(active,skillIds(id)))
-    return {status:'active',active,pending}
+  // Verify the complete historical list, but only expose surviving 3D skills.
+  if(id==='turing-three-d'&&/^0\.1\.\d+$/.test(version)&&!Object.hasOwn(doc,'slots')){
+    check(equal(active,legacy3D))
+    const kept=active.filter(name=>name!=='turing-game-dev')
+    return {status:'partial',active:kept,pending:skillIds(id).filter(name=>!kept.includes(name))}
   }
-  const directions=bundleDirections[id]
+  const directions=[...bundleDirections[id]]
+  // Development 0.1.x was published before the engine slot existed.
+  if(id==='turing-development'&&/^0\.1\.\d+$/.test(version)&&doc.slots?.length===4){
+    directions.splice(directions.indexOf('engine-development'),1)
+    pending.push('turing-engine-development')
+  }
   check(doc.index==='skill-index.json'&&Array.isArray(doc.slots)&&doc.slots.length===directions.length)
   for(const direction of directions){
     const slot=doc.slots.find(item=>item.id===direction)
-    check(slot&&slot.skillId==='turing-'+direction&&['pending','active'].includes(slot.status))
+    check(slot&&slot.skillId===directionSkill(direction)&&['pending','active'].includes(slot.status))
     if(slot.status==='pending')pending.push(slot.skillId)
   }
   const sameMembers=list=>equal([...list].sort(),[...active].sort())
@@ -57,13 +64,12 @@ export function featureInventory(){
 }
 export function approvedItems(project,id){
   const assigned=packSelection(project,id).items
-  if(id==='turing-three-d')return assigned
   const approved=project.approvedSkills?.[id]
-  return assigned.filter(item=>Array.isArray(approved)&&approved.includes(item))
+  return assigned.filter(item=>id==='turing-three-d'&&legacy3D.includes(item)||Array.isArray(approved)&&approved.includes(item))
 }
 export function approvalSnapshot(project){
   const approved={}
-  const requested=featurePackages.filter(id=>id!=='turing-three-d'&&packSelection(project,id).items.length)
+  const requested=featurePackages.filter(id=>packSelection(project,id).items.some(k=>id!=='turing-three-d'||!legacy3D.includes(k)))
   if(requested.length){
     const {rows}=featureInventory()
     for(const id of requested){

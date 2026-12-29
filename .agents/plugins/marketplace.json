@@ -39,14 +39,20 @@
       "category": "Developer Tools"
     },
     {
+      "name": "turing-design",
+      "source": { "source": "local", "path": "./plugins/turing-design" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    },
+    {
       "name": "turing-three-d",
       "source": { "source": "local", "path": "./plugins/turing-three-d" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Developer Tools"
     },
     {
-      "name": "turing-design",
-      "source": { "source": "local", "path": "./plugins/turing-design" },
+      "name": "turing-gamer",
+      "source": { "source": "local", "path": "./plugins/turing-gamer" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Developer Tools"
     },

@@ -6,6 +6,7 @@ import {join} from 'node:path'
 import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {featurePackages,skillIds} from '../plugins/turing-sync/project-policy.mjs'
+import {describeFeatures} from '../plugins/turing-sync/pack-state.mjs'
 import {checkedIndex} from '../plugins/turing-sync/skill-index.mjs'
 import {fingerprint} from '../plugins/turing-sync/installed.mjs'
 
@@ -17,19 +18,19 @@ const save=(file,doc)=>fs.writeFileSync(file,JSON.stringify(doc))
 const approve=(input,{previewId,expiresAt})=>({...input,previewId,expiresAt,confirm:true})
 const method='Compare the heading with the draft. Keep the clearest verb.'
 
-test('seven business packages expose only filled slots and keep Sales separate',()=>{
-  const packages=featurePackages.filter(id=>id!=='turing-three-d')
+test('nine business packages expose only filled slots and keep Sales separate',()=>{
+  const packages=featurePackages
   const ids=[]
-  assert.equal(packages.length,7)
+  assert.equal(packages.length,9)
   for(const id of packages){
     const dir=join(source,'plugins',id)
     const pack=read(join(dir,'pack.json')),index=checkedIndex(dir)
-    assert.deepEqual(pack.slots.map(s=>s.skillId),skillIds(id))
-    assert.deepEqual(pack.skills,pack.slots.filter(s=>s.status==='active').map(s=>s.skillId))
+    assert.deepEqual(pack.slots.map(s=>s.skillId),skillIds(id).filter(k=>k.startsWith('turing-')))
+    assert.deepEqual(pack.skills.filter(k=>k.startsWith('turing-')),pack.slots.filter(s=>s.status==='active').map(s=>s.skillId))
     assert.deepEqual(index.skills.map(s=>s.skillId),[...pack.skills].sort())
-    ids.push(...skillIds(id))
+    ids.push(...pack.slots.map(s=>s.id))
   }
-  assert.equal(new Set(ids).size,19)
+  assert.equal(new Set(ids).size,33)
   assert.deepEqual(skillIds('turing-sales'),['turing-sales'])
   assert.ok(!skillIds('turing-operations').includes('turing-sales'))
 })
@@ -206,4 +207,23 @@ test('foreign paths, private proposals, tampering, stale versions, evidence and 
   grant()
   assert.equal(promote(apply).error,'STALE_PREVIEW')
   assert.equal(fingerprint(dir),before)
+})
+
+test('Development 0.1.1 remains readable without inventing a released engine skill',t=>{
+  const dir=fs.mkdtempSync(join(os.tmpdir(),'legacy-development-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const id='turing-development',version='0.1.1'
+  const doc=read(join(source,'plugins',id,'pack.json'))
+  doc.version=version
+  doc.slots=doc.slots.filter(s=>s.id!=='engine-development')
+  fs.mkdirSync(join(dir,'.codex-plugin'))
+  save(join(dir,'.codex-plugin/plugin.json'),{name:id,version})
+  save(join(dir,'pack.json'),doc)
+  save(join(dir,'skill-index.json'),{schema:1,pluginId:id,version,skills:[]})
+  const result=describeFeatures(dir,id,version)
+  assert.equal(result.status,'pending')
+  assert.deepEqual(result.active,[])
+  assert.ok(result.pending.includes('turing-engine-development'))
+  save(join(dir,'pack.json'),{...doc,version:'0.2.0'})
+  assert.throws(()=>describeFeatures(dir,id,'0.2.0',true),/PACK_INVALID/)
 })

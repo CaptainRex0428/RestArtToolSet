@@ -72,7 +72,9 @@ History stores up to 20 local snapshots subject to a size cap. Recovery uses the
 
 ## Direction preselection
 
-Assigning a pending direction stores the selection. The local packs grant snapshots only active, installed members of slotted packages in `approvedSkills`. A later activation does not expand this grant. Review and authorize again on each affected project and device. The snapshot stays local and is invalidated along with grants. The existing 3D pilot retains its original assignment model.
+Assigning a pending direction stores the selection. The local packs grant snapshots only active, installed members of slotted packages in `approvedSkills`. A later activation does not expand this grant. Review and authorize again on each affected project and device. The snapshot stays local and is invalidated along with grants. The seven retained 3D skills keep their original assignment model. New 3D directions need explicit local approval.
+
+Game development has moved to `turing-gamer`. Legacy `game-dev` and `skill:turing-game-dev` selections are retained for review only. To select gameplay, assign `skill:turing-gameplay` or the `gameplay` direction and approve the installed skill locally. The actual skill ID remains `turing-game-dev`, so exclusions still use `exclude:turing-game-dev`. An old 3D assignment cannot grant Gamer access.
 
 ## Structure preference
 

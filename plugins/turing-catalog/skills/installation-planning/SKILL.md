@@ -7,7 +7,7 @@ description: "预览一次业务包和配套工具的安装，解释轻量、标
 
 按当前问题选读一项。
 
-- [比较模式和预览安装](references/modes.md)
+- [工具安装说明 · 比较模式和预览安装](references/modes.md)
 - [确认、安装与验证](references/confirm.md)
 
 仅处理本次请求，默认留在项目内。

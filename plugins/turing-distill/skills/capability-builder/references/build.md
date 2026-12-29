@@ -6,6 +6,13 @@ Review [the candidate checklist](test.md). The preview writes nothing. After exp
 
 Only for an explicit contribution request, look up the exact id, version and sha256 in distill_search. Resolve the authorized rootIndex. For sync_contribution_preview supply projectId, destination and review with scope, tests and candidate containing id, version, sha256 and rootIndex. Omit ids. Identify any user-provided test statements as such. When using turing_contribution_preview also supply root, and allRoots=true only for an explicitly authorized multi-root review. Review the proposed diff without submitting anything.
 
+## 搭建工具时如何复用项目里的成熟方案
+
+1. 先核对交付物和使用条件。要复用项目里的脚本或方法，选取已验证的实现和测试。若工具来自外部，保留原作者、来源、版本和许可，把关联和安装计划交给 Catalog。不要将第三方软件直接装进技能目录。
+2. 确定业务包和方向。例如 Godot 输入测试归 Turing Gamer 的玩法设计，Unreal 材质检查归 Turing 3D 的 TuringTA，引擎内部模块归 Development 的 TuringEngineer。待蒸馏方向只留候选，不能当成已有技能。
+3. 用下表的字段记录可复用实现。候选阶段只生成一个自包含文件。把实现和操作步骤直接写在正文中，不插入链接，也不引用其他文件。保留正常样例、错误输入、预期结果和回退步骤。
+4. 在隔离项目复测。只授权一项时，检查同包其他项和另一项目都不能调用。更新前后核对原有项目证据、工具引用和执行路径。正式晋级后，由包维护者把长步骤拆到 references，把可重复执行的检查放进 scripts，在入口按相对路径引用。更新包版本，重建索引并验证独立安装。
+
 ## 把成熟方案带到下一个工程
 
 在 candidate.solution 中传以下文本字段。优先使用已复测的版本，注明舍弃其它方案的原因。只传可分发的实现和必要说明，文件路径、行号与哈希由本机 citations 复核。

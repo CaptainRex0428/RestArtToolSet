@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-catalog",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "skills": [
     {
       "skillId": "compatibility-review",
@@ -77,15 +77,15 @@
       "skillId": "installation-planning",
       "entry": "SKILL.md",
       "description": "预览一次业务包和配套工具的安装，解释轻量、标准、完整模式与确认后的验证步骤。",
-      "fingerprint": "57db0e0d563938deaa6aa5ef11ad8ed5a0cad664536f3b13278c914903f1b620",
+      "fingerprint": "556e2da3a918c8447c570fee9bd869daa2fada0b47d5c8c8edef239ee3eeeda5",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 492,
-          "sha256": "8418e6dab7076c0a7c8d1806f872785e18e4e93955e6fb159c1bebd31d666288",
+          "bytes": 514,
+          "sha256": "fa1618a91bff4129b8fb6f17ca27e0e05df5af01dbd294baa61b496dd5a171e7",
           "links": [
             {
-              "label": "比较模式和预览安装",
+              "label": "工具安装说明 · 比较模式和预览安装",
               "path": "references/modes.md"
             },
             {
@@ -96,8 +96,8 @@
         },
         {
           "path": "references/modes.md",
-          "bytes": 833,
-          "sha256": "5678dfc0fcde1dd48091cc5fed711c05d6a87b660b99e31c9682aee86789ce4f",
+          "bytes": 1425,
+          "sha256": "4c9dabb26765921fc2244edfae0d9ee5b4675809cc58a43d6a76996b30806dd5",
           "links": []
         },
         {
@@ -147,15 +147,15 @@
       "skillId": "tool-categorization",
       "entry": "SKILL.md",
       "description": "把已审核的工具分到对应业务包，区分标准安装、可选配置和解除关联。",
-      "fingerprint": "6b227008fc72b897b525f49f1efd96cd81f10a4d40e6bfbd1751cf244967988d",
+      "fingerprint": "f9b58e8ffe98334cd6cc9bafb77613458d59b5f40e9164ca0603403075ad518c",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 486,
-          "sha256": "342c3358d026a840023be433bee33ae80b151d4640dea2564663d10853d3a393",
+          "bytes": 532,
+          "sha256": "d7fe1f6782219ee2602939b56c0341f3978af0a9e97a0efacf14b93157146106",
           "links": [
             {
-              "label": "八个业务包与方向对照",
+              "label": "九个业务包与方向对照 · 玩法设计 · TuringTA · TuringEngineer",
               "path": "references/packages.md"
             },
             {
@@ -166,8 +166,8 @@
         },
         {
           "path": "references/packages.md",
-          "bytes": 975,
-          "sha256": "2ddf3d8adf877d3335a568fb64358f79325c6702f5167d7e3346f397b7b22916",
+          "bytes": 1568,
+          "sha256": "13f79d972a376d72ea9e611fb90830a0613249652d6b99062cc185df992b6f9b",
           "links": []
         },
         {

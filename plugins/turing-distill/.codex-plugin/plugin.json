@@ -1,6 +1,6 @@
 {
   "name": "turing-distill",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "检查已授权的项目文件，追踪依赖，提炼可复用的方法，预览可回退的项目适配。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

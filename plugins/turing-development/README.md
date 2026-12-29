@@ -4,9 +4,10 @@
 
 | 方向 | 技能 ID |
 | --- | --- |
-| 工程开发 | `turing-development` |
-| 网站开发 | `turing-web` |
-| AI 工程 | `turing-ai-engineering` |
+| 软件开发 | `turing-development` |
+| Web 开发 | `turing-web` |
+| AI Engineering | `turing-ai-engineering` |
 | 自动化 | `turing-automation` |
+| TuringEngineer 引擎开发 | `turing-engine-development` |
 
 `pack.json` 中的 `pending` 表示内容待蒸馏，暂时无法调用。更新后，只有标为 `active` 且项目已分配、已授权的技能才能通过 RestArtToolSet 调用。

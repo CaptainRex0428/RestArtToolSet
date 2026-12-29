@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {packageIds,packageName,featurePackages,skillIds} from '../plugins/turing-sync/project-policy.mjs'
+import {packageIds,packageName,featurePackages,skillIds,bundleDirections} from '../plugins/turing-sync/project-policy.mjs'
 import {checkedIndex} from '../plugins/turing-sync/skill-index.mjs'
 import {catalog} from '../plugins/turing-keeper/knowledge-contract.mjs'
 import {validateManifest,inspectManifest,compareVersion} from '../plugins/turing-sync/requirements.mjs'
@@ -45,7 +45,9 @@ function setup(t) {
 
 test('installed packages and stable direction IDs share eight scenarios without advertising future packages',()=>{
   const listed=json(path.join(root,'.agents/plugins/marketplace.json')).plugins.map(x=>x.name).sort()
-  assert.equal(packageIds.length,14)
+  assert.equal(packageIds.length,15)
+  assert.equal(featurePackages.length,9)
+  assert.ok(featurePackages.includes('turing-gamer'))
   assert.equal(new Set(listed).size,listed.length)
   assert.deepEqual(listed,[...packageIds].sort())
   for(const id of ['turing-keeper','turing-manager','turing-mcp','turing-sync'])assert.ok(listed.includes(id))
@@ -53,8 +55,12 @@ test('installed packages and stable direction IDs share eight scenarios without 
   assert.equal(data.schema,1)
   assert.deepEqual(data.categories.map(c=>c.name),catalog.scenarios)
   const items=data.categories.flatMap(c=>c.items)
-  assert.equal(new Set(items.map(i=>i.id)).size,30)
-  assert.equal(items.length,30)
+  assert.equal(new Set(items.map(i=>i.id)).size,40)
+  assert.equal(items.length,40)
+  const directions=items.filter(i=>i.pluginId)
+  assert.equal(directions.length,33)
+  assert.equal(directions.filter(i=>i.status==='pending').length,29)
+  assert.deepEqual(directions.filter(i=>i.status==='available').map(i=>i.id).sort(),['gameplay','garment','three-d','unreal'])
   assert.deepEqual([...new Set(items.filter(i=>i.status!=='entry').map(i=>i.pluginId||i.id))].sort(),listed)
   for(const row of items.filter(i=>i.status!=='entry')){
     assert.equal(row.pluginId??row.id,packageName(row.id))
@@ -64,7 +70,7 @@ test('installed packages and stable direction IDs share eight scenarios without 
   assert.deepEqual(items.filter(i=>i.status==='entry').map(i=>i.name),['AI Hub'])
   assert.ok(items.every(i=>i.name && i.description && Object.keys(i).sort().join(',')===(i.pluginId?'description,icon,id,name,pluginId,status':'description,icon,id,name,status')))
   const tree=items.map(item=>item.icon+' '+item.name+'='+item.description).join('；')
-  assert.equal(hash(tree),'6de2ba96a7a638b8cbfc9d11f2c0f99a34325dec10801aa437cb073c091b0df7')
+  assert.equal(hash(tree),'4ed72d27c08b5dcc409779d56b2ae3dcbe87edf6714f5163169fba727821d752')
   const readme=fs.readFileSync(path.join(root,'README.md'),'utf8')
   for (const group of data.categories) {
     const projection=group.items.map(item=>item.icon+' '+item.name+' · '+item.description).join('<br>')
@@ -86,12 +92,12 @@ test('installed packages and stable direction IDs share eight scenarios without 
       const pack=json(path.join(dir,'pack.json'))
       assert.equal(pack.id,name)
       assert.equal(pack.index,'skill-index.json')
-      if(name==='turing-three-d')assert.deepEqual(pack.skills,skillIds(name))
-      else {
-        assert.deepEqual(pack.slots.map(x=>x.skillId).sort(),[...skillIds(name)].sort())
-        assert.deepEqual([...pack.skills].sort(),pack.slots.filter(x=>x.status==='active').map(x=>x.skillId).sort())
-        if(!pack.skills.length)assert.ok(!meta.skills&&!fs.existsSync(path.join(dir,'skills')))
-      }
+      const helpers=name==='turing-three-d'?['three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check']:[]
+      assert.deepEqual(pack.slots.map(s=>s.id),bundleDirections[name])
+      assert.deepEqual([...pack.slots.map(s=>s.skillId),...helpers].sort(),[...skillIds(name)].sort())
+      assert.deepEqual([...pack.skills].sort(),[...pack.slots.filter(s=>s.status==='active').map(s=>s.skillId),...helpers].sort())
+      if(!pack.skills.length)assert.ok(!meta.skills&&!fs.existsSync(path.join(dir,'skills')))
+      if(name==='turing-gamer')assert.deepEqual(pack.skills,['turing-game-dev'])
       assert.deepEqual(index.skills.map(s=>s.skillId).sort(),[...pack.skills].sort())
     }else checkers.add(hash(fs.readFileSync(path.join(dir,'requirements.mjs'))))
   }

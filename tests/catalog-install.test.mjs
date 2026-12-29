@@ -58,7 +58,7 @@ async function setup(t,options={}){
     await save({action:'link',projectId,sidebarId:projectId,name:projectId,roots:[root],packages:['turing-sync','turing-catalog']})
     await save({action:'authorize',projectId,grants:['catalog','sync','install']})
   }
-  const market=join(flags.CODEX_HOME,'.tmp/marketplaces/restart-toolset'),version='0.1.0'
+  const market=join(flags.CODEX_HOME,'.tmp/marketplaces/restart-toolset'),version='0.2.0'
   const ids=[pluginId,otherPack]
   write(join(market,'.agents/plugins/marketplace.json'),{name:'restart-toolset',plugins:ids.map(name=>({
     name,source:{source:'local',path:'./plugins/'+name},policy:{installation:'AVAILABLE',authentication:'ON_INSTALL'}
@@ -71,17 +71,13 @@ async function setup(t,options={}){
   }
   for(const id of ids){
     const folder=join(market,'plugins',id)
-    write(join(folder,'.codex-plugin/plugin.json'),{name:id,version})
+    write(join(folder,'.codex-plugin/plugin.json'),{name:id,version,skills:'./skills/'})
     write(join(folder,'requirements.json'),{plugin:id,schema:1,version})
-    write(join(folder,'pack.json'),{schema:1,id,version,skills:skillIds(id),tools:id===pluginId?(options.tools??[]):[]})
-    if(id===otherPack){
-      const skills=skillIds(id)
-      write(join(folder,'.codex-plugin/plugin.json'),{name:id,version,skills:'./skills/'})
-      write(join(folder,'pack.json'),{schema:1,id,version,skills,tools:[],index:'skill-index.json',
-        slots:skills.map(skillId=>({id:skillId.slice(7),skillId,status:'active'}))})
-      write(join(folder,'skill-index.json'),{schema:1,pluginId:id,version,skills:skills.map(skillId=>({skillId}))})
-      for(const skillId of skills)write(join(folder,'skills',skillId,'SKILL.md'),'isolated fixture')
-    }
+    const {skills,slots}=id===pluginId?JSON.parse(fs.readFileSync(join(repo,'plugins',id,'pack.json'),'utf8')):{
+      skills:skillIds(id),slots:skillIds(id).map(skillId=>({id:skillId.slice(7),skillId,status:'active'}))}
+    write(join(folder,'pack.json'),{schema:1,id,version,skills,slots,tools:id===pluginId?(options.tools??[]):[],index:'skill-index.json'})
+    write(join(folder,'skill-index.json'),{schema:1,pluginId:id,version,skills:skills.map(skillId=>({skillId}))})
+    for(const skillId of skills)write(join(folder,'skills',skillId,'SKILL.md'),'isolated fixture')
     if(!options.missing)add(null,id)
   }
   const bind=(project,record=demo(),packs=[pluginId])=>{
@@ -155,7 +151,7 @@ test('MCP and CLI only see the assigned project and only expose three operations
   const calls=[{method:'initialize'},{method:'tools/list'},...([a,b,{...b,root:a.root}].map(args=>({method:'tools/call',params:{name:'catalog_status',arguments:args}})))]
   const out=command('mcp',calls.map((r,i)=>JSON.stringify({...r,id:i+1,jsonrpc:'2.0'})).join('\n')+'\n')
     .trim().split('\n').map(s=>JSON.parse(s).result)
-  assert.equal(out[0].serverInfo.version,'0.2.2')
+  assert.equal(out[0].serverInfo.version,'0.2.3')
   assert.match(out[0].instructions,/turing_search.*sync_git_refresh.*entryId/)
   assert.ok(out[1].tools[0].annotations.readOnlyHint)
   assert.equal(out[1].tools[0].inputSchema.properties.handoff.properties.knowledgeRequested.const,true)

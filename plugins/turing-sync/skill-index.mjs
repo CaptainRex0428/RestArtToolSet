@@ -48,7 +48,7 @@ function references(file,body){
 export function buildIndex(dir){
   const plugin=JSON.parse(text(path.join(dir,'.codex-plugin/plugin.json'),65536))
   requireIndex(id(plugin.name)&&typeof plugin.version==='string')
-  if(featurePackages.includes(plugin.name)&&plugin.name!=='turing-three-d'){
+  if(featurePackages.includes(plugin.name)){
     const features=describeFeatures(dir,plugin.name,plugin.version,true)
     if(!features.active.length)return {schema:1,pluginId:plugin.name,version:plugin.version,skills:[]}
   }
@@ -91,7 +91,7 @@ export function checkedIndex(dir){
 }
 
 const words=q=>q.normalize('NFKC').toLowerCase().match(/[\p{Script=Han}]+|[\p{L}\p{N}]+/gu)??[]
-const aliases={'three-d':'3D 三维',sales:'销售',design:'设计',development:'开发',operations:'机构管理',career:'简历求职',education:'教学',media:'影音自媒体'}
+const aliases={gamer:'游戏 玩法 Godot','three-d':'3D 三维',sales:'销售',design:'设计',development:'开发',operations:'机构管理',career:'简历求职',education:'教学',media:'影音自媒体'}
 export function matchRefs(index,query,allow){
   const terms=words(query)
   requireIndex(terms.length>0)

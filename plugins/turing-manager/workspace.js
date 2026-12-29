@@ -195,21 +195,25 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  function grants(p){return p.grants.map(k=>label(grantLabels,k)).join('、')||'未授权'}
  const skillTitles={
   'turing-design':'视觉设计','turing-writing':'写作与润色','turing-image':'图像制作','turing-presentation':'演示与可视化',
-  'turing-three-d':'三维创作','turing-garment':'服装与版型','turing-unreal':'Unreal 技术美术','turing-game-dev':'游戏开发',
+  'turing-three-d':'三维建模','turing-garment':'服装设计','turing-animation-rigging':'动画与绑定','turing-materials-textures':'材质与贴图','turing-unreal':'TuringTA 技术美术',
+  'turing-game-planning':'游戏策划','turing-game-dev':'玩法设计','turing-level-design':'关卡设计','turing-game-balance':'数值系统',
+  'turing-game-programming':'游戏程序','turing-game-ai':'游戏 AI','turing-game-testing':'游戏测试','turing-game-release':'打包与发行',
   'three-d-blender-bridge':'Blender 连接','three-d-model-review':'模型检查','three-d-material-review':'材质检查','three-d-export-check':'导出检查',
-  'turing-development':'工程开发','turing-web':'网站与前端','turing-ai-engineering':'AI 工程','turing-automation':'自动化',
+  'turing-development':'软件开发','turing-web':'Web 开发','turing-ai-engineering':'AI Engineering','turing-automation':'自动化','turing-engine-development':'TuringEngineer 引擎开发',
   'turing-media':'自媒体运营','turing-video':'视频制作','turing-audio':'音频制作','turing-education':'教学与课程',
   'turing-exam':'考试与题库','turing-research':'研究与分析','turing-operations':'机构运营','turing-project':'项目管理',
   'turing-governance':'文件与权限治理','turing-sales':'销售与客户沟通','turing-career':'简历与求职'
  }
  const packOn=(p,pack)=>p.packages.includes(pack.id)||p.items.includes('plugin:'+pack.id)
- const skillOn=(p,pack,id)=>!p.items.includes('exclude:'+id)&&(packOn(p,pack)||p.items.includes('skill:'+id)||id.startsWith('turing-')&&p.packages.includes(id.slice(7)))
+ // New Gamer assignments use gameplay, never the old 3D selection token.
+ const choice=id=>id==='turing-game-dev'?'turing-gameplay':id
+ const skillOn=(p,pack,id)=>!p.items.includes('exclude:'+id)&&(packOn(p,pack)||p.items.includes('skill:'+choice(id))||id.startsWith('turing-')&&p.packages.includes(choice(id).slice(7)))
  const business=()=>packs.filter(k=>k.feature)
  const featureItems=(p,pack)=>pack.skills.filter(id=>skillOn(p,pack,id))
  const skillLabel=(pack,id)=>skillTitles[id]||pack.labels?.[id]?.name||id
  function approved(p,pack,id){
   return p.grants?.includes('packs')&&skillOn(p,pack,id)&&pack.features.active.includes(id)&&
-   (pack.id==='turing-three-d'||p.approvedSkills?.[pack.id]?.includes(id))
+   (pack.id==='turing-three-d'&&['turing-three-d','turing-garment','turing-unreal','three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check'].includes(id)||p.approvedSkills?.[pack.id]?.includes(id))
  }
  function itemStatus(p,pack,id){
   if(pack.features.pending.includes(id))return '待蒸馏'
@@ -229,6 +233,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   return '<div class="ws-bundle" data-pack="'+esc(pack.id)+'" data-whole="'+packOn(p,pack)+'">'+
    '<details><summary title="'+esc(pack.id)+'">'+esc(pending?pack.name+' · 待蒸馏':title)+' · <span data-count>'+count+'/'+pack.skills.length+'</span></summary>'+
    (pack.status==='ready'?'':caption(pack.status==='disabled'?'插件已关闭，分配不会启用插件。':'本机未安装。可以先分配，安装和授权后才能使用。'))+
+   (pack.id==='turing-gamer'?caption('旧版 3D 的游戏授权不会转到 Gamer。请在这里选择玩法设计，保存分配后再核对本机授权。'):'')+
    '<div class="ws-checks">'+members+'</div></details>'+
    '<label class="ws-tick ws-all" title="全选或全部取消"><input type="checkbox" name="wsWhole" aria-label="'+esc(title)+' 全选" value="'+esc(pack.id)+'" '+(count===pack.skills.length?'checked':'')+'>All</label></div>'
  }
@@ -253,7 +258,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    const versions=[...new Set([pinned,pack?.version].filter(s=>s&&s!=='market'))]
    return select('wsVersion-'+id,(pack?.name||id)+' 版本',[['',p.projectId?'沿用个人偏好':'默认跟随市场'],['market','跟随市场'],...versions.map(v=>[v,'指定 '+v])],pinned)
   }).join('')
-  const controlled=new Set(business().flatMap(pack=>[pack.id,...pack.skills.filter(s=>s.startsWith('turing-')).map(s=>s.slice(7))]))
+  const controlled=new Set(business().flatMap(pack=>[pack.id,...pack.skills.filter(s=>s.startsWith('turing-')).map(s=>choice(s).slice(7))]))
   const options=[...new Set([...packs.filter(x=>!x.feature).map(x=>x.id),...p.packages.filter(x=>!controlled.has(x))])]
   const choices=options.map(id=>{
    const entry=packs.find(x=>x.id===id)
@@ -262,7 +267,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   }).join('')
   const features=business().length?'<h4>业务功能包</h4>'+caption('点 All 全选或取消，横杠表示只选了部分。待蒸馏的方向可以预选，装好新技能后请重新授权。下方显示已保存的授权状态。')+business().map(k=>packEditor(p,k)).join(''):''
   const ops=Object.keys(operationLabels)
-  const featureManaged=new Set(business().flatMap(k=>['plugin:'+k.id,...k.skills.flatMap(s=>['skill:'+s,'exclude:'+s])]))
+  const featureManaged=new Set(business().flatMap(k=>['plugin:'+k.id,...k.skills.flatMap(s=>['skill:'+choice(s),'exclude:'+s])]))
   const local=packs.filter(p=>!p.feature).map(p=>'plugin:'+p.id)
   return '<h4>基础插件</h4>'+caption('Manager 是本机控制台，不能分配给项目。')+'<div class="ws-plugins">'+(choices||caption('未能核实市场清单，请核对本机版本。'))+'</div>'+features+'<details><summary>版本偏好</summary>'+caption('项目默认沿用个人偏好。要指定版本或跟随市场，请先选对应整包或单项。这里只记录版本要求，不会切换插件，也不保证 Codex 能为不同项目同时运行不同版本。')+'<div class="ws-row">'+versions+'</div></details><h4>单项</h4><div class="ws-row">'+
    '<input id="wsItem" list="wsLocalList" placeholder="搜索本机清单或输入 skill:编号" aria-label="选择单项"><datalist id="wsLocalList">'+local.map(x=>option(x,x,'')).join('')+'</datalist>'+button('additem','加入列表')+'</div>'+
@@ -280,15 +285,15 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    const group=$('wsBody').querySelector('[data-pack="'+pack.id+'"]')
    const members=[...group.querySelectorAll('[name=wsSkill]')]
    const whole=group.dataset.whole==='true'
-   const owns=i=>i==='plugin:'+pack.id||pack.skills.some(k=>i==='skill:'+k||i==='exclude:'+k)
+   const owns=i=>i==='plugin:'+pack.id||pack.skills.some(k=>i==='skill:'+choice(k)||i==='exclude:'+k)
    if(items.some(owns))throw Error('INPUT')
    // Round-trip old short direction IDs unchanged. Only convert edited groups.
    if(whole===packOn(prior,pack)&&members.every(x=>x.checked===skillOn(prior,pack,x.value))){
-    packages.push(...prior.packages.filter(i=>i===pack.id||pack.skills.includes('turing-'+i)))
+    packages.push(...prior.packages.filter(i=>i===pack.id||pack.skills.some(id=>choice(id)==='turing-'+i)))
     items.push(...prior.items.filter(owns))
    }else{
     if(whole)packages.push(pack.id)
-    for(const x of members)if(whole!==x.checked)items.push((whole?'exclude:':'skill:')+x.value)
+    for(const x of members)if(whole!==x.checked)items.push(whole?'exclude:'+x.value:'skill:'+choice(x.value))
    }
   }
   for(const el of $('wsBody').querySelectorAll('select[id^=wsVersion-]')){

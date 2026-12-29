@@ -7,9 +7,10 @@ import {buildIndex,checkedIndex,matchRefs} from '../plugins/turing-sync/skill-in
 import {run} from '../plugins/turing-sync/sync.mjs'
 import {hash,canonical} from '../plugins/turing-sync/scan.mjs'
 import {inventory} from '../plugins/turing-sync/installed.mjs'
-import {installAccess,packAccess,skillIds,featureIds,packageName,packSelection} from '../plugins/turing-sync/project-policy.mjs'
+import {installAccess,packAccess,featureIds,packageName,packSelection} from '../plugins/turing-sync/project-policy.mjs'
 
 const pluginId='turing-three-d',skillId='three-d-model-review',projectId='studio'
+const legacySkills=['turing-three-d','turing-garment','turing-unreal','turing-game-dev','three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check']
 const write=(dir,file,body)=>{
   const dest=path.join(dir,file)
   fs.mkdirSync(path.dirname(dest),{recursive:true})
@@ -45,8 +46,8 @@ async function fixture(t){
     const source=path.join(market,'plugins',pluginId)
     write(source,'.codex-plugin/plugin.json',{name:pluginId,version})
     write(source,'requirements.json',{schema:1,plugin:pluginId,version})
-    write(source,'pack.json',{schema:1,id:pluginId,version,skills:skillIds(pluginId),extends:[],tools:[]})
-    for(const id of skillIds(pluginId))write(source,'skills/'+id+'/SKILL.md',id===skillId?body:id)
+    write(source,'pack.json',{schema:1,id:pluginId,version,skills:legacySkills,extends:[],tools:[]})
+    for(const id of legacySkills)write(source,'skills/'+id+'/SKILL.md',id===skillId?body:id)
     const cache=path.join(codex,'plugins/cache/restart-toolset',pluginId,version)
     fs.cpSync(source,cache,{recursive:true})
     return cache
@@ -63,7 +64,7 @@ test('a local installation does not grant package access, grants do not follow d
   assert.throws(resolve,/NOT_AUTHORIZED/)
   await authorize('packs','sync')
   assert.throws(()=>installAccess(root,projectId,pluginId),/NOT_AUTHORIZED/)
-  assert.equal(resolve().items.length,8)
+  assert.equal(resolve().items.length,7)
   assert.throws(()=>packAccess(second,projectId,pluginId),/NOT_AUTHORIZED/)
   assert.throws(()=>packAccess(root,projectId,'turing-web'),/NOT_AUTHORIZED|NOT_ASSIGNED/)
   await save({action:'link',projectId:'other',sidebarId:'other',name:'Other',roots:[root],packages:[pluginId]})
@@ -110,7 +111,7 @@ test('organization defaults, locked rules, stale local edits and upstream change
   const original=fs.readFileSync(file)
   version('0.1.1','first')
   assert.equal(resolve().status,'ready')
-  version('0.2.0','changed')
+  version('0.1.2','changed')
   assert.equal(resolve().conflicts[0].reason,'PACK_VERSION_MISMATCH')
   assert.ok(fs.readFileSync(file).equals(original))
   assert.equal(fs.readFileSync(path.join(cache,'skills',skillId,'SKILL.md'),'utf8'),'first')
@@ -146,15 +147,16 @@ test('reverse contributions preserve provenance and reject stale reviews, exposi
   await assert.rejects(apply(next),/NOT_AUTHORIZED/)
 })
 
-test('all 23 existing direction IDs survive consolidation, grants never expand to a sibling',()=>{
-  assert.equal(featureIds.length,23)
-  assert.equal(new Set(featureIds.map(packageName)).size,8)
+test('all 33 directions map to nine packages, grants never expand to a sibling',()=>{
+  assert.equal(featureIds.length,33)
+  assert.equal(new Set(featureIds.map(packageName)).size,9)
   for(const slug of featureIds){
     const pack=packageName(slug)
     const one=packSelection({packages:[slug],items:[]},pack)
-    assert.deepEqual(one.items,['turing-'+slug])
-    const whole=packSelection({packages:[pack],items:['exclude:turing-'+slug]},pack)
-    assert.ok(!whole.items.includes('turing-'+slug))
+    const skill=slug==='gameplay'?'turing-game-dev':'turing-'+slug
+    assert.deepEqual(one.items,[skill])
+    const whole=packSelection({packages:[pack],items:['exclude:'+skill]},pack)
+    assert.ok(!whole.items.includes(skill))
   }
   assert.deepEqual(packSelection({packages:['writing','image'],items:[]},'turing-design').items,['turing-writing','turing-image'])
   assert.notEqual(packageName('sales'),packageName('operations'))
@@ -162,7 +164,7 @@ test('all 23 existing direction IDs survive consolidation, grants never expand t
 test('nested topic lookup returns only granted references, hashes nested edits and rejects unsafe or missing links',async t=>{
   const {root,source,cache}=await fixture(t)
   const material='three-d-material-review',dir='skills/'+material+'/'
-  for(const id of skillIds(pluginId)){
+  for(const id of legacySkills){
     const body='---\nname: '+id+'\ndescription: '+(id===material?'材质检查':'无关方向')+'\n---\n'
     write(source,'skills/'+id+'/SKILL.md',body+(id===material?'[检查步骤](references/inspect.md)':'No links.'))
   }
@@ -195,7 +197,7 @@ test('nested topic lookup returns only granted references, hashes nested edits a
     assert.throws(()=>buildIndex(source))
   }
   fs.rmSync(dest)
-  fs.linkSync(path.join(source,'pack.json'),dest)
+  fs.linkSync(write(root,'external.md','not a package reference'),dest)
   assert.throws(()=>buildIndex(source),/SKILL_INDEX_INVALID/)
 })
 
@@ -252,4 +254,19 @@ test('a selected local review includes an actual diff, evidence and original lay
   assert.match(next.review.files[0].diff.added[0],/new rule/)
   fs.writeFileSync(file,'password: SAMPLE_VALUE')
   await assert.rejects(preview({review,ids}),/PRIVATE_UNSAFE/)
+})
+
+test('legacy 3D choices, version pins and exclusions cannot enable Gamer or new 3D slots',async t=>{
+  const {root,resolve}=await fixture(t)
+  const legacy='turing-game-dev',gamer='turing-gamer'
+  for(const [packages,items] of [[['game-dev'],[]],[[],['skill:'+legacy]]]){
+    await assign(['turing-sync',...packages],[...items,'version:turing-three-d@0.1.0'])
+    await assert.rejects(authorize('sync','packs'),/PACKAGE_NOT_ASSIGNED/)
+  }
+  await assign(['turing-sync',pluginId,'game-dev'],['skill:'+legacy])
+  await authorize('sync','packs')
+  assert.deepEqual(resolve().items,legacySkills.filter(id=>id!==legacy))
+  assert.throws(()=>packAccess(root,projectId,gamer),/PACKAGE_NOT_ASSIGNED/)
+  assert.deepEqual(packSelection({packages:[gamer],items:['exclude:'+legacy]},gamer).items.includes(legacy),false)
+  assert.deepEqual(packSelection({packages:[],items:['skill:turing-gameplay']},gamer).items,[legacy])
 })

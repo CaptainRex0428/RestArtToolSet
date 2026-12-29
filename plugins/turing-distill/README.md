@@ -1,4 +1,4 @@
-# Turing Distill 0.2.3
+# Turing Distill 0.2.4
 
 想从现有项目提炼可复用的方法，先在 Manager 的「工程配置」里选中 Codex 侧边栏项目，关联本机目录，分配 Distill 并授予本机权限。插件使用 Node.js 22.13.0 或更高版本。检查文件不会改动项目。
 

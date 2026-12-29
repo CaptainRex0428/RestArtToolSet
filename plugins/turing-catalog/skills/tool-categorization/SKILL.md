@@ -7,7 +7,7 @@ description: "把已审核的工具分到对应业务包，区分标准安装、
 
 按当前问题选读一项。
 
-- [八个业务包与方向对照](references/packages.md)
+- [九个业务包与方向对照 · 玩法设计 · TuringTA · TuringEngineer](references/packages.md)
 - [关联、必需程度和取消](references/binding.md)
 
 仅处理本次请求，默认留在项目内。

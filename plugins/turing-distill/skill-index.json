@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-distill",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "skills": [
     {
       "skillId": "architecture-distiller",
@@ -42,24 +42,24 @@
     {
       "skillId": "capability-builder",
       "entry": "SKILL.md",
-      "description": "依据选定文件，在项目内起草可供审核的技能或智能体。适用于「生成技能候选」「成熟方案复用」「生成代理草案」。",
-      "fingerprint": "8d15c759b6cb66593d8960b6f5b8b8c5b4934defc049283a04966f4fa2a8bb9a",
+      "description": "依据选定文件，在项目内起草可供审核的技能或智能体。适用于「生成技能候选」「成熟方案复用」「把工具搭建流程整理成技能」「生成代理草案」。",
+      "fingerprint": "7430448d3fe394264fc566d348b83c192a249cc686d59426babf26edb86025d2",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 1384,
-          "sha256": "c8b5c35e1bac94bc88e9ad92f83f11e8ca3647b87936e304be7cb822bd78e1c3",
+          "bytes": 1459,
+          "sha256": "a45297cbd6f9d455227b4a731b4124485be123582e59682d92e928600ca32fad",
           "links": [
             {
-              "label": "Prepare an inactive candidate",
+              "label": "工具搭建 · 搭建工具 · 创建技能或智能体候选",
               "path": "references/build.md"
             }
           ]
         },
         {
           "path": "references/build.md",
-          "bytes": 2393,
-          "sha256": "083bfdd111c13bf636917e92caf566c0174ddd6864e46c8e9701d794106dc50e",
+          "bytes": 3595,
+          "sha256": "e6e6adf8d1fef9f31de3646e8f948786d514a5c1f4f1ac20b3f8db8b15bd5d1d",
           "links": [
             {
               "label": "the candidate checklist",

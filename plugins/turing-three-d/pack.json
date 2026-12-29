@@ -1,13 +1,12 @@
 {
   "schema": 1,
   "id": "turing-three-d",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "index": "skill-index.json",
   "skills": [
     "turing-three-d",
     "turing-garment",
     "turing-unreal",
-    "turing-game-dev",
     "three-d-blender-bridge",
     "three-d-model-review",
     "three-d-material-review",
@@ -18,5 +17,32 @@
     "f3d",
     "blender",
     "blender-mcp"
+  ],
+  "slots": [
+    {
+      "id": "three-d",
+      "skillId": "turing-three-d",
+      "status": "active"
+    },
+    {
+      "id": "garment",
+      "skillId": "turing-garment",
+      "status": "active"
+    },
+    {
+      "id": "animation-rigging",
+      "skillId": "turing-animation-rigging",
+      "status": "pending"
+    },
+    {
+      "id": "materials-textures",
+      "skillId": "turing-materials-textures",
+      "status": "pending"
+    },
+    {
+      "id": "unreal",
+      "skillId": "turing-unreal",
+      "status": "active"
+    }
   ]
 }

@@ -63,7 +63,7 @@ test('direction IDs come from the same project policy and market state as each p
     const data=JSON.parse(readFileSync(new URL('../plugins/'+pack+'/pack.json',import.meta.url)))
     for(const id of ids){
       const row=known.find(r=>r.id===id)
-      assert.equal(row.marketActive,data.skills.includes('turing-'+id))
+      assert.equal(row.marketActive,data.skills.includes(data.slots.find(s=>s.id===id).skillId))
       assert.equal(row.status,data.slots?.find(s=>s.id===id)?.status??'active')
     }
   }
@@ -86,7 +86,7 @@ for(const row of known)test(row.id+': both outputs land here, each exclusion res
 test('examples resolve by outcome, not tool name, path, package or evidence alone',()=>{
   for(const [name,id] of [
     ['UI design','design'],['copywriting','writing'],['image editing','image'],['data visualization','presentation'],
-    ['Blender model export','three-d'],['garment simulation','garment'],['Unreal Engine','unreal'],['level design','game-dev'],
+    ['Blender model export','three-d'],['garment simulation','garment'],['Unreal Engine','unreal'],['level design','level-design'],['玩法设计','gameplay'],
     ['unit test','development'],['front-end development','web'],['MCP server','ai-engineering'],['workflow automation','automation'],
     ['Blender video editing','video'],['audio mixing','audio'],['social media','media'],['lesson plan','education'],
     ['question bank','exam'],['literature review','research'],['project management','project'],['access control','governance'],

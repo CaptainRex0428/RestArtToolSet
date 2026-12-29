@@ -10,6 +10,7 @@ import {canonical,check,inside} from './scan.mjs'
 import {privateHome,readRegistry,assigned,knownTool,isStrict,packageIds,packageName,featurePackages,packSelection,skillIds} from './project-policy.mjs'
 
 const packages=new Set(JSON.parse(fs.readFileSync(new URL('./catalog.json',import.meta.url),'utf8')).categories.flatMap(c=>c.items).filter(i=>i.status!=='entry').map(i=>i.id))
+packages.add('game-dev') // Read old selections, never grant Gamer from them.
 for(const id of packageIds)packages.add(id)
 const grants=['keeper','sync','knowledge','recovery','contribution','mcp','assets','packs','install','distill','catalog']
 const empty=()=>({schema:1,revision:0,generation:0,switches:{preferences:true,projects:false,knowledge:false},
@@ -39,7 +40,8 @@ function selection(o){
   for(const x of result.items){
     const key=pin.exec(x)?.[1]
     if(!key)continue
-    valid(packageIds.includes(key) && !seen.has(key) && (result.packages.map(packageName).includes(key) || packSelection(result,key).items.length || result.items.includes('plugin:'+key) ||
+    valid(packageIds.includes(key) && !seen.has(key) && (result.packages.map(packageName).includes(key) ||
+      key==='turing-three-d'&&result.items.includes('skill:turing-game-dev') || packSelection(result,key).items.length || result.items.includes('plugin:'+key) ||
       result.items.some(y=>y.startsWith('mcp:'+key.slice(7)+'_') && knownTool(y.slice(4)))),'PRIVATE_INVALID_VERSION')
     seen.add(key)
   }

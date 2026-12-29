@@ -1,0 +1,21 @@
+{
+  "name": "turing-gamer",
+  "version": "0.1.0",
+  "description": "从输入、状态切换和碰撞入手，验证玩法原型并排查 Godot 场景问题。玩法设计可用，其他七个方向待蒸馏。",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Turing Gamer",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/composer.png",
+    "shortDescription": "玩法设计、游戏原型验收与 Godot 排错",
+    "longDescription": "从输入、状态切换和碰撞入手，验证玩法原型并排查 Godot 场景问题。玩法设计可用，其他七个方向待蒸馏。",
+    "developerName": "RestArtToolSet",
+    "category": "Productivity",
+    "brandColor": "#F05532",
+    "defaultPrompt": [
+      "帮我把这个玩法拆成一个可测试的游戏循环。",
+      "检查 Godot 场景中输入丢失的原因。",
+      "给这段角色状态切换设计一组碰撞测试。"
+    ]
+  }
+}

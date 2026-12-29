@@ -46,13 +46,26 @@ function fixture(edit = () => {}) {
   return Buffer.concat([header,json,binary,bin])
 }
 
-test('3D pack provides eight independently selectable skills and only the requested reading path', () => {
+test('Gamer owns the gameplay method without inheriting a legacy 3D selection', () => {
+  const game=buildIndex(path.resolve(dir,'../turing-gamer'))
+  assert.deepEqual(game.skills.map(s=>s.skillId),['turing-game-dev'])
+  assert.equal(fs.existsSync(path.join(dir,'skills/turing-game-dev')),false)
+  const pick=(packages,items)=>packSelection({packages,items},'turing-gamer').items
+  assert.deepEqual(pick(['turing-three-d','game-dev'],['skill:turing-game-dev']),[])
+  assert.deepEqual(pick([],['skill:turing-gameplay']),['turing-game-dev'])
+  assert.ok(!pick(['turing-gamer'],['exclude:turing-game-dev']).includes('turing-game-dev'))
+  const entry=fs.readFileSync(path.resolve(dir,'../turing-gamer/skills/turing-game-dev/SKILL.md'),'utf8')
+  assert.match(entry,/pluginId=turing-gamer/)
+  assert.doesNotMatch(entry,/pluginId=turing-three-d/)
+})
+
+test('3D pack provides seven independently selectable skills and only the requested reading path', () => {
   const pack = JSON.parse(fs.readFileSync(path.join(dir,'pack.json'),'utf8'))
   assert.equal(pack.id,'turing-three-d')
-  assert.deepEqual(pack.skills,skillIds(pack.id))
+  assert.deepEqual(pack.skills,skillIds(pack.id).filter(id=>!pack.slots.some(s=>s.skillId===id&&s.status==='pending')))
   assert.deepEqual(pack.tools,['f3d','blender','blender-mcp'])
   const index = buildIndex(dir)
-  assert.equal(index.skills.length,8)
+  assert.equal(index.skills.length,7)
   for (const skill of index.skills) {
     assert.ok(skill.files.length >= 3)
     const files = fs.readdirSync(path.join(dir,'skills',skill.skillId),{

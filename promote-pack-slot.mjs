@@ -45,7 +45,7 @@ async function plan(input){
   const keys=['action','pluginId','skillId','projectId','proposalId']
   if(applying)keys.push('previewId','expiresAt','confirm')
   check((applying||action==='preview')&&keys.every(k=>Object.hasOwn(input,k))&&Object.keys(input).length===keys.length&&
-    featurePackages.includes(pluginId)&&pluginId!=='turing-three-d'&&skillIds(pluginId).includes(skillId)&&
+    featurePackages.includes(pluginId)&&skillIds(pluginId).includes(skillId)&&
     typeof proposalId==='string'&&/^[a-f0-9]{64}$/.test(proposalId),'INVALID_INPUT')
   const now=Date.now(),expiresAt=applying?input.expiresAt:now+ttl
   check(!applying||input.confirm===true&&Number.isSafeInteger(expiresAt)&&expiresAt>now&&expiresAt<=now+ttl,'CONFIRM_REQUIRED')
@@ -66,7 +66,7 @@ async function plan(input){
   meta.version=requirements.version=pack.version=version
   meta.skills='./skills/'
   const subject=meta.interface.shortDescription.split(' · ')[0]
-  const count=pack.skills.length+'/'+pack.slots.length
+  const count=pack.slots.filter(s=>s.status==='active').length+'/'+pack.slots.length
   meta.interface.shortDescription=subject+' · 已收录 '+count
   meta.description=subject+'。已收录 '+count+' 项技能，请在 Manager 中按项目分配和授权。'
   const title=description.replace(/[[\]\\]/g,'').slice(0,100).trim()||'方法与步骤'

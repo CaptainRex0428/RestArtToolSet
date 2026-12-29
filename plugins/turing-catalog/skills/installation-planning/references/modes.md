@@ -1,6 +1,8 @@
-# 先看一份安装计划
+# 业务包和配套工具安装说明
 
-给 manager_install_preview 传实际的 projectId、root、pluginId、mode 和 action=install。Turing MCP 的 turing_install_preview 也能做预览。只接受实际业务包 ID。
+先确认用户需要哪个包。市场有 6 个基础插件和 9 个业务包，均可单独安装。以游戏原型为例，在市场点 Turing Gamer 旁的「＋」，再到 Manager 的「工程配置」选择项目，勾选「玩法设计」并保存，核对本机授权。已安装旧版 3D 的项目也要完成这一步。只需要说明时停在这里，不读取配置或发起安装。
+
+给 manager_install_preview 传实际的 projectId、root、pluginId、mode 和 action=install。Turing MCP 的 turing_install_preview 也能做预览。只接受实际业务包 ID。玩法原型传 turing-gamer，模型检查传 turing-three-d。用 turing_pack_resolve 或 sync_pack_resolve 核对当前项目可用的技能，不能用安装成功代替授权。
 
 | mode | 本次范围 |
 |---|---|

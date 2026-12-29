@@ -4,7 +4,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import {packErrors} from './pack-service.mjs'
 import {workspaceErrors} from './workspace.mjs'
-import {packageIds,packageName,featurePackages,skillIds} from './project-policy.mjs'
+import {packageIds,packageName,featurePackages,directionSkill,skillIds} from './project-policy.mjs'
 import {featureInventory as inspect} from './pack-state.mjs'
 import {fold,text} from './installed.mjs'
 const win=process.platform==='win32'
@@ -46,7 +46,12 @@ export function packageMenu({rows}){
    if(!packageIds.includes(id)||entry.status==='entry'||typeof entry.name!=='string')continue
    const name=entry.name.slice(0,72),description=String(entry.description||'').slice(0,200)
    if(entry.id===id||'turing-'+entry.id===id)byId.set(id,{category:String(category.name).slice(0,48),name,description})
-   if(featurePackages.includes(id))labels.set('turing-'+entry.id,{name,description})
+   if(featurePackages.includes(id)&&entry.id!=='game-dev'){
+    labels.set(directionSkill(entry.id),{name,description})
+    if(['turing-three-d','turing-gamer','turing-development'].includes(id)){
+     byId.set(id,{category:String(category.name).slice(0,48),name:{'turing-three-d':'3D','turing-gamer':'Gamer','turing-development':'Development'}[id]})
+    }
+   }
   }
  }catch{}
  return rows.filter(row=>plugins.includes(row.id)&&row.version&&row.hash&&row.status!=='unverified'&&(!featurePackages.includes(row.id)||row.features)).map(({id,version,status,features})=>({

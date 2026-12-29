@@ -38,7 +38,9 @@ export function adaptations(root,projectId){
     safe(id(row?.id)&&!seen.has(row.id)&&digest(row.fingerprint))
     seen.add(row.id)
     if(row.source==='pack'){
-      safe(skillIds(row.pluginId).includes(row.skillId)&&typeof row.version==='string'&&/^\d+\.\d+\.\d+$/.test(row.version))
+      // A historical overlay remains readable as evidence, never applied to Gamer.
+      const legacy=row.pluginId==='turing-three-d'&&row.skillId==='turing-game-dev'&&/^0\.1\.\d+$/.test(row.version)
+      safe((legacy||skillIds(row.pluginId).includes(row.skillId))&&typeof row.version==='string'&&/^\d+\.\d+\.\d+$/.test(row.version))
       safe((row.packageFingerprint==null||digest(row.packageFingerprint))&&row.master==='skills/'+row.skillId+'/SKILL.md')
     }else safe(row.source==='project')
     if(row.overlay!=null)safe(row.overlay===folder+'overlays/'+row.id+'.json'&&digest(row.overlaySha256))

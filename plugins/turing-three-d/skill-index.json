@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-three-d",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "skills": [
     {
       "skillId": "three-d-blender-bridge",
@@ -180,41 +180,6 @@
       ]
     },
     {
-      "skillId": "turing-game-dev",
-      "entry": "SKILL.md",
-      "description": "围绕玩法原型、Godot 场景职责、输入和碰撞设计可复测的游戏循环与异常测试。",
-      "fingerprint": "55e99eaf60aede79f10e17cf4dae6bdf18249121f676f87251ea079e23cd4f07",
-      "files": [
-        {
-          "path": "SKILL.md",
-          "bytes": 733,
-          "sha256": "74c7a7a521d760ad336a49de6d4f811fcb38a39b491b1be1870e8d7d24f777a5",
-          "links": [
-            {
-              "label": "玩法最小闭环和验收",
-              "path": "references/loop.md"
-            },
-            {
-              "label": "Godot 状态切换、输入与碰撞排错",
-              "path": "references/state.md"
-            }
-          ]
-        },
-        {
-          "path": "references/loop.md",
-          "bytes": 986,
-          "sha256": "df9717a40ffe96a759351349f80951cbdd7d6da4ff20580b64e5499c5169a590",
-          "links": []
-        },
-        {
-          "path": "references/state.md",
-          "bytes": 1171,
-          "sha256": "3a7a55b9f00da80c2c98daea9f4417d0d7159a0f0b84ac817205d39c7960005c",
-          "links": []
-        }
-      ]
-    },
-    {
       "skillId": "turing-garment",
       "entry": "SKILL.md",
       "description": "复核服装版型、缝合长度、松量和数字样衣试穿，定位 Marvelous Designer 一类流程中的扭转或穿插。",
@@ -287,13 +252,13 @@
     {
       "skillId": "turing-unreal",
       "entry": "SKILL.md",
-      "description": "处理 Unreal 技术美术任务中的网格导入、碰撞、切线贴图、Shader 成本及运行时性能定位。",
-      "fingerprint": "2916453abb42ae3ecb73faecdd7ce6a388c5814dd160bbb4f48ce2a25bfa3686",
+      "description": "TuringTA 处理 Unreal 技术美术任务中的网格导入、碰撞、切线贴图、Shader 成本及运行时性能定位。",
+      "fingerprint": "837a155d82b8704762a8bec6e702b24e58ea049c78d4ce0068e776892ced29f0",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 819,
-          "sha256": "b53981bfc3a763ff0cfd697776347854575af6007fc2ab992b0c6c69ebfe29a9",
+          "bytes": 828,
+          "sha256": "3f83edabe7fda8189ddf7aa82d995783b64ba38da14afff0e47d9a717dbee783",
           "links": [
             {
               "label": "比例、枢轴、碰撞与贴图",

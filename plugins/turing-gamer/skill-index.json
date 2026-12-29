@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "pluginId": "turing-gamer",
+  "version": "0.1.0",
+  "skills": [
+    {
+      "skillId": "turing-game-dev",
+      "entry": "SKILL.md",
+      "description": "用于玩法设计与原型验证。围绕 Godot 场景职责、输入和碰撞设计可复测的游戏循环与异常测试。",
+      "fingerprint": "6cb82d1dbb35e9b8bd08b13de67d205b13fd6651a8922163c011a832a53a27e6",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 753,
+          "sha256": "131ab1b4698463ef417854b35f1445d3fc079a3525e9e38de331ecf591f8dcc1",
+          "links": [
+            {
+              "label": "玩法最小闭环和验收",
+              "path": "references/loop.md"
+            },
+            {
+              "label": "Godot 状态切换、输入与碰撞排错",
+              "path": "references/state.md"
+            }
+          ]
+        },
+        {
+          "path": "references/loop.md",
+          "bytes": 986,
+          "sha256": "df9717a40ffe96a759351349f80951cbdd7d6da4ff20580b64e5499c5169a590",
+          "links": []
+        },
+        {
+          "path": "references/state.md",
+          "bytes": 1171,
+          "sha256": "3a7a55b9f00da80c2c98daea9f4417d0d7159a0f0b84ac817205d39c7960005c",
+          "links": []
+        }
+      ]
+    }
+  ]
+}

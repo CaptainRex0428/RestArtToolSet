@@ -1,6 +1,8 @@
-# Turing 3D 0.1.1
+# Turing 3D 0.2.0
 
 在 RestArtToolSet 市场安装 3D，打开 Manager 的「工程配置」选择项目。点 3D 标题计数旁的 **All** 可以全选或全部取消。只需要一两项时，展开列表逐项勾选。保存分配后，给这个项目授予功能包和 Sync 权限，允许 `sync_pack_resolve` 核对分配结果。技能会核对项目和目录，遇到项目暂停、版本冲突或权限缺失时会停下。
+
+动画与绑定、材质与贴图这两个方向仍待蒸馏，已有的材质复核技能可以单独选用。玩法设计已迁入 Turing Gamer。需要继续用游戏原型或 Godot 排错时，请在市场单独安装 Gamer，在项目中分配「玩法设计」并重新授权。
 
 ## 按任务选入口
 
@@ -8,8 +10,7 @@
 | --- | --- | --- |
 | 制作三维资产 | `turing-three-d` | 目标尺寸、资源预算、检查顺序 |
 | 数字样衣 | `turing-garment` | 按刀眼分段的净长差或试穿对照 |
-| Unreal 技术美术 | `turing-unreal` | 单件导入结果或固定机位耗时对照 |
-| 游戏原型 | `turing-game-dev` | 可复现的输入、状态切换与失败条件 |
+| TuringTA 技术美术（Unreal） | `turing-unreal` | 单件导入结果或固定机位耗时对照 |
 | Blender 桥接 | `three-d-blender-bridge` | 连接范围与选中网格求值统计 |
 | 网格复核 | `three-d-model-review` | 比例、枢轴、拓扑与轮廓偏差 |
 | 材质复核 | `three-d-material-review` | 异常通道与固定条件下的对照结果 |

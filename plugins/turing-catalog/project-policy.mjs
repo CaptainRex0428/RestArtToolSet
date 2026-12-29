@@ -109,16 +109,18 @@ export function projectScope(root,projectId,grant,keeperHome=process.env.TURING_
 // Package selection is portable. A grant is local and never inherited from
 // a preference, another project, a dependency, or the device's installation.
 export const featureIds=Object.freeze([
-  'design','writing','image','presentation','three-d','garment','unreal','game-dev',
-  'development','web','ai-engineering','automation','video','audio','media',
+  'design','writing','image','presentation','three-d','garment','animation-rigging','materials-textures','unreal',
+  'game-planning','gameplay','level-design','game-balance','game-programming','game-ai','game-testing','game-release',
+  'development','web','ai-engineering','automation','engine-development','video','audio','media',
   'education','exam','research','project','governance','operations','sales','career'
 ])
 // Classification is deliberately independent of the installation boundary.
 // Planned IDs survive exchange but cannot become executable by guessing a prefix.
 export const bundleDirections=Object.freeze({
   'turing-design':Object.freeze(['design','writing','image','presentation']),
-  'turing-three-d':Object.freeze(['three-d','garment','unreal','game-dev']),
-  'turing-development':Object.freeze(['development','web','ai-engineering','automation']),
+  'turing-three-d':Object.freeze(['three-d','garment','animation-rigging','materials-textures','unreal']),
+  'turing-gamer':Object.freeze(['game-planning','gameplay','level-design','game-balance','game-programming','game-ai','game-testing','game-release']),
+  'turing-development':Object.freeze(['development','web','ai-engineering','automation','engine-development']),
   'turing-media':Object.freeze(['media','video','audio']),
   'turing-education':Object.freeze(['education','exam','research']),
   'turing-operations':Object.freeze(['operations','project','governance']),
@@ -128,10 +130,11 @@ export const bundleDirections=Object.freeze({
 export const featurePackages=Object.freeze(Object.keys(bundleDirections))
 export const packageIds=Object.freeze(['turing-keeper','turing-sync','turing-mcp','turing-manager',
   'turing-distill','turing-catalog',...featurePackages])
-export const packageName=id=>featurePackages.find(key=>bundleDirections[key].includes(id))??id
+export const packageName=id=>id==='game-dev'?'turing-three-d':featurePackages.find(key=>bundleDirections[key].includes(id))??id
+export const directionSkill=id=>id==='gameplay'?'turing-game-dev':'turing-'+id
 export function skillIds(pluginId){
   if(!featurePackages.includes(pluginId))return []
-  const ids=bundleDirections[pluginId].map(id=>'turing-'+id)
+  const ids=bundleDirections[pluginId].map(directionSkill)
   if(pluginId==='turing-three-d')ids.push('three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check')
   return ids
 }
@@ -139,8 +142,13 @@ export function packSelection(p,pluginId){
   const included=p.packages.includes(pluginId)||p.items.includes('plugin:'+pluginId)
   const skills=skillIds(pluginId)
   const excluded=skills.filter(id=>p.items.includes('exclude:'+id))
-  const items=skills.filter(id=>!excluded.includes(id)&&(included||p.items.includes('skill:'+id)||
-    (id.startsWith('turing-')&&p.packages.includes(id.slice(7)))))
+  // Old game-dev and skill:turing-game-dev selections belong to the former
+  // 3D package. Read those as history only, never as a new Gamer grant.
+  const items=skills.filter(id=>{
+    const choice=id==='turing-game-dev'?'turing-gameplay':id
+    return !excluded.includes(id)&&(included||p.items.includes('skill:'+choice)||
+      (choice.startsWith('turing-')&&p.packages.includes(choice.slice(7))))
+  })
   return {pluginId,mode:included?'package':'items',items,excluded}
 }
 function mappedAccess(root,projectId,pluginId,grant){

@@ -91,7 +91,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.4.6')
+  assert.equal(rpc[0].result.serverInfo.version,'0.4.7')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -475,7 +475,7 @@ test('MCP catalog offers three Chinese prompts and retains its stable display na
   assert.equal(card.displayName,'Turing MCP')
   assert.equal(card.defaultPrompt.length,3)
   for(const prompt of card.defaultPrompt)assert.match(prompt,/^[\p{Script=Han}、。，？]+$/u)
-  assert.match(card.defaultPrompt[2],/预览/)
+  assert.match(card.defaultPrompt[2],/先给我核对内容和目标/)
 })
 
 nativeTest('a consumer uses the published 3D pack without authoring plugins or an implicit project grant',t=>{

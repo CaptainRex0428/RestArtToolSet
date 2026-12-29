@@ -5,7 +5,7 @@ function rootsPanel({post,msg,btn,esc,chip}){
  const origin={environment:'环境变量',file:'本机绑定',unbound:'尚未绑定'}
  const phases={scan:'核对文件与引用',copy:'转移文件',verify:'校验文件',references:'更新引用',switch:'切换绑定',done:'已结束',rollback:'回退中',idle:'等待操作'}
  const status={idle:'暂无迁移',running:'进行中',completed:'已完成',failed:'未完成',recovery:'需要恢复',cancelled:'已取消'}
- const errors={TEMP_INPUT:'请填写本机绝对路径，或选择恢复默认。',TEMP_UNSAFE:'路径不可用。请确认上级目录已存在，避开目录链接、Git 项目、同步盘、开发目录和工具目录。',TEMP_STALE:'预览已过期或目录已变化，请刷新状态后重新预览。',TEMP_PICK:'无法打开文件夹选择器，请手动填写路径。',FOLDER_OPEN:'无法启动文件管理器。请复制当前路径，手动打开文件夹。',SYNC:'Sync 不可用。请在插件管理中检查是否已安装并启用。',ACCESS:'当前权限不允许操作目录。请检查 Sync 的管理设置。',MOVE_BUSY:'本机已有迁移任务。',MOVE_INVALID:'请填写两个不同的本机绝对路径。',MOVE_UNSAFE:'路径不可用。请避开受保护目录、同步目录和目录链接。',MOVE_OVERRIDE:'环境变量优先。请先核对本机的环境变量，再重开 Codex。',MOVE_OVERLAP:'两个目录不能相同，也不能互相包含。',MOVE_STALE:'预览已过期或现场有变化。请重新预览。',MOVE_BLOCKED:'存在阻塞项，请逐项核对。',MOVE_CANCELLED:'已请求取消。',MOVE_RECOVERY:'上次迁移需要处理，请核对状态和保留位置。',MOVE_NO_SPACE:'目标磁盘空间不足。',MOVE_CONFIRM:'请重新核对迁移预览。',MOVE_LOCKED:'文件正在使用或其他迁移未结束。'}
+ const errors={TEMP_INPUT:'请填写本机绝对路径，或选择恢复默认。',TEMP_UNSAFE:'路径不可用。请确认上级目录已存在，避开目录链接、Git 项目、同步盘、开发目录和工具目录。',TEMP_STALE:'确认已过期或目录已变化，请刷新状态后重试。',TEMP_PICK:'无法打开文件夹选择器，请手动填写路径。',FOLDER_OPEN:'无法启动文件管理器。请复制当前路径，手动打开文件夹。',SYNC:'Sync 不可用。请在插件管理中检查是否已安装并启用。',ACCESS:'当前权限不允许操作目录。请检查 Sync 的管理设置。',MOVE_BUSY:'本机已有迁移任务。',MOVE_INVALID:'请填写两个不同的本机绝对路径。',MOVE_UNSAFE:'路径不可用。请避开受保护目录、同步目录和目录链接。',MOVE_OVERRIDE:'环境变量优先。请先核对本机的环境变量，再重开 Codex。',MOVE_OVERLAP:'两个目录不能相同，也不能互相包含。',MOVE_STALE:'目录状态已变化或确认已过期。请重新核对。',MOVE_BLOCKED:'存在阻塞项，请逐项核对。',MOVE_CANCELLED:'已请求取消。',MOVE_RECOVERY:'上次迁移需要处理，请核对状态和保留位置。',MOVE_NO_SPACE:'目标磁盘空间不足。',MOVE_CONFIRM:'请重新核对迁移内容。',MOVE_LOCKED:'文件正在使用或其他迁移未结束。'}
  const why=e=>errors[e]||'未能核实操作结果。请重新读取本机状态，避免重复提交。'
  const location=v=>esc(v||'未设置')
  const bytes=n=>Number.isSafeInteger(n)?n.toLocaleString('zh-CN')+' 字节':'待统计'
@@ -62,7 +62,7 @@ function rootsPanel({post,msg,btn,esc,chip}){
    lines(j.warnings)+(j.backups?.length?'<h3>保留位置</h3>'+lines(j.backups):'')+
    '<div class="line">'+(j.canCancel?btn('cancelMove','请求取消'):'')+(j.canResume&&!busy?btn('resumeMove','核对并恢复'):'')+btn('readMove','重新读取')+'</div>'
  }
- const reasons={missing:'找不到这个文件夹。请检查路径和磁盘。',unbound:'尚未绑定。请填写目标绝对路径。',incomplete:'请先补齐或修正另一个目录，再打开文件夹。',invalid:'目录未通过校验。请检查路径、权限及两个目录是否重叠。',busy:'请等预览或迁移结束，或先处理未完成的迁移。'}
+ const reasons={missing:'找不到这个文件夹。请检查路径和磁盘。',unbound:'尚未绑定。请填写目标绝对路径。',incomplete:'请先补齐或修正另一个目录，再打开文件夹。',invalid:'目录未通过校验。请检查路径、权限及两个目录是否重叠。',busy:'请等检查或迁移结束，或先处理未完成的迁移。'}
  const keyFor={Tools:'TOOLS_ROOT',Dev:'DEV_ROOT'}
  let displayed
  function cards(res,unavailable){
@@ -98,7 +98,7 @@ function rootsPanel({post,msg,btn,esc,chip}){
    (env?'<small>本机会优先使用环境变量。清除已保存的路径后，环境变量仍然生效。</small>'+(p.stored?'<code class="rootPath">'+location(p.stored)+'</code>':''):
     '<label>自定义临时目录<input id="tempPath" autocomplete="off" placeholder="填写本机绝对路径" value="'+esc(p.stored||'')+'"></label>'+
     '<small>只在这台电脑生效。请选择独立的本机目录，避开 Git 项目、同步盘、开发目录和工具目录。</small>')+
-   '<div class="line">'+(!env&&state.canPick?btn('pickTempMove','选择文件夹'):'')+(!env?btn('previewTempMove','预览临时目录变更','',true):'')+
+   '<div class="line">'+(!env&&state.canPick?btn('pickTempMove','选择文件夹'):'')+(!env?btn('previewTempMove','保存临时目录','',true):'')+
    (p.stored?btn('defaultTempMove',env?'清除已保存的路径':'恢复默认'):'')+'</div>'+
    '<div id="tempReview" hidden></div><div id="tempNotice" role="status" tabindex="-1"></div>'
  }
@@ -147,7 +147,7 @@ function rootsPanel({post,msg,btn,esc,chip}){
    if(action==='pickTempMove'){
     forgetTemp()
     const choice=await tempApi('pick')
-    if(e===epoch&&choice.path){$('tempPath').value=choice.path;tempMessage('已选文件夹。请预览并确认变更。')}
+    if(e===epoch&&choice.path){$('tempPath').value=choice.path;tempMessage('已选文件夹。请核对后保存。')}
     return
    }
    if(action==='discardTempMove'){
@@ -210,9 +210,9 @@ function rootsPanel({post,msg,btn,esc,chip}){
   const running=j.status==='running'||phase==='apply'
   pending=phase==='preview'
   const missing=roots.valid!==true
-  $('overview').innerHTML=title+'<p>'+(missing?'请核对两个目录，填好路径后预览变更。':'打开和复制使用当前生效的路径。新路径需先预览，确认执行后才会生效。')+'</p></section>'+
+  $('overview').innerHTML=title+'<p>'+(missing?'请核对两个目录，填好路径后点「保存目录设置」。':'打开和复制使用当前生效的路径。新路径需先核对，确认执行后才会生效。')+'</p></section>'+
    '<fieldset id="moveInputs" '+(running||pending||j.canResume?'disabled':'')+'>'+form+
-   '<small>请选择两个互不包含的本机目录，确保上级目录已存在。请避开同步盘、系统目录和盘符根目录。绑定目录不会授予扫描、安装或同步权限。</small>'+btn('previewMove','预览目录变更',Object.keys(names).every(key=>roots[key].source==='environment')?'disabled':'',true)+'</fieldset>'+
+   '<small>请选择两个互不包含的本机目录，确保上级目录已存在。请避开同步盘、系统目录和盘符根目录。绑定目录不会授予扫描、安装或同步权限。</small>'+btn('previewMove','保存目录设置',Object.keys(names).every(key=>roots[key].source==='environment')?'disabled':'',true)+'</fieldset>'+
    '<section class="panel" id="moveReview" hidden></section>'+
    '<fieldset class="card rootCard" id="tempSection" '+(running||pending||j.canResume?'disabled':'')+'><h2>插件临时目录</h2><small>正在核对本机设置…</small></fieldset>'+
    '<section class="panel" id="moveStatus" role="status">'+summary(j,notice,phase)+'</section>'
@@ -225,7 +225,7 @@ function rootsPanel({post,msg,btn,esc,chip}){
   if($('tempSection'))$('tempSection').disabled=true
   $('moveInputs').disabled=true
   $('moveReview').hidden=false
-  $('moveReview').innerHTML='<h3>正在核对文件和项目引用</h3><progress></progress><small>预览不会搬动文件。文件较多时需要更久。</small>'+btn('dropMove','取消预览')
+  $('moveReview').innerHTML='<h3>正在核对文件和项目引用</h3><progress></progress><small>检查时不会搬动文件。文件较多时需要更久。</small>'+btn('dropMove','取消检查')
   watch(pollPreview,e)
  }
  async function click(action){

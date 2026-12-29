@@ -1,5 +1,6 @@
 import {assigned,featurePackages,packSelection} from './project-policy.mjs'
 import {sessionSync} from './workspace-auto.mjs'
+import {archiveProject,membership,rootSet} from './project-membership.mjs'
 import fs from 'node:fs'
 import {randomBytes,createHash} from 'node:crypto'
 import path from 'node:path'
@@ -90,6 +91,7 @@ function references(dev,root,projectId,kinds){
  }catch{throw Error('REF_ROOT')}
 }
 export const workspaceErrors=['PRIVATE_STRUCTURE_UNSAFE','PRIVATE_STALE_PREVIEW','TEMP_INPUT','TEMP_UNSAFE','TEMP_STALE','ROOTS_REQUIRED','ASSET_UNSAFE','ASSET_INVALID_PATH','ASSET_INVALID_INPUT','ASSET_DUPLICATE_ID','ASSET_DUPLICATE_LOCATION','ASSET_DUPLICATE_SOURCE','ASSET_UNAVAILABLE','ASSET_ALREADY_ATTACHED','AUTO_SCOPE','AUTO_BASE','AUTO_STOP','AUTO_ACTIVE','REF_ROOT','ACCESS','SIDEBAR','PRIVATE','PRIVATE_CREDENTIALS','PRIVATE_AUTH','PRIVATE_CONFLICT','PRIVATE_UNSAFE','PRIVATE_TRANSPORT','PRIVATE_NOT_PRIVATE','PRIVATE_SIZE','PRIVATE_ETAG','PRIVATE_INVALID','PRIVATE_TIMEOUT','PRIVATE_STORAGE','PRIVATE_DRIVER','PRIVATE_OFFLINE']
+workspaceErrors.push('SIDEBAR_SAME_ROOTS')
 export function projectSnapshot(doc){
  check(object(doc)&&doc.schemaVersion===2&&Array.isArray(doc.projects)&&doc.projects.length<=256,'SIDEBAR')
  const projects=[],ids=new Set()
@@ -112,7 +114,7 @@ function validate(body,sidebar){
  if(['assign','authorize','remove'].includes(action)||projectId!==undefined)check(id(projectId))
  if(action==='link'){
   const p=sidebar?.projects.find(p=>p.projectId===body.sidebarId)
-  check(p&&text(body.name,160)&&list(body.roots,local,64)&&body.roots.length&&body.roots.every(r=>p.rootPaths.includes(r)),'SIDEBAR')
+  check(p&&!p.archived&&text(body.name,160)&&list(body.roots,local,64)&&body.roots.length&&body.roots.every(r=>p.rootPaths.includes(r)),'SIDEBAR')
  }
  if(action==='assign'||action==='link'||body.preferences){
   const pref=body.preferences||body
@@ -156,7 +158,7 @@ function validate(body,sidebar){
   }
  }
 }
-export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{}}){
+export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{},discover}){
  let sidebar=null,issued=null
  const tickets=new Map(),proposals=new Map()
  async function project(projectId,revision){
@@ -173,7 +175,14 @@ export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{}}){
  }
  function receive(doc){
   const next=projectSnapshot(doc)
-  sidebar={...next,skipped:next.skipped+(Number.isSafeInteger(doc.skipped)?doc.skipped:0),at:now(),source:'codex'}
+  const rows=new Map(doc.projects.map(s=>[s.projectId,s]))
+  for(const p of next.projects){
+   const source=rows.get(p.projectId)
+   if(source.archived===true)p.archived=true
+   if(source.fallback===true)p.fallback=true
+   if(source.historical===true)p.historical=true
+  }
+  sidebar={...next,complete:doc.complete===true,skipped:next.skipped+(Number.isSafeInteger(doc.skipped)?doc.skipped:0),at:now(),source:'codex'}
   return next.projects.length
  }
  async function call(cmd,input={}){
@@ -216,7 +225,17 @@ export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{}}){
   }
   if(op==='status'){
    only(data,['op'])
-   return {state:await call('private_status'),sidebar}
+   return membership(await call('private_status'),sidebar)
+  }
+  if(op==='refreshSidebar'){
+   only(data,['op'])
+   check(typeof discover==='function','SIDEBAR')
+   return {count:receive(discover())}
+  }
+  if(op==='archive'){
+   only(data,['op','projectId','revision','archived'])
+   check(id(data.projectId)&&Number.isSafeInteger(data.revision)&&typeof data.archived==='boolean')
+   return archiveProject(data)
   }
   if(op==='resolvePack'){
    only(data,['op','projectId','revision','index','pluginId'])
@@ -307,10 +326,15 @@ export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{}}){
    return reply
   }
   if(op==='preview'){
-   only(data,['op','body','revision'])
+   only(data,['op','body','revision','independent'])
    validate(data.body,sidebar)
    const before=await call('private_status')
    check(before.revision===data.revision,'STALE')
+   if(data.independent!==undefined)check(data.body.action==='link'&&typeof data.independent==='boolean')
+   if(data.body.action==='link'&&!data.body.projectId){
+    const key=rootSet(data.body.roots)
+    check(data.independent===true||!before.projects.some(p=>p.roots.length&&rootSet(p.roots)===key),'SIDEBAR_SAME_ROOTS')
+   }
    for(const item of data.body.items||data.body.preferences?.items||[]){
     if(!refItem.test(item))continue
     const p=before.projects.find(p=>p.projectId===data.body.projectId)

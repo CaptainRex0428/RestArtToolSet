@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-distill",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "skills": [
     {
       "skillId": "architecture-distiller",

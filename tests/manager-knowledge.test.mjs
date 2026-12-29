@@ -13,7 +13,7 @@ import {hubAddress} from '../plugins/turing-manager/hub-address.mjs'
 const source=name=>fileURLToPath(new URL('../plugins/'+name,import.meta.url))
 const ssh={provider:'gitlab',url:'ssh://git@lab.example.org:2222/group/sub/notes.git'}
 const dav={provider:'webdav',url:'https://dav.example.org/files/me@example.org/项目 资料/',credentialRef:'TEAM'}
-function isolate(t,version='0.10.0'){
+function isolate(t,version='0.10.1'){
  const root=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'knowledge-fixture-')))
  const home=path.join(root,'home'),tmp=path.join(root,'temp')
  fs.mkdirSync(home)
@@ -207,7 +207,7 @@ test('Git branch discovery scopes selections to one saved target and never infer
  const selected='work/验证'
  let current={configured:true,url,provider,profile,keyPath:'',branch:'HEAD',defaultBranch:'trunk',siteUrl:'https://owner.github.io/hub/'}
  let primary='trunk',removed=false,calls=0
- const service=knowledgeManager(()=>({version:'0.10.0'}),async(op,input)=>{
+ const service=knowledgeManager(()=>({version:'0.10.1'}),async(op,input)=>{
   if(op==='git_profile')return current
   if(op==='git_refresh')return {branch:current.branch,resolvedBranch:selected,received:3}
   calls++
@@ -261,7 +261,7 @@ test('a published site follows HEAD without a key, while an explicitly pinned br
  const profile='github-'+'3'.repeat(64),siteUrl='https://owner.github.io/hub/'
  const base={configured:true,url:'git@github.com:owner/owner.github.io.git',profile,provider:'github',branch:'HEAD',defaultBranch:'trunk',siteUrl,keyPath:''}
  let current=base,primary='trunk',checks=0
- const service=knowledgeManager(()=>({version:'0.10.0'}),async(op,input)=>{
+ const service=knowledgeManager(()=>({version:'0.10.1'}),async(op,input)=>{
   if(op==='git_profile')return current
   if(op==='git_refresh')return {branch:'HEAD',resolvedBranch:'',received:4}
   assert.equal(op,'git_probe')

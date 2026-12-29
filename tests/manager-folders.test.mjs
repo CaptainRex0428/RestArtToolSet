@@ -94,10 +94,10 @@ test('the page opens and copies the displayed binding, ignoring unsaved input',a
  await panel.click('copyDevMove')
  assert.deepEqual(copied,[DEV_ROOT])
  assert.deepEqual(launches,[DEV_ROOT])
- assert.doesNotMatch(elements.overview.innerHTML,/previewMove 预览目录变更 disabled/)
+ assert.doesNotMatch(elements.overview.innerHTML,/previewMove 保存目录设置 disabled/)
  state.roots.DEV_ROOT.source='environment'
  await panel.render()
- assert.match(elements.overview.innerHTML,/previewMove 预览目录变更 disabled/)
+ assert.match(elements.overview.innerHTML,/previewMove 保存目录设置 disabled/)
  for(const flags of [{available:false},{managed:true}]){
   await panel.render(flags)
   assert.match(elements.overview.innerHTML,/manageSync.*Tool Root.*Dev Root/)
@@ -114,4 +114,26 @@ test('the page opens and copies the displayed binding, ignoring unsaved input',a
   assert.doesNotMatch(elements.overview.innerHTML,/manageSync/)
  }
  assert.equal(launches.length,1)
+})
+
+test('Manager uses direct action labels without changing confirmation and filter boundaries',()=>{
+ const read=file=>fs.readFileSync(new URL('../plugins/turing-manager/'+file,import.meta.url),'utf8')
+ for(const file of ['app.js','moves.js','workspace.js','knowledge.js','packages.js','workbench.js'])assert.doesNotMatch(read(file),/预览/,file)
+ const body=read('workspace.js')
+ const script=body.slice(body.indexOf(" let filter='active'"),body.indexOf(' const selected='))
+ const matches=vm.runInNewContext(script+'; (p,f,q)=>{filter=f;query=q;return matchesProject(p)}')
+ const p={name:'项目 A',projectId:'AB123',roots:['/work/Design'],sidebarStatus:'active'}
+ assert.ok(matches(p,'active','design'))
+ assert.ok(matches(p,'all','ab12'))
+ assert.ok(!matches(p,'active','zzz'))
+ for(const sidebarStatus of ['absent','unknown','archived']){
+  const row={...p,sidebarStatus}
+  assert.ok(!matches(row,'active',''))
+  assert.ok(matches(row,sidebarStatus,''))
+  assert.equal(matches(row,'archived',''),sidebarStatus==='archived')
+ }
+ assert.ok(matches({...p,localArchived:true},'archived',''))
+ assert.match(body,/保存授权/)
+ assert.match(body,/确认撤销授权/)
+ assert.match(body,/api\('apply',\{ticket:r.ticket,confirm:true\}\)/)
 })

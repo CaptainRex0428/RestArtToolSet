@@ -30,7 +30,7 @@ codex plugin marketplace add CaptainRex0428/RestArtToolSet --ref main
 codex plugin list --marketplace restart-toolset --available --json
 ```
 
-本指南随 Sync 0.10.0 提供。要在界面配置这八种存储方式，请使用 Manager 0.12.0 或更高版本。跟随下文演练定稿交接，请使用 Keeper 0.4.2、Turing MCP 0.4.2 或更高版本。运行时已启动且用户要求环境检查时，可调用 `sync_requirements_status`。缺依赖只说明缺项、来源和验证方法，不自行下载安装。
+本指南随 Sync 0.10.1 提供。要在界面配置这八种存储方式，请使用 Manager 0.12.0 或更高版本。跟随下文演练定稿交接，请使用 Keeper 0.4.2、Turing MCP 0.4.2 或更高版本。运行时已启动且用户要求环境检查时，可调用 `sync_requirements_status`。缺依赖只说明缺项、来源和验证方法，不自行下载安装。
 
 ## 复用这套架构
 

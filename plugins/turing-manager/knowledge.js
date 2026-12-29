@@ -52,7 +52,7 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
   if(saved.needsCorrection)msg('原地址指向插件市场，已停用。请填写自己的知识库地址。',true)
   at('overview').innerHTML='<section class="panel knowledge"><div class="between"><div class="line"><h1>知识库</h1>'+chip(configured?'已配置':'未配置',configured?'good':'')+'</div>'+btn('refresh','重新读取')+'</div>'+
    '<p>同一份 Sync 配置下的工程共用这个地址。保存地址不会上传内容，也不会更改插件市场或私有备份。</p>'+
-   (saved.needsKey?'<p class="warn">已停止使用个人默认密钥。请选择或生成专用密钥，也可以手动指定本机密钥。保存后旧队列保留，需重新核对授权。请从项目原始记录重新预览待同步项，只将仍获准发布的条目加入新队列。</p>':'')+
+   (saved.needsKey?'<p class="warn">已停止使用个人默认密钥。请选择或生成专用密钥，也可以手动指定本机密钥。保存后旧队列保留，需重新核对授权。请从项目原始记录重新核对待同步项，只将仍获准发布的条目加入新队列。</p>':'')+
    (!saved.extended?'<p class="warn">请更新 Sync 到 0.9.0 或更高版本，再使用文件夹或自建 API。</p>'+btn('manageSync','查看插件管理'):'')+
    '<div class="kGrid"><div><h2>1　填写存储地址</h2><div class="fields kLocation">'+
    '<label><span id="kUrlLabel"></span><input id="kUrl" aria-describedby="kExample" autocomplete="off" spellcheck="false" maxlength="2048" value="'+esc(url)+'"></label>'+

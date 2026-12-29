@@ -98,7 +98,7 @@ function localWorkbench({post,act,showPage}){
  let relationFilter='',revealing=false,hops=1,selectedLevels,groupGraph,resourceFilter='',groupPage=0
  const expanded=new Set()
  function projectStatus(n){
-  const notes={read:'',unmapped:'项目尚未关联，未读取目录。',denied:'未获 Sync 项目预览权限，未读取目录。',unavailable:'未能核对目录权限，未读取项目声明。',partial:'仅读取了部分目录的声明。'}
+  const notes={read:'',unmapped:'项目尚未关联，未读取目录。',denied:'未获 Sync 项目读取权限，未读取目录。',unavailable:'未能核对目录权限，未读取项目声明。',partial:'仅读取了部分目录的声明。'}
   return [n.sharedRoots?n.sharedRoots+' 个目录与其他项目重叠。你仍可单独配置此项目。':'',Object.hasOwn(notes,n.discovery)?notes[n.discovery]:''].filter(Boolean).join(' ')
  }
  const editProject=n=>view.sync&&n.identifier&&showPage?button('edit:'+n.id,'配置项目'):''
@@ -439,7 +439,7 @@ function localWorkbench({post,act,showPage}){
   if(!counts.has(kind))kind=''
   const total=counts.get('project')||0
   const assigned=view.edges.some(e=>rows.get(e.from)?.kind==='project'&&managerMembership.has(e.label))
-  scopeHint=marketOnly?'悬停查看关联，点选查看来源。':'全局列出本机项目。只有获准预览的目录才会显示项目声明。'
+  scopeHint=marketOnly?'悬停查看关联，点选查看来源。':'全局列出本机项目。只有获准读取的目录才会显示项目声明。'
   if(marketOnly&&!total&&rows.size)scopeHint='当前只显示 RestArtToolSet 相关资源。要查找项目，请在「设置 → 工程配置」核对项目关联、插件分配和授权。'
   else if(marketOnly&&!assigned&&total)scopeHint='当前快照没有显示项目的直接关联。请在「设置 → 工程配置」核对分配和授权。'
   else if(marketOnly&&total)scopeHint='项目位于各自星系的中心。'+scopeHint

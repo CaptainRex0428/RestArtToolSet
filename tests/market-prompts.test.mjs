@@ -57,6 +57,7 @@ test('marketplace: only packages with real skills offer Chinese starter prompts'
   if('longDescription' in card.interface)chinese(card.interface.longDescription,name)
   const index=checkedIndex(dir)
   const prompts=card.interface?.defaultPrompt
+  assert.doesNotMatch([card.description,card.interface.shortDescription,card.interface.longDescription,...(prompts??[])].join('\n'),/预览/,name)
   if(!index.skills.length){
    assert.equal(prompts,undefined,name)
    continue

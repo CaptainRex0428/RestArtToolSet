@@ -31,14 +31,14 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
   const pack=features.find(k=>k.id===preferred)
   const install=p.grants.includes('install')
   const installBody=!features.length?caption('当前市场没有可核验的业务包。请在「插件管理」检查版本与来源。'):
-   !install?caption('这个项目尚未授权安装。可在下方「本机授权」勾选安装权限，预览并确认后再回来。')+button('goInstallGrant','查看本机授权'):
+   !install?caption('这个项目尚未授权安装。请在「本机授权」勾选「按项目安装工具与功能包」，保存并确认后再回来。')+button('goInstallGrant','查看本机授权'):
    chooseRoot(p,'wsInstallRoot')+
    select('wsInstallPack','功能包',[['','请选择功能包'],...choices(features)],pack?.id||'')+
    select('wsInstallAction','操作',Object.entries(jobs),'install')+
    select('wsInstallMode','安装范围',Object.entries(tools),'standard')+
    '<small id="wsPendingPack" role="status" hidden>技能待蒸馏。这里只装插件，不下载工具。</small>'+
    caption('只检查所选目录。装好后，其他项目可能看得到插件。使用哪些技能仍由各项目单独授权。')+
-   button('planInstall','预览变更',true)+output('wsInstallResult')
+   button('planInstall','核对变更',true)+output('wsInstallResult')
   let html=wrap('功能包与配套工具',installBody,!!pack)
   if(granted(p,'sync','skill_find')){
    html+=wrap('查找已授权技能',chooseRoot(p,'wsFindRoot')+
@@ -53,7 +53,7 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
      input('wsToolId','工具编号','','小写字母开头，可含数字和短横线')+
      input('wsToolName','原名')+input('wsToolAuthor','作者或组织')+input('wsToolSource','公开项目地址','','https://…')+
      input('wsToolLicense','许可')+input('wsToolVersion','版本')+input('wsToolPurpose','用途')+
-     input('wsToolFeatures','特性','','多项用逗号分隔')+button('collectOwn','预览收录')+'</details>':''
+     input('wsToolFeatures','特性','','多项用逗号分隔')+button('collectOwn','收录工具')+'</details>':''
     html+=wrap('项目工具清单',chooseRoot(p,'wsCatalogRoot')+
      caption('Catalog 收录的资料与关联只在这个项目目录生效。安装与解除工具引用请用上方的「功能包与配套工具」。')+
      form+input('wsCatalogText','查找工具','','按名称、作者或用途查找')+
@@ -144,7 +144,7 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
   const heading=install?text(jobs,result.action):text(catalogJobs,result.action)
   const content=details(meta('项目',p.name+' · '+p.projectId)+meta('目录',result.root))+
    (install?planView(result):catalogView(result))+
-   caption(allowed?'本次预览有效至 '+format(result.until)+'。':install?'请先处理上方问题再预览。':'当前授权仅允许预览。')
+   caption(allowed?'请在此时间前确认 · '+format(result.until)+'。':install?'请先处理上方问题，再核对变更。':'当前只有查看权限，无法应用变更。')
   review({kind,result,heading,content,allowed,index})
  }
  async function apply({kind,result,index}){
@@ -183,15 +183,15 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
   const x=row.record
   let edit=''
   if(allow){
-   if(row.builtin)edit=recordAction('catalogCollect','预览收录',i)
-   else if(!row.reviewed)edit=tick('wsVerified'+i,'yes','我已核对作者、许可、版本和文件摘要')+recordAction('catalogVerify','预览核验',i)
+   if(row.builtin)edit=recordAction('catalogCollect','收录工具',i)
+   else if(!row.reviewed)edit=tick('wsVerified'+i,'yes','我已核对作者、许可、版本和文件摘要')+recordAction('catalogVerify','确认核验结果',i)
    else{
     const choices=features.map(k=>[k.id,k.name+(k.features.status==='pending'?' · 待蒸馏':'')])
     const ids=new Set(choices.map(([id])=>id))
     for(const b of row.bindings)if(!ids.has(b.pluginId))choices.push([b.pluginId,pluginLabel(b.pluginId)+' · 仅可解除'])
     if(choices.length)edit=select('wsBind'+i,'关联的功能包',[['','请选择'],...choices],'')+
      (x.releases?.length?tick('wsRequired'+i,'yes','作为必需工具，纳入标准模式'):'')+
-     '<div class="ws-row">'+recordAction('catalogAttach','预览关联',i)+(row.bindings.length?recordAction('catalogDetach','预览解除',i):'')+'</div>'
+     '<div class="ws-row">'+recordAction('catalogAttach','关联功能包',i)+(row.bindings.length?recordAction('catalogDetach','解除关联',i):'')+'</div>'
    }
   }
   return '<details><summary>'+esc(x.name)+' · '+esc(row.builtin?'内置参考':text(catalogStates,row.state))+'</summary>'+
@@ -209,7 +209,7 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
   out.innerHTML=caption('当前清单 · 匹配 '+result.total+' 项 · v'+result.revision)+
    catalogList.map((row,i)=>rowEditor(row,i,allow,packs.filter(k=>k.feature))).join('')+
    '<div class="ws-row">'+(offset?button('catalogFirst','第一页'):'')+(next!==null?button('catalogNext','下一页'):'')+
-   (allow&&result.canRollback?button('catalogUndo','预览回退清单'):'')+'</div>'
+   (allow&&result.canRollback?button('catalogUndo','回退清单'):'')+'</div>'
  }
  function changeCatalog(action,b){
   const index=Number(value('wsCatalogRoot')),i=Number(b?.dataset.record)

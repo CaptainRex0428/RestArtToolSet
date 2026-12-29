@@ -41,11 +41,11 @@ const errors={
  DAV_NETWORK:'HTTPS 连接失败。请核对地址、HTTPS 证书、网络与代理。',
  DAV_CONFLICT:'远端索引已变化，或服务未提供强 ETag。请先核对服务和最新索引。',
  DAV_FORMAT:'远端文件不是有效的知识库索引。请核对地址，不要覆盖原文件。',
- PINNED:'有工程指定了插件版本。请先核对工程分配。',RECOVERY:'上次更新未完成。请保留 CODEX_HOME 中的 .restart-toolset-update 目录，核对文件后再操作。',NETWORK:'暂时无法访问 GitHub。请检查网络和代理。',TIMEOUT:'操作超时。请先核对当前版本。',ROOTS_REQUIRED:'请先在「工具与开发目录」核对并设置两处有效目录。',ASSET_UNSAFE:'请使用不含凭据或参数的来源。安装与验证只填写文字说明。',ASSET_INVALID_PATH:'工具路径从 ${TOOLS_ROOT}/ 开始，工程路径从 ${DEV_ROOT}/ 开始。请用正斜杠。',ASSET_INVALID_INPUT:'请检查编号、类别、版本和必填项。',ASSET_DUPLICATE_ID:'该编号已经登记。',ASSET_DUPLICATE_LOCATION:'该逻辑路径已经登记。',ASSET_DUPLICATE_SOURCE:'同名同来源的资产已登记，请直接引用。',ASSET_UNAVAILABLE:'资产或授权已变化，请重新打开登记页。',ASSET_ALREADY_ATTACHED:'该工程已引用这项资产。',SYNC:'请在「插件管理」安装或启用 Sync。',BUSY:'请等本机当前操作结束后重试。',INPUT:'请重新选择要操作的项目。',STALE:'配置或预览已变化，请重新核对。',SOURCE:'市场来源或缓存不匹配。请在 Codex 核对来源和版本。',CLI:'未找到 Codex 命令。可回到插件目录点「＋」安装。',ACCESS:'当前权限或配置不允许这项操作，请先核对授权和配置冲突。'}
+ PINNED:'有工程指定了插件版本。请先核对工程分配。',RECOVERY:'上次更新未完成。请保留 CODEX_HOME 中的 .restart-toolset-update 目录，核对文件后再操作。',NETWORK:'暂时无法访问 GitHub。请检查网络和代理。',TIMEOUT:'操作超时。请先核对当前版本。',ROOTS_REQUIRED:'请先在「工具与开发目录」核对并设置两处有效目录。',ASSET_UNSAFE:'请使用不含凭据或参数的来源。安装与验证只填写文字说明。',ASSET_INVALID_PATH:'工具路径从 ${TOOLS_ROOT}/ 开始，工程路径从 ${DEV_ROOT}/ 开始。请用正斜杠。',ASSET_INVALID_INPUT:'请检查编号、类别、版本和必填项。',ASSET_DUPLICATE_ID:'该编号已经登记。',ASSET_DUPLICATE_LOCATION:'该逻辑路径已经登记。',ASSET_DUPLICATE_SOURCE:'同名同来源的资产已登记，请直接引用。',ASSET_UNAVAILABLE:'资产或授权已变化，请重新打开登记页。',ASSET_ALREADY_ATTACHED:'该工程已引用这项资产。',SYNC:'请在「插件管理」安装或启用 Sync。',BUSY:'请等本机当前操作结束后重试。',INPUT:'请重新选择要操作的项目。',STALE:'配置或操作范围已变化，请重新核对。',SOURCE:'市场来源或缓存不匹配。请在 Codex 核对来源和版本。',CLI:'未找到 Codex 命令。可回到插件目录点「＋」安装。',ACCESS:'当前权限或配置不允许这项操作，请先核对授权和配置冲突。'}
 const pluginNames={'turing-mcp':'Turing MCP','turing-keeper':'Keeper','turing-sync':'Sync','turing-manager':'Manager','turing-distill':'Distill','turing-catalog':'Catalog','turing-design':'Design','turing-three-d':'3D','turing-gamer':'Gamer','turing-development':'Development','turing-media':'Media','turing-education':'Education','turing-operations':'Operations','turing-sales':'Sales','turing-career':'Career'}
 const titles={launch:'核对启动会话设置',usage:'核对本机观察范围',knowledge:'核对知识库设置',register:'登记到本机',attach:'为此工程添加引用',detach:'解除此工程的引用',strict:'更改未授权工程的处理方式',project:'写入当前目录的插件开关',rollback:'回退当前目录的插件开关',defaultOff:'默认关闭用户层的受管插件',restoreDefaults:'恢复用户级插件开关',install:'安装所选插件',updateAll:'更新全部已装插件',newPlugin:'安装新插件',policy:'核对本机更新设置',add:'添加 RestArtToolSet 市场'}
 const status={ready:'已启用',disabled:'已关闭',missing:'未安装',unverified:'待核对'}
-const reason={SCOPE_OVERLAP:'多个工程共用或嵌套此目录，无法单独写入。',SCOPE_TOML_CONFLICT:'该配置有手动改动或格式冲突。',SCOPE_DRIFT:'范围设置已变化，请先核对手动修改。',SCOPE_UNSAFE_PATH:'目录或配置文件不符合安全要求。',SCOPE_NOT_INSTALLED:'请先安装并启用 Manager、Keeper 和 Sync。',SCOPE_STRICT_REQUIRED:'请先启用严格模式。'}
+const reason={SCOPE_OVERLAP:'多个工程共用或嵌套此目录，无法单独写入。',SCOPE_TOML_CONFLICT:'Codex 原生开关配置有冲突，请核对 config.toml 中的插件设置。项目关联和授权单独管理。',SCOPE_DRIFT:'范围设置已变化，请先核对手动修改。',SCOPE_UNSAFE_PATH:'目录或配置文件不符合安全要求。',SCOPE_NOT_INSTALLED:'请先安装并启用 Manager、Keeper 和 Sync。',SCOPE_STRICT_REQUIRED:'请先启用严格模式。'}
 const flag=v=>v===true?'明确开启':v===false?'明确关闭':'沿用上级'
 const chip=(name,cls='')=>'<span class="pill '+cls+'">'+esc(name)+'</span>'
 const msg=(s,bad=false)=>{$('notice').textContent=s;$('notice').hidden=!s;$('notice').classList.toggle('warn',bad)}
@@ -79,14 +79,14 @@ const flags=v=>Object.keys(v).map(k=>pluginLabel('turing-'+k)+' · '+flag(v[k]))
 function inventory(){
  const text={verified:'已识别 Git 市场 · main',absent:'未找到市场',unknown:'需核对市场来源与版本'}
  const features=(info.packs||[]).filter(k=>k.feature).map(k=>info.rows.find(r=>r.id===k.id)).filter(Boolean)
- const cards=info.rows.filter(r=>!featurePack(r.id)).map(r=>'<article class="card"><div class="between"><h2>'+esc(pluginLabel(r.id))+'</h2>'+chip(status[r.status],r.status==='ready'?'good':'warn')+'</div><small>'+esc(r.version?'市场版本 '+r.version:'本版本无法核验')+'</small><p>'+({'turing-mcp':'在授权范围内统一查询或预览，仍需安装并启用目标插件。','turing-keeper':'在已授权目录里记录经验、核对设计依据。','turing-sync':'管理分配、原生范围、私有设置与恢复。','turing-distill':'从已授权项目的配置中提炼可复用的方法和经验。','turing-catalog':'记录工具的来源、用途和版本，按业务功能包复用。','turing-manager':'本机管理面板，可单独使用。'}[r.id]||'已在市场登记的插件。')+'</p>'+
+ const cards=info.rows.filter(r=>!featurePack(r.id)).map(r=>'<article class="card"><div class="between"><h2>'+esc(pluginLabel(r.id))+'</h2>'+chip(status[r.status],r.status==='ready'?'good':'warn')+'</div><small>'+esc(r.version?'市场版本 '+r.version:'本版本无法核验')+'</small><p>'+({'turing-mcp':'在授权范围内统一查找资料、核对变更，仍需安装并启用目标插件。','turing-keeper':'在已授权目录里记录经验、核对设计依据。','turing-sync':'管理分配、原生范围、私有设置与恢复。','turing-distill':'从已授权项目的配置中提炼可复用的方法和经验。','turing-catalog':'记录工具的来源、用途和版本，按业务功能包复用。','turing-manager':'本机管理面板，可单独使用。'}[r.id]||'已在市场登记的插件。')+'</p>'+
   (r.status==='missing'&&localInstall(r.id)?'<label><input type="checkbox" name="install" value="'+r.id+'"> 选装 '+pluginNames[r.id]+'</label>':'')+'</article>').join('')
  const bundles=features.length?'<details open class="panel"><summary>业务功能包 · '+features.length+'</summary><p>先选择项目，再查看插件版本、配套工具和安装范围。已安装的功能包也可以补齐工具或回退引用。</p><div class="grid">'+features.map(r=>{
   const pack=featurePack(r.id)
   const {active,pending}=pack.features
   const list=(title,ids)=>ids.length?'<details><summary>'+title+' · '+ids.length+'</summary>'+ids.map(id=>'<small>'+esc([pack.labels?.[id]?.name,pack.labels?.[id]?.description,id].filter(Boolean).join(' · '))+'</small>').join('')+'</details>':''
   const state=r.status==='missing'?'可安装':status[r.status]
-  const action=r.status==='missing'?'选择项目并预览安装':active.length?'管理项目工具':'查看项目预选'
+  const action=r.status==='missing'?'选择安装项目':active.length?'管理项目工具':'查看项目预选'
   return '<article class="card"><div class="between"><h2>'+esc(pluginLabel(r.id))+'</h2>'+chip(state,r.status==='ready'?'good':'warn')+'</div>'+
    '<small>'+esc([pack.category,pack.id,'v'+r.version].filter(Boolean).join(' · '))+'</small>'+
    (r.id==='turing-gamer'?'<p>旧版 3D 的玩法技能已迁到 Gamer。请在工程配置中重新分配并授权。</p>':'')+
@@ -97,7 +97,7 @@ function inventory(){
  }).join('')+'</div></details>':''
  const installable=info.rows.some(r=>r.status==='missing'&&localInstall(r.id))
  return '<section class="panel"><div class="between"><h1>本机插件</h1>'+chip(text[info.market])+'</div><small>仅信任 CaptainRex0428/RestArtToolSet 的 Git 市场。缓存与市场不一致时，请核对版本，更新后新开任务。</small></section><div class="grid">'+cards+'</div>'+bundles+'<section class="panel"><div class="line">'+
-  (info.market==='absent'?btn('add','预览添加市场'):info.market==='verified'&&!info.managed?((installable?btn('install','预览安装','',true):'')):'')+btn('refresh','重新检查')+'</div><small>安装和更新会使用网络，影响这台电脑上的其他工程。也可在 Codex 的 RestArtToolSet 市场点「＋」。'+(info.managed?'当前启用了用户级默认关闭。更新前请先到授权矩阵恢复用户设置。':'手动关闭的插件由你在 Codex 里重新启用。')+'</small></section><section class="panel"><div class="between"><h2>工具检查</h2>'+btn('requirements','重新检测')+'</div><small>只检查 Manager 和已验证启用的插件。不会安装软件。</small><div id="toolRows" class="grid"></div></section>'
+  (info.market==='absent'?btn('add','添加市场'):info.market==='verified'&&!info.managed?((installable?btn('install','安装所选插件','',true):'')):'')+btn('refresh','重新检查')+'</div><small>安装和更新会使用网络，影响这台电脑上的其他工程。也可在 Codex 的 RestArtToolSet 市场点「＋」。'+(info.managed?'当前启用了用户级默认关闭。更新前请先到授权矩阵恢复用户设置。':'手动关闭的插件由你在 Codex 里重新启用。')+'</small></section><section class="panel"><div class="between"><h2>工具检查</h2>'+btn('requirements','重新检测')+'</div><small>只检查 Manager 和已验证启用的插件。不会安装软件。</small><div id="toolRows" class="grid"></div></section>'
 }
 async function checkTools(){
  const {reports}=await post('requirements')
@@ -109,16 +109,16 @@ async function checkTools(){
 function targets(s){
  return s.targets.map((t,i)=>'<div class="root"><strong>'+esc(t.root)+'</strong><small>原生配置　'+esc(flags(t.native).join('　'))+'</small>'+
   (t.blocked?'<small>'+esc(reason[t.reason]||'此目录暂时无法写入，请核对现有配置。')+'</small>':'')+
-  '<div class="line">'+(info.bound===false?'<small>请先设置有效的工具与开发目录。</small>':!t.blocked?btn('project','预览工程开关','data-idx="'+i+'"'):'')+(t.canRollback?btn('rollback','预览回退','data-idx="'+i+'"'):'')+'</div></div>').join('')
+  '<div class="line">'+(info.bound===false?'<small>请先设置有效的工具与开发目录。</small>':!t.blocked?btn('project','保存工程开关','data-idx="'+i+'"'):'')+(t.canRollback?btn('rollback','回退工程开关','data-idx="'+i+'"'):'')+'</div></div>').join('')
 }
 let matrixData
 async function matrix(){
  const {state,scope,sidebar}=matrixData=await post('matrix',{user:true,...(selected?{projectId:selected}:{})})
  const unbound=(sidebar?.projects||[]).filter(x=>!state.projects.some(p=>p.sidebarId===x.projectId))
  const mode=scope.strict?'严格模式 · 未授权的受管操作会被拒绝':'兼容模式 · 未纳管工程可能沿用旧行为'
- let out='<section class="panel"><div class="between"><h1>工程授权矩阵</h1>'+chip(mode,scope.strict?'good':'warn')+'</div><p>项目授权决定插件能做什么。Codex 的原生开关决定是否加载插件。修改其中一项不会替你写入另一项。</p><div class="line">'+btn('strict',scope.strict?'预览切换为兼容模式':'预览启用严格模式')+btn('refresh','重新读取')+'</div></section>'
+ let out='<section class="panel"><div class="between"><h1>工程授权矩阵</h1>'+chip(mode,scope.strict?'good':'warn')+'</div><p>项目授权决定插件能做什么。Codex 的原生开关决定是否加载插件。修改其中一项不会替你写入另一项。</p><div class="line">'+btn('strict',scope.strict?'切换为兼容模式':'启用严格模式')+btn('refresh','重新读取')+'</div></section>'
  const u=scope.user
- out+='<section class="panel"><h2>用户默认设置</h2><div class="line">'+flags(u.native).map(x=>chip(x)).join('')+'</div><small>'+esc(u.blocked?reason[u.reason]||'配置有冲突，请先核对。':'默认关闭后，已授权的工程还需单独确认工程开关。Manager 保持可用。')+'</small><div class="line">'+(u.canRollback?btn('restoreDefaults','预览恢复默认设置'):!u.blocked&&scope.strict?btn('defaultOff','预览默认关闭'):'')+'</div></section>'
+ out+='<section class="panel"><h2>用户默认设置</h2><div class="line">'+flags(u.native).map(x=>chip(x)).join('')+'</div><small>'+esc(u.blocked?reason[u.reason]||'配置有冲突，请先核对。':'默认关闭后，已授权的工程还需单独确认工程开关。Manager 保持可用。')+'</small><div class="line">'+(u.canRollback?btn('restoreDefaults','恢复默认设置'):!u.blocked&&scope.strict?btn('defaultOff','默认关闭'):'')+'</div></section>'
  const candidates=[...state.projects.map(p=>({name:p.name,roots:p.roots,projectId:p.projectId,id:p.projectId,linked:p.linked,managed:true})),...unbound.map(p=>({name:p.label,roots:p.rootPaths,id:p.projectId}))]
  out+='<section class="panel"><h2>已管理 '+state.projects.length+'　未纳管 '+unbound.length+'</h2>'
  if(!sidebar)out+='<small>本次没有侧边栏列表。可在工程配置中导入，或在 Codex 里说「查看已授权工程」。</small>'
@@ -128,11 +128,11 @@ async function matrix(){
   const overlap=candidates.some(x=>x!==p&&x.roots.some(r=>p.roots.some(q=>norm(r)===norm(q)||norm(r).startsWith(norm(q)+'/')||norm(q).startsWith(norm(r)+'/'))))
   const extra=item?Object.keys(item).filter(k=>!['keeper','sync','mcp','linked'].includes(k)&&item[k]===true).map(k=>pluginLabel('turing-'+k)):[]
   const permission=k=>'<div><small>'+k+'</small>'+chip(!item?'未纳管':!item.linked?'待关联':item[k.toLowerCase()]?'已授权':'未授权',item?.[k.toLowerCase()]?'good':'')+'</div>'
-  out+='<div class="scope"><div><strong>'+esc(p.name)+'</strong> '+chip(p.roots.length+' 个目录')+(overlap?' '+chip('目录重叠','warn'):'')+'<small>'+esc(p.id)+'</small>'+(extra.length?'<small>其他授权 · '+esc(extra.join('、'))+'</small>':'')+p.roots.map(root=>'<small>'+esc(root)+'</small>').join('')+'</div>'+permission('Keeper')+permission('Sync')+permission('MCP')+
+  out+='<div class="scope"><div><strong>'+esc(p.name)+'</strong> '+chip(p.linked?'已关联':p.managed?'待关联':'未纳管')+' '+chip(p.roots.length+' 个目录')+(overlap?' '+chip('目录重叠','warn'):'')+'<small>'+esc(p.id)+'</small>'+(extra.length?'<small>其他授权 · '+esc(extra.join('、'))+'</small>':'')+p.roots.map(root=>'<small>'+esc(root)+'</small>').join('')+'</div>'+permission('Keeper')+permission('Sync')+permission('MCP')+
    btn(p.linked?'inspect':'configure',p.linked?'核对范围':p.managed?'关联目录':'加入管理','data-id="'+esc(p.id)+'"')+'</div>'
   if(p.managed&&selected===p.projectId)out+='<div class="line">'+btn('configure','配置与授权','data-id="'+esc(p.id)+'"')+'</div>'+targets(scope)
  }
- for(const [i,x] of (scope.orphaned||[]).entries())out+='<div class="root">已解除关联 · '+esc(x.projectId)+'<small>'+esc(x.root)+'</small>'+btn('orphan','预览撤回遗留开关','data-idx="'+i+'"')+'</div>'
+ for(const [i,x] of (scope.orphaned||[]).entries())out+='<div class="root">已解除关联 · '+esc(x.projectId)+'<small>'+esc(x.root)+'</small>'+btn('orphan','撤回遗留开关','data-idx="'+i+'"')+'</div>'
  $('overview').innerHTML=out+'</section>'
 }
 let assetProject='',assets=[]
@@ -148,14 +148,14 @@ function cards(){
   const label=id=>{const p=assets.projects.find(p=>p.projectId===id);return p?p.name+' · '+id:id}
   const linked=ids.length?'引用工程　'+ids.map(label).join('，'):'尚未关联工程'
   return '<article class="root"><div class="between"><h3>'+esc(a.name)+'</h3>'+chip(kinds[a.kind])+'</div><small>'+esc(a.id)+'　'+esc(a.version)+'</small><small>'+esc(linked)+'</small><details><summary>查看登记信息</summary>'+metadata(a)+'</details>'+
-  (assetProject?btn(attached?'detach':'attach',attached?'预览解绑':'预览引用','data-id="'+esc(a.id)+'"'):'')+'</article>'
+  (assetProject?btn(attached?'detach':'attach',attached?'解除引用':'添加引用','data-id="'+esc(a.id)+'"'):'')+'</article>'
  }).join('')||'<small>没有匹配的登记项。</small>'
 }
 async function assetsPage(){
  assets=await post('assets',assetProject?{projectId:assetProject,management:true}:{management:true})
  const pick=assets.projects.map(p=>'<option value="'+esc(p.projectId)+'" '+(p.projectId===assetProject?'selected':'')+'>'+esc(p.name)+' · '+esc(p.projectId)+'</option>').join('')
  const form=Object.entries(fields).map(([k,v])=>'<label>'+v+'<input name="'+k+'" required autocomplete="off"></label>').join('')
- $('overview').innerHTML='<section class="panel"><div class="between"><h1>本机资产登记</h1>'+chip(assets.assets.length+' 项')+'</div><p>先在本机登记，再为每个已授权工程单独确认引用。这里不安装工具，也不会执行登记中的命令。</p><details id="newAsset"><summary>登记新资产</summary><p class="sub">逻辑路径使用 ${TOOLS_ROOT}/、${DEV_ROOT}/、${PROJECT_ROOT}/ 或 ${DATA_ROOT}/ 开头。不填写本机绝对路径、私密资料或凭据。</p><div class="fields"><label>类别<select name="kind">'+Object.entries(kinds).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('')+'</select></label>'+form+'</div><div class="line">'+btn('register','查重并预览登记','',true)+'</div></details></section>'+
+ $('overview').innerHTML='<section class="panel"><div class="between"><h1>本机资产登记</h1>'+chip(assets.assets.length+' 项')+'</div><p>先在本机登记，再为每个已授权工程单独确认引用。这里不安装工具，也不会执行登记中的命令。</p><details id="newAsset"><summary>登记新资产</summary><p class="sub">逻辑路径使用 ${TOOLS_ROOT}/、${DEV_ROOT}/、${PROJECT_ROOT}/ 或 ${DATA_ROOT}/ 开头。不填写本机绝对路径、私密资料或凭据。</p><div class="fields"><label>类别<select name="kind">'+Object.entries(kinds).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('')+'</select></label>'+form+'</div><div class="line">'+btn('register','查重并登记','',true)+'</div></details></section>'+
  '<section class="panel"><div class="fields"><label>要修改的工程<select id="assetProject"><option value="">只查看登记信息</option>'+pick+'</select></label><label>按编号、名称或路径查重<input type="search" id="assetFilter"></label></div><small>此处只列出已关联且授予资产权限的工程。解绑只移除引用，保留登记和源文件。</small><div id="assetRows" class="grid"></div></section>'
  $('assetFilter').oninput=cards
  $('assetProject').onchange=e=>act(async()=>{assetProject=e.target.value;await assetsPage()})
@@ -219,7 +219,7 @@ async function launchSettings(){
   '<p>打开前可以依次读取本包技能、查询项目，打开后可以检查面板状态，每项限一次。有其他消息、任务、附件或子会话，或无法核实条件时，会话都会保留。已有对话不受影响。</p>'+
   '<div class="updateOptions"><label>处理方式<select id="launchMode">'+Object.entries(launchLabels).map(([id,title])=>
    '<option value="'+id+'" '+(id===s.mode?'selected':'')+'>'+title+(id==='archive'?'（默认）':'')+'</option>').join('')+
-  '</select></label>'+btn('launch','预览更改','disabled',true)+'</div>'+
+  '</select></label>'+btn('launch','保存设置','disabled',true)+'</div>'+
   '<p role="status" id="launchStatus">'+(s.valid?status:'无法核实本机设置，会话将保留。请检查本机设置文件后重新打开管理器。')+'</p>'+
   '<p id="launchHost" class="'+(s.host==='independent'?'warn':'sub')+'">'+launchHostNote(s.host)+'</p>'+
   '<p class="warn" id="launchRisk" hidden>永久删除后无法恢复。即使本机暂不支持，保存后也会在满足条件时生效。</p>'+
@@ -232,7 +232,7 @@ async function launchSettings(){
   host.querySelector('[data-act="launch"]').disabled=!s.valid||select.value===s.mode
   $('launchRisk').hidden=select.value!=='delete'
   $('launchStatus').textContent=select.value===s.mode||!s.valid?status:
-   select.value!=='keep'&&!s[select.value]?unavailable+'可以保存偏好，会话暂时保留。':'预览并确认后，从下次新建对话起生效。'
+   select.value!=='keep'&&!s[select.value]?unavailable+'可以保存偏好，会话暂时保留。':'确认保存后，从下次新建对话起生效。'
  }
  if(s.valid)select.onchange()
 }

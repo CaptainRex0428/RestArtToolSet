@@ -34,25 +34,33 @@ function stateFiles(home){
 }
 
 function fromState(home){
- for(const file of stateFiles(home)){
+ const files=stateFiles(home)
+ for(const file of files){
   let db
   try{
    db=new DatabaseSync(file,{readOnly:true})
    const tables=new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>row.name))
    if(!tables.has('projects')||!tables.has('project_roots'))continue
-   const rows=db.prepare('SELECT p.id,p.name,p.position,r.position AS root_position,r.path FROM projects p LEFT JOIN project_roots r ON r.project_id=p.id ORDER BY p.position,r.position').all()
+   // Only an explicit project flag is evidence of archival. Threads are unrelated.
+   const flag=db.prepare('pragma table_info(projects)').all().some(c=>c.name==='archived')?'p.archived':'NULL'
+   const rows=db.prepare('SELECT p.id,p.name,p.position,'+flag+' AS archived,r.position AS root_position,r.path FROM projects p LEFT JOIN project_roots r ON r.project_id=p.id ORDER BY p.position,r.position').all()
    const grouped=new Map()
+   let complete=file===files[0]
    for(const row of rows){
-    if(typeof row.id!=='string')continue
-    const item=grouped.get(row.id)||{id:row.id,name:row.name,position:Number.isSafeInteger(row.position)?row.position:Number.MAX_SAFE_INTEGER,roots:[]}
+    if(typeof row.id!=='string'){complete=false;continue}
+    const item=grouped.get(row.id)||{id:row.id,name:row.name,position:Number.isSafeInteger(row.position)?row.position:Number.MAX_SAFE_INTEGER,roots:[],archived:row.archived===1}
+    if(!absolute(row.path))complete=false
     if(typeof row.path==='string'&&row.path)item.roots.push(row.path)
     grouped.set(row.id,item)
    }
-   return [...grouped.values()].sort((a,b)=>a.position-b.position).map(row=>project(row.id,row.name,row.roots,row.position)).filter(Boolean)
+   return {complete,rows:[...grouped.values()].sort((a,b)=>a.position-b.position).flatMap(row=>{
+    const item=project(row.id,row.name,row.roots,row.position)
+    return item?[{...item,...(row.archived?{archived:true}:{})}]:[]
+   })}
   }catch{}
   finally{try{db?.close()}catch{}}
  }
- return []
+ return {complete:false,rows:[]}
 }
 
 function quotedKey(raw){
@@ -83,8 +91,8 @@ function fromConfig(home){
 
 export function discoverCodexProjects({home=process.env.CODEX_HOME||process.env.CODEX_HOME_DIR||path.join(process.env.USERPROFILE||process.env.HOME||'', '.codex')}={}){
  if(typeof home!=='string'||!home)return {schemaVersion:2,projects:[]}
- const fromDatabase=fromState(home),databaseRoots=new Set(fromDatabase.flatMap(row=>row.rootPaths.map(key)))
- const rows=[...fromDatabase,...fromConfig(home).filter(row=>!row.rootPaths.some(root=>databaseRoots.has(key(root))))]
+ const {rows:fromDatabase,complete}=fromState(home),databaseRoots=new Set(fromDatabase.flatMap(row=>row.rootPaths.map(key)))
+ const rows=[...fromDatabase,...fromConfig(home).filter(row=>!row.rootPaths.some(root=>databaseRoots.has(key(root)))).map(row=>({...row,fallback:true}))]
  const byId=new Map()
  let skipped=0
  for(const row of rows){
@@ -98,14 +106,19 @@ export function discoverCodexProjects({home=process.env.CODEX_HOME||process.env.
    existing.path=existing.rootPaths[0]
    continue
   }
-  const copy={projectId:row.projectId,label:row.label,path:row.path,rootPaths:roots,projectKind:'local',hostId:'local',position:row.position}
+  const copy={...row,path:roots[0],rootPaths:roots}
   byId.set(copy.projectId,copy)
  }
  const projects=[...byId.values()].sort((a,b)=>(a.position??Number.MAX_SAFE_INTEGER)-(b.position??Number.MAX_SAFE_INTEGER)).slice(0,256)
- return {schemaVersion:2,skipped:skipped+byId.size-projects.length,projects:projects.map(({position,...row})=>row)}
+ return {schemaVersion:2,complete,skipped:skipped+byId.size-projects.length,projects:projects.map(({position,...row})=>row)}
 }
 
-export function mergeCodexSnapshots(...snapshots){
+export function mergeCodexSnapshots(database,supplied){
+ // The live host may rotate IDs or remove a root before the previous local
+ // SQLite rows disappear. Keep older candidates visible but never union old
+ // roots into a live project, or infer permission from either source.
+ const live=Boolean(supplied?.projects?.length&&!supplied.skipped&&supplied.complete!==false)
+ const snapshots=live?[supplied,database]:[database,supplied]
  const rows=[],seenId=new Map()
  let skipped=0
  for(const snapshot of snapshots){
@@ -116,10 +129,13 @@ export function mergeCodexSnapshots(...snapshots){
    const roots=rootsFor([row.path,...row.rootPaths])
    let target=seenId.get(row.projectId)
    if(!target){
-    target={...row,path:roots[0],rootPaths:roots,projectKind:'local',hostId:'local'}
+    target={...row,path:roots[0],rootPaths:roots,projectKind:'local',hostId:'local',
+     ...(live&&snapshot===database&&!row.fallback?{historical:true}:{})}
     rows.push(target)
     seenId.set(target.projectId,target)
    }else{
+    if(live&&snapshot===database)continue
+    if(!row.fallback)delete target.fallback
     const merged=rootsFor([...target.rootPaths,...roots])
     if(merged.length>64){skipped++;continue}
     target.rootPaths=merged
@@ -127,5 +143,5 @@ export function mergeCodexSnapshots(...snapshots){
    }
   }
  }
- return {schemaVersion:2,skipped:skipped+Math.max(0,rows.length-256),projects:rows.slice(0,256)}
+ return {schemaVersion:2,complete:live||database?.complete===true,skipped:skipped+Math.max(0,rows.length-256),projects:rows.slice(0,256)}
 }

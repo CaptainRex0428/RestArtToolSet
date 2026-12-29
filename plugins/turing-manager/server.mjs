@@ -84,7 +84,7 @@ function controller(input,now,updater,openFolder,pickFolder){
  const folders=folderController(moves,openFolder)
  const temporary=tempController({read:sync,launch:openFolder,pick:pickFolder,now})
  const packages=packService({sync,catalog:catalogQuery,now})
- const ws=workspaceManager({runtime,cli,now})
+ const ws=workspaceManager({runtime,cli,now,discover:()=>mergeCodexSnapshots(discoverCodexProjects(),input.supplied)})
  if(input.snapshot)ws.receive(input.snapshot)
  async function overlap(projectId,root){
   const {sidebar}=await ws.run({op:'sidebar'})
@@ -169,7 +169,7 @@ function controller(input,now,updater,openFolder,pickFolder){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.12.0')]
+   const reports=[requirementsStatus('turing-manager','0.12.1')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -359,7 +359,7 @@ export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,open
    if(body?.op==='updates'&&body.data?.action==='status')return json(await entryData.app.request(body))
    check(!busy,'BUSY')
    const updateOperation=body?.op==='updates'||body?.op==='confirm'&&entryData.app.isUpdate()
-   const changing=body?.op==='temp'&&body.data?.action!=='status'||body?.op==='packages'&&['confirm','preview'].includes(body.data?.op)||body?.op==='confirm'||body?.op==='knowledge'||body?.op==='preview'&&body.data?.type==='knowledge'||body?.op==='workspace'&&['apply','contributionApply','autoStart','autoCommit'].includes(body.data?.op)||body?.op==='roots'&&['apply','resume','open'].includes(body.data?.action)
+   const changing=body?.op==='temp'&&body.data?.action!=='status'||body?.op==='packages'&&['confirm','preview'].includes(body.data?.op)||body?.op==='confirm'||body?.op==='knowledge'||body?.op==='preview'&&body.data?.type==='knowledge'||body?.op==='workspace'&&['apply','archive','contributionApply','autoStart','autoCommit'].includes(body.data?.op)||body?.op==='roots'&&['apply','resume','open'].includes(body.data?.action)
    if(changing&&!updateOperation)check(!['install','update'].includes(updater.status().busy),'BUSY')
    busy=true
    usingPackages=changing&&!updateOperation
@@ -412,7 +412,7 @@ export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,open
    updater.start()
   }
   const ticket=nonce()
-  invites.set(ticket,{receipt:onReady&&input.page==='graph'?receipt:null,input:{page,snapshot,currentId:input.currentId},until:now()+30000})
+  invites.set(ticket,{receipt:onReady&&input.page==='graph'?receipt:null,input:{page,snapshot,supplied,currentId:input.currentId},until:now()+30000})
   let opened=false
   try{opened=await openBrowser(origin+'/open/'+ticket)}catch{}
   if(!opened)invites.delete(ticket)

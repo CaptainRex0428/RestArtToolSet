@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-catalog",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "skills": [
     {
       "skillId": "compatibility-review",

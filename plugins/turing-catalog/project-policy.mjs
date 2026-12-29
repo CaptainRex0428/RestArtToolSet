@@ -195,6 +195,10 @@ export function parseNative(raw){
     valid(!/"""|'''/.test(trimmed))
     if(trimmed.startsWith('[')){
       section=undefined
+      // Codex stores approval state for individual hooks outside [plugins].
+      // Only accept its literal table shape; a hook's enabled key is never a
+      // plugin switch. Keep every original line for scoped edits and rollback.
+      if(/^\[hooks\.state\."turing-(?:manager|keeper|mcp)@restart-toolset:hooks\/hooks\.json:(?:session_start|user_prompt_submit|post_tool_use|subagent_start|interrupt|stop):[0-9]+:[0-9]+"\]\s*(?:#.*)?$/.test(trimmed))continue
       const primary=trimmed.match(/^\[\s*plugins\s*\.\s*(["'])turing-([a-z][a-z0-9-]{0,39})@restart-toolset\1\s*\]\s*(?:#.*)?$/)
       if(primary&&(packages.includes(primary[2])||primary[2]==='manager')){
         section=primary[2]

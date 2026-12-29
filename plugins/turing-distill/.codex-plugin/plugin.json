@@ -1,7 +1,7 @@
 {
   "name": "turing-distill",
-  "version": "0.2.4",
-  "description": "检查已授权的项目文件，追踪依赖，提炼可复用的方法，预览可回退的项目适配。",
+  "version": "0.2.5",
+  "description": "检查已授权的项目文件，追踪依赖，提炼可复用的方法，列出项目适配时需要调整的内容。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
@@ -9,7 +9,7 @@
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "shortDescription": "从项目文件中提炼可复用的技能。",
-    "longDescription": "沿引用关系追踪依赖，对比相近的技能和工具，记录验证过的做法。项目适配可先预览，应用后可回退。",
+    "longDescription": "沿引用关系追踪依赖，对比相近的技能和工具，记录验证过的做法。你可以先核对项目适配方案，应用后也能回退。",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools",
     "brandColor": "#CE26E6",

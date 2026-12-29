@@ -91,6 +91,19 @@ test('no cross-project lookup by ID, stale ownership or grant reuse',async t=>{
   assert.deepEqual((await list()).references[0].projectIds,[])
 })
 
+test('relinking a rotated sidebar ID retains references on the exact project but resets grants',async t=>{
+  const {link,dir}=fixture(t)
+  await link()
+  await grant('A','assets','sync')
+  await accept(register())
+  await accept({...attach('A'),...management})
+  await settings({action:'link',projectId:'A',sidebarId:'new-A',name:'A',roots:[path.join(dir,'A')]})
+  await assert.rejects(list({projectId:'A'}),/NOT_AUTHORIZED/)
+  assert.deepEqual((await list()).references[0].projectIds,['A'])
+  await grant('A','assets','sync')
+  assert.deepEqual((await list({projectId:'A'})).assets,[record])
+})
+
 test('per-operation exclusions are enforced at apply',async t=>{
   const {link}=fixture(t)
   await link()

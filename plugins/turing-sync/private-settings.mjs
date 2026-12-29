@@ -155,7 +155,9 @@ async function local(s,o,newId){
         sidebarId:o.sidebarId,roots,linked:true,grants:[],epoch:randomUUID()}
       for(const r of roots)if(s.projects.some(x=>x!==p && x.roots.includes(r)) && !s.ambiguousRoots.includes(r))s.ambiguousRoots.push(r)
       s.skipped=s.skipped.filter(k=>k!==projectId)
-      if(p && (p.sidebarId!==row.sidebarId || !same(p.roots,roots)))clearReferences(s,p.projectId)
+      // A Codex sidebar ID may rotate while the linked project, stable ID
+      // and directories remain unchanged. Grants are still reset below.
+      if(p && !same([...p.roots].sort(),[...roots].sort()))clearReferences(s,p.projectId)
       if(p){delete p.approvedSkills;delete p.structurePolicy;Object.assign(p,row)}
       else s.projects.push(row)
       if(!s.protectedRoots.length)s.strict=true

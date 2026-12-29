@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "skills": [
     {
       "skillId": "turing-sync",
       "entry": "SKILL.md",
       "description": "在用户要求搭建知识库、接入已有网站、配置 GitHub、GitLab、自建 Git SSH、WebDAV、本机或挂载目录、SMB、SFTP 或兼容的 HTTPS API、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。",
-      "fingerprint": "b8b86bef10caf5cd0d72221b67a2c911f587e227d87eac3d54dcdc522ccb46e5",
+      "fingerprint": "fa0fec43ee49cc47f84af2e5537fa782a515af7b1d76b46c36db7f8b9df39d07",
       "files": [
         {
           "path": "SKILL.md",
@@ -47,7 +47,7 @@
         {
           "path": "references/setup.md",
           "bytes": 5971,
-          "sha256": "28cb91c9967659cf37008a4fe0bca00bf3caa7a926e81d32d7068d252f8f7f40",
+          "sha256": "c14a88458622b1bffc1a8aaa64d71d89bb120d04d1bca3f6687193b00f7e4c3e",
           "links": [
             {
               "label": "私有文件夹交换",

@@ -1,4 +1,4 @@
-# Turing MCP 0.4.7
+# Turing MCP 0.5.0
 
 在 RestArtToolSet 里找到 Turing MCP，点击「＋」。安装后新开一个 Codex 任务，试着问「用 Turing MCP 看看本机装了哪些插件」。单独安装时可以检查本机安装状态。要查设计和笔记，请再安装 Keeper。要查询本机资源索引、检查资产或提议修改通用技能，请再安装 Sync。
 
@@ -42,6 +42,7 @@
 
 | 来源 | 还要满足的条件 |
 | --- | --- |
+| `solutions` | 已授权功能包、所属方向和技能检索。查同一对象的多套内置实现，无需安装 Distill |
 | `skills` | 允许 `turing_skill_find` 和 `sync_skill_find`，技能所属包已启用且本项目可用 |
 | `index` | 允许 `sync_status`，已为项目建立索引。智能体、工具和项目技能仅返回当前根目录的索引信息 |
 | `assets` | 已授权资产，允许 `turing_asset_check` 和 `sync_asset_status`。多目录项目不会自动扩大查询范围 |
@@ -49,6 +50,10 @@
 | `experience` | 已授权 `distill_search`。项目方向只用于分类，不能当作已发布技能调用 |
 | `notes`、`knowledge`、`design` | 已绑定 Keeper，允许相应查询。设计依据还需 `keeper_knowledge_query` |
 | `hub`、`exchange` | 本机已开启知识同步，已授权本项目的知识、Keeper 和 Sync，允许 `keeper_query`、`keeper_knowledge_query` 及对应的 `sync_git_query` 或 `sync_exchange_query` |
+
+以眼睛渲染为例。先搜「眼睛」，同时查看 `results.solutions` 和 `results.hub`。比较每套方案的目标、特性和适用条件。选定后用同一个项目、目录和主题查询，传 `sources: ["solutions"]`、`pluginId` 和 `solutionId`。核对返回的版本、正文、来源和限制。需要源码时，在同一次精确查询中加上 `resource`，例如 `highlight.mjs`。一次只读 `files` 列出的一个已登记附件，返回原文和校验值。查不到某个包时先核对项目分配、启用状态、版本锁定和索引。不要运行命中的脚本。
+
+通过 `turing_distill_preview` 提取独立方案时，传 `input.action="solution"`。预览会按权限分别返回内置方案的 `solutionLookup` 和知识库的 `hubLookup`。两处都要核对。只把 `input` 交给 Distill 进行原有审批。
 
 聚合默认每类最多返回两条摘要，使用简短关键词匹配。可指定一至四个来源复查。未授权的来源会跳过，`partial` 表示结果不完整。Keeper 笔记先看最近 20 条，本机知识先看最近 80 条，Catalog 先看前 64 条和内置工具。需要深查时请按来源缩小主题。要看一篇 Hub 文档的全文，沿用项目编号、根目录和主题，指定 `sources: ["hub"]` 和检索结果中的 `entryId`（该条目的 `id`）。只会返回该项目中仍有效的同一条记录。
 

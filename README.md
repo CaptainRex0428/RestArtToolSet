@@ -6,15 +6,15 @@
 | --- | --- |
 | [Turing Manager 0.13.1](plugins/turing-manager/README.md) | 从项目、插件和知识三个视图查看关联，更新插件，配置知识库、工程授权和目录 |
 | [Turing Keeper 0.4.5](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.11.0](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
-| [Turing MCP 0.4.7](plugins/turing-mcp/README.md) | 查询项目资料和知识库，协调 Keeper 预览与 Sync 回执查询，预览通用能力变更 |
-| [Turing Distill 0.2.6](plugins/turing-distill/README.md) | 从获准的项目文件中提炼方法、编写知识文档，检查依赖并保留项目规则 |
+| [Turing Sync 0.11.1](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
+| [Turing MCP 0.5.0](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
+| [Turing Distill 0.3.0](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
 | [Turing Catalog 0.2.4](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
-| [3D 0.2.0](plugins/turing-three-d/README.md) | 三维建模、服装设计与 TuringTA 技术美术，另有 Blender、网格、材质和导出检查 |
+| [3D 0.2.1](plugins/turing-three-d/README.md) | 三维建模、服装设计与 TuringTA 技术美术，另有 Blender、网格、材质和导出检查 |
 | [Gamer 0.1.0](plugins/turing-gamer/README.md) | 玩法原型验证、Godot 输入与碰撞排错。旧版 3D 用户需单独安装并重新授权 |
 | [Design](plugins/turing-design/README.md)、[Development](plugins/turing-development/README.md)、[Media](plugins/turing-media/README.md)、[Education](plugins/turing-education/README.md)、[Operations](plugins/turing-operations/README.md)、[Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 这 7 个包均可安装、分配给项目。20 个方向待蒸馏，暂时没有可调用的技能。 |
 
-**[开发知识库网站](plugins/turing-sync/skills/turing-sync/references/develop.md)** · [本机模板](plugins/turing-sync/skills/turing-sync/references/kit.md) · [版本与增量更新](plugins/turing-sync/skills/turing-sync/references/index-contract.md) · [搜索与关系图](plugins/turing-sync/skills/turing-sync/references/interface.md) · [建库经验](plugins/turing-sync/skills/turing-sync/references/experience.md)。Sync 0.11.0 配合 Manager 0.13.1 使用。
+**[开发知识库网站](plugins/turing-sync/skills/turing-sync/references/develop.md)** · [本机模板](plugins/turing-sync/skills/turing-sync/references/kit.md) · [版本与增量更新](plugins/turing-sync/skills/turing-sync/references/index-contract.md) · [搜索与关系图](plugins/turing-sync/skills/turing-sync/references/interface.md) · [建库经验](plugins/turing-sync/skills/turing-sync/references/experience.md)。Sync 0.11.1 配合 Manager 0.13.1 使用。
 
 **[搭建知识库图解](plugins/turing-sync/skills/turing-sync/references/setup.md)** · 从空库开始、接入已有网站或核对第一条记录。安装 Sync 后，在 Codex 里说「帮我搭建知识库，先讲步骤，不要连接或写入」。
 
@@ -143,7 +143,25 @@ Distill 只有在确认执行后，才会在临时目录里按项目写入一份
 4. 在 Codex CLI 输入 [`/hooks`](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)，核对 `turing-mcp@restart-toolset` 的 `UserPromptSubmit` 命令和来源，再信任这一项。首次安装和定义变更后都要检查。插件已启用时，Hook 仍可能待审核。
 5. 在项目里新开任务，例如「先查这个项目里关于材质通道的经验和文档，再帮我安排导出检查」。查看 `turing_search` 的来源和条目编号。没有自动触发时，可以直接说「用 Turing MCP 查询当前项目的材质通道」。详见[各来源的授权和排障](plugins/turing-mcp/README.md#任务检索)。
 
+## 同一个问题有几种做法，怎么选？
+
+给角色画眼睛时，先看高光要不要跟着灯光移动。如果画师指定了光斑位置，选 [EYE-001 固定光斑](plugins/turing-three-d/solutions/rendering/Eye/EYE-001/SOLUTION.md)。如果高光要随灯光和视角变化，选 [EYE-002 球面高光](plugins/turing-three-d/solutions/rendering/Eye/EYE-002/SOLUTION.md)。两份方案都附有源码和数值测试，放进引擎后还要实测画面和性能。
+
+1. 安装 Sync、Turing MCP 和 3D，按下文给项目分配「三维建模」并授权技能检索。使用包内方案无需安装 Distill。
+2. 在该项目里说「用 Turing MCP 查眼睛渲染，对比包里的做法和知识库里的经验」。核对 `results.solutions` 和 `results.hub`。未配置知识库时，仍可离线查包内方案。
+3. 选好后说「读 EYE-002 的全文和 highlight.mjs，先别执行」。按插件名和方案编号查正文，一次读取一个已登记附件。核对版本、来源、限制和校验值后，再决定怎么用。
+
 ## 把做法带到下一个工程
+
+想保留自己写的实现，按[独立方案提取说明](plugins/turing-distill/skills/capability-builder/references/solution.md)准备输入。先核对已有方案和知识库记录，再决定复用、修订原版或给另一种实现单独编号。经你确认，Distill 才保存到本机私有索引。首次批准写入前请备份原记录，旧版 Distill 无法读取升级后的索引。
+
+维护者将方案加入功能包前，先核对源码许可、验证记录和回退方法。发布到插件和提交到知识库要分别审批。技能入口由 `skill-index.json` 管理，独立方案由 `solutions-index.json` 管理。按[方案目录说明](plugins/turing-sync/README.md#independent-solutions)更新后，在源码仓库根目录运行以下命令，勿在已安装的插件缓存里操作。
+
+```powershell
+node build-solutions-index.mjs --write
+node build-solutions-index.mjs
+node build-skill-index.mjs
+```
 
 通过 Turing MCP 预览蒸馏、工具收录或知识条目时，会按权限自动查本项目的知识库本机镜像。查看[预览时自动查重](plugins/turing-mcp/README.md#预览时自动查重)，读正文后再决定直接复用、补充差异，还是单独提炼。若知识库暂时连不上，说明本机副本的状态，别把查询失败当成没有资料。
 
@@ -172,7 +190,7 @@ Distill 只有在确认执行后，才会在临时目录里按项目写入一份
 3. 回到工程配置，点 3D 标题计数旁的 **All** 全选或全部取消，也可以展开列表只勾选「材质检查」。分配有变动时请重新授权。授予功能包和 Sync 权限，允许 `sync_pack_resolve` 核对分配结果。检查 Codex 对这个项目的插件开关，再新开任务。即使能在 Codex 里看到插件，也要先核对项目权限。
 4. 试着说「只查这个项目的材质通道检查方法」。用 Sync 即可检索，用 Turing MCP 也能统一查询。要自己提炼新技能、管理工具来源时，再分别装 Distill 和 Catalog。
 
-3D 包现有 7 项技能。以「材质通道」为例，只需先看匹配技能的入口和它链接的检查页。这两份文件合计 2,049 字节，包内索引收录的 24 份文件合计 34,953 字节。数据按 0.2.0 版的 UTF-8 原文统计。
+3D 包现有 7 项技能。以「材质通道」为例，只需先看匹配技能的入口和它链接的检查页。这两份文件合计 2,049 字节，技能索引收录的 24 份文件合计 34,953 字节。数据按 0.2.1 版的 UTF-8 原文统计，不含独立方案和附件。
 
 项目里改过的规则会单独保留。如果上游版本、依赖或本机规则有变动，请先检查冲突。Sync 默认只列变更摘要。要看具体改动，可以指定条目、适用范围和测试记录。批准后，本机提案会保存这次选中的正文和差异。若上次只存了指纹，就无法还原旧正文。提案不会自动上传或安装。
 

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "EYE-002",
+  "version": 1,
+  "domain": "rendering",
+  "object": "Eye",
+  "skillId": "turing-three-d",
+  "title": "眼睛渲染 · 球面高光",
+  "goal": "给角色眼睛添加可调宽度的高光",
+  "features": [
+    "根据灯光与视线的半程向量，求角膜近似球面上的高光。",
+    "可跟随光源移动，粗糙度控制光斑范围"
+  ],
+  "requirements": [
+    "归一化眼睛局部坐标",
+    "宽度在 0.06 到 0.6 之间",
+    "指向光源的非零向量和视线向量"
+  ],
+  "tradeoffs": [
+    "每个像素需要还原法线并求幂，未模拟折射或遮挡"
+  ],
+  "origin": "RestArtToolSet 原创数学示例 v1",
+  "license": "项目自有示例。外部分发前核对许可。",
+  "verification": "Node.js 数值测试。正视正照中心值 1.35。光向量为 (0.6, 0, 0.8) 时，峰值横坐标约为 0.316228。 引擎实机效果及帧耗时待测。",
+  "resources": [
+    "highlight.mjs"
+  ]
+}

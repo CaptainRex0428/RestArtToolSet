@@ -1,7 +1,8 @@
 import {base,manifest,check,hash,parse,digest,slug,safePath,local,vault,outputRead} from './scope.mjs'
+import {readSolution,solutionDir} from './solution.mjs'
 import {checkPack} from './adapt.mjs'
 
-const kinds=['method','architecture','standard','experience','skill','agent','extraction','direction']
+const kinds=['method','architecture','standard','experience','skill','agent','extraction','direction','solution']
 const validEntry=p=>/(?:^|\/)(?:skills\/[a-z][a-z0-9-]*\/SKILL\.md|agents\/[a-z][a-z0-9-]*\.toml)$/.test(p)&&!p.startsWith(base)
 const bounded=rows=>Array.isArray(rows)&&rows.length<=512
 const ref=s=>s&&digest(s.sha256)&&safePath(s.path)
@@ -16,10 +17,16 @@ export function portable(index){
   })
   return {schema:1,projectId:index.projectId,capabilities}
 }
+// A logical locator, never a path to execute. Original records stay unchanged.
+export function locator(row){
+  const parent=row.type==='solution'?['solutions',row.domain,row.object,row.number]:
+    [row.document?'document':row.type,row.id]
+  return [...parent,'v'+row.version].join('/')
+}
 export function privateState(ctx,index){
   const {projectId,revision,records,groups}=index
   const details=index.capabilities.map(({id,history,provenance,designRef})=>({id,history,provenance,designRef}))
-  return {schema:1,projectId,key:ctx.indexKey,revision,records,details,groups}
+  return {schema:2,projectId,key:ctx.indexKey,revision,records:records.map(r=>({...r,locator:locator(r)})),details,groups}
 }
 export function loadIndex(ctx){
   const raw=ctx.read(manifest,true),personal=outputRead(ctx,vault,true)
@@ -29,7 +36,7 @@ export function loadIndex(ctx){
   valid(doc.schema===1&&doc.projectId===ctx.projectId&&bounded(doc.capabilities))
   const state=personal===null?{schema:1,projectId:ctx.projectId,key:ctx.indexKey,records:[],revision:0,details:[]}:parse(personal)
   exactFields(state,['schema','key','projectId','records','details','revision','groups'])
-  valid(state.schema===1&&state.projectId===ctx.projectId&&state.key===ctx.indexKey&&
+  valid([1,2].includes(state.schema)&&state.projectId===ctx.projectId&&state.key===ctx.indexKey&&
     Number.isSafeInteger(state.revision)&&state.revision>=0&&bounded(state.records)&&bounded(state.details))
   const value={...doc,records:state.records,revision:state.revision,groups:state.groups??[]}
   valid(bounded(value.groups))
@@ -61,9 +68,22 @@ export function loadIndex(ctx){
     if(row.overlay!==undefined)valid(row.overlay===base+'overlays/'+row.id+'.json'&&digest(row.overlaySha256))
     for(const h of row.history)valid(digest(h.fingerprint)&&(!h.overlaySha256||digest(h.overlaySha256)))
   }
+  const priorSolutions=new Map()
   for(const row of value.records){
     valid(slug(row.id)&&!ids.has(row.id)&&kinds.includes(row.type)&&digest(row.sha256)&&!files.has(row.path)&&
       Number.isSafeInteger(row.version)&&row.version>0&&bounded(row.provenance)&&row.provenance.every(ref))
+    if(row.document!==undefined)valid(row.type==='method'&&row.document===true)
+    if(state.schema===2)valid(row.locator===locator(row))
+    else valid(row.type!=='solution'&&row.locator===undefined)
+    if(row.type==='solution'){
+      const old=priorSolutions.get(row.id)
+      valid(row.provenance.length>0&&row.version===(old?.version??0)+1&&row.supersedes===old?.sha256&&
+        (!old||old.domain===row.domain&&old.object===row.object&&old.number===row.number))
+      valid(row.path===solutionDir(row)+'SOLUTION.md')
+      priorSolutions.set(row.id,row)
+      files.add(row.path)
+      continue
+    }
     const candidate=['skill','agent'].includes(row.type)
     valid(row.path===(candidate?local+'candidates/'+row.id+'/'+(row.type==='skill'?'SKILL.md':'agent.toml'):
       local+'records/'+row.id+'/v'+row.version+'.md'))
@@ -84,7 +104,12 @@ export function problems(ctx,index,updating=''){
     for(const dep of [...row.entries,...row.dependencies])verify(dep.path,dep.sha256,row.id)
     if(row.overlay)verify(row.overlay,row.overlaySha256,row.id)
   }
-  for(const row of index.records)verify(row.path,row.sha256,row.id)
+  for(const row of index.records){
+    verify(row.path,row.sha256,row.id)
+    if(row.type==='solution'){
+      try{readSolution(ctx,row)}catch{issues.push({id:row.id,reason:'STALE_FILE'})}
+    }
+  }
   return issues
 }
 
@@ -117,7 +142,7 @@ export function status(ctx,index){
     const head=node(row.path,['skill','agent'].includes(row.type)?row.type:'data',row.id+' v'+row.version,
       latest.get(row.id)===row?{head:true}:{})
     evidence(head,row,row.type==='experience'?'经验来源':'提炼自')
-    const method=['skill','agent'].includes(row.type)?'capability-builder':['extraction','direction'].includes(row.type)?'project-inspector':row.type+'-distiller'
+    const method=row.document?'knowledge-writer':['skill','agent','solution'].includes(row.type)?'capability-builder':['extraction','direction','solution'].includes(row.type)?'project-inspector':row.type+'-distiller'
     if(latest.get(row.id)===row&&index.groups.some(g=>g.id===row.id))link(head,node('group:'+row.id,'asset','分类入口'),'引用')
     link(head,node('method:'+method,'skill',method),'提炼方法')
     if(previous.has(row.id))link(head,previous.get(row.id),'替代')

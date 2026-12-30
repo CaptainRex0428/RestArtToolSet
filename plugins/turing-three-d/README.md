@@ -1,8 +1,12 @@
-# Turing 3D 0.2.0
+# Turing 3D 0.2.1
 
 在 RestArtToolSet 市场安装 3D，打开 Manager 的「工程配置」选择项目。点 3D 标题计数旁的 **All** 可以全选或全部取消。只需要一两项时，展开列表逐项勾选。保存分配后，给这个项目授予功能包和 Sync 权限，允许 `sync_pack_resolve` 核对分配结果。技能会核对项目和目录，遇到项目暂停、版本冲突或权限缺失时会停下。
 
 动画与绑定、材质与贴图这两个方向仍待蒸馏，已有的材质复核技能可以单独选用。玩法设计已迁入 Turing Gamer。需要继续用游戏原型或 Godot 排错时，请在市场单独安装 Gamer，在项目中分配「玩法设计」并重新授权。
+
+## 内置眼睛渲染方案
+
+给角色的眼睛加高光时，先看光斑需不需要移动。要固定在画师指定的位置，用 [EYE-001 固定光斑](solutions/rendering/Eye/EYE-001/SOLUTION.md)。要让光斑跟随视角和灯光移动，用 [EYE-002 球面高光](solutions/rendering/Eye/EYE-002/SOLUTION.md)。两套实现均独立收录，按 `turing-three-d` 的项目分配检索。
 
 ## 按任务选入口
 

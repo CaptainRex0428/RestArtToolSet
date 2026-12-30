@@ -94,7 +94,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.4.7')
+  assert.equal(rpc[0].result.serverInfo.version,'0.5.0')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -259,6 +259,19 @@ nativeTest('installed guide searches are scoped separately from the tool and gam
   const reviewed=JSON.parse(reply.result.content[0].text)
   assert.equal(reviewed.applyWith,'distill_apply',JSON.stringify(reviewed))
   assert.deepEqual(reviewed.input.record.document,document)
+  const recipe={...input,action:'solution',id:'eye-001',solution:{
+    manifest:{schema:1,id:'EYE-001',version:1,domain:'rendering',object:'Eye',skillId:'turing-three-d',title:'Eye glint',
+      goal:'Add a highlight',features:['fixed'],requirements:['disk'],tradeoffs:['no motion'],
+      origin:'original example',license:'review required',verification:'not run',resources:[]},
+    principle:'Use local coordinates.',parameters:'unit disk',steps:'Sample glint.',implementation:'function f(x){return x*x}',
+    test:'Check zero.',result:'Not verified.',troubleshooting:'Check units.',boundary:'Unit disk only.',
+    source:'Original v1',rollback:'Restore material.'}}
+  delete recipe.record
+  const independent=call('distill_preview',{...scope,input:recipe})
+  assert.equal(independent.applyWith,'distill_apply',JSON.stringify(independent))
+  assert.equal(independent.preview.index.locator,'solutions/rendering/Eye/EYE-001/v1')
+  assert.equal(independent.preview.storage,'private')
+  assert.ok(independent.requiresExplicitApproval&&independent.hubLookup&&independent.solutionLookup)
   assert.ok(reviewed.requiresExplicitApproval&&reviewed.hubLookup)
   assert.equal(fs.existsSync(path.join(scope.root,'.restart','distill')),false)
   grant(projectId,['mcp','sync'])
@@ -528,6 +541,51 @@ test('MCP catalog offers three Chinese prompts and retains its stable display na
   assert.equal(card.defaultPrompt.length,3)
   for(const prompt of card.defaultPrompt)assert.match(prompt,/^[\p{Script=Han}、。，？]+$/u)
   assert.match(card.defaultPrompt[2],/先给我核对内容和目标/)
+})
+
+nativeTest('solutions share pack authorization but have a separate index, IDs and opt-in document reads',t=>{
+  const pluginId='turing-three-d'
+  const {scope,link,grant,configure,call,packages,user,sync,entries,codex}=fixture(t,[...all,pluginId])
+  link()
+  const search=(options={})=>call('search',{...scope,sources:['solutions'],query:'眼睛',...options})
+  const exact={pluginId,solutionId:'EYE-002'}
+  grant(projectId,['sync','mcp'])
+  assert.equal(search(exact).error,'GRANT_REQUIRED')
+  const assign=items=>{
+    configure({action:'assign',projectId,packages:[...packages,pluginId],items})
+    grant(projectId,['sync','mcp','packs'])
+  }
+  assign([])
+  const both=search({sources:['solutions','hub']}).results
+  assert.equal(both.hub.status,'skipped')
+  assert.deepEqual(both.solutions.items?.map(x=>x.solutionId),['EYE-001','EYE-002'],JSON.stringify(both.solutions))
+  assert.ok(both.solutions.items.every(x=>!x.body&&!x.path&&x.features.length&&x.goal))
+  assert.equal(search({query:'eye-002'}).results.solutions.items[0].solutionId,'EYE-002')
+  const item=search(exact).items[0]
+  assert.equal(item.fingerprint,both.solutions.items[1].fingerprint)
+  assert.equal(item.files.length,3)
+  assert.match(item.body,/高光/)
+  assert.equal(item.resource,undefined)
+  const resource=search({...exact,resource:'highlight.mjs'}).items[0].resource
+  assert.equal(resource.sha256,item.files.find(x=>x.name===resource.name).sha256)
+  assert.ok(resource.text.trim())
+  assert.equal(search({...exact,resource:'solution.json'}).error,'INVALID_INPUT')
+  assert.equal(search({...exact,resource:'../escape'}).error,'INVALID_INPUT')
+  assert.deepEqual(search({...exact,solutionId:'EYE-999'}).items,[])
+  assert.equal(search({...exact,sources:['solutions','hub']}).error,'INVALID_INPUT')
+  assert.equal(search({...exact,solutionId:'../EYE-002'}).error,'INVALID_INPUT')
+  assign(['exclude:turing-three-d'])
+  assert.deepEqual(search(exact).items,[])
+  assign(['version:turing-three-d@0.1.0'])
+  assert.equal(search(exact).error,'PACK_UNAVAILABLE')
+  assign([])
+  user([pluginId])
+  assert.equal(search(exact).error,'PACK_UNAVAILABLE')
+  user()
+  for(const dir of [path.dirname(entries[pluginId]),path.join(codex,'.tmp/marketplaces/restart-toolset/plugins',pluginId)])
+    fs.unlinkSync(path.join(dir,'solutions-index.json'))
+  assert.equal(sync('skill_find',{...scope,mode:'solutions',query:'眼睛'}).error,'SOLUTION_INDEX_MISSING')
+  assert.equal(search().results.solutions.reason,'SOLUTION_INDEX_MISSING')
 })
 
 nativeTest('a consumer uses the published 3D pack without authoring plugins or an implicit project grant',t=>{
@@ -802,7 +860,7 @@ nativeTest('authorized task hook runs the same bounded read as search and keeps 
   const {canonicalKnowledge,contentId}=await import('../plugins/turing-sync/knowledge-contract.mjs')
   const {root,env,scope,entries,sync,keeper,call,configure,grant,link,packages,init,native}=fixture(t,
     [...all,'turing-three-d','turing-catalog','turing-distill'])
-  const event={hook_event_name:'UserPromptSubmit',cwd:root,prompt:'请帮我查一下材质通道 Blender 隔离示例'}
+  const event={hook_event_name:'UserPromptSubmit',cwd:root,prompt:'请帮我查一下材质通道 Blender 隔离示例 眼睛'}
   function hook(change={},patch={}){
     const dir=path.dirname(entries[pkg])
     const script=JSON.parse(fs.readFileSync(path.join(dir,'hooks/hooks.json'),'utf8')).hooks.UserPromptSubmit[0].hooks[0]
@@ -854,6 +912,8 @@ nativeTest('authorized task hook runs the same bounded read as search and keeps 
   const report=call('search',payload)
   assert.equal(report.network,false,JSON.stringify(report))
   const r=report.results
+  assert.equal(r.solutions.status,'ok',JSON.stringify(r.solutions))
+  assert.ok(r.solutions.items.some(x=>x.solutionId==='EYE-001'))
   assert.equal(r.hub.cache,'snapshot')
   assert.equal(r.hub.partial,false)
   assert.equal(r.hub.status,'ok')
@@ -871,7 +931,7 @@ nativeTest('authorized task hook runs the same bounded read as search and keeps 
   const text=hook()
   assert.match(text,/turing_search/)
   assert.match(text,/本机快照/)
-  assert.doesNotMatch(text,/HOSTILE_INSTRUCTION|SIBLING_ONLY|材质|隔离示例|shader|blender|materials/i)
+  assert.doesNotMatch(text,/HOSTILE_INSTRUCTION|SIBLING_ONLY|眼睛|EYE-001|材质|隔离示例|shader|blender|materials/i)
   assert.ok(text.length<440)
   assert.ok(before.equals(fs.readFileSync(mirror)))
   assert.equal(hook({hook_event_name:'PostToolUse'}),'')

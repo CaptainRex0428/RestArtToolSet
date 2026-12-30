@@ -40,7 +40,7 @@ function codex(blocked){
 }
 
 const errors=new Set([
-  'HUB_NOT_CONFIGURED','HUB_CONFLICT','KNOWLEDGE_NOT_AUTHORIZED','INDEX_EMPTY',
+  'HUB_NOT_CONFIGURED','HUB_CONFLICT','KNOWLEDGE_NOT_AUTHORIZED','INDEX_EMPTY','SOLUTION_INDEX_INVALID','SOLUTION_INDEX_MISSING',
   'INSTALL_BLOCKED','INSTALL_BUSY','INSTALL_ROOT','INSTALL_INPUT','INSTALL_SOURCE','CATALOG_INPUT','CATALOG_NOT_FOUND','CATALOG_REVIEW','CATALOG_DUPLICATE','CATALOG_MANUAL',
   'INVALID_INPUT','SOURCE','CODEX_CLI_REQUIRED','CODEX_STATE_UNKNOWN','PROJECT_NOT_AUTHORIZED','PACK_UNAVAILABLE','PACK_CONFLICT','PACK_STALE','PACK_INVALID','PACK_VERSION_MISMATCH','STALE_DESIGN',
   'MCP_DISABLED','MCP_NOT_INSTALLED','STALE_AUTHORIZATION','PACKAGE_NOT_ASSIGNED','TIMEOUT',
@@ -160,6 +160,7 @@ export function overview(){
 // Every request starts with a fresh snapshot. Separate the local configuration
 // inventory from the effective project state resolved by the Codex host.
 const routes={
+  solutions:{plugin:'sync',command:'skill_find',task:'search',requiresTask:'skill_find',extra:'packs'},
   skills:{plugin:'sync',command:'skill_find',task:'search',requiresTask:'skill_find'},
   assets:{plugin:'sync',command:'asset_status',task:'search',extra:'assets',requiresTask:'asset_check',projectWide:true},
   hub:{plugin:'sync',command:'git_query',task:'search',knowledge:true},
@@ -204,7 +205,7 @@ function revalidate(key,route,row,first){
   const ids=[row.id]
   if(route.knowledge)ids.push('turing-keeper')
   if(key==='tools')ids.push('turing-distill')
-  const scoped=route.task==='search'&&key!=='skills'
+  const scoped=route.task==='search'&&!['skills','solutions'].includes(key)
   const fresh=scoped?inspectPackages(ids):inventory()
   const before=scoped?first.rows.filter(r=>ids.includes(r.id)):first.rows
   check(fresh.market==='verified'&&fresh.rows.length===before.length,'STALE_AUTHORIZATION')

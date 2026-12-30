@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-mcp",
-  "version": "0.4.7",
+  "version": "0.5.0",
   "skills": [
     {
       "skillId": "turing-mcp",
       "entry": "SKILL.md",
-      "description": "在已授权项目中，开始任务前用 Turing MCP 检索技能、智能体、工具、经验和知识库资料。协调 Keeper 整理指定决策的定稿，按明确请求预览入库、核对 Sync 逐条回执。也可检查资产重复、预览蒸馏、工具收录、能力变更和项目安装。只读，不执行任意命令、自动写入或远程访问。",
-      "fingerprint": "443b697560f315bd2ca607e10e82d4fe765931b25ad13b164a04778c18589b81",
+      "description": "在已授权项目中，开始任务前用 Turing MCP 检索技能、智能体、内置方案、工具、经验和知识库资料。协调 Keeper 整理指定决策的定稿，按明确请求预览入库、核对 Sync 逐条回执。也可检查资产重复、预览蒸馏、工具收录、能力变更和项目安装。只读，不执行任意命令、自动写入或远程访问。",
+      "fingerprint": "9934b062dc9f17e07b1b9323995a40e3e9035b234b5a1c9d64c89a2c112809eb",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 8786,
-          "sha256": "dcf87330c507af7484bd7b83d958a9a59e0273fc3f380f7621eca465d3bc9f8c",
+          "bytes": 9522,
+          "sha256": "678d65401eb67de88f3ff6db264f67971638ebfcb258d620e9dd8a7011d42c81",
           "links": [
             {
               "label": "交接与回执核对",

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "EYE-001",
+  "version": 1,
+  "domain": "rendering",
+  "object": "Eye",
+  "skillId": "turing-three-d",
+  "title": "眼睛渲染 · 固定光斑",
+  "goal": "给角色眼睛添加可调宽度的高光",
+  "features": [
+    "让光斑始终落在眼睛局部坐标的指定位置。",
+    "适合卡通眼睛、贴片与需要固定反光的镜头"
+  ],
+  "requirements": [
+    "归一化眼睛局部坐标",
+    "宽度在 0.06 到 0.6 之间"
+  ],
+  "tradeoffs": [
+    "无需灯光或法线，转动光源也不会产生移动"
+  ],
+  "origin": "RestArtToolSet 原创数学示例 v1",
+  "license": "项目自有示例。外部分发前核对许可。",
+  "verification": "Node.js 数值测试。中心值 1.35，离中心一个宽度后约 0.496637。 引擎实机效果及帧耗时待测。",
+  "resources": [
+    "highlight.mjs"
+  ]
+}

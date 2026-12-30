@@ -1,4 +1,6 @@
 import {local,check,clean,hash,keys,list,slug,outputRead,digest} from './scope.mjs'
+import {solutionPlan,readSolution} from './solution.mjs'
+import {locator} from './index.mjs'
 import {references} from './inspect.mjs'
 
 const labels={method:'方法',architecture:'架构',standard:'规范',experience:'故障经验'}
@@ -21,6 +23,9 @@ function citations(input,scan){
 function evidence(scan,cited){
   const seen=new Set(cited.map(s=>s.path))
   return cited.concat(scan.report.files.filter(f=>!seen.has(f.path)).map(({path,sha256})=>({path,sha256})))
+}
+export function independentPlan(input,index,scan,put){
+  return solutionPlan(input,index,put,evidence(scan,citations(input,scan)))
 }
 function documentText(item){
   keys(item,['type','title','document'])
@@ -123,7 +128,7 @@ export function recordPlan(input,index,scan,put){
   if(prior?.sha256===hash(content))return false
   const file=local+'records/'+id+'/v'+version+'.md'
   put(file,content)
-  index.records.push({id,type,path:file,sha256:hash(content),version,provenance:evidence(scan,sources),
+  index.records.push({id,type,path:file,sha256:hash(content),version,...(item.document?{document:true}:{}),provenance:evidence(scan,sources),
     ...(prior?{supersedes:prior.sha256}:{}),...(designRef?{designRef}:{}),...(rules?{rules}:{})})
   return true
 }
@@ -202,8 +207,9 @@ export function search(ctx,index,{query,terms,history=false,offset=0,limit=12}){
     latest.add(row.id)
     const raw=outputRead(ctx,row.path)
     check(hash(raw)===row.sha256,'STALE_RECORD')
-    const content=raw.split('\n## 证据\n\n')[0]
-    const body=normalize([row.id,row.type,content].join(' '))
+    const content=row.type==='solution'?raw:raw.split('\n## 证据\n\n')[0]
+    const manifest=row.type==='solution'?readSolution(ctx,row):null
+    const body=normalize([locator(row),row.id,row.type,content,manifest?.skillId].join(' '))
     const hits=needles.filter(k=>body.includes(k))
     if(!hits.length)continue
     const snippet=content.split('\n').find(line=>hits.some(k=>normalize(line).includes(k)))?.slice(0,240)??row.id
@@ -211,7 +217,7 @@ export function search(ctx,index,{query,terms,history=false,offset=0,limit=12}){
       try{if(row.provenance.some(ref=>hash(ctx.read(ref.path))!==ref.sha256))continue}
       catch{continue}
     }
-    matches.push({id:row.id,type:row.type,reference:referenceId(row),version:row.version,snippet,sha256:row.sha256,score:hits.length,
+    matches.push({id:row.id,type:row.type,locator:locator(row),reference:referenceId(row),version:row.version,snippet,sha256:row.sha256,score:hits.length,
       ...(row.type==='direction'?{status:'project',marketActive:false}:{})})
   }
   matches.sort((a,b)=>b.score-a.score)
@@ -226,11 +232,13 @@ export function selectedRecord(ctx,index,{select,purpose},verifyDesign){
   const {id,type,version,sha256}=row
   check(!['extraction','direction'].includes(type),'INVALID_PURPOSE')
   const candidate=['skill','agent'].includes(type)
-  check(purpose===(candidate?'contribution':'knowledge'),'INVALID_PURPOSE')
+  check(purpose===(type==='solution'?'solution':candidate?'contribution':'knowledge'),'INVALID_PURPOSE')
   const raw=outputRead(ctx,row.path)
   check(hash(raw)===sha256,'STALE_RECORD')
   verifyDesign(ctx,row.designRef)
   for(const ref of row.provenance)check(hash(ctx.read(ref.path))===ref.sha256,'STALE_EVIDENCE')
+  if(type==='solution')return {projectId:ctx.projectId,id,type,version,sha256,reference:referenceId(row),
+    locator:locator(row),manifest:readSolution(ctx,row),content:clean(raw,131072,true)}
   let content=raw
   if(!candidate){
     const offset=raw.lastIndexOf('\n## 证据\n\n')

@@ -1,6 +1,7 @@
 import {checkedTerms} from './task-match.mjs'
 // Read-only package metadata. All relative links resolve inside one skill.
-// No document body is ever returned by findSkills.
+// A document body requires an explicit solution ID inside a named, assigned pack.
+import {matchSolutions} from './solutions-index.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {hash,canonical,check} from './scan.mjs'
@@ -121,8 +122,13 @@ export function matchRefs(index,query,allow){
 }
 
 export function findSkills(o){
-  const {projectId,pluginId,query,limit=5}=o
-  check(Object.keys(o).every(k=>['root','projectId','pluginId','query','terms','limit'].includes(k))&&
+  const {projectId,pluginId,query,limit=5,mode,solutionId,resource}=o
+  const solutions=mode==='solutions'
+  check(resource===undefined||solutionId&&typeof resource==='string'&&/^[a-z0-9][a-z0-9._-]{0,95}$/i.test(resource),'INVALID_INPUT')
+  check((mode===undefined||solutions&&(!pluginId||featurePackages.includes(pluginId)))&&
+    (solutionId===undefined||solutions&&pluginId&&typeof solutionId==='string'&&/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(solutionId)&&
+       o.terms===undefined&&o.limit===undefined),'INVALID_INPUT')
+  check(Object.keys(o).every(k=>['root','projectId','pluginId','query','terms','limit','mode','solutionId','resource'].includes(k))&&
     typeof projectId==='string'&&typeof query==='string'&&query.trim()&&query.length<=160&&
     Number.isSafeInteger(limit)&&limit>=1&&limit<=12&&(!Object.hasOwn(o,'pluginId')||packageIds.includes(pluginId)),'INVALID_INPUT')
   const root=canonical(o.root)
@@ -131,6 +137,7 @@ export function findSkills(o){
   const state=readRegistry()
   const project=state.projects.find(p=>p.projectId===projectId)
   const queries=o.terms?checkedTerms(o.terms):[query]
+  if(solutions)check(project.grants.includes('packs'),'GRANT_REQUIRED')
   const results=[]
   for(const row of inventory().rows){
     if((pluginId&&row.id!==pluginId)||!packageIds.includes(row.id))continue
@@ -140,6 +147,10 @@ export function findSkills(o){
     if((!base&&!names.length)||!projectEnabled(row,root,projectId,state))continue
     const pin=[...state.preferences.items,...project.items].filter(x=>x.startsWith('version:'+row.id+'@')).at(-1)?.split('@')[1]
     if(pin&&pin!=='market'&&pin!==row.version)continue
+    if(solutions){
+      if(names.length)results.push(...matchSolutions(path.dirname(row.file),row,names,queries,solutionId,resource))
+      continue
+    }
     const index=checkedIndex(path.dirname(row.file))
     requireIndex(index.pluginId===row.id&&index.version===row.version)
     const matched=new Map()
@@ -151,6 +162,6 @@ export function findSkills(o){
     results.push(...matched.values())
   }
   check(projectScope(root,projectId,'sync',undefined,'skill_find').epoch===auth.epoch&&readRegistry().revision===state.revision,'STALE_AUTHORIZATION')
-  results.sort((a,b)=>b.score-a.score||a.path.localeCompare(b.path))
+  results.sort((a,b)=>b.score-a.score||(solutions?a.pluginId.localeCompare(b.pluginId)||a.solutionId.localeCompare(b.solutionId):a.path.localeCompare(b.path)))
   return {projectId,partial:results.length>limit,items:results.slice(0,limit)}
 }

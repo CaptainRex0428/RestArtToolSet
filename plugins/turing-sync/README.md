@@ -1,4 +1,4 @@
-# Turing Sync 0.11.0
+# Turing Sync 0.11.1
 
 [从零搭建知识库](skills/turing-sync/references/setup.md) · [接入已有仓库或网站](skills/turing-sync/references/providers.md) · [预览首条定稿和核对回执](skills/turing-sync/references/publish.md) · [查询、迁机与排障](skills/turing-sync/references/troubleshoot.md)
 
@@ -251,6 +251,15 @@ Pass an operation and a JSON argument or UTF-8 stdin. With `mcp` the plugin expo
 
 ## Feature access and progressive reading
 
+### Independent solutions
+
+In a feature package, add `solutions/<domain>/<object>/<ID>/solution.json`, `SOLUTION.md` and any declared text resources. Use the two original Eye samples in the 3D pack as templates. Each manifest binds one active skill ID for project authorization. Keep the solution independent of the source project. Preserve the full algorithm, assumptions, tests, known limits, license and rollback procedure. Use separate IDs for alternatives, advance the integer version for a revision, and keep history in Git. Do not reuse an ID in the same pack, even under another object or with different case.
+
+From the source repository run `node build-solutions-index.mjs --write` after a reviewed change, then `node build-solutions-index.mjs` to check the output. Include the generated package-local `solutions-index.json` with the release. Rebuild after any package version change. Lookup checks this index against the installed package. Invalid, missing or stale data must be repaired in the source repository and redistributed. Never regenerate an index inside the installed cache.
+
+The projection covers up to 128 entries and 384 files (4,000,000 bytes of normalized UTF-8 text in total, projection under 1 MiB). One manifest is at most 64 KiB. Each document and each of up to 16 attachments is at most 128 KiB. Use same-folder text files and list each attachment in `resources`. Line endings normalize to LF for portable SHA-256 checks. Larger or restricted inputs stay intact in their original authorized storage. Record the immutable reference, version, checksum, access conditions and exact reconstruction steps in the reviewed solution, with no secrets or machine paths. If reproduction still requires private material, state that limit and keep the candidate private. Never silently truncate or split evidence to bypass size limits.
+
+- For independent solutions, use `sync_skill_find` with `mode: "solutions"` and the authorized project, root and topic. To read one verified document add its exact `pluginId` and `solutionId`. Pass an exact declared resource file name in `resource` to retrieve one text attachment with its checksum. Only enabled packs and assigned slots are eligible. A missing or invalid projection is an error. No resource is executed.
 - `sync_skill_find` accepts projectId, root, query and optional pluginId and limit (1–12). It returns matching authorized metadata only. Relative paths identify files in a verified package. Do not run or load unrelated material.
 - `sync_pack_resolve` takes projectId, root and a complete pluginId. It checks current assignments and grants, excludes explicitly denied members and reports changed baselines, edited overlays and protected organization rules. Resolve conflicts before using local rules. Only use `items` when status is `ready`. The `assigned` list can also include `pending` directions awaiting content or `needsApproval` members awaiting a local grant. Preselection never grants access to a future skill.
 - A short direction such as `web` in an older assignment selects only `turing-web`. Selecting `turing-development` as a package grants no execution by itself. Choose local permissions separately, and review the native project switches on this device.

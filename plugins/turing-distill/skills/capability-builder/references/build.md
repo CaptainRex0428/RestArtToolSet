@@ -15,7 +15,7 @@ Only for an explicit contribution request, look up the exact id, version and sha
 
 ## 把成熟方案带到下一个工程
 
-在 candidate.solution 中传以下文本字段。优先使用已复测的版本，注明舍弃其它方案的原因。只传可分发的实现和必要说明，文件路径、行号与哈希由本机 citations 复核。
+在 candidate.solution 中传以下文本字段。优先选用已复测的版本。若另一套实现的代价、效果或适用条件不同，按[独立方案](solution.md)分别编号并写明取舍。只传可分发的实现和必要说明，文件路径、行号与哈希由本机 citations 复核。
 
 - parameters　输入、输出和可调参数
 - steps　执行流程

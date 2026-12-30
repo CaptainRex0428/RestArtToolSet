@@ -316,7 +316,7 @@ test('installed standalone CLI and MCP enforce the same scope and replay checks'
   const invoke=(name,args)=>({method:'tools/call',params:{name:'distill_'+name,arguments:args}})
   const batch=[{method:'initialize'},{method:'tools/list'},invoke('apply',approval),invoke('apply',approval),invoke('status',{...scope,projectId:'other'})]
   const replies=launch('mcp',batch.map((request,id)=>JSON.stringify({jsonrpc:'2.0',id,...request})).join('\n')+'\n')
-  assert.equal(replies[0].result.serverInfo.version,'0.2.6')
+  assert.equal(replies[0].result.serverInfo.version,'0.3.0')
   assert.equal(replies[1].result.tools.length,5)
   assert.match(replies[0].result.instructions,/turing_search.*entryId.*sync_git_refresh/)
   const pre=replies[1].result.tools.find(t=>t.name==='distill_preview')
@@ -423,9 +423,9 @@ test('the shipped Distill package supports progressive reading through eleven in
   assert.equal(entries.length,11)
   for(const p of entries){
     const graph=call('inspect',{paths:[p]})
-    const extra=/\/(?:method-distiller|knowledge-writer)\//.test(p)?1:0
+    const extra=/\/(?:capability-builder|method-distiller|knowledge-writer)\//.test(p)?1:0
     assert.equal(graph.files.length,3+extra)
-    assert.equal(graph.links.length,2+extra)
+    assert.equal(graph.links.length,2+extra+Number(p.includes('/capability-builder/')))
     assert.ok(graph.files.every(n=>n.path.startsWith(path.posix.dirname(p)+'/')))
     assert.ok(graph.links.some(l=>l.from!==p&&l.to!==p))
   }
@@ -743,7 +743,7 @@ test('installed Catalog and Sync route registered external tools by source, batc
 test('Catalog extraction uses the same scope, original evidence, one approval and no manual second adaptation',async t=>{
   const {scope,call,put,get,apply,authorize}=await setup(t,['turing-distill','turing-catalog'],['distill','catalog'])
   const {catalog}=await import('../plugins/turing-catalog/library.mjs')
-  install('turing-distill','0.2.6',src)
+  install('turing-distill','0.3.0',src)
   const files=['tools/local.py','docs/notes.md']
   put(files[0],'# local tool\nprint("not launched")')
   const args={...scope,action:'extract',id:'automatic',paths:files}
@@ -832,7 +832,7 @@ test('project-only directions require two actual claims and live independent rev
   put('skills/survey/SKILL.md',skill('survey').replace('Resolve survey without changing scope.','大地测量 坐标基准 水准闭合差 高程平差'))
   const inspected=call('inspect',{paths:['skills/survey/SKILL.md']})
   assert.ok(inspected.classification.files[0].direction.matches.some(x=>x.id==='geodesy'))
-  install('turing-distill','0.2.6',src)
+  install('turing-distill','0.3.0',src)
   const proposal=catalog('preview',{...scope,action:'collect',record})
   assert.equal(proposal.projectDirections,'checked')
   assert.ok(proposal.directions[0].classification.matches.some(x=>x.id==='geodesy'))
@@ -1005,4 +1005,120 @@ test('document field safety, task separation and source validation fail closed',
   assert.throws(()=>preview({...study,candidate:candidate.candidate}),/INVALID_INPUT/)
   assert.throws(()=>preview({...study,record:{...study.record,steps:['not a document']}}),/INVALID_INPUT/)
   assert.throws(()=>preview({...study,citations:[{path:'docs/notes.md',line:99}]}),/INVALID_EVIDENCE/)
+})
+
+// Synthetic inputs only. User- or project-authored examples are never evaluated.
+const eye=(id='eye-001',version=1)=>({id,action:'solution',paths:['docs/notes.md'],
+  solution:{manifest:{schema:1,id:id.toUpperCase(),version,domain:'rendering',object:'Eye',skillId:'turing-three-d',
+    title:'Eye glint',goal:'Add an eye highlight',features:[id==='eye-001'?'fixed':'curved'],requirements:['unit disk'],
+    tradeoffs:['no occlusion'],origin:'original example',license:'review required',verification:'not run',resources:[]},
+    principle:'Use local coordinates.',parameters:'unit disk',steps:'Sample the function.',
+    implementation:'function sample(x) { return x*x }',test:'Check zero and one.',result:'Not tested.',
+    troubleshooting:'Check units if value exceeds one.',boundary:'Valid on unit disk.',source:'Own example v1',rollback:'Restore old material.'}})
+
+test('independent solutions retain the full recipe and a required versioned index without touching the project',async t=>{
+  const {call,preview,apply,file,put,authorize}=await setup(t)
+  await structure()
+  const first=eye(),second=eye('eye-002')
+  second.solution.implementation='function sample(x) { return Math.abs(x) }'
+  const plan=preview(first)
+  assert.equal(plan.storage,'private')
+  assert.equal(plan.review.execution,'not-run')
+  assert.equal(plan.catalog,undefined)
+  assert.equal(plan.group,undefined)
+  assert.equal(plan.index.locator,'solutions/rendering/Eye/EYE-001/v1')
+  assert.equal(plan.changes.length,2)
+  assert.deepEqual(apply(first,plan).index,plan.index)
+  assert.equal(preview(first).status,'unchanged')
+  apply(second)
+  assert.equal(fs.existsSync(file('.restart')),false)
+  const matches=call('search',{query:'eye highlight'})
+  assert.equal(matches.total,2)
+  assert.ok(matches.items.every(r=>r.type==='solution'&&!r.content))
+  const found=call('search',{query:'solutions/rendering/eye/eye-001'}).items[0]
+  const {id,version,sha256}=found
+  const select={id,version,sha256}
+  const read=()=>call('search',{select,purpose:'solution'})
+  assert.match(read().content,/return x\*x/)
+  assert.doesNotMatch(read().content,/notes\.md/)
+  assert.deepEqual(read().manifest,first.solution.manifest)
+  for(const purpose of ['knowledge','contribution'])assert.throws(()=>call('search',{select,purpose}),/INVALID_PURPOSE/)
+  assert.equal(call('search',{query:'curved'}).items[0].id,second.id)
+  const update=eye('eye-001',2)
+  update.solution.test='Check negative and positive inputs.'
+  apply(update)
+  assert.throws(read,/STALE_RECORD/)
+  assert.equal(call('search',{query:'eye-001',history:true}).total,2)
+  assert.equal(call('search',{query:'eye-001'}).total,1)
+  apply({id,action:'rollback'})
+  assert.equal(read().version,1)
+  put('docs/notes.md','Changed evidence')
+  assert.throws(read,/STALE_EVIDENCE/)
+  await authorize([])
+  assert.throws(read)
+})
+test('solutions fail closed on malformed metadata, missing material, stale reviews, edited manifests or locators',async t=>{
+  const {call,preview,apply,put}=await setup(t)
+  for(const alter of [s=>delete s.principle,s=>s.manifest.object='../Eye',s=>s.manifest.resources=['unsafe.mjs'],
+    s=>s.manifest.id='OTHER',s=>s.manifest.version=2,s=>s.manifest.features=[],s=>s.manifest.features=['same','SAME'],
+    s=>s.implementation='中'.repeat(48000),s=>s.steps='[missing](../shader.md)',s=>s.implementation='password: do not save']){
+    const request=eye()
+    alter(request.solution)
+    assert.throws(()=>preview(request))
+  }
+  const first=eye()
+  const draft=preview(first)
+  put('docs/notes.md','Revised')
+  assert.throws(()=>apply(first,draft),/STALE_PREVIEW/)
+  const plan=preview(first)
+  apply(first,plan)
+  first.solution.result='Different result'
+  assert.throws(()=>preview(first),/SOLUTION_VERSION_CONFLICT/)
+  const manifest=privatePath(plan.changes.find(w=>w.path.endsWith('solution.json')).path)
+  write(manifest,'{}')
+  assert.throws(()=>call('search',{query:'fixed'}),/STALE_RECORD/)
+  assert.equal(call('status').status,'stale')
+  const index=JSON.parse(privateText('state.json'))
+  delete index.records[0].locator
+  write(privatePath('state.json'),index)
+  assert.throws(()=>call('status'),/INVALID_INDEX/)
+})
+test('legacy private records acquire locators on the next reviewed write, all material remains discoverable',async t=>{
+  const {apply,call}=await setup(t)
+  apply(candidate)
+  const prior=JSON.parse(privateText('state.json'))
+  prior.schema=1
+  delete prior.records[0].locator
+  write(privatePath('state.json'),prior)
+  const undo=JSON.parse(privateText('undo.json'))
+  write(privatePath('undo.json'),{...undo,index:hash(privateText('state.json'))})
+  const key='skill/map-check/v1'
+  assert.equal(call('search',{query:key}).items[0].locator,key)
+  assert.deepEqual(JSON.parse(privateText('state.json')),prior)
+  const agent={...candidate,id:'review-agent',candidate:{...candidate.candidate,kind:'agent'}}
+  apply(agent)
+  assert.equal(call('search',{query:'agent/review-agent/v1'}).total,1)
+  const doc={projectType:'graphics',keywords:['glint'],context:'context',decision:'decision',
+    implementation:'complete example',verification:'verify',result:'unverified',boundary:'limit',rollback:'restore'}
+  apply({action:'record',id:'eye-guide',paths:candidate.paths,record:{type:'method',title:'Example',document:doc}})
+  assert.equal(call('search',{query:'document/eye-guide/v1'}).total,1)
+  const rows=JSON.parse(privateText('state.json')).records
+  assert.deepEqual(rows.map(r=>r.locator),[key,'agent/review-agent/v1','document/eye-guide/v1'])
+  assert.equal(rows[0].sha256,prior.records[0].sha256)
+})
+test('original 3D eye functions agree on peak, disk boundary, width limits and diverge with light motion',async()=>{
+  const {highlight:fixed}=await import('../plugins/turing-three-d/solutions/rendering/Eye/EYE-001/highlight.mjs')
+  const {highlight:curved}=await import('../plugins/turing-three-d/solutions/rendering/Eye/EYE-002/highlight.mjs')
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-10)
+  near(fixed(-.245,-.295,.2),1.35)
+  near(fixed(-.045,-.295,.2),1.35/Math.E)
+  near(curved(0,0,.2,[0,0,1]),1.35)
+  near(curved(Math.sqrt(.1),0,.2,[.6,0,.8]),1.35)
+  assert.ok(curved(Math.sqrt(.1),0,.2,[-.6,0,.8])<.01)
+  near(curved(0,0,.2,[0,0,-1]),0)
+  for(const f of [fixed,curved]) {
+    assert.throws(()=>f(0,0,0),RangeError)
+    assert.equal(f(1,0,.2),0)
+  }
+  assert.throws(()=>curved(0,0,.2,[0,0,0]),RangeError)
 })

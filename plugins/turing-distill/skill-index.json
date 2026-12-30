@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-distill",
-  "version": "0.2.6",
+  "version": "0.3.0",
   "skills": [
     {
       "skillId": "architecture-distiller",
@@ -42,14 +42,18 @@
     {
       "skillId": "capability-builder",
       "entry": "SKILL.md",
-      "description": "提取技能、生成技能候选或智能体草案。仅撰写文档时交给 knowledge-writer。适用于「生成技能候选」「成熟方案复用」「把工具搭建流程整理成技能」「生成代理草案」。",
-      "fingerprint": "466fb788ef89e4f228cad80f0cdcf4b0ec2142c5a3386270521cc6afb8c8b710",
+      "description": "提取技能、生成技能候选、智能体草案，或蒸馏独立解决方案并分层索引。仅撰写文档时交给 knowledge-writer。适用于「生成技能候选」「成熟方案复用」「把工具搭建流程整理成技能」「生成代理草案」。",
+      "fingerprint": "c543ec937e90ff86cd144a050e924f2826ec3780c3eb89878ce6056010dfcecf",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 1711,
-          "sha256": "07d2cafb405afb061d33fd915b4642922d114556e4980c4ff4a5f85da45f7def",
+          "bytes": 2084,
+          "sha256": "c55e4315faf17999de41a6a5d2bec0401d7572225d24cef74a02dbed88ebb06e",
           "links": [
+            {
+              "label": "独立解决方案 · 方案蒸馏 · 提取解决方案 · 多方案并存 · 方案索引 · 眼睛渲染",
+              "path": "references/solution.md"
+            },
             {
               "label": "只提取技能 · 提取 Skill · 技能蒸馏 · 工具搭建 · 搭建工具 · 创建技能或智能体候选",
               "path": "references/build.md"
@@ -57,13 +61,23 @@
           ]
         },
         {
+          "path": "references/solution.md",
+          "bytes": 3657,
+          "sha256": "51fc8dac3fe429e2e2b9eb316ac678cd517ac426929860af14671b820423f9ff",
+          "links": []
+        },
+        {
           "path": "references/build.md",
-          "bytes": 3595,
-          "sha256": "e6e6adf8d1fef9f31de3646e8f948786d514a5c1f4f1ac20b3f8db8b15bd5d1d",
+          "bytes": 3679,
+          "sha256": "13d94fd6f805f95ef34ea0af04aad34ec0a9341085fdcc2ab60a5d39f3007368",
           "links": [
             {
               "label": "the candidate checklist",
               "path": "references/test.md"
+            },
+            {
+              "label": "独立方案",
+              "path": "references/solution.md"
             }
           ]
         },
@@ -223,12 +237,12 @@
       "skillId": "knowledge-writer",
       "entry": "SKILL.md",
       "description": "编写知识文档、撰写经验文档、项目复盘、技术手册、实现说明和故障复盘。按项目类型组织材料、引用证据、区分实测与待验证。只做可执行技能候选时用 capability-builder。",
-      "fingerprint": "66cb525a52740b13ba1d208b7879ab3f09e18a25e5f93e35bc26f0afc499be1a",
+      "fingerprint": "1066a85e6c0fdb9a666f47627c10646d41b068d3afbe16009b3ea6a396b67b87",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 1738,
-          "sha256": "4af1ad2cb83df02e401120fd65e397c736a96c70b35b120f73314bf0c920fefb",
+          "bytes": 1928,
+          "sha256": "4b5ad81ad1784955008a4d3ad1c76652ce9f489ad9b65c2e2caf64adf131038c",
           "links": [
             {
               "label": "只编写知识文档 · 只编写经验文档 · 书写经验文档 · 项目复盘 · 项目类型与文档模板",
@@ -242,8 +256,8 @@
         },
         {
           "path": "references/document.md",
-          "bytes": 4222,
-          "sha256": "007817d6e4d41ad133ce95fc153fe35958c82b7025ddf933e27634a6ae7caf8f",
+          "bytes": 4736,
+          "sha256": "fd1eca05c2b54889c1565a63fdb331ddff3f518f882f86a2d15f4b2a1e5c9133",
           "links": [
             {
               "label": "角色渲染 · Shader 公式、参数与代码示例",

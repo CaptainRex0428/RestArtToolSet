@@ -22,7 +22,7 @@ const registry={...assetScope,id:string,action:{type:'string',enum:['register','
   asset:{type:'object',properties:Object.fromEntries(assetFields.map(k=>[k,k==='kind'?{type:'string',enum:assetKinds}:string])),
     required:assetFields,additionalProperties:false}}
 export const privateTools=tool=>[
-  tool('skill_find','按主题查找已授权的技能引用。仅查元数据，不访问远端。',{query:string,pluginId:{type:'string',enum:packageIds},limit:{type:'integer',minimum:1,maximum:12}},['projectId','query']),
+  tool('skill_find','查已授权的技能引用。设 mode=solutions 查内置方案，指定 pluginId 和 solutionId 读一套正文。',{mode:{type:'string',enum:['solutions']},solutionId:string,resource:string,query:string,pluginId:{type:'string',enum:packageIds},limit:{type:'integer',minimum:1,maximum:12}},['projectId','query']),
   tool('pack_resolve','解析已分配的功能包和已审核的本机定制规则。不安装，不传输知识。',{pluginId:{type:'string',enum:featurePackages}},['projectId','pluginId']),
   tool('asset_status','查看指定 projectId 获准使用的资产引用。',assetScope,['projectId']),
   tool('asset_preview','预览元数据登记或单个项目引用。不得安装、执行指令或推定授权。',registry,['projectId','action']),

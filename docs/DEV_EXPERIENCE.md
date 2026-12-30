@@ -384,3 +384,10 @@
 - 根因　Manager 对项目设置接口另有版本检查，原先只接受到 Sync 0.10.x。单独更新插件清单不会改变这项判断。
 - 修法　兼容范围增加 0.11.x。回归测试从 Sync 的 requirements.json 读取随仓库发出的版本，调用项目状态接口，同时抽查历史版本。
 - 边界　未验证的新版本和预发布版仍会被拦截。后续升级需核对设置与回退接口后再调整范围，不自动改动项目授权。
+
+## Manager 本机测试 · fetch 报 bad port
+
+- 现象　两轮回归中，临时目录用例都曾在打开本机面板时出现 `TypeError: fetch failed`，底层报错为 `bad port`。
+- 根因　测试用的服务调用 `server.listen(0, host)`，端口由系统临时分配。Node 的 fetch 在发出请求前拒绝了目标端口。日志没有记下端口号，无法确认具体值。
+- 修法　在新的隔离目录运行 `node --test --test-name-pattern="^plugin temporary folder" tests/manager.test.mjs`，重新启动测试服务。本轮复测通过。
+- 边界　这是复验方法，未更改 Manager 的端口选择逻辑。若再次出现，记录失败的端口号和 Node 版本，避免把本机连接失败误判为目录权限问题。

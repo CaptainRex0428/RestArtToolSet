@@ -7,8 +7,8 @@ import {tempRoot} from './temp-root.mjs'
 import {outputPath,outputRead,localFile,vault,under} from './scope.mjs'
 import {enabled} from './installed.mjs'
 import {inspect} from './inspect.mjs'
-import {candidateReview,candidatePlan,recordPlan,search,selectedRecord} from './records.mjs'
-import {loadIndex,problems,status,portable,privateState} from './index.mjs'
+import {independentPlan,candidateReview,candidatePlan,recordPlan,search,selectedRecord} from './records.mjs'
+import {locator,loadIndex,problems,status,portable,privateState} from './index.mjs'
 import {adapt} from './adapt.mjs'
 import {structurePolicy} from './project-structure.mjs'
 import {classify,arrangement,prepareCatalog,applyCatalog,resolveGroup} from './extraction.mjs'
@@ -27,7 +27,7 @@ function ordered(value,depth=0){
 }
 const fixed=['root','projectId']
 const fields={
-  direction:['paths','direction'],
+  direction:['paths','direction'],solution:['paths','citations','designRef','solution'],
   record:['record','paths','citations','designRef'],candidate:['candidate','paths','citations','designRef'],
   adapt:['paths','pack','overlay','designRef'],update:['body','overlay','designRef'],extract:['paths','citations','designRef'],rollback:[]
 }
@@ -112,14 +112,14 @@ function plan(input,ctx,expiresAt){
     if(action==='direction'){
       check(inspected,'INVALID_SOURCE')
       assessment=directionPlan(ctx,input,index,inspected,put)
-    }else if(['record','candidate','extract'].includes(action)){
+    }else if(['record','candidate','extract','solution'].includes(action)){
       check(inspected&&!index.capabilities.some(c=>c.id===id),'INVALID_SOURCE')
-      const planner={record:recordPlan,candidate:candidatePlan,extract:extractionPlan}[action]
+      const planner={solution:independentPlan,record:recordPlan,candidate:candidatePlan,extract:extractionPlan}[action]
       const saved=planner(input,index,inspected,put,extraction.report)
       if(action==='candidate')assessment=classifySubject(projectDirections(ctx,index),{
         id,name:id,kind:input.candidate.kind,description:input.candidate.description,features:[]})
       // A narrative document must remain private even if the project allows reorganization.
-      if(!(action==='record'&&input.record.document)){
+      if(action!=='solution'&&!(action==='record'&&input.record.document)){
         if(policy.effective)group=arrangement(ctx,inspected,extraction.report,id,put,index)
         catalog=prepareCatalog(ctx,extraction)
       }
@@ -138,7 +138,9 @@ function plan(input,ctx,expiresAt){
   const fingerprinted=hash(JSON.stringify([version,ctx.root,ctx.epoch,store(ctx),encode(raw),expiresAt,input,sources,writes,
     policy.stamp,extraction?.report,group,catalog?.summary,assessment]))
   const binding=index.capabilities.find(row=>row.id===id&&row.source==='pack')
-  const preview={status:'preview',projectId:ctx.projectId,id,action,target:'project',storage:writes.every(w=>localFile(w.path))?'private':'project',expiresAt,previewId:fingerprinted,
+  const record=action!=='rollback'&&index.records.findLast(row=>row.id===id)
+  const preview={...(record?{index:{locator:locator(record),type:record.type,sha256:record.sha256,version:record.version}}:{}),
+    ...(action==='solution'?{review:{status:'needs-review',execution:'not-run',verified:false}}:{}),status:'preview',projectId:ctx.projectId,id,action,target:'project',storage:writes.every(w=>localFile(w.path))?'private':'project',expiresAt,previewId:fingerprinted,
     ...(binding&&action!=='rollback'?{pack:{pluginId:binding.pluginId,skillId:binding.skillId,
       version:binding.version,fingerprint:binding.fingerprint,packageFingerprint:binding.packageFingerprint}}:{}),
     changes:writes.filter(w=>w.path!==vault).map(w=>({path:w.path,before:encode(w.before),after:encode(w.after),content:w.path===manifest?undefined:w.after})),
@@ -180,7 +182,7 @@ function commit(ctx,input,plan,dir){
     if(catalog)receipt=applyCatalog(ctx,catalog)
     fs.renameSync(rollbackFile,last)
     return {status:input.action==='rollback'?'rolled-back':'applied',target:'project',id:input.id,
-      ...(plan.preview.review?{review:plan.preview.review}:{}),group:plan.preview.group,classification:plan.preview.classification,structure:policy,catalog:receipt,
+      ...(plan.preview.index?{index:plan.preview.index}:{}),...(plan.preview.review?{review:plan.preview.review}:{}),group:plan.preview.group,classification:plan.preview.classification,structure:policy,catalog:receipt,
       projectId:ctx.projectId,revision:value.revision,paths:writes.filter(w=>w.path!==vault).map(w=>w.path)}
   }catch(error){
     if(receipt)applyCatalog(ctx,prepareCatalog(ctx,null,receipt))

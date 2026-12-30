@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "pluginId": "turing-three-d",
+  "version": "0.2.1",
+  "solutions": [
+    {
+      "schema": 1,
+      "id": "EYE-001",
+      "version": 1,
+      "domain": "rendering",
+      "object": "Eye",
+      "skillId": "turing-three-d",
+      "title": "眼睛渲染 · 固定光斑",
+      "goal": "给角色眼睛添加可调宽度的高光",
+      "features": [
+        "让光斑始终落在眼睛局部坐标的指定位置。",
+        "适合卡通眼睛、贴片与需要固定反光的镜头"
+      ],
+      "requirements": [
+        "归一化眼睛局部坐标",
+        "宽度在 0.06 到 0.6 之间"
+      ],
+      "tradeoffs": [
+        "无需灯光或法线，转动光源也不会产生移动"
+      ],
+      "origin": "RestArtToolSet 原创数学示例 v1",
+      "license": "项目自有示例。外部分发前核对许可。",
+      "verification": "Node.js 数值测试。中心值 1.35，离中心一个宽度后约 0.496637。 引擎实机效果及帧耗时待测。",
+      "resources": [
+        "highlight.mjs"
+      ],
+      "path": "solutions/rendering/Eye/EYE-001/SOLUTION.md",
+      "files": [
+        {
+          "name": "SOLUTION.md",
+          "bytes": 1680,
+          "sha256": "da422cdcc4f08815d8120c7941eb3e39767b16250f2e94dac51cea5a9d4b0bc9"
+        },
+        {
+          "name": "highlight.mjs",
+          "bytes": 344,
+          "sha256": "7dfb5e3c25bf81e9a621d871a9d026ba97eac1b21b10b5b29f24247409fd0d58"
+        },
+        {
+          "name": "solution.json",
+          "bytes": 862,
+          "sha256": "bac6e55438ec9065595bcc31baf1549ffed53343dd0352b0e95bb76b4d78365e"
+        }
+      ],
+      "fingerprint": "d59b4998268be9d0cb4421bdccf67ce04c36a3b8b7743d0e92e0b2f078712a4a"
+    },
+    {
+      "schema": 1,
+      "id": "EYE-002",
+      "version": 1,
+      "domain": "rendering",
+      "object": "Eye",
+      "skillId": "turing-three-d",
+      "title": "眼睛渲染 · 球面高光",
+      "goal": "给角色眼睛添加可调宽度的高光",
+      "features": [
+        "根据灯光与视线的半程向量，求角膜近似球面上的高光。",
+        "可跟随光源移动，粗糙度控制光斑范围"
+      ],
+      "requirements": [
+        "归一化眼睛局部坐标",
+        "宽度在 0.06 到 0.6 之间",
+        "指向光源的非零向量和视线向量"
+      ],
+      "tradeoffs": [
+        "每个像素需要还原法线并求幂，未模拟折射或遮挡"
+      ],
+      "origin": "RestArtToolSet 原创数学示例 v1",
+      "license": "项目自有示例。外部分发前核对许可。",
+      "verification": "Node.js 数值测试。正视正照中心值 1.35。光向量为 (0.6, 0, 0.8) 时，峰值横坐标约为 0.316228。 引擎实机效果及帧耗时待测。",
+      "resources": [
+        "highlight.mjs"
+      ],
+      "path": "solutions/rendering/Eye/EYE-002/SOLUTION.md",
+      "files": [
+        {
+          "name": "SOLUTION.md",
+          "bytes": 1876,
+          "sha256": "6eabf89c5f9485fd18e8dc65c2f771c07162d0ee1f7494f514a6f9663eeaf23b"
+        },
+        {
+          "name": "highlight.mjs",
+          "bytes": 760,
+          "sha256": "0334af2c1e1b6ca564c3c46093ef1d380642695d2ec33e8c343efcbbe0c4ec58"
+        },
+        {
+          "name": "solution.json",
+          "bytes": 972,
+          "sha256": "ea9738f9990ba7f94ab9e5bd20236fb2be7df4a765a692f776a33ef078b1e9c1"
+        }
+      ],
+      "fingerprint": "a67a988482b9314a390f2f4ec3c5ff2ec214b41d05440c76822dad19223ed208"
+    }
+  ]
+}

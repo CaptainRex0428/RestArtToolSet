@@ -26,7 +26,7 @@ export function taskTerms(input){
   return result
 }
 
-export const taskSources=['notes','knowledge','hub','exchange','experience','skills','index','assets','tools','design']
+export const taskSources=['notes','knowledge','hub','exchange','experience','skills','solutions','index','assets','tools','design']
 const clip=(value,n=144)=>String(value??'').replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,n)
 function excerpt(value,terms){
   const text=String(value??'')
@@ -46,7 +46,7 @@ function source(access,key,scope,terms,limit){
   const byTerm={...scope,terms,limit:max}
   const args={
     notes:scope,knowledge:{...scope,limit:80},hub:byTerm,exchange:byTerm,
-    experience:{...byTerm,query},skills:{...byTerm,query},index:byTerm,
+    experience:{...byTerm,query},skills:{...byTerm,query},solutions:{...byTerm,query,mode:'solutions'},index:byTerm,
     assets:{projectId:scope.projectId},tools:{...scope,limit:64},design:{...scope,query,limit:8}
   }
   const r=access.call(key,args[key])
@@ -76,6 +76,11 @@ function source(access,key,scope,terms,limit){
     case 'experience':
       items=items.map(x=>({id:clip(x.id),type:clip(x.type),version:x.version,sha256:clip(x.sha256),
         snippet:clip(x.snippet,180),...(x.type==='direction'?{status:'project',marketActive:false}:{})}))
+      break
+    case 'solutions':
+      items=items.filter(x=>access.enabled(x.pluginId)).map(x=>({pluginId:x.pluginId,pluginVersion:x.pluginVersion,
+        solutionId:x.solutionId,version:x.version,skillId:x.skillId,domain:clip(x.domain),object:clip(x.object),
+        title:clip(x.title),goal:clip(x.goal,240),features:x.features.map(v=>clip(v,100)),fingerprint:x.fingerprint}))
       break
     case 'skills':
       items=items.filter(x=>access.enabled(x.pluginId)).map(x=>({pluginId:clip(x.pluginId),

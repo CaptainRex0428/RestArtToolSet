@@ -1,6 +1,6 @@
 {
   "name": "turing-three-d",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "按目标尺寸和资源预算规划三维资产，检查模型、贴图和 GLB。可按项目选用七项技能，涵盖 Blender、服装设计和 TuringTA 技术美术。",
   "skills": "./skills/",
   "interface": {

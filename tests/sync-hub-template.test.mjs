@@ -76,3 +76,72 @@ test('local files and streams reject invalid UTF-8 or oversize input before publ
  await assert.rejects(readIndex(),/SIZE/)
  assert.equal(requests,1)
 })
+
+// Execute the actual embedded functions, including the same parser as the website.
+const helpers=script.slice(script.indexOf('function parsePresentation'),script.indexOf('// BEGIN HUB MODEL'))
+const templates=script.slice(script.indexOf('function eyeDemo()'),script.indexOf('function detail(row)'))
+function renderFixture(){
+ const copied=[]
+ const node=(tag,text='',cls='')=>({tag,text,cls,children:[],append(...nodes){this.children.push(...nodes)},
+  setAttribute(){},get valueAsNumber(){return Number(this.value)}})
+ return runInNewContext(helpers+'\n'+templates+'\n;({parsePresentation,splitBlocks,presentation,drawEye,copied})',
+  {node,copied,navigator:{clipboard:{writeText:s=>copied.push(s)}},requestAnimationFrame:()=>1})
+}
+
+test('Hub requires an exact known first line and a non-empty body; legacy content remains plain text',()=>{
+ const {parsePresentation,presentation}=renderFixture()
+ for(const raw of ['plain','[hub:prompt]','[hub:article]\n  ',' [hub:prompt]\nabc','prefix\n[hub:solution]\nabc',
+  '[hub:render:unknown]\nabc','[hub:render:eye] \nabc','[hub:Prompt]\nabc']){
+  assert.equal(parsePresentation(raw),null)
+  assert.equal(presentation(raw).text,raw)
+ }
+ assert.equal(parsePresentation('[hub:prompt]\r\n测试').body,'测试')
+})
+
+test('articles and solutions only construct text, list, heading and code nodes',()=>{
+ const {presentation}=renderFixture()
+ const raw='## 要点\n### 操作\n- first\n- second\n\n<b>text</b>\n```js\nthrow Error("not run")\n```'
+ for(const kind of ['article','solution']){
+  const blocks=presentation('[hub:'+kind+']\n'+raw).children
+  assert.deepEqual(blocks.map(b=>b.tag),['h2','h3','ul','p','pre'])
+  assert.equal(blocks[2].children.length,2)
+  assert.equal(blocks[3].text,'<b>text</b>')
+  assert.equal(blocks[4].children[0].text,'throw Error("not run")')
+ }
+})
+
+test('prompt copying is explicit and excludes the marker without trimming or interpreting text',async()=>{
+ const {presentation,copied}=renderFixture()
+ const body='## literal\n- prompt\n  中文'
+ const panel=presentation('[hub:prompt]\n'+body).children[0]
+ assert.equal(panel.children[1].text,body)
+ assert.equal(copied.length,0)
+ await panel.children[0].children[2].onclick()
+ assert.deepEqual(copied,[body])
+})
+
+test('eye demo resets controls and lights two distinct models using the built-in drawing function',()=>{
+ const {presentation,drawEye}=renderFixture()
+ const demo=presentation('[hub:render:eye]\n## 光照').children[0]
+ const [angle,rough]=demo.children[2].children.map(label=>label.children[1])
+ assert.deepEqual([angle.min,angle.max,angle.value,rough.min,rough.max,rough.value],[-70,70,36,.06,.6,.13])
+ angle.value=0;rough.value=.4;demo.children[0].children[1].onclick()
+ assert.deepEqual([angle.value,rough.value],[36,.13])
+ function pixels(curved,light){
+  let result
+  const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:image=>{result=image.data}}
+  drawEye({width:60,height:60,getContext:()=>ctx},light,.13,curved)
+  return Buffer.from(result)
+ }
+ assert.notDeepEqual(pixels(false,36),pixels(true,36))
+ assert.notDeepEqual(pixels(true,36),pixels(true,-36))
+})
+
+test('the four render modes preserve canonical entry identifiers and public index bytes',async()=>{
+ const raw=encode(['article','solution','prompt','render:eye'].map((kind,i)=>
+  knowledge('demo','record-'+i,{body:'[hub:'+kind+']\n## 说明\n- 示例'})))
+ const rows=await validateHubIndex(raw)
+ const db=library(rows)
+ for(const row of db.rows)renderFixture().presentation(row.entry.body)
+ assert.equal(encode(rows),raw)
+})

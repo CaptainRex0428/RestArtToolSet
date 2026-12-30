@@ -12,7 +12,8 @@ import {canonical} from '../plugins/turing-sync/scan.mjs'
 import {catalog} from '../plugins/turing-catalog/library.mjs'
 import {installer,installPreview} from '../plugins/turing-manager/install.mjs'
 import {receipts} from '../plugins/turing-manager/installation-state.mjs'
-import {skillIds,packAccess} from '../plugins/turing-manager/project-policy.mjs'
+import {packService} from '../plugins/turing-manager/pack-service.mjs'
+import {skillIds,packAccess,packageIds,featurePackages,readRegistry} from '../plugins/turing-manager/project-policy.mjs'
 import {materialize} from '../plugins/turing-manager/portable.mjs'
 import {tools} from '../plugins/turing-manager/tool-recipes.mjs'
 import {validateRecord} from '../plugins/turing-manager/tool-store.mjs'
@@ -447,4 +448,137 @@ test('unknown action, pin mismatch, source shadowing and non-scope requests are 
   assert.throws(()=>catalog('preview',{...a,action:'collect',record:demo({releases:[{...demo().releases[0],tag:'v11.2.3'}]})}),/INPUT/)
   await assert.rejects(installPreview({...a,pluginId,source:'https://example.org'}),/INSTALL_INPUT/)
   await assert.rejects(installPreview({...a,pluginId:'turing-web'}),/NOT_AUTHORIZED/)
+})
+
+async function assignBundle(a,packages=[pluginId,otherPack],items=[],grants=['install','catalog','sync']){
+  await save({action:'assign',projectId:a.projectId,packages:['turing-sync','turing-catalog',...packages],items})
+  await save({action:'authorize',projectId:a.projectId,grants})
+  return {...a,mode:'standard',revision:readRegistry().revision}
+}
+
+test('project bundle shares one download, commits once, preserves independent owners and rejects stale plans',async t=>{
+  const {a,bind,toolFile,install}=await setup(t)
+  const args=await assignBundle(a)
+  bind(a,demo(),[pluginId,otherPack])
+  let count=0
+  const api=installer({fetch:async()=>{count++;return body}})
+  const plan=await api.bundlePreview(args)
+  assert.equal(plan.packages.filter(p=>p.status==='ready').length,2)
+  assert.equal(plan.packages.flatMap(p=>p.approved).length,0)
+  assert.equal(plan.tools.length,1)
+  assert.deepEqual(plan.tools[0].pluginIds.sort(),[pluginId,otherPack].sort())
+  const apply=approve(args,plan)
+  assert.equal((await api.bundleApply(apply)).status,'applied')
+  assert.equal(count,1)
+  assert.equal(receipts().revision,1)
+  assert.equal(Object.keys(receipts().links).length,2)
+  await assert.rejects(api.bundleApply(apply),/STALE/)
+  assert.equal((await api.bundleApply(approve(args,await api.bundlePreview(args)))).status,'unchanged')
+  await install(api,{...a,pluginId,action:'rollback'})
+  assert(fs.existsSync(toolFile))
+  await install(api,{...a,pluginId:otherPack,action:'rollback'})
+  assert(!fs.existsSync(toolFile))
+})
+test('bundle limits partial assignments to carrier plugins and respects exclusions and grants',async t=>{
+  const {a,bind,add}=await setup(t,{missing:true,tools:['f3d']})
+  const calls=[]
+  const api=installer({add:(exe,id)=>{calls.push(id);add(exe,id)},fetch:()=>assert.fail()})
+  const args=await assignBundle(a,[otherPack],['skill:turing-three-d','exclude:turing-design'])
+  bind(a,demo(),[pluginId,otherPack])
+  const plan=await api.bundlePreview(args)
+  assert.equal(plan.tools.length,0)
+  assert.deepEqual(plan.packages.find(p=>p.pluginId===pluginId).selected,['turing-three-d'])
+  assert(!plan.packages.find(p=>p.pluginId===otherPack).selected.includes('turing-design'))
+  assert.equal((await api.bundleApply(approve(args,plan))).status,'applied')
+  assert.deepEqual(calls.sort(),[pluginId,otherPack].sort())
+  const none=await assignBundle(a,[])
+  assert.equal((await api.bundlePreview(none)).canApply,false)
+  const revoked=await assignBundle(a,[pluginId],[],['sync'])
+  await assert.rejects(api.bundlePreview(revoked),/NOT_AUTHORIZED/)
+})
+test('bundle restores tools on partial CLI failure and can subsequently complete the missing plugin',async t=>{
+  const {a,bind,add,toolFile}=await setup(t,{missing:true})
+  const args=await assignBundle(a)
+  bind(a,demo(),[pluginId,otherPack])
+  let calls=0
+  const api=installer({fetch:async()=>body,add:(exe,id)=>{if(++calls===2)throw Error('reject');add(exe,id)}})
+  await assert.rejects(api.bundleApply(approve(args,await api.bundlePreview(args))),/INSTALL_PARTIAL/)
+  assert(!fs.existsSync(toolFile))
+  assert.equal(receipts().revision,0)
+  const retry=await api.bundlePreview(args)
+  assert.equal(retry.packages.filter(p=>p.pluginAction==='install').length,1)
+  assert.equal((await api.bundleApply(approve(args,retry))).status,'applied')
+  assert.equal(calls,3)
+})
+test('bundle aborts if a project changes during staging',async t=>{
+  const {a,bind,toolFile}=await setup(t)
+  const args=await assignBundle(a)
+  bind(a)
+  const api=installer({fetch:async()=>{await assignBundle(a,[otherPack]);return body}})
+  await assert.rejects(api.bundleApply(approve(args,await api.bundlePreview(args))),/STALE/)
+  assert(!fs.existsSync(toolFile))
+  assert.equal(receipts().revision,0)
+})
+test('one page ticket covers 14 saved packages across three roots with empty items, including all nine business packs',async t=>{
+  const {a,b,market,dir}=await setup(t)
+  const third=join(dir,'three')
+  fs.mkdirSync(third)
+  const roots=[a.root,b.root,canonical(third)]
+  const packages=packageIds.filter(id=>id!=='turing-manager')
+  assert.equal(packages.length,14)
+  const listing=join(market,'.agents/plugins/marketplace.json')
+  const doc=JSON.parse(fs.readFileSync(listing,'utf8'))
+  for(const name of featurePackages.filter(id=>![pluginId,otherPack].includes(id))){
+    fs.cpSync(join(repo,'plugins',name),join(market,'plugins',name),{recursive:true})
+    doc.plugins.push({name,source:{source:'local',path:'./plugins/'+name},policy:{installation:'AVAILABLE',authentication:'ON_INSTALL'}})
+  }
+  write(listing,doc)
+  const projectId=a.projectId
+  await save({action:'link',projectId,sidebarId:projectId,name:projectId,roots,packages,items:[]})
+  await save({action:'authorize',projectId,grants:['install']})
+  const {revision,projects}=await run('private_status',{})
+  const project=projects.find(p=>p.projectId===projectId)
+  assert.deepEqual(project.items,[])
+  const service=packService({sync:run})
+  const req={op:'preview',kind:'bundle',projectId,index:project.roots.indexOf(b.root),revision,input:{mode:'light'}}
+  const plan=await service.request(req)
+  assert.equal(plan.root,b.root)
+  assert.equal(plan.packages.length,9)
+  assert(plan.packages.every(p=>p.assigned.length))
+  assert(plan.packages.some(p=>p.status==='pending'&&p.pluginAction==='preserve'))
+  assert(plan.canApply&&plan.ticket)
+  await assert.rejects(service.request({...req,input:{mode:'light',pluginId}}),/INPUT/)
+  const {ticket}=await service.request(req)
+  await service.request({op:'cancel',ticket})
+  await assert.rejects(service.request({op:'confirm',ticket,confirm:true}),/STALE/)
+  const scoped=await service.request({...req,projectId:b.projectId,index:0})
+  assert(!scoped.canApply&&!scoped.ticket)
+  const next=await service.request(req)
+  await save({action:'authorize',projectId,grants:['sync']})
+  await assert.rejects(service.request({op:'confirm',ticket:next.ticket,confirm:true}),/STALE/)
+})
+
+test('bundle page confirms once, rejects injected paths and handles blocking pins without a ticket',async t=>{
+  const {a}=await setup(t)
+  const {revision}=await assignBundle(a)
+  const request={op:'preview',kind:'bundle',index:0,projectId:a.projectId,revision,input:{mode:'light'}}
+  const service=packService({sync:run})
+  await assert.rejects(service.request({...request,input:{mode:'light',root:a.root}}),/INPUT/)
+  const {ticket}=await service.request(request)
+  const confirmation={op:'confirm',ticket,confirm:true}
+  assert.equal((await service.request(confirmation)).status,'unchanged')
+  await assert.rejects(service.request(confirmation),/STALE/)
+  const pinned=await assignBundle(a,[pluginId,otherPack],['version:'+pluginId+'@0.9.0'])
+  const blocked=await service.request({...request,revision:pinned.revision})
+  assert(!blocked.ticket&&!blocked.canApply)
+  assert.equal(blocked.packages.find(p=>p.pluginId===pluginId).status,'blocked')
+})
+test('bundle skips optional failed downloads and keeps each participant report accurate',async t=>{
+  const {a}=await setup(t,{tools:['jq']})
+  const args={...await assignBundle(a),mode:'full'}
+  const api=installer({platform:'linux-x64',fetch:async()=>{throw Error('offline')}})
+  const result=await api.bundleApply(approve(args,await api.bundlePreview(args)))
+  assert.equal(result.tools[0].state,'unavailable')
+  assert.equal(result.packages.find(p=>p.pluginId===pluginId).tools[0].action,'skip')
+  assert.equal(receipts().revision,0)
 })

@@ -99,3 +99,9 @@
 #wsProjectStatus,#wsAssignment,#wsPermissions{scroll-margin-top:7rem}
 #wsManaged{display:grid;gap:10px;min-width:0}#wsManaged [hidden],#wsCandidateHelp[hidden]{display:none}
 #wsCandidateHelp{line-height:1.6}#wsManaged [data-side] small{overflow-wrap:anywhere}
+
+.ws-root-conflict,.ws-preparation,.ws-saved-packs{padding:8px 12px;margin:12px 0;overflow-wrap:anywhere;border-left:3px solid var(--text-secondary)}
+.ws-root-conflict ul{padding-inline-start:20px;margin:4px 0}
+.ws-preparation .ws-note{margin:5px 0}
+.ws-preparation details,.ws-saved-packs details{margin:8px 0}
+.ws-preparation select{min-width:0;max-width:100%}

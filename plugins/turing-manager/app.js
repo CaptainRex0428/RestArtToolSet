@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 const errors={
+ INSTALL_PARTIAL:'部分插件可能已经安装。请重新读取本机状态，再核对剩余变更。',
  GIT:'无法启动 Git。请检查本机是否已安装 Git，并确认能在终端运行 git --version。',
  STORAGE:'无法读写更新缓存。请检查磁盘空间和目录权限。',
  REMOTE:'GitHub 或代理拒绝了请求。请核对仓库访问权限。如遇限流，请稍后再试。',

@@ -3,9 +3,9 @@ import os from 'node:os'
 import path from 'node:path'
 import {randomUUID} from 'node:crypto'
 import {child,executable} from './market.mjs'
-import {featureInventory as inventory} from './pack-state.mjs'
+import {featureInventory as inventory,approvedItems} from './pack-state.mjs'
 import {fold,text} from './installed.mjs'
-import {privateHome,installAccess,readRegistry} from './project-policy.mjs'
+import {privateHome,installAccess,readRegistry,featurePackages,packSelection} from './project-policy.mjs'
 import {folder,stat,lock,digest,fields,ticket,check,authorizedBindings} from './tool-store.mjs'
 import {artifactUrl,builtins} from './tool-recipes.mjs'
 import {fetchAsset,materialize} from './portable.mjs'
@@ -16,9 +16,8 @@ const {join}=path
 const keys=['projectId','root','pluginId','mode','action']
 const proof=['confirm','previewId','expiresAt']
 const checked=(ok,code='INSTALL_INPUT')=>check(ok,code)
-function pack(input,grant,blockers){
+function pack(input,grant,blockers,info=inventory(),includeTools=true){
   const id=input.pluginId
-  const info=inventory()
   const row=info.rows.find(x=>x.id===id)
   checked(info.market==='verified'&&row?.hash&&['ready','missing'].includes(row.status),'INSTALL_SOURCE')
   if(grant.version!=='market'&&grant.version!==row.version)blockers.push('已指定其他插件版本，请先核对项目版本偏好。')
@@ -37,7 +36,7 @@ function pack(input,grant,blockers){
   }
   checked(row.features&&Array.isArray(doc.skills)&&digest([...doc.skills].sort())===digest([...row.features.active].sort()),'INSTALL_SOURCE')
   // Even a full request with catalog bindings must not install tools for an empty package.
-  if(!row.features.active.length)return {row,deps:[],exe,home:fold(home)}
+  if(!includeTools||!row.features.active.length)return {row,deps:[],exe,home:fold(home)}
   const deps=new Map()
   for(const k of doc.tools){
     const record=builtins.get(k)
@@ -172,23 +171,102 @@ function build(o,host,apply=false){
   return env
 }
 
+function buildBundle(o,host,apply=false){
+  const allowed=['projectId','root','mode','revision']
+  checked(fields(o,apply?[...allowed,...proof]:allowed))
+  const {projectId,root,mode,revision}=o
+  checked(['light','standard','full'].includes(mode))
+  const state=readRegistry()
+  checked(state&&state.revision===revision,'INSTALL_STALE')
+  const project=state.projects.find(p=>p.linked&&p.projectId===projectId)
+  checked(project,'PROJECT_NOT_AUTHORIZED')
+  installAccess(root,projectId,featurePackages[0])
+  const store=receipts(),info=inventory()
+  const view={projectId,root,mode,status:'preview',packages:[],tools:[],blockers:[],warnings:[]}
+  const env={store,view,host,members:[],archive:[],pending:[],input:{projectId,root,mode,revision}}
+  if(mode!=='light')try{env.base=toolRoot()}catch(e){if(e.message==='INSTALL_BUSY')throw e}
+  const combined=new Map(),downloads=new Map()
+  for(const pluginId of featurePackages){
+    const {items:assigned,excluded,mode:packageMode}=packSelection(project,pluginId)
+    const row=info.rows.find(x=>x.id===pluginId)
+    const active=row?.features?.active??[]
+    const selected=assigned.filter(id=>active.includes(id))
+    const approved=project.grants.includes('packs')?approvedItems(project,pluginId).filter(id=>selected.includes(id)):[]
+    const part={pluginId,version:row?.version??null,packageMode,status:'unassigned',assigned,approved,active,selected,excluded,
+      mode,action:'install',pluginAction:'preserve',blockers:[],warnings:[],tools:[]}
+    view.packages.push(part)
+    if(!assigned.length)continue
+    const grant=installAccess(root,projectId,pluginId)
+    const owner=digest([projectId,fold(root),pluginId])
+    const input={projectId,root,mode,pluginId}
+    const member={grant,owner,input,view:part,store,host,base:env.base,links:store.links[owner]??[],pending:[]}
+    const full=packageMode==='package'&&!excluded.length
+    if(!row?.features||!['missing','ready'].includes(row.status)||info.market!=='verified'){
+      part.blockers.push('请先核对插件开关、市场来源和版本。')
+    }else if(!selected.length){
+      part.status='pending'
+      part.warnings.push('所选技能待蒸馏，跳过这个包和配套工具。')
+    }else{
+      part.status='ready'
+      const p=pack(input,grant,part.blockers,info,full)
+      member.pack=p
+      env.members.push(member)
+      part.pluginAction=row.status==='missing'?'install':'reuse'
+      if(part.pluginAction==='install')part.warnings.push('Codex 安装的插件可能对本机其他项目可见。')
+      if(!full)part.warnings.push('仅处理承载所选技能的插件，跳过整包工具。')
+      if(selected.length<assigned.length)part.warnings.push('待蒸馏的技能暂时无法调用。')
+      if(approved.length<selected.length)part.warnings.push('安装不会授予技能调用权限。请在工程配置中核对授权。')
+      planTools(member,p.deps)
+      member.next=nextLinks(member)
+      for(const key of member.links.filter(key=>!member.next.includes(key)))part.warnings.push('切换 '+store.tools[key].id+' 的项目引用，保留原版本。')
+      for(const tool of part.tools){
+        const key=toolKey(tool),old=combined.get(key)
+        if(!old)combined.set(key,{...tool,pluginIds:[pluginId]})
+        else{
+          old.pluginIds.push(pluginId)
+          if(tool.required&&!old.required)Object.assign(old,tool)
+        }
+      }
+      for(const item of member.pending){
+        const old=downloads.get(item.key)
+        if(!old)downloads.set(item.key,{...item})
+        else if(digest(old.record)!==digest(item.record))part.blockers.push('同一工具的来源或版本信息不一致，请核对工具目录。')
+        else old.required||=item.required
+      }
+    }
+    if(part.blockers.length)part.status='blocked'
+    for(const key of ['blockers','warnings'])view[key].push(...part[key].map(s=>pluginId+' · '+s))
+  }
+  view.tools=[...combined.values()]
+  env.pending=[...downloads.values()]
+  if(!view.packages.some(p=>p.assigned.length))view.blockers.push('请先在工程配置中分配功能包或技能并保存。')
+  view.canApply=env.members.length>0&&!view.blockers.length
+  const sources=env.members.map(m=>[m.grant,m.pack.row.hash,m.pack.exe,m.pack.home,m.next])
+  const stamp=[env.input,view,store,env.base,host.platform,sources]
+  Object.assign(view,ticket('INSTALL',['bundle',stamp],o,apply))
+  return env
+}
+
 function nextLinks({pending,links,store}){
   const chosen=new Set(pending.map(p=>p.record.id))
   return [...links.filter(key=>!chosen.has(store.tools[key].id)),...pending.map(p=>p.key)].sort()
 }
 async function prepare(env){
-  const {projectId,root,pluginId}=env.input
+  const {projectId,root}=env.input
   const skipped=new Set()
   for(const item of env.pending){
     const {record,pin,observed}=item
     if(observed.action==='reuse')continue
-    checked(digest(installAccess(root,projectId,pluginId))===digest(env.grant)&&toolRoot()===env.base,'INSTALL_STALE')
+    for(const m of env.members??[env]){
+      checked(digest(installAccess(root,projectId,m.input.pluginId))===digest(m.grant),'INSTALL_STALE')
+    }
+    checked(toolRoot()===env.base,'INSTALL_STALE')
     let bytes
     try{bytes=await env.host.fetch(record,pin)}catch{
       if(item.required)throw Error('INSTALL_DOWNLOAD')
       const detail='可选工具下载失败。保留已有引用。'
       skipped.add(item.key)
-      Object.assign(env.view.tools.find(row=>row.id===record.id),{state:'unavailable',action:'skip',detail})
+      Object.assign(env.view.tools.find(row=>toolKey(row)===item.key),{state:'unavailable',action:'skip',detail})
       env.view.warnings=env.view.warnings.filter(s=>!s.startsWith('切换 '+record.id+' '))
       env.view.warnings.push(record.name+' · '+detail)
       continue
@@ -205,11 +283,24 @@ async function prepare(env){
   }
   if(skipped.size){
     env.pending=env.pending.filter(item=>!skipped.has(item.key))
-    env.next=nextLinks(env)
+    for(const m of env.members??[env]){
+      if(m!==env){
+        for(const item of m.pending.filter(p=>skipped.has(p.key))){
+          const row=m.view.tools.find(t=>toolKey(t)===item.key)
+          const {detail}=env.view.tools.find(t=>toolKey(t)===item.key)
+          Object.assign(row,{state:'unavailable',action:'skip',detail})
+          m.view.warnings=m.view.warnings.filter(s=>!s.startsWith('切换 '+row.id+' '))
+          m.view.warnings.push(row.name+' · '+detail)
+        }
+        m.pending=m.pending.filter(item=>!skipped.has(item.key))
+      }
+      m.next=nextLinks(m)
+    }
+    if(env.members)env.view.warnings=env.view.packages.flatMap(p=>p.warnings.map(w=>p.pluginId+' · '+w))
   }
 }
 function applyTools(env,changes){
-  const {store,view,owner,links,base}=env
+  const {store,base}=env
   const after=structuredClone(store)
   const added=[]
   for(const {record,pin,key,observed,tree,stage} of env.pending){
@@ -226,10 +317,12 @@ function applyTools(env,changes){
     verifyTool(base,receipt)
     after.tools[key]=receipt
   }
-  if(view.action==='rollback')delete after.history[owner]
-  else if(digest(links)!==digest(env.next))after.history[owner]={action:view.action,before:links,added}
-  if(env.next.length)after.links[owner]=env.next
-  else delete after.links[owner]
+  for(const {view,owner,links,next} of env.members??[env]){
+    if(view.action==='rollback')delete after.history[owner]
+    else if(digest(links)!==digest(next))after.history[owner]={action:view.action,before:links,added:added.filter(k=>next.includes(k))}
+    if(next.length)after.links[owner]=next
+    else delete after.links[owner]
+  }
   for(const rec of env.archive){
     quarantine(base,rec,changes)
     delete after.tools[toolKey(rec)]
@@ -264,38 +357,48 @@ export function installer({platform=process.platform+'-'+process.arch,fetch=fetc
   const host={platform,fetch,add}
   return {
     async preview(o){return build(o,host).view},
-    async apply(o){
-      const env=build(o,host,true)
+    async bundlePreview(o){return buildBundle(o,host).view},
+    async bundleApply(o){return execute(o,buildBundle)},
+    async apply(o){return execute(o,build)}
+  }
+  async function execute(o,make){
+      const env=make(o,host,true)
       checked(env.view.canApply,'INSTALL_BLOCKED')
       const release=lock(join(privateHome(),'install.lock'))
       try{
+        make(o,host,true)
         await prepare(env)
         const unlock=lock(join(privateHome(),'state.lock'))
         try{
           // Include any concurrent edits, revocations, rebindings or market refreshes.
-          build(o,host,true)
+          make(o,host,true)
           const changes=[]
-          let after
+          let after,installed=0
           try{
             after=applyTools(env,changes)
-            await installPlugin(env)
+            for(const m of env.members??[env]){
+              await installPlugin(m)
+              if(m.view.pluginAction==='install')installed++
+            }
           }catch(e){
             try{
               if(after&&after!==env.store)updateReceipts(after,env.store)
               restoreChanges(env.base,changes)
             }catch{throw Error('INSTALL_RECOVERY')}
+            if(installed)throw Error('INSTALL_PARTIAL')
             throw e
           }
           const {previewId,expiresAt,canApply,blockers,...summary}=env.view
-          return {...summary,status:after===env.store&&summary.pluginAction!=='install'?'unchanged':'applied',
+          return {...summary,status:after===env.store&&!installed?'unchanged':'applied',
             assigned:false,revision:after.revision,quarantined:changes.filter(x=>x.retired).map(x=>path.basename(x.retired))}
         }finally{unlock()}
       }finally{
         try{cleanup(env)}finally{release()}
       }
-    }
   }
 }
 const consumer=installer()
+export const bundlePreview=consumer.bundlePreview
+export const bundleApply=consumer.bundleApply
 export const installPreview=consumer.preview
 export const installApply=consumer.apply

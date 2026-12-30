@@ -22,19 +22,20 @@ function fixture(t) {
     const home = mkdir('home '+name)
     const root = mkdir('workspace '+name)
     const folder = mkdir('private '+name)
-    const env = {HOME:home,USERPROFILE:home,TURING_SYNC_HOME:path.join(home,'sync'),TURING_KEEPER_HOME:path.join(home,'keeper')}
-    const exec = (op,args={})=>{
+    const env = {HOME:home,USERPROFILE:home,CODEX_HOME:path.join(home,'codex'),TURING_SYNC_HOME:path.join(home,'sync'),TURING_KEEPER_HOME:path.join(home,'keeper')}
+    const inHome = fn=>{
       const saved = {...process.env}
       Object.assign(process.env,env)
-      try { return run(op,{root,...args}) } finally {
+      try { return fn() } finally {
         for (const key of Object.keys(env)) {
           if (saved[key]===undefined) delete process.env[key]
           else process.env[key]=saved[key]
         }
       }
     }
+    const exec = (op,args={})=>inHome(()=>run(op,{root,...args}))
     const call = (op,args={})=>exec('exchange_'+op,{projectId,...(op==='query'?{}:{folder}),...args})
-    const local = (op,args={})=>keeper(op,{root,...args},env.TURING_KEEPER_HOME)
+    const local = (op,args={})=>inHome(()=>keeper(op,{root,...args},env.TURING_KEEPER_HOME))
     local('bind',{projectId})
     fs.writeFileSync(path.join(root,'notes.md'),'PRIVATE_BODY')
     const note = (eventId,summary='Tested rendering')=>{

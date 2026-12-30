@@ -1,9 +1,9 @@
 import {randomBytes} from 'node:crypto'
 import {assigned,featurePackages} from './project-policy.mjs'
-import {installPreview,installApply} from './install.mjs'
+import {installPreview,installApply,bundlePreview,bundleApply} from './install.mjs'
 
 export const packErrors=[
- 'INSTALL_INPUT','INSTALL_BLOCKED','INSTALL_SOURCE','INSTALL_STALE','INSTALL_BUSY','INSTALL_DOWNLOAD','INSTALL_VERIFY',
+ 'INSTALL_PARTIAL','INSTALL_INPUT','INSTALL_BLOCKED','INSTALL_SOURCE','INSTALL_STALE','INSTALL_BUSY','INSTALL_DOWNLOAD','INSTALL_VERIFY',
  'INSTALL_PACKAGE','INSTALL_RECOVERY','INSTALL_CONFLICT','INSTALL_MISSING','INSTALL_RECEIPT','INSTALL_ROOT',
  'CATALOG_STATE','CATALOG_INPUT','CATALOG_DUPLICATE','CATALOG_REVIEW','CATALOG_STALE','CATALOG_NOT_FOUND',
  'CATALOG_REFERENCED','CATALOG_MANUAL','CATALOG_NO_HISTORY','CATALOG_RESERVED','CATALOG_SIZE','PROJECT_NOT_AUTHORIZED',
@@ -31,7 +31,7 @@ export function packService({sync,catalog,now=Date.now}){
   const state=await sync('private_status',{})
   check(Number.isSafeInteger(revision)&&state.revision===revision,'STALE')
   const p=state.projects.find(p=>p.projectId===projectId)
-  check(p?.linked&&Number.isSafeInteger(index)&&index>=0&&index<p.roots.length&&p.grants.includes(grant),'ACCESS')
+  check(p?.linked&&Number.isSafeInteger(index)&&index>=0&&index<p.roots.length&&p.grants.includes(grant==='bundle'?'install':grant),'ACCESS')
   if(op)check(assigned(p,grant,op),'ACCESS')
   return {projectId,root:p.roots[index]}
  }
@@ -49,6 +49,7 @@ export function packService({sync,catalog,now=Date.now}){
    const mapped=await scope(source,grant,grant==='catalog'?'apply':undefined)
    check(mapped.root===input.root,'STALE')
    const body={...input,...proof,confirm:true}
+   if(grant==='bundle')return bundleApply(body)
    return grant==='install'?installation('install_apply',body):catalog('apply',body)
   }
   only(data,['op','kind','projectId','index','revision','input'])
@@ -73,9 +74,12 @@ export function packService({sync,catalog,now=Date.now}){
    await scope(source,'catalog','status')
    return result
   }
-  check(op==='preview'&&['catalog','install'].includes(kind))
+  check(op==='preview'&&['catalog','install','bundle'].includes(kind))
   expire()
-  if(kind==='install')only(input,['pluginId','mode','action'])
+  if(kind==='bundle'){
+   only(input,['mode'])
+   check(['light','standard','full'].includes(input.mode))
+  }else if(kind==='install')only(input,['pluginId','mode','action'])
   else{
    only(input,['action','record','id','pluginId','required','verified'])
    check(['collect','review','attach','detach','rollback'].includes(input.action))
@@ -83,13 +87,13 @@ export function packService({sync,catalog,now=Date.now}){
   }
   const role=kind==='catalog'?'preview':undefined
   const mapped=await scope(source,kind,role)
-  const body={...mapped,...input}
-  const result=kind==='install'?await installation('install_preview',body):await catalog('preview',body)
+  const body={...mapped,...input,...(kind==='bundle'?{revision}:{})}
+  const result=kind==='bundle'?await bundlePreview(body):kind==='install'?await installation('install_preview',body):await catalog('preview',body)
   check(result.projectId===projectId,'STALE')
   await scope(source,kind,role)
   const {previewId,expiresAt,...view}=result
   const response={...view,root:mapped.root}
-  if(view.status==='unchanged'||kind==='install'&&!view.canApply)return response
+  if(view.status==='unchanged'||kind!=='catalog'&&!view.canApply)return response
   check(typeof previewId==='string'&&Number.isSafeInteger(expiresAt)&&expiresAt>now(),'STALE')
   const ticket=randomBytes(24).toString('hex'),until=Math.min(expiresAt,now()+300000)
   held={source,grant:kind,input:structuredClone(body),ticket,until,proof:{previewId,expiresAt}}

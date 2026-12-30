@@ -47,6 +47,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   PRIVATE_UNSAFE:'请使用独立的目录或不含账号、密钥和参数的 HTTPS 地址。',PRIVATE_NOT_PRIVATE:'仅支持已初始化的私有仓库。请勿使用公开主页或插件市场。',
   PRIVATE_TRANSPORT:'未能连接私有位置。请检查网络和地址，恢复连接后重新核对。',PRIVATE_SIZE:'配置超出大小限制。请先核对项目和分配数量。',
   PRIVATE_ETAG:'远端缺少可靠的版本标识。请核对存储服务的并发写入保护。',PRIVATE_INVALID:'配置格式不受支持。请先核实来源和版本。',
+  INSTALL_PARTIAL:'部分插件可能已经安装。请重新读取本机状态，再核对剩余变更。',
   PRIVATE_TIMEOUT:'连接超时。请先检查远端状态，再重新核对。',PRIVATE_STORAGE:'无法访问目录。请选择已经存在、与项目和工具目录分开的私有目录。',
   PRIVATE_DRIVER:'连接组件不可用。S3 需要 curl 8.4 或更高版本。',PRIVATE_OFFLINE:'当前离线。恢复连接后可重新核对。'
  }
@@ -96,6 +97,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  const selected=()=>current?.projects.find(p=>p.projectId===chosen)
  const packagesPanel=packagePanel({post,button,select,tick,input,caption,block,value,values,format:fmt,
   context:()=>({project:selected(),revision:current.revision,packs}),
+  assignedSkills:(p,k)=>featureItems(p,k).map(id=>({id,name:skillLabel(k,id),status:itemStatus(p,k,id)})),
   refresh:async()=>{await refresh();readMenu()},
   review(entry){
    lastReview={body:{action:'packages'},entry}
@@ -146,7 +148,6 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   $('wsBody').innerHTML=({projects,settings,restore})[page]()
   if(page==='settings')restoreDrafts()
   if(page==='projects')filterManaged()
-  packagesPanel.updateMode()
   for(const group of $('wsBody').querySelectorAll('[data-pack]'))updateGroup(group)
   updateSaves()
   if(reading)lock(true)
@@ -303,12 +304,12 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   const ops=Object.keys(operationLabels)
   const featureManaged=new Set(business().flatMap(k=>['plugin:'+k.id,...k.skills.flatMap(s=>['skill:'+choice(s),'exclude:'+s])]))
   const local=packs.filter(p=>!p.feature).map(p=>'plugin:'+p.id)
-  return '<h4>基础插件</h4>'+caption('Manager 是本机控制台，不能分配给项目。')+'<div class="ws-plugins">'+(choices||caption('未能核实市场清单，请核对本机版本。'))+'</div>'+features+'<details><summary>版本偏好</summary>'+caption('项目默认沿用个人偏好。要指定版本或跟随市场，请先选对应整包或单项。这里只记录版本要求，不会切换插件，也不保证 Codex 能为不同项目同时运行不同版本。')+'<div class="ws-row">'+versions+'</div></details><h4>单项</h4><div class="ws-row">'+
+  return '<h4>基础插件</h4>'+caption('Manager 是本机控制台，不能分配给项目。')+'<div class="ws-plugins">'+(choices||caption('未能核实市场清单，请核对本机版本。'))+'</div>'+features+'<details><summary>版本偏好</summary>'+caption('项目默认沿用个人偏好。要指定版本或跟随市场，请先选对应整包或单项。这里只记录版本要求，不会切换插件，也不保证 Codex 能为不同项目同时运行不同版本。')+'<div class="ws-row">'+versions+'</div></details><details><summary>高级选项 · 手动录入与排除单项</summary><div class="ws-row">'+
    '<input id="wsItem" list="wsLocalList" placeholder="搜索本机清单或输入 skill:编号" aria-label="选择单项"><datalist id="wsLocalList">'+local.map(x=>option(x,x,'')).join('')+'</datalist>'+button('additem','加入列表')+'</div>'+
    '<div class="ws-row">'+button('keeperread','Keeper 只读查询')+button('syncread','Sync 只读查询')+'</div>'+caption('只读选项会替换对应插件的整包和单项，只保留状态和查询。确认后才会生效。')+
    '<details><summary>单独允许或排除插件操作</summary>'+caption('排除优先于整包和单项。比如授权 Sync 后排除 sync_git_run，就不能从这个项目执行 Git 同步。')+
    select('wsOperation','操作',ops.map(k=>[k,operationLabels[k]]),'keeper_query')+'<div class="ws-row">'+button('includeop','加入单项')+button('excludeop','排除此操作')+'</div></details>'+
-   '<label>已选单项，每行一项<textarea id="wsItems" rows="3" placeholder="skill:layout-guide&#10;agent:art-lead">'+esc(p.items.filter(i=>!i.startsWith('version:')&&!refItem.test(i)&&!featureManaged.has(i)).join('\n'))+'</textarea></label>'+caption('这里只记录编号，不安装插件或执行工具。')
+   '<label>已选单项，每行一项<textarea id="wsItems" rows="3" placeholder="skill:layout-guide&#10;agent:art-lead">'+esc(p.items.filter(i=>!i.startsWith('version:')&&!refItem.test(i)&&!featureManaged.has(i)).join('\n'))+'</textarea></label>'+caption('这里只记录编号，不安装插件或执行工具。')+'</details>'
  }
  function readAssignment(){
   const items=[...new Set(value('wsItems').split(/[\s,，]+/).filter(Boolean))]
@@ -404,6 +405,35 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   $('wsDialog').showModal()
   $('wsDialog').scrollTop=0
  }
+ function preparation(p){
+  const status=(role,op)=>{
+   const id='turing-'+role,name=(role==='mcp'?'turing':role)+'_'+op
+   if(p.items.includes('exclude:'+name))return name+' 已排除'
+   if(!packOn(p,{id})&&!p.items.includes('mcp:'+name))return name+' 未分配'
+   if(!p.grants.includes(role))return name+' 未授权'
+   if(!packs.some(k=>k.id===id&&k.status==='ready'))return id+' 未启用或未核验'
+   return ''
+  }
+  const line=(title,checks)=>caption(title+' · '+([...new Set(checks.filter(Boolean))].join('，')||'已保存分配和授权，执行前仍需核验'))
+  return '<div class="ws-preparation"><strong>项目准备检查</strong>'+
+   line('检索资料',[status('mcp','search')])+
+   line('Distill 提取与保存',[status('distill','inspect'),status('distill','preview'),status('distill','apply')])+
+   line('知识库读取',[!current.switches.knowledge&&'私有设置中未开启',!p.grants.includes('knowledge')&&'未授权知识同步',status('keeper','query'),status('keeper','knowledge_query'),status('sync','git_query')])+
+   caption('镜像状态请到「知识库」核对。同步定稿前需指定条目并确认。提取不要求安装配套工具或开启整理。')+
+   '<div class="ws-row">'+button('gotoAssignment','分配功能')+button('gotoGrants','选择权限')+button('gotoPlugins','核对插件更新')+button('gotoKnowledge','查看知识库')+'</div>'+
+   '<details><summary>复制提取任务指令</summary>'+select('wsTaskRoot','提取目录',[['','请选择目录'],...p.roots.map((r,i)=>[String(i),r])],p.roots.length===1?'0':'')+
+   caption('只复制项目编号、目录和任务要求。请在对应项目中使用。')+
+   '<div class="ws-row">'+button('copySkill','只蒸馏技能')+button('copyDocument','只写经验文档')+'</div><p id="wsTaskNotice" role="status"></p></details></div>'
+ }
+ async function copyTask(skill){
+  const p=selected(),index=value('wsTaskRoot'),notice=$('wsTaskNotice')
+  if(!p?.linked||!index||!p.roots[index]){notice.textContent='请先选择提取目录。';return}
+  const purpose=skill?'用 capability-builder 只蒸馏一项技能候选，列明触发条件、限制和正反例。':'用 knowledge-writer 只写一篇经验文档，说明背景、取舍、实现和验证，附证据与检索词。'
+  const target=JSON.stringify({projectId:p.projectId,root:p.roots[index]})
+  const prompt='请核对项目与目录 '+target+'，不匹配就停止。仅在已授权范围内用 turing_search 按项目和短主题检索，核对本机镜像状态。资料不全时说明限制。'+purpose+'只在当前会话返回候选，不改源文件、不整理、不安装、不联网或上传。'
+  try{await navigator.clipboard.writeText(prompt);notice.textContent='已复制指令，尚未执行。'}
+  catch{notice.textContent='请手动复制以下指令。 '+prompt}
+ }
  function automation(p){
   const tool=packs.find(k=>k.id==='turing-mcp')
   const enabled=(role,op)=>{
@@ -436,10 +466,28 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    return {name,installed,issue,needsGrant}
   })
  }
+ function sharedRoots(p){
+  const key=r=>/^[a-z]:[\\/]/i.test(r)?r.replaceAll('\\','/').replace(/\/+$/,'').toLowerCase():r.replace(/\/+$/,'')
+  return p.roots.flatMap(root=>{
+   const owners=current.projects.filter(q=>q.linked&&q.roots.some(r=>key(r)===key(root)))
+   return owners.length>1?[{root,owners}]:[]
+  })
+ }
+ function structureWarning(p){
+  const conflicts=sharedRoots(p)
+  const detail=conflicts.length?conflicts.map(({root,owners})=>
+   '<div class="ws-root-conflict"><strong>'+esc(root)+'</strong>'+caption(owners.length+' 条已关联的项目记录共用这个目录')+
+   '<ul>'+owners.map(q=>'<li>'+esc(q.name)+' · '+esc(q.projectId)+(q.projectId===p.projectId?'（当前项目）':'')+'</li>').join('')+'</ul></div>').join('')+
+   caption('请按固定编号核对记录。选中关联有误的项目，点「更换关联」，改到它自己的目录。若是重复记录，请先核对「移除方式」和授权影响。本机归档仍会保留关联。'):
+   caption('请核对项目目录是否存在、是否经过符号链接，以及 .restart/toolset.json 中的项目编号是否与当前记录一致。')
+  return block('项目结构',caption('当前仅提取。目录核验未通过，已暂停整理。')+detail+
+   caption('修正后重新读取项目。所有目录都通过核验后，才能调整整理偏好。'),'wsStructure')
+ }
  function structurePanel(p){
   const v=p.structure
   if(!v)return block('项目结构',caption('请将 Sync 更新到 0.7.0 或更高版本，再重新读取。'))
-  const help={unauthorized:'任选一个插件完成分配和授权，再开启整理。',unsafe:'无法验证目录或项目编号，已暂停整理。',conflict:'多个目录的偏好不一致，请先核对各自的项目文件。',rebind:'目录或仓库已变化，请重新核对本机偏好。',localOff:v.detected===false?'项目已关闭整理。要开启，请同时选择随项目保存。':'开启后，实际整理前仍需确认。',projectOff:'项目已关闭整理。要开启，请同时选择随项目保存。',missing:'项目偏好文件缺失，请重新保存。',enabled:'实际整理前仍需确认。'}
+  if(v.reason==='unsafe')return structureWarning(p)
+  const help={unauthorized:'任选一个插件完成分配和授权，再开启整理。',conflict:'多个目录的偏好不一致，请先核对各自的项目文件。',rebind:'目录或仓库已变化，请重新核对本机偏好。',localOff:v.detected===false?'项目已关闭整理。要开启，请同时选择随项目保存。':'开启后，实际整理前仍需确认。',projectOff:'项目已关闭整理。要开启，请同时选择随项目保存。',missing:'项目偏好文件缺失，请重新保存。',enabled:'实际整理前仍需确认。'}
   const locked=v.reason==='unauthorized'
   const steps=structureOptions(p).filter(o=>locked||!o.issue&&o.installed).map(o=>caption([o.name,o.installed,o.issue].filter(Boolean).join(' · '))).join('')
   const links=locked?'<div class="ws-row">'+button('gotoAssignment','去分配功能')+button('gotoGrants','去授权')+'</div>':''
@@ -475,9 +523,8 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   let right=''
   if(p){
    const roots=p.roots.map(root=>'<div class="ws-root">'+esc(root)+'</div>').join('')
-   const shared=overlap(p),assignedAny=p.packages.length||p.items.length
-   const guide=!linking&&p.linked?caption(p.grants.length?'点击「选择权限」可更改本机授权。':assignedAny?'已保存功能分配。点击「选择权限」，勾选所需权限，再点「保存授权」并确认。':'关联项目不会自动授权。先选择功能并保存分配，再勾选权限并保存授权。')+
-    '<div class="ws-row">'+button('gotoAssignment','分配功能',!assignedAny)+button('gotoGrants','选择权限',!!assignedAny)+'</div>':''
+   const shared=overlap(p)
+   const guide=!linking&&p.linked?preparation(p):''
    const archiveHint=p.relinkId?'侧栏编号已变化。有一个候选项目的目录完全相同，请核对后再决定是否更换关联。':p.sidebarStatus==='archived'?'Codex 已归档。请在 Codex 恢复。':p.sidebarStatus==='absent'?'在 Codex 侧栏找不到这个编号。可核对目录后更换关联。':p.sidebarStatus==='unknown'?'无法确认 Codex 侧栏状态。':''
    const archiveAction=p.localArchived?button('archive','取消本机归档'):p.sidebarStatus==='archived'?'':button('archive','在本机归档')
    right=block(p.name,'<strong>'+association(p)+'</strong>'+guide+caption('稳定编号 · '+p.projectId)+caption('本机侧边栏编号 · '+(p.sidebarId||'待关联'))+roots+
@@ -489,7 +536,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
     right+=block('分配功能',assignment(p)+refControls(p)+saveControls('assign','保存分配','wsAssignDraft'),'wsAssignment')
     right+=block('本机授权','<div class="ws-checks ws-grants">'+Object.entries(grantLabels).map(([k,v])=>tick('wsGrant',k,v,p.grants.includes(k))).join('')+'</div>'+
      caption('使用业务技能请勾选「使用已分配的功能包与单项」。使用 Turing MCP 时，勾选「统一调用已授权的项目能力」和目标插件。内容默认留在项目里，明确要求后才会入库。公开发布需逐条确认。')+saveControls('authorize','保存授权','wsGrantDraft'),'wsPermissions')
-    right+=structurePanel(p)+automation(p)+packagesPanel.render(p,packs)
+    right+=packagesPanel.render(p,packs)+structurePanel(p)+automation(p)
    }
    if(!linking&&p.grants.includes('keeper')&&p.roots.length){
     right+=block('查找项目知识',select('wsSearchRoot','查询范围',[['-1','全部目录'],...p.roots.map((r,i)=>[String(i),r])],'-1')+
@@ -811,6 +858,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   const p=selected(),d=projectDraft()
   const body={action,projectId:p.projectId}
   if(action==='structure'){
+   if(p.structure.reason==='unsafe')return
    if(p.structure.reason==='unauthorized'){
     resetStructure()
     const need=structureOptions(p).some(o=>o.needsGrant)
@@ -1006,6 +1054,9 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    if(!available().some(q=>q.projectId===id))return alert('请重新读取本机项目。',true)
    candidate=id;linking=true;render()
   },
+  copySkill:()=>copyTask(true),copyDocument:()=>copyTask(false),
+  gotoPlugins:()=>document.querySelector('#tabs [data-page="plugins"]').click(),
+  gotoKnowledge:()=>document.querySelector('#tabs [data-page="knowledge"]').click(),
   gotoAssignment:()=>focusSection('wsAssignment'),
   gotoGrants:()=>focusSection('wsPermissions'),
   ...packagesPanel.actions,layers,discover:()=>contribution(false),propose:()=>contribution(true),
@@ -1125,6 +1176,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   changed(e.target.closest('[data-edit]'))
  }
  $('wsBody').onchange=e=>{
+  if(e.target.id==='wsTaskRoot')$('wsTaskNotice').textContent=''
   if(e.target.id==='wsFilter'){filter=e.target.value;filterManaged();return}
   packagesPanel.change(e.target)
   if(e.target.closest('.ws-structure'))return task(()=>reviewProject('structure'))
@@ -1170,7 +1222,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    $('wsTitle').textContent='正在读取本机配置…'
    $('wsSummary').textContent=''
    await reload(true)
-   if(preferred)alert('请选择要管理「'+pluginLabel(preferred)+'」的项目，再核对目录与安装范围。')
+   if(preferred)alert('请选择项目。安装清单按该项目已保存的分配和授权生成。')
   })
  }
  document.addEventListener('managementchange',()=>{stopAuto('已进入插件或原生设置操作。');autoSeed=null;stopTimer()})

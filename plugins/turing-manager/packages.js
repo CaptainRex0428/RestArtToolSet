@@ -1,7 +1,7 @@
 'use strict'
 // Workspace scoped. No request leaves the local Manager panel, no file path is
 // accepted from a textbox, and every mutating action starts with a preview.
-function packagePanel({post,context,review,refresh,button,select,tick,input,caption,block,value,values,format}){
+function packagePanel({post,context,assignedSkills,review,refresh,button,select,tick,input,caption,block,value,values,format}){
  const request=(op,kind,index,input)=>{
   const {project,revision}=context()
   return post('packages',{op,kind,index,input,projectId:project.projectId,revision})
@@ -23,23 +23,33 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
  const chooseRoot=(p,id)=>select(id,'项目目录',p.roots.map((r,i)=>[String(i),r]),'0')
  const granted=(p,role,op)=>p.grants.includes(role)&&!p.items.includes('exclude:'+role+'_'+op)&&
   (p.packages.includes('turing-'+role)||p.items.includes('plugin:turing-'+role)||p.items.includes('mcp:'+role+'_'+op))
- const choices=packs=>packs.map(k=>[k.id,k.name+' · '+({ready:'本机已启用',missing:'未安装',disabled:'本机已关闭'})[k.status]+(k.features.status==='pending'?' · 待蒸馏':'')])
  let preferred='',catalogList=[],next=null
+ function unknownPacks(p,packs){
+  const ids=new Set([...p.packages,...p.items.filter(id=>id.startsWith('plugin:')).map(id=>id.slice(7))])
+  return [...ids].filter(id=>id.startsWith('turing-')&&!packs.some(k=>k.id===id))
+ }
+ function savedList(p,features){
+  const rows=features.map(k=>({k,items:assignedSkills(p,k)})).filter(row=>row.items.length)
+  return rows.length?'<div class="ws-saved-packs"><strong>已分配 '+rows.length+' 个功能包</strong>'+
+   rows.map(({k,items})=>'<details><summary>'+esc(k.name)+' · '+items.length+' 项 · '+esc(({ready:'本机已启用',missing:'未安装',disabled:'已关闭'})[k.status]||'版本未核验')+
+    (k.features.status==='pending'?' · 待蒸馏':'')+'</summary>'+items.map(x=>caption(x.name+' · '+x.id+' · '+x.status)).join('')+'</details>').join('')+'</div>':
+   caption('还没有可识别的业务技能。请先核对「分配功能」中已保存的整包或单项。')
+ }
  function render(p,packs){
   catalogList=[];next=null
   const features=packs.filter(k=>k.feature)
-  const pack=features.find(k=>k.id===preferred)
   const install=p.grants.includes('install')
-  const installBody=!features.length?caption('当前市场没有可核验的业务包。请在「插件管理」检查版本与来源。'):
-   !install?caption('这个项目尚未授权安装。请在「本机授权」勾选「按项目安装工具与功能包」，保存并确认后再回来。')+button('goInstallGrant','查看本机授权'):
+  const missing=unknownPacks(p,packs)
+  const installBody=missing.map(id=>caption(pluginLabel(id)+' · '+id+' · 版本未核验，请到「插件管理」核对。')).join('')+
+   '<div id="wsSavedPacks">'+savedList(p,features)+'</div>'+
+   (!install?caption('如需安装，请在「本机授权」勾选「按项目安装工具与功能包」，保存并确认。')+button('goInstallGrant','查看本机授权'):
    chooseRoot(p,'wsInstallRoot')+
-   select('wsInstallPack','功能包',[['','请选择功能包'],...choices(features)],pack?.id||'')+
-   select('wsInstallAction','操作',Object.entries(jobs),'install')+
    select('wsInstallMode','安装范围',Object.entries(tools),'standard')+
-   '<small id="wsPendingPack" role="status" hidden>技能待蒸馏。这里只装插件，不下载工具。</small>'+
-   caption('只检查所选目录。装好后，其他项目可能看得到插件。使用哪些技能仍由各项目单独授权。')+
-   button('planInstall','核对变更',true)+output('wsInstallResult')
-  let html=wrap('功能包与配套工具',installBody,!!pack)
+   caption('按已保存的分配核对全部功能包。确认前不下载，安装后仍须单独授权使用。')+
+   button('planInstall','核对全部变更',true)+
+   '<details><summary>维护已有工具引用</summary>'+caption('只处理上方所选目录。解除引用会保留软件。')+
+   features.map((k,i)=>'<div class="ws-row"><strong>'+esc(k.name)+'</strong>'+recordAction('detachTools','解除工具引用',i)+recordAction('rollbackTools','回退上次工具变更',i)+'</div>').join('')+'</details>'+output('wsInstallResult'))
+  let html=wrap('功能包与配套工具',installBody,!!preferred)
   if(granted(p,'sync','skill_find')){
    html+=wrap('查找已授权技能',chooseRoot(p,'wsFindRoot')+
     input('wsFindText','关键词','','例如材质、导出检查')+button('findSkills','查找入口')+
@@ -62,17 +72,7 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
   }
   return html
  }
- function updateMode(){
-  const mode=$('wsInstallMode')
-  if(!mode)return
-  const install=value('wsInstallAction')==='install'
-  const pending=context().packs.find(k=>k.id===value('wsInstallPack'))?.features?.status==='pending'
-  mode.closest('label').hidden=!install||pending
-  $('wsPendingPack').hidden=!install||!pending
-  if(pending)mode.value='light'
- }
  function change(el){
-  if(['wsInstallPack','wsInstallAction'].includes(el.id))updateMode()
   if(el.id.startsWith('wsInstall')&&$('wsInstallResult'))$('wsInstallResult').replaceChildren()
   if(['wsCatalogRoot','wsCatalogText'].includes(el.id)){
    catalogList=[];next=null;$('wsCatalogResult').replaceChildren()
@@ -108,18 +108,31 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
      caption((x.required===undefined?'':x.required?'必需 · ':'可选 · ')+x.detail)+toolInfo(x)+'</article>').join(''):
     caption('本次没有需要处理的工具。'))
  }
+ function bundleView(v){
+  const states={ready:'可核对',pending:'待蒸馏',blocked:'暂不可执行',unassigned:'未分配'}
+  const names=ids=>(ids||[]).map(pluginLabel).join('、')
+  const rows=v.packages.filter(k=>k.status!=='unassigned')
+  const extra=(key,x)=>!rows.some(k=>k[key].some(m=>x===k.pluginId+' · '+m))
+  return caption('安装范围 · '+text(tools,v.mode)+'。共 '+rows.length+' 个功能包，合并后有 '+v.tools.length+' 项工具。')+
+   v.blockers.filter(x=>extra('blockers',x)).map(x=>'<p class="ws-error">'+esc(x)+'</p>').join('')+v.warnings.filter(x=>extra('warnings',x)).map(caption).join('')+
+   rows.map(k=>'<article class="ws-panel"><h3>'+esc(pluginLabel(k.pluginId))+' · '+esc(text(states,k.status))+'</h3>'+
+    details(meta('分配方式',k.packageMode==='package'?'整包':'单项')+meta('版本',k.version)+meta('插件处理',text(changes,k.pluginAction))+
+     meta('已分配',k.assigned.join('、'))+meta('已排除',k.excluded.join('、'))+meta('已发布且选中',k.selected.join('、'))+
+     meta('已授权使用',k.approved.join('、')||'无')+meta('还需授权',k.selected.filter(id=>!k.approved.includes(id)).join('、')))+
+    k.blockers.map(x=>'<p class="ws-error">'+esc(x)+'</p>').join('')+k.warnings.map(caption).join('')+'</article>').join('')+
+   v.tools.map(x=>'<article class="ws-panel"><h3>'+esc(x.name)+' · '+esc(text(outcomes,x.action))+'</h3>'+
+    caption(names(x.pluginIds))+caption((x.required?'必需 · ':'可选 · ')+x.detail)+toolInfo(x)+'</article>').join('')+
+   caption('本次确认只执行上方计划，不更改项目分配或技能授权。')
+ }
  async function planInstall(){
   const index=Number(value('wsInstallRoot'))
-  const input={pluginId:value('wsInstallPack'),action:value('wsInstallAction')}
-  const pack=context().packs.find(k=>k.id===input.pluginId&&k.feature)
-  const out=$('wsInstallResult')
-  if(!pack){out.textContent='请先选择一个功能包。';return}
-  if(input.action==='install'){
-   if(!['ready','missing'].includes(pack.status)){out.textContent='插件已关闭，请先核对 Codex 的插件开关。';return}
-   input.mode=pack.features.status==='pending'?'light':value('wsInstallMode')
-  }
-  out.textContent='正在核对版本与工具引用…'
-  await preview('install',index,input)
+  $('wsInstallResult').textContent='正在核对项目分配、插件和工具…'
+  await preview('bundle',index,{mode:value('wsInstallMode')})
+ }
+ function maintain(b,action){
+  const pack=context().packs.filter(k=>k.feature)[Number(b.dataset.record)]
+  if(!pack)throw Error('STALE')
+  return preview('install',Number(value('wsInstallRoot')),{pluginId:pack.id,action})
  }
  function rowInfo(row){
   if(!row)return caption('无记录')
@@ -133,34 +146,34 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
    '<article class="ws-panel"><h3>'+esc(c.id)+'</h3><details><summary>原记录</summary>'+rowInfo(c.before)+'</details>'+
    '<h4>保存后</h4>'+rowInfo(c.after)+(c.downloads||[]).map(u=>code(u)).join('')+'</article>').join('')
  }
- const outlet=kind=>$(kind==='install'?'wsInstallResult':'wsCatalogResult')
+ const outlet=kind=>$(kind!=='catalog'?'wsInstallResult':'wsCatalogResult')
  async function preview(kind,index,input){
   const result=await request('preview',kind,index,input)
-  const p=context().project,install=kind==='install'
+  const p=context().project,install=kind!=='catalog',bundle=kind==='bundle'
   const out=outlet(kind)
-  if(result.status==='unchanged'){out.textContent='当前清单已包含这项设置。';return}
+  if(!bundle&&result.status==='unchanged'){out.textContent='当前清单已包含这项设置。';return}
   if(install)out.replaceChildren()
-  const allowed=!!result.ticket&&(install||granted(p,'catalog','apply'))
-  const heading=install?text(jobs,result.action):text(catalogJobs,result.action)
+  const allowed=!!result.ticket&&(!bundle||result.canApply===true&&!result.blockers.length&&!result.packages.some(k=>k.blockers.length))&&(install||granted(p,'catalog','apply'))
+  const heading=bundle?'安装或补齐项目配套':install?text(jobs,result.action):text(catalogJobs,result.action)
   const content=details(meta('项目',p.name+' · '+p.projectId)+meta('目录',result.root))+
-   (install?planView(result):catalogView(result))+
-   caption(allowed?'请在此时间前确认 · '+format(result.until)+'。':install?'请先处理上方问题，再核对变更。':'当前只有查看权限，无法应用变更。')
+   (bundle?bundleView(result):install?planView(result):catalogView(result))+
+   caption(allowed?'请在此时间前确认 · '+format(result.until)+'。':bundle&&!result.blockers.length?'没有需要执行的变更。':install?'请先处理上方问题，再核对变更。':'当前只有查看权限，无法应用变更。')
   review({kind,result,heading,content,allowed,index})
  }
  async function apply({kind,result,index}){
   if(!result.ticket||result.until<=Date.now())throw Error('STALE')
   const out=outlet(kind)
   const saved=await post('packages',{op:'confirm',ticket:result.ticket,confirm:true})
-  if(kind==='install'){
+  if(kind!=='catalog'){
    const notice=saved.status==='unchanged'?'本次无需更改。':saved.action==='detach'?'已解除本目录的工具引用，保留软件。':
     saved.action==='rollback'?'已回退上一次工具引用变更。':'已完成本次操作。项目分配和授权保持不变。'
    out.innerHTML=caption(notice)+
-    (saved.pluginAction==='install'?caption('请新开 Codex 任务，再核对插件状态。'):'')+
+    (saved.pluginAction==='install'||saved.packages?.some(k=>k.pluginAction==='install')?caption('请新开 Codex 任务，再核对插件状态。'):'')+
     (saved.quarantined||[]).map(name=>caption('已隔离 · '+name)).join('')+
     (saved.warnings||[]).map(caption).join('')+
     (saved.tools||[]).map(row=>caption(row.name+' · '+text(outcomes,row.action)+' · '+row.detail)).join('')
    // Never suggest retrying a completed install if the follow-up status read fails.
-   try{await refresh();refreshChoices()}catch{out.insertAdjacentHTML('beforeend',caption('请重新读取本机状态，勿重复安装。'))}
+   try{await refresh();const {project,packs}=context();$('wsSavedPacks').innerHTML=savedList(project,packs.filter(k=>k.feature))}catch{out.insertAdjacentHTML('beforeend',caption('请重新读取本机状态，勿重复安装。'))}
   }else{
    const message='清单已保存 · v'+saved.revision+'。未下载或安装。'
    out.textContent=message
@@ -168,13 +181,6 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
    catch{out.textContent=message+'请重新查看清单。'}
   }
   out.focus()
- }
- function refreshChoices(){
-  const old=value('wsInstallPack')
-  const opts=choices(context().packs.filter(k=>k.feature))
-  $('wsInstallPack').replaceChildren(new Option('请选择功能包',''),...opts.map(([id,name])=>new Option(name,id)))
-  $('wsInstallPack').value=old
-  updateMode()
  }
  function recordAction(key,title,index){
   return '<button type="button" data-ws="'+key+'" data-record="'+index+'">'+esc(title)+'</button>'
@@ -236,10 +242,10 @@ function packagePanel({post,context,review,refresh,button,select,tick,input,capt
   }
   return preview('catalog',index,body)
  }
- const actions={planInstall,findSkills,showCatalog:()=>showCatalog(),catalogNext:()=>showCatalog(next),catalogFirst:()=>showCatalog(),
+ const actions={planInstall,detachTools:b=>maintain(b,'detach'),rollbackTools:b=>maintain(b,'rollback'),findSkills,showCatalog:()=>showCatalog(),catalogNext:()=>showCatalog(next),catalogFirst:()=>showCatalog(),
   catalogVerify:b=>changeCatalog('review',b),catalogAttach:b=>changeCatalog('attach',b),catalogDetach:b=>changeCatalog('detach',b),
   collectOwn:()=>changeCatalog('collect'),catalogCollect:b=>changeCatalog('collect',b),catalogUndo:()=>changeCatalog('rollback'),
   goInstallGrant:()=>document.querySelector('[name=wsGrant][value=install]')?.focus()}
- return {render,change,actions,apply,updateMode,prefer:id=>{preferred=id},
+ return {render,change,actions,apply,prefer:id=>{preferred=id},
   cancel:ticket=>post('packages',{op:'cancel',ticket}).catch(()=>{})}
 }

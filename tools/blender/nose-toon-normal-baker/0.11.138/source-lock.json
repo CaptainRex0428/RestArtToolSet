@@ -1,0 +1,191 @@
+{
+  "archive": "nose_toon_normal_baker_v0.11.138_fixed_lit_brightness.zip",
+  "sha256": "d5876c49476c4397c40867bbe09c1e700dff7bcbdb29cb924c9e458b168751a5",
+  "version": "0.11.138",
+  "module": "nose_toon_normal_baker",
+  "sources": {
+    "nose_toon_normal_baker/__init__.py": "8e3c073cb15179f3d2a926547637917b83af241fcee45a776f38073fa0e80e0a",
+    "nose_toon_normal_baker/_test_undo_tiles_blender.py": "b7ad3c2c81c3121cc29c5b3ff54f79907afe361f4a57e51b5d1b59620133aad5",
+    "nose_toon_normal_baker/nose_toon_normal_baker_anatomy.py": "4058f799f1eea6e3b4f942aa8be5bc40ed9b2562039eb20c7285a5b42530c96a",
+    "nose_toon_normal_baker/nose_toon_normal_baker_authored_shadow.py": "619a1d24ffd70318e9d0b1a134be6eaaff70ef6e62f2a051674602239eec07ec",
+    "nose_toon_normal_baker/nose_toon_normal_baker_auxiliary_normal.py": "1fb420a0e6c53ee99ff94bda4d75ac8b61d03356766ad78cf8b4be36513d7358",
+    "nose_toon_normal_baker/nose_toon_normal_baker_auxiliary_ui.py": "de966078983f62f34bdb2b06d5758d8c58f0330d50cf5d739892ecf2d1016bb8",
+    "nose_toon_normal_baker/nose_toon_normal_baker_brush_icons.py": "88713c5fa2fdb60dc300303214374d557c2fc6230ece04af0b75028b80822de4",
+    "nose_toon_normal_baker/nose_toon_normal_baker_brush_library.py": "6e006db373ee1576219cf4f7d7d94164053a3a56373fab07c107c3c508e29948",
+    "nose_toon_normal_baker/nose_toon_normal_baker_brush_mode_settings.py": "dda40f42224592c5f1bb781eb43d8ca7987a43fec6f615c59d0af27d3c04b635",
+    "nose_toon_normal_baker/nose_toon_normal_baker_brush_presets.py": "63aa0d37b231776fbf510dd6441f0df31f01831cc95929577aa4b5f6a3971a4f",
+    "nose_toon_normal_baker/nose_toon_normal_baker_brush_prewarm.py": "fa936342e2d4b6a3c9566c4bd30a11c7298787b66709cfe9a407a98df3336a61",
+    "nose_toon_normal_baker/nose_toon_normal_baker_brush_shelf.py": "f48619c3f85778b6066b98ae397192b4f412e0e65dd815814caf3a0e407ad369",
+    "nose_toon_normal_baker/nose_toon_normal_baker_common_export.py": "559517b9e7c0ff1feea3b10a9392d09d58aacdc9269229c5695a08bbf22f5f25",
+    "nose_toon_normal_baker/nose_toon_normal_baker_common_guides.py": "82854be80eca8a7f92a25f139fda6f1e26a8352c4db51c978190a6fdbc9dc984",
+    "nose_toon_normal_baker/nose_toon_normal_baker_consistent_shadow.py": "3624293e4771c9a3289982521e330953790ae4b0f659781e10dc36d6e09d8ed0",
+    "nose_toon_normal_baker/nose_toon_normal_baker_core.py": "f46dd0683fe771fd2945dbbd4ea88f3b560f2e91cd034eee6ac86e9eb140af7f",
+    "nose_toon_normal_baker/nose_toon_normal_baker_curve_edit.py": "9eb327580b47ae242bbabe577014a6d21e76f77ce2ca25cc10abc9e20a295b5b",
+    "nose_toon_normal_baker/nose_toon_normal_baker_curve_refresh.py": "ec7b0a248e45c7c1508c191f3e9bdfa7de11fa118a4e182c41b857fdf69a89e5",
+    "nose_toon_normal_baker/nose_toon_normal_baker_curve_translate.py": "3a200718254accd1c2461ed07829620c55b38bb22ae3f6fe4cee9c7e38e2d48a",
+    "nose_toon_normal_baker/nose_toon_normal_baker_detail_paint.py": "ad1c9b1afa2eea234169c0e0dae9a65d887cccd182e36f62fd345dc77e5a720e",
+    "nose_toon_normal_baker/nose_toon_normal_baker_dock_layout.py": "551cdcdc8b0fda5c8bc84c0fff31256ae77c35984663fec5afff92ea6c7f29c7",
+    "nose_toon_normal_baker/nose_toon_normal_baker_eye_sync.py": "ba774141716611af62306372ec2934e843cba8b06ffe06b284defdffe7288e43",
+    "nose_toon_normal_baker/nose_toon_normal_baker_face_bilateral.py": "60d18d159dca34a62378302ee4681224cb50ed7177d28045bc96f7af86033de8",
+    "nose_toon_normal_baker/nose_toon_normal_baker_face_guides.py": "533964f28604014c086826a2e40840d89b097f8b3b317cff126ff6682a6060bb",
+    "nose_toon_normal_baker/nose_toon_normal_baker_face_initialize.py": "b7cf4343502ba6e8bb039045779e056f868597a7aadd91752a3b3ac333c14f55",
+    "nose_toon_normal_baker/nose_toon_normal_baker_face_initialize_apply.py": "9a38ac1b9e5e626dfdf142b1453374a59245b90662e298b9cd65ba88f15c5bcb",
+    "nose_toon_normal_baker/nose_toon_normal_baker_face_landmarks.py": "9cf5ae74f1dffd634285fc0bf02bb45884dc2579be3fab9dc535c97e70cef154",
+    "nose_toon_normal_baker/nose_toon_normal_baker_face_setup.py": "024cbbc4cfc00d933f7d4e6a5c229202a4440cf85fe3cfcfa9c120cfaa9f3cd8",
+    "nose_toon_normal_baker/nose_toon_normal_baker_face_side.py": "8218c8a47b5ab40324b7836fc66e52f989f71a27aee23151be4f04efa01ea162",
+    "nose_toon_normal_baker/nose_toon_normal_baker_face_uv_recovery.py": "281c3db6fff815b69f2bc537d4d0f9aecfd9cd689745e9eef9f1fc98ba956717",
+    "nose_toon_normal_baker/nose_toon_normal_baker_fast_math.py": "732e606d80fad7e4d79df75609badeef7cb264a73e92452a1e6250429a665b1d",
+    "nose_toon_normal_baker/nose_toon_normal_baker_fragment.py": "90c0145d21b082e1eccf9adc17539fa21a18254f9cb88b1bd0787de34024ff1c",
+    "nose_toon_normal_baker/nose_toon_normal_baker_gfn_adapt.py": "d7b9c6a667e5283c0e7b56b1c9c2379f518f25a061f48aee332a6541de6b6ab8",
+    "nose_toon_normal_baker/nose_toon_normal_baker_gpu_mips.py": "e61e6c57fbcb519d59d4a4844679e5e7e661e6c31b9c50a0e76f8d3b07eb01db",
+    "nose_toon_normal_baker/nose_toon_normal_baker_gpu_paint.py": "bd37782ebc6b81a05198c7f654375067bc2fe308717a292bef949c8f238ea50c",
+    "nose_toon_normal_baker/nose_toon_normal_baker_gpu_sdf.py": "e7e903d0993eded3dfa9d462496a4b118ea9bac488a904dae15e2160e673865f",
+    "nose_toon_normal_baker/nose_toon_normal_baker_groom.py": "fcb85ceb04b0510edc18445e864d51ad213803494c475166b2f0363cee91b5be",
+    "nose_toon_normal_baker/nose_toon_normal_baker_icon_draw.py": "5423016e6365ac7edb6fb1aeb11be2bfff885d1af0218b9a250fdacde4374fcf",
+    "nose_toon_normal_baker/nose_toon_normal_baker_legacy_toon.py": "24bd74f79fc84a3a622455ce1cb0df307e7390d04f9918f5ae37d0f387d54429",
+    "nose_toon_normal_baker/nose_toon_normal_baker_live_compose.py": "ef0cd83c7baae44f735b21cfb3f04870a194b30ce13bc843481fa67ade69c51f",
+    "nose_toon_normal_baker/nose_toon_normal_baker_live_eye.py": "c02047a5a201e72052d6406e718e53c70701330eae8aaa1866010f86d17955e0",
+    "nose_toon_normal_baker/nose_toon_normal_baker_live_shadow.py": "13d4eb7f1f1ceef0e88229a0c5b5579d438208b465bb02817b6f69218b0e8816",
+    "nose_toon_normal_baker/nose_toon_normal_baker_mesh.py": "5c869f2f1c4a709d29467163543ec41597902abe622892a3a68f679718fa261f",
+    "nose_toon_normal_baker/nose_toon_normal_baker_native_queries.py": "973ba9258c996f8545ec28e80c330fb139b77f17cd45def48eb6f1c9e3a3a26e",
+    "nose_toon_normal_baker/nose_toon_normal_baker_native_sculpt.py": "af914b618007aefc517607497a299cd3007a18f407c11534496cd8539f31791f",
+    "nose_toon_normal_baker/nose_toon_normal_baker_normal_export.py": "f1898c4774056d0ed14608163a7180e7ef669519fc9b1f22fc918802cef61857",
+    "nose_toon_normal_baker/nose_toon_normal_baker_normal_surface.py": "718cbad5bab46b2b5012d0d5636a564829a7e755f8dfb36084a8bb4aeeb079dd",
+    "nose_toon_normal_baker/nose_toon_normal_baker_paint_baseline.py": "e7e5367889dd90a927aff2e593d9f5fd73687de3a79e8514745a1468667c3293",
+    "nose_toon_normal_baker/nose_toon_normal_baker_paint_target.py": "b14197db3f13cd350e1c42c906c1008ad1eb81d00749ece63dfdac5b20d7f33a",
+    "nose_toon_normal_baker/nose_toon_normal_baker_paint_uv.py": "69809bc0c93a01da1d20c9eb1606121255a9274870092c2ba404c62ba8bf4126",
+    "nose_toon_normal_baker/nose_toon_normal_baker_parameter_input.py": "b28cda6f9f3f876091b2b44f0ec714f92b2f709cfd2471a2a1f08ba7d3f9efcd",
+    "nose_toon_normal_baker/nose_toon_normal_baker_parameter_panel.py": "e462b1ba71eecd3860d89a8e106fba5b97d669c917a891076478675cce295dd5",
+    "nose_toon_normal_baker/nose_toon_normal_baker_perf26.py": "0494370395c2c97acdabca7c3353c4feb783d527f34abefdfa9b3735e88cf6a5",
+    "nose_toon_normal_baker/nose_toon_normal_baker_perf27.py": "2593e24ecbbbb58d1cd15b701f81803397cc83962ce94f10dd9fb7bd4c60ee3b",
+    "nose_toon_normal_baker/nose_toon_normal_baker_perf28.py": "9754fdab051ae2e8318e19618405ca6724874256800ace8ff71136b0d6e2d256",
+    "nose_toon_normal_baker/nose_toon_normal_baker_profile.py": "aac9e2da9f6eee19409ee34efb0bd463d84e90ac5392b93635e9374615c516f4",
+    "nose_toon_normal_baker/nose_toon_normal_baker_resolution.py": "5ca20021fbb46865b8a3222cae4c7b8ce3c5a03c61c146ae7659e165472aa3c4",
+    "nose_toon_normal_baker/nose_toon_normal_baker_screen_surface.py": "7ad37ff9adc0a470a42116a78d24cb38354fda7a1203d38306ee394e8d19ed3c",
+    "nose_toon_normal_baker/nose_toon_normal_baker_sdf.py": "41109bfa4b577a9153e90ef4d2de13b8d4e466f40fa290f33f2f2fc277ed572b",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_atlas_apply.py": "f9f17f79c628ac2fa1b9e151f15360030a6ba6894ea66e138744ec8e3f40da03",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_atlas_bay.py": "dbe48ec123f9fc4a4f7d0ea9ebc392a5ded9762d5e33ec4f0998edf4ce36e148",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_atlas_chart.py": "62f3d16fc60bb6484aed05a190262e26e8bcc7544a5cac4af237bccb6485ce72",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_atlas_chin.py": "1a196d7fee06fd2ec30d85a5ffe516b05fcab73e15e4e89e5eb93a47b185e6b6",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_atlas_continuity.py": "3e0072941175fa9fe5b1386513c7cb3b7727a7174aa438bcc5fe805632675446",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_atlas_direct.py": "a2ec0c275d3cda5d4ae87a927872fc09f566e9618e20171a5c33fa4c2987e334",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_atlas_extrema.py": "3fec580f1f852d104d887ccd19412153bef12efb297a154c7dc88aad998e8f61",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_atlas_field.py": "54b35f19c133a83286498560767d6529d35d54235b27fe86d95ef361888981a3",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_atlas_light.py": "8f670acbc3cadbff9e962201652ce95a3576d7b142b9e555dc17ef3f128ac1b7",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_atlas_material.py": "0842c54d4ac84f177ed395328a24c2619f9f7043fc94134b520b375382e15ac2",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_atlas_material_gpu.py": "5d1abf765ecfae4a42bdb195306a954147917484910da990d838a32e04196432",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_atlas_math.py": "ccc94db505de8c7d7164f4e683cbf7920935848aac5490585172a9c7264bcbab",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_atlas_model.py": "ea170a594d0cadbcd9cadeab063f7c8a430c32f19b0da5fb53fe7961ab0e05be",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_atlas_ui.py": "23b0a1ff866e1c539a67fdc8afa72273f498769f185af9fbd88fab81137e8f3e",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_baseline.py": "5b22df372c2b5d20a147e8dfeaad4eebb5a50a574c29c37792a5092e94d1367d",
+    "nose_toon_normal_baker/nose_toon_normal_baker_shadow_sculpt.py": "683354f85cf532b0f30dc55dc9eb2436f5ac3eef282af250fff1ebc4f4d9526a",
+    "nose_toon_normal_baker/nose_toon_normal_baker_single_view.py": "d3b4403f28eda611ade4944571437ea0cfcdcecbe98fd5a47bed83c54cbb5985",
+    "nose_toon_normal_baker/nose_toon_normal_baker_startup.py": "1a9e50f7a8971530bbc4d38e7afe2f4874610ab889312aadc49a71017c1f8f38",
+    "nose_toon_normal_baker/nose_toon_normal_baker_startup68.py": "3ecf34b7f04cce353719b54a26c2e12b15ac506335b0f64024dd09701ec02113",
+    "nose_toon_normal_baker/nose_toon_normal_baker_startup_anatomy.py": "2a1a0acbf2bac44482001b8d9ea3ca6efbb7c9fe1036b33e86b607c770a923c7",
+    "nose_toon_normal_baker/nose_toon_normal_baker_startup_display.py": "26944b0b7277cdb62c937ac027fb663f3db5b73fc67a2534cb7d574492fea338",
+    "nose_toon_normal_baker/nose_toon_normal_baker_startup_eye.py": "875e45b71ba50d2bbc2c76f3bfb905e66bb0e9dc633d978e05431868752fa3e9",
+    "nose_toon_normal_baker/nose_toon_normal_baker_startup_pack_math.py": "9e0060c7b682fda2ca63358a42052d14eba74f5ec76cdc6ef60aa3734645f758",
+    "nose_toon_normal_baker/nose_toon_normal_baker_startup_projection.py": "ddb8ec7b6673d0a91147db68345392e944b125d674986c0694a0e5070973845c",
+    "nose_toon_normal_baker/nose_toon_normal_baker_surface_reference.py": "53cd8f69238d0798627b67af6e884c7a09d48abc293ec5bf2d62045e69331eee",
+    "nose_toon_normal_baker/nose_toon_normal_baker_texture_brushes.py": "6c90614a82ee2ed31cbb48ea62eb12f49706d860064505866da1407841a91205",
+    "nose_toon_normal_baker/nose_toon_normal_baker_tool_ui.py": "ec8e9f32cea5b350c440f530bf046b01813dc6f679005ef3a5646f2c7f4600bb",
+    "nose_toon_normal_baker/nose_toon_normal_baker_undo.py": "e667612945b81c611e1f682af7568777fde87fa768f5f3888ec1da38a37de01b",
+    "nose_toon_normal_baker/nose_toon_normal_baker_undo_tiles.py": "395062ac8d5a027b4ac40e97b2afef56a2a2d2cd475063783f9e37523cc43038",
+    "nose_toon_normal_baker/nose_toon_normal_baker_universal.py": "a0abe6803f3669d5c7b71d2de74ce11ea3880385f45a004ccc772b66f14a16ba",
+    "nose_toon_normal_baker/nose_toon_normal_baker_uv_export.py": "419039697bb66d7c4d2b9848cfc2eacd07dd31258c31549095ea502003d08797",
+    "nose_toon_normal_baker/nose_toon_normal_baker_uv_workspace.py": "2678e9b07ff22b9f3260c10ea127af263d58bac91d0f8df6f4ee9b19e1b7caff"
+  },
+  "noticeSources": {
+    "nose_toon_normal_baker/assets/texture_brushes/LICENSE_CC0.txt": "f4e7f373b9b996950337e8d41a4a2939c2d90b7725e9baf3d5084a22717ad328",
+    "nose_toon_normal_baker/assets/texture_brushes/SOURCE.md": "c8a0fb418a1a805caaecc239e7315907dc8bc2784d8bb6314eb660fb438ce28d"
+  },
+  "excluded": [
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_AIRBRUSH.png",
+      "bytes": 59188,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_BLUR.png",
+      "bytes": 53379,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_CLONE.png",
+      "bytes": 56664,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_ERASE_HARD.png",
+      "bytes": 64873,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_ERASE_HARD_PRESSURE.png",
+      "bytes": 65020,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_ERASE_PIXEL.png",
+      "bytes": 23919,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_ERASE_SOFT.png",
+      "bytes": 67632,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_FILL.png",
+      "bytes": 54414,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_MASK.png",
+      "bytes": 68187,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_PAINT_HARD.png",
+      "bytes": 55803,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_PAINT_HARD_PRESSURE.png",
+      "bytes": 54588,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_PAINT_PIXEL.png",
+      "bytes": 21141,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_PAINT_SOFT.png",
+      "bytes": 57717,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_PAINT_SOFT_PRESSURE.png",
+      "bytes": 63271,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/assets/texture_brushes/TEX_SMEAR.png",
+      "bytes": 56607,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/gfn_head_template.blend",
+      "bytes": 569175,
+      "reason": "binary excluded"
+    },
+    {
+      "file": "nose_toon_normal_baker/undo_tiles_gpu_test_results.json",
+      "bytes": 305,
+      "reason": "upstream test output excluded"
+    }
+  ],
+  "comments": "51 upstream Markdown files include the brush SOURCE.md. Remaining history and old test outputs are not installed."
+}

@@ -6,7 +6,7 @@
 
 1. 在 Manager「工程配置」选择 Codex 侧边栏项目。核对稳定的 `projectId` 与本机绝对目录 `root`，关联后分配并授权 Keeper。需要同步时再分配 Sync。要在对话里统一查询就加 Turing MCP。安装、分配、授权和 Codex 原生开关是不同步骤。
 2. **只练习本机私有草稿时无需知识库目标、知识同步权限或联网**，只需选中的项目允许 Keeper 相关操作。确需同步知识时，在「私有设置 → 私有同步」打开「允许按项目授权知识同步」。在该项目授权「Keeper 记录」「Sync 项目同步」「允许审阅指定的入库内容」。用 Turing MCP 时还需授权它。逐次核对预览并确认，不要给所有项目默认开启。
-3. Keeper 0.4.6 沿用 Manager 的项目关联。用 `keeper_status` 核对项目编号、目录和暂停状态。多个项目共用目录时，指定目标项目编号。同步时按操作分配须包含 `keeper_query`、`keeper_knowledge_query` 和本次确需的预览、保存、查询或同步操作。缺权限、项目不明确或记录已暂停时先停下来，不能借用其他项目。
+3. Keeper 0.4.7 沿用 Manager 的项目关联。用 `keeper_status` 核对项目编号、目录和暂停状态。多个项目共用目录时，指定目标项目编号。同步时按操作分配须包含 `keeper_query`、`keeper_knowledge_query` 和本次确需的预览、保存、查询或同步操作。缺权限、项目不明确或记录已暂停时先停下来，不能借用其他项目。
 4. 执行下文的项目操作时，每次都传同一组 `root` 和 `projectId`。仅在准备交接或发布时查 `sync_git_profile` 确认目标，用 `sync_git_status` 查看原有待发项。若尚未配置，可停在本机预览，等用户选择后再[接入目标](providers.md)。
 
 ## 二、为一条内容选三个字段
@@ -51,17 +51,23 @@
 2. **核对**。选择 `action=push` 且 `entry.knowledgeId`、`entry.version` 正确的项，外层 `id` 必须等于本机该版 `contentId`。有冲突时展示两版差异，勿覆盖。预览还可能列出项目笔记，不勾选无关项。
 3. **排队**。用户单独同意向这一个目标公开这一版后，才调用 `sync_git_queue`。沿用相同范围、`includeKnowledge=true`、当前 `profile` 和这次发布的 `previewId`，`ids` 仅含选中的外层编号，传 `public=true` 和 `confirm=true`。预览超过 15 分钟，或输入、目标、授权变化，重新预览并另行批准。
 4. **同步**。再次查看 `sync_git_status` 的 `pendingIds`。`sync_git_run` 会先拉取，再处理**当前项目和目标下整个已批准队列**。确认本次允许运行这份队列后才传 `profile` 和 `confirm=true`。若只想读，请改用镜像刷新。
-5. **验收**。用 `sync_git_status` 传原 `root`、`projectId`、`profile`、`knowledgeId`、`version` 和 `contentId`，逐项比对 `delivery`。报告检查时间 `checkedAt` 和目标版本 `head`，不要把历史回执当作实时状态。
+5. **验收**。用 `sync_git_status` 传原 `root`、`projectId`、`profile`、`knowledgeId`、`version` 和 `contentId`，逐项比对 `delivery`。只有 `delivery.onlineSynced=true` 才算已入库。报告核验时间 `onlineCheckedAt` 和线上版本 `onlineHead`。回执最长有效 24 小时。
+6. **重新核验**。获准联网后，用同样六项和 `confirm=true` 调用 `sync_git_refresh`。它只读取线上索引，更新本机证据，不运行队列。只传 `profile` 和 `confirm=true` 仅刷新镜像。普通远端 Git、WebDAV、HTTPS API 和 SFTP 核对远端索引。GitHub 个人站点要等网站的 `/hub/index.json` 出现该版。本机和 SMB 目录只能证明文件可读。
+
+下表说明传输结果。`head` 和 `checkedAt` 对应那次传输核验。即使无法确认谁推送了这一版，也可以单独核实线上是否已有同版。
 
 | `delivery.status` | 怎么向用户报告 |
 | --- | --- |
 | `pushed` 且 `verified=true`、`pushed=true` | 上次同步已推送该版并从目标读回。 |
 | `already_present` 且 `verified=true`、`pushed=false` | 核对时目标已有该版，本次没有重复发送。 |
 | `local_only`、`awaiting_approval`、`queued` | 只在本机、待审批或已排队，尚不能确认入库。 |
-| `unknown`、`conflict`、缺字段、目标不符、失败或过期 | 说明不确定之处，停止重发，按[故障处理](troubleshoot.md)核对。 |
+| `unknown` 且 `onlineSynced=true` | 已入库，推送来源不明。保留队列，不重发。 |
+| 其余 `unknown`、`conflict`、缺字段、目标不符、失败或过期 | 说明不确定之处，停止重发，按[故障处理](troubleshoot.md)核对。 |
+
+Distill 项目文档可以保留实际相对路径，例如 `Source/Renderer/Private/Frame.cpp`。Keeper 知识条目、Sync 和个人站点会拦截正文或来源中的 `/Private/`，忽略大小写。遇到这种情况，保留项目原文并说明发布限制，不自动改写或重发。
 
 ## 数据格式给开发者看
 
 上面的 JSON 是**预览输入**。普通 Git 仓库所选分支的 `hub/index.json`、个人站点仓库的 `public/hub/entries.json` 与 WebDAV 的 `hub.json` 共用 `schema=1`，顶层为 `{"schema":1,"items":[]}`。每个外层对象包含 `id`、`projectId` 和 `entry`。知识条目的 `entry.type` 为 `knowledge`，还有规范化后的正文、分类、版本、可见性、验证字段与创建时间。`knowledgeRequested`、授权和本机路径不写入索引。外层 `id` 由程序按项目与完整条目生成，区别于跨版本稳定的 `knowledgeId`。不要把示例直接粘贴到远端文件，手工改正文、顺序或空白都会破坏校验。
 
-**实现定位** · `project-policy.mjs:74`、`exchange.mjs:88` 核对项目授权和 Keeper 记录归属。`knowledge-contract.mjs:4` 定义分类，`:31` 和 `:37` 规范化并校验。`hub-git.mjs:14` 校验索引，`hub.mjs:212` 处理筛选与排队，`hub.mjs:90` 核验单条回执。
+**实现定位** · `project-policy.mjs:74`、`exchange.mjs:88` 核对项目授权和 Keeper 记录归属。`knowledge-contract.mjs:4` 定义分类，`:31` 和 `:37` 规范化并校验。`hub-git.mjs:14` 校验索引，`hub.mjs` 的 `review` 处理筛选与排队，`hub.mjs` 的 `delivery` 核验单条回执。

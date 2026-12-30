@@ -1,3 +1,4 @@
+import {templatePolicy} from './template.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {spawnSync} from 'node:child_process'
@@ -27,8 +28,8 @@ function ordered(value,depth=0){
 }
 const fixed=['root','projectId']
 const fields={
-  direction:['paths','direction'],solution:['paths','citations','designRef','solution'],
-  record:['record','paths','citations','designRef'],candidate:['candidate','paths','citations','designRef'],
+  direction:['paths','direction'],solution:['template','paths','citations','designRef','solution'],
+  record:['template','record','paths','citations','designRef'],candidate:['template','candidate','paths','citations','designRef'],
   adapt:['paths','pack','overlay','designRef'],update:['body','overlay','designRef'],extract:['paths','citations','designRef'],rollback:[]
 }
 function verifyDesign(ctx,designRef){
@@ -75,6 +76,7 @@ function plan(input,ctx,expiresAt){
   const undo=journal(ctx)
   if(undo)check(undo.index===beforeIndex,'STALE_INDEX')
   const writes=[]
+  let validateOutput
   function put(file,after,expected=null){
     // No active evidence may be rewritten through a manual update, a
     // regenerated group, or a redundant output chosen as an input.
@@ -82,6 +84,11 @@ function plan(input,ctx,expiresAt){
       const key=v=>process.platform==='win32'?v.toLowerCase():v
       check(!index.records.some(r=>r.provenance.some(s=>key(s.path)===key(file)))&&
         !Array.from(inspected?.files.values()??[]).some(s=>key(s.path)===key(file)),'EVIDENCE_PROTECTED')
+    }
+    if(validateOutput&&file!==vault){
+      check(localFile(file),'UNSAFE_TEMPLATE')
+      validateOutput(file)
+      validateOutput(after)
     }
     const current=outputRead(ctx,file,true)
     check(encode(current)===expected,'FILE_CONFLICT')
@@ -107,7 +114,8 @@ function plan(input,ctx,expiresAt){
     if(input.paths!==undefined){
       inspected=inspect(ctx,input.paths)
       check(inspected.selected.length>0&&!inspected.report.issues.some(i=>i.reason==='sensitive'),'UNSAFE_SOURCE')
-      extraction=classify(ctx,inspected,projectDirections(ctx,index))
+      if(input.template!==undefined)validateOutput=templatePolicy(ctx,input,inspected)
+      else extraction=classify(ctx,inspected,projectDirections(ctx,index))
     }
     if(action==='direction'){
       check(inspected,'INVALID_SOURCE')
@@ -115,15 +123,15 @@ function plan(input,ctx,expiresAt){
     }else if(['record','candidate','extract','solution'].includes(action)){
       check(inspected&&!index.capabilities.some(c=>c.id===id),'INVALID_SOURCE')
       const planner={solution:independentPlan,record:recordPlan,candidate:candidatePlan,extract:extractionPlan}[action]
-      const saved=planner(input,index,inspected,put,extraction.report)
-      if(action==='candidate')assessment=classifySubject(projectDirections(ctx,index),{
+      const saved=planner(input,index,inspected,put,extraction?.report)
+      if(!validateOutput&&action==='candidate')assessment=classifySubject(projectDirections(ctx,index),{
         id,name:id,kind:input.candidate.kind,description:input.candidate.description,features:[]})
       // A narrative document must remain private even if the project allows reorganization.
-      if(action!=='solution'&&!(action==='record'&&input.record.document)){
+      if(!validateOutput&&action!=='solution'&&!(action==='record'&&input.record.document)){
         if(policy.effective)group=arrangement(ctx,inspected,extraction.report,id,put,index)
         catalog=prepareCatalog(ctx,extraction)
       }
-      if(!saved&&!writes.length&&!catalog)return {status:'unchanged',...(action==='candidate'?{review:candidateReview(input.candidate)}:{}),structure:policy,classification:extraction.report,group}
+      if(!saved&&!writes.length&&!catalog)return {status:'unchanged',...(action==='candidate'?{review:candidateReview(input.candidate)}:{}),structure:policy,classification:extraction?.report,group}
     }else{
       check(action==='update'||input.pack||inspected,'INVALID_SOURCE')
       if(inspected)check(inspected.selected.every(s=>extraction.report.files.some(r=>s.path===r.path&&r.category==='project')),'UNSAFE_ENTRY')
@@ -144,7 +152,7 @@ function plan(input,ctx,expiresAt){
     ...(binding&&action!=='rollback'?{pack:{pluginId:binding.pluginId,skillId:binding.skillId,
       version:binding.version,fingerprint:binding.fingerprint,packageFingerprint:binding.packageFingerprint}}:{}),
     changes:writes.filter(w=>w.path!==vault).map(w=>({path:w.path,before:encode(w.before),after:encode(w.after),content:w.path===manifest?undefined:w.after})),
-    sources,issues:inspected?.report.issues??[],designRef,structure:policy,classification:extraction?.report,group,catalog:catalog?.summary,
+    ...(validateOutput?{template:input.template,sourceCount:sources.length}:{sources,issues:inspected?.report.issues??[],designRef}),structure:policy,classification:extraction?.report,group,catalog:catalog?.summary,
     ...(action==='candidate'?{review:candidateReview(input.candidate)}:{}),assessment,...(action==='direction'?{marketActive:false,scope:'project'}:{})}
   return {preview,writes,catalog,policy,sources}
 }

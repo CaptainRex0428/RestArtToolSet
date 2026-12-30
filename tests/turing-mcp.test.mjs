@@ -96,7 +96,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.5.1')
+  assert.equal(rpc[0].result.serverInfo.version,'0.5.2')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -359,6 +359,7 @@ nativeTest('an explicit draft can be revised, reviewed and queued without implic
   assert.equal(checked.network,false)
   assert.equal(checked.delivery.status,'queued')
   assert.equal(checked.delivery.verified,false)
+  assert.equal(checked.delivery.onlineSynced,false)
   assert.equal(checked.delivery.pushed,false)
   assert.doesNotMatch(JSON.stringify(checked),/pendingIds|github.com|18 point|Map labels/)
   configure({action:'assign',projectId,packages,items:['exclude:sync_git_status']})
@@ -371,12 +372,12 @@ nativeTest('delivery reads reject a legacy summary, a mismatched receipt or a st
   init()
   configure({action:'settings',switches:{knowledge:true}})
   grant(projectId,['keeper','sync','mcp','knowledge'])
-  const profile='gitlab-'+'a'.repeat(64),head='d'.repeat(40)
+  const profile='github-'+'a'.repeat(64),head='d'.repeat(40)
   const ref={profile,knowledgeId:'map',version:2,contentId:'f'.repeat(64)}
   const row={...ref,projectId,head,checkedAt:Date.now(),status:'pushed',verified:true,pushed:true,nextAction:'已核对。'}
   // Simulate older or inconsistent companion responses inside the disposable cache only.
-  function read(delivery){
-    const reply={profile,projectId,head,pending:0,received:3,pushed:1,delivery}
+  function read(delivery,targetKind=delivery?.targetKind){
+    const reply={profile,projectId,head,pending:0,received:3,pushed:1,delivery,targetKind}
     for(const file of [entries['turing-sync'],path.join(codex,'.tmp/marketplaces/restart-toolset/plugins/turing-sync/sync.mjs')]){
       fs.writeFileSync(file,'console.log(JSON.stringify('+JSON.stringify(reply)+'))')
     }
@@ -388,9 +389,24 @@ nativeTest('delivery reads reject a legacy summary, a mismatched receipt or a st
     {status:'queued'},{verified:false},{pushed:false}]){
     assert.equal(read({...row,...change}).error,'SOURCE')
   }
-  assert.deepEqual(read(row).delivery,row)
-  const present={...row,status:'already_present',pushed:false}
+  const legacy=read(row).delivery
+  assert.equal(legacy.onlineSynced,false)
+  assert.equal(legacy.verified,true)
+  assert.equal(legacy.onlineReason,'not_verified')
+  const confirmed={...row,targetKind:'remote',onlineSynced:true,onlineHead:head,onlineCheckedAt:Date.now(),onlineReason:'confirmed'}
+  assert.deepEqual(read(confirmed).delivery,confirmed)
+  const present={...confirmed,status:'already_present',pushed:false}
   assert.deepEqual(read(present).delivery,present)
+  const waiting={...row,targetKind:'site',onlineSynced:false,onlineReason:'awaiting_site'}
+  assert.deepEqual(read(waiting).delivery,waiting)
+  const rechecked={...ref,projectId,status:'unknown',verified:false,pushed:false,targetKind:'site',
+    onlineSynced:true,onlineReason:'confirmed',onlineCheckedAt:Date.now(),onlineHead:'e'.repeat(64),nextAction:'线上已核实。'}
+  assert.deepEqual(read(rechecked).delivery,rechecked)
+  for(const change of [{onlineCheckedAt:Date.now()-86400001},{onlineHead:''},{onlineReason:'stale'},
+    {targetKind:'local'},{status:'queued'},{status:'local_only'},{status:'conflict'},{status:'awaiting_approval'}]){
+    assert.equal(read({...rechecked,...change}).error,'SOURCE')
+  }
+  assert.equal(read(rechecked,'remote').error,'SOURCE')
 })
 
 nativeTest('installed CLI and stdio MCP search a single authorized root, skip partial denials and never apply a draft',t=>{
@@ -681,10 +697,10 @@ nativeTest('authoring previews are bound to their original plugin and project, w
   assert.equal(index.changes,0)
   const read=()=>invoke('turing-sync','contribution_status',{projectId,proposalId:saved.proposalId})
   assert.deepEqual(read().proposal.review,proposal.preview.review)
-  const item={action:'record',id:'map-regression',paths:['doc.md'],citations:[{path:'doc.md',line:1}],
+  const item={action:'record',id:'map-regression',template:[{alias:'ENGINE_ADAPTER_01',role:'Frame adapter',replace:'Connect the renderer',verify:'Compare one frame'}],paths:['doc.md'],citations:[{path:'doc.md',line:1}],
     record:{type:'experience',title:'Graph fix',error:'E_MAP_418',reproduce:'Zoom while filtering.',
       cause:'The filtered list changed.',evidence:'Four rows were expected.',idea:'Use a snapshot.',
-      implementation:'Keep the original graph intact.',verification:'Four edges remain.',boundary:'Graphs only.'}}
+      implementation:'Keep the original graph intact. alpha FrameBridge Source/Renderer/Frame.cpp uses ENGINE_ADAPTER_01.',verification:'Four edges remain.',boundary:'Graphs only.'}}
   const ticket=call('distill_preview',{...scope,input:item})
   assert.equal(ticket.applyWith,'distill_apply',JSON.stringify(ticket))
   assert.equal(invoke('turing-distill','apply',approve(ticket)).status,'applied')
@@ -696,9 +712,23 @@ nativeTest('authoring previews are bound to their original plugin and project, w
   assert.equal(handoff.applyWith,'keeper_knowledge_apply',JSON.stringify(handoff))
   assert.match(handoff.input.source,/^distill:map-regression@1#/)
   assert.match(handoff.input.body,/E_MAP_418/)
+  assert.ok(handoff.input.body.includes('alpha FrameBridge Source/Renderer/Frame.cpp uses ENGINE_ADAPTER_01.'))
   assert.doesNotMatch(handoff.input.body,/doc.md/)
   assert.equal(keeper('knowledge_query',scope).total,0)
   assert.equal(keeper('knowledge_apply',approve(handoff)).status,'saved')
+  assert.equal(keeper('knowledge_query',scope).total,1)
+  const privateDoc=structuredClone(item)
+  privateDoc.id='local-module'
+  privateDoc.record.implementation='alpha FrameBridge Source/Renderer/Private/Frame.cpp uses ENGINE_ADAPTER_01.'
+  const localPreview=call('distill_preview',{...scope,input:privateDoc})
+  assert.equal(invoke('turing-distill','apply',approve(localPreview)).status,'applied')
+  const blocked=call('knowledge_preview',{...knowledge,recordRef:exact(privateDoc.id)})
+  assert.equal(blocked.status,'blocked')
+  assert.equal(blocked.reason,'KNOWLEDGE_PATH_SEGMENT')
+  assert.ok(blocked.line>1)
+  assert.equal(blocked.onlineSynced,false)
+  assert.ok(!blocked.input&&!blocked.preview&&!blocked.applyWith)
+  assert.doesNotMatch(JSON.stringify(blocked),/Frame\.cpp/)
   assert.equal(keeper('knowledge_query',scope).total,1)
   grant(projectId,['keeper','sync','mcp','contribution'])
   assert.equal(read().error,'PROJECT_NOT_AUTHORIZED')

@@ -363,6 +363,7 @@ test('delivery status requires an exact local version and a current, scoped proj
   assert.equal(result.head,inspect('rev-parse',ref))
   const proof=check()
   assert.deepEqual(proof,{projectId:'demo',...ref1,status:'pushed',pushed:true,verified:true,
+    onlineSynced:true,targetKind:"remote",onlineReason:"confirmed",onlineHead:result.head,onlineCheckedAt:result.checkedAt,
     head:result.head,checkedAt:result.checkedAt,nextAction:proof.nextAction})
   const args={projectId:a.projectId,root:a.root,...ref1}
   const frames=['initialize','tools/list','tools/call'].map((method,id)=>JSON.stringify({jsonrpc:'2.0',id,method,
@@ -375,13 +376,34 @@ test('delivery status requires an exact local version and a current, scoped proj
   assert.ok(tool.annotations.readOnlyHint&&!tool.annotations.openWorldHint)
   for(const key of Object.keys(args))assert.ok(Object.hasOwn(tool.inputSchema.properties,key))
   assert.deepEqual(JSON.parse(lookup.content[0].text).delivery,proof)
+  const refreshTool=tools.tools.find(t=>t.name==='sync_git_refresh')
+  for(const key of Object.keys(args))assert.ok(Object.hasOwn(refreshTool.inputSchema.properties,key))
+  assert.deepEqual(refreshTool.inputSchema.required,['profile','confirm'])
+  const dir=path.dirname(a.exec('profile').mirror)
+  const file=path.join(dir,fs.readdirSync(dir).find(x=>/^[a-f0-9]{64}\.json$/.test(x)))
+  const original=fs.readFileSync(file,'utf8')
+  const legacy=JSON.parse(original)
+  delete legacy.readback.online
+  fs.writeFileSync(file,JSON.stringify(legacy))
+  assert.ok(check().verified&&!check().onlineSynced)
+  legacy.readback.online='0'.repeat(64)
+  fs.writeFileSync(file,JSON.stringify(legacy))
+  assert.equal(check().onlineSynced,false)
+  fs.writeFileSync(file,original)
   for(const patch of [{knowledgeId:'other'},{version:2},{contentId:'0'.repeat(64)}]){
     const wrong=check({...ref1,...patch})
     assert.ok(!wrong.pushed&&!wrong.verified&&!wrong.head)
   }
   const clock=t.mock.method(Date,'now',()=>result.checkedAt+86400001)
   assert.equal(check().status,'unknown')
+  assert.equal(check().onlineReason,'stale')
+  assert.equal(a.call('refresh',{...ref1,confirm:true}).delivery.onlineSynced,true)
+  const altered=JSON.parse(fs.readFileSync(file))
+  altered.online[ref1.contentId].head='1'.repeat(40)
+  fs.writeFileSync(file,JSON.stringify(altered))
+  assert.equal(check().onlineSynced,false)
   clock.mock.restore()
+  assert.equal(check().onlineSynced,false)
   const other=receiptFields(writeKnowledge(a,{knowledgeId:'other'}))
   assert.equal(check(other).status,'awaiting_approval')
   keeper('bind',{root:b.root,projectId:b.projectId},b.local)
@@ -406,6 +428,7 @@ test('delivery status requires an exact local version and a current, scoped proj
   assert.throws(()=>check(),/profile/)
   a.exec('configure',{url:target,confirm:true})
   assert.equal(check().status,'unknown')
+  assert.equal(check().onlineSynced,false)
   writeKnowledge(a,{version:2,supersedes:ref1.contentId,visibility:'private'})
   assert.equal(check().status,'conflict')
 })
@@ -715,6 +738,7 @@ test('site-specific publication rejects incompatible sources, tags and mismatche
   for(const source of ['docs/.env','docs/info.key','note:draft','docs/key.pem','https://example.org/"test"']){
     assert.throws(()=>siteEntries([row({source})]),/GIT_SITE_CONTENT/)
   }
+  assert.throws(()=>siteEntries([row({body:'Source/Renderer/Private/Frame.cpp'})]),/GIT_SITE_CONTENT/)
   assert.throws(()=>siteEntries([row({body:'示例 <img> 标签'})]),/GIT_SITE_CONTENT/)
   assert.throws(()=>siteEntries([row(),row({version:2,supersedes:'b'.repeat(64)})]),/GIT_SITE_CONTENT/)
   assert.throws(()=>siteEntries([row({type:'note',evidence:['docs/private/paper.md']})]),/GIT_SITE_CONTENT/)
@@ -729,4 +753,60 @@ test('an intervening remote deletion cannot recreate the selected branch',t=>{
   flags.beforePush=()=>inspect('update-ref','-d',ref)
   assert.throws(a.sync,/Git push/)
   assert.equal(inspect('for-each-ref','--format=%(refname)'),'')
+})
+
+test('only an exact authorized website readback confirms a Pages deployment',async t=>{
+  const fixture=setup(t),{a,init,inspect,flags}=fixture
+  init()
+  const selected=a.exec('configure',{url:site,branch:'main',confirm:true})
+  const pathName='public/hub/entries.json'
+  let data='{"schema":1,"items":[]}',code=200,gets=0
+  changeFile(fixture,pathName,data)
+  const entry={...receiptFields(writeKnowledge(a)),profile:selected.profile}
+  const hidden={...receiptFields(writeKnowledge(a,{knowledgeId:'private',visibility:'private'})),profile:selected.profile}
+  const status=()=>a.call('status',entry).delivery
+  const refresh=()=>a.call('refresh',{...entry,confirm:true})
+  t.mock.method(secure,'get',(url,options,cb)=>{
+    assert.equal(url,'https://example.github.io/hub/index.json')
+    gets++
+    queueMicrotask(()=>cb(Object.assign(Readable.from([Buffer.from(data)]),{statusCode:code,headers:{'content-type':'application/json'}})))
+    return new EventEmitter()
+  })
+  approveKnowledge(a)
+  a.call('run',{profile:entry.profile,confirm:true})
+  assert.ok(status().verified&&!status().onlineSynced)
+  assert.equal(status().onlineReason,'awaiting_site')
+  assert.throws(()=>a.call('refresh',{...hidden,confirm:true}))
+  assert.throws(()=>a.call('refresh',{...entry,version:2,confirm:true}))
+  assert.throws(()=>a.call('refresh',{profile:entry.profile,confirm:true}))
+  assert.equal(gets,0)
+  assert.equal((await refresh()).delivery.onlineSynced,false)
+  data=inspect('show','main:'+pathName)
+  await a.exec('refresh',{profile:entry.profile,confirm:true})
+  assert.equal(status().onlineSynced,false)
+  const online=(await refresh()).delivery
+  assert.equal(online.targetKind,'site')
+  assert.equal(online.onlineSynced,true)
+  assert.match(online.onlineHead,/^[a-f0-9]{64}$/)
+  assert.deepEqual(status(),online)
+  const second={...receiptFields(writeKnowledge(a,{knowledgeId:'second'})),profile:selected.profile}
+  approveKnowledge(a)
+  a.call('run',{profile:entry.profile,confirm:true})
+  assert.equal(status().onlineSynced,true)
+  assert.equal(a.call('status',second).delivery.onlineSynced,false)
+  data=inspect('show','main:'+pathName)
+  assert.equal((await a.call('refresh',{...second,confirm:true})).delivery.onlineSynced,true)
+  assert.equal(status().onlineHead,online.onlineHead)
+  code=503
+  await assert.rejects(refresh(),/GIT_SITE_RESPONSE/)
+  assert.equal(status().onlineSynced,false)
+  assert.equal(a.call('status',second).delivery.onlineSynced,true)
+  code=200
+  const pending=refresh()
+  keeper('pause',{root:a.root},a.local)
+  await assert.rejects(pending)
+  keeper('resume',{root:a.root},a.local)
+  assert.equal(status().onlineSynced,false)
+  assert.equal(a.call('status',second).delivery.onlineSynced,false)
+  assert.equal(flags.pushes,3)
 })

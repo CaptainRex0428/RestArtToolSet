@@ -1,3 +1,4 @@
+import {instructions,sourceName} from './template.mjs'
 import {local,check,clean,hash,keys,list,slug,outputRead,digest} from './scope.mjs'
 import {solutionPlan,readSolution} from './solution.mjs'
 import {locator} from './index.mjs'
@@ -44,7 +45,7 @@ function documentText(item){
   }).join('')
   return '项目类型　'+clean(doc.projectType,100)+'\n\n检索词　'+words.join('、')+'\n\n'+body
 }
-function method(item,scan){
+function method(item,scan,privateSources){
   if(Object.hasOwn(item,'document'))return documentText(item)
   keys(item,['type','title','steps','variants','limits'])
   list(item.steps,24)
@@ -54,7 +55,8 @@ function method(item,scan){
     keys(v,['name','source','implementation','test','result','boundary'])
     check(v.implementation||v.source,'MISSING_IMPLEMENTATION')
     if(v.source)check(scan.files.has(v.source),'INVALID_EVIDENCE')
-    return '### '+clean(v.name,100)+'\n\n'+(v.source?'来源 `'+v.source+'`\n\n':'')+
+    const source=privateSources&&v.source?sourceName(privateSources.findIndex(s=>s.path===v.source)):v.source
+    return '### '+clean(v.name,100)+'\n\n'+(v.source?'来源 `'+source+'`\n\n':'')+
       (v.implementation?'```text\n'+clean(v.implementation,5000,true)+'\n```\n\n':'')+
       '验证方式　'+clean(v.test)+'\n\n实测结果　'+clean(v.result)+'\n\n适用边界　'+clean(v.boundary)+'\n\n'
   })
@@ -115,7 +117,8 @@ export function recordPlan(input,index,scan,put){
   check(!prior||prior.type===type,'NAME_CONFLICT')
   const version=rows.length+1
   let content='# '+clean(item.title,160)+'\n\n',rules
-  if(type==='method')content+=method(item,scan)
+  const provenance=evidence(scan,sources)
+  if(type==='method')content+=method(item,scan,input.template?provenance:null)
   else if(type==='architecture')content+=architecture(item)
   else if(type==='experience')content+=experience(item)
   else{
@@ -123,12 +126,21 @@ export function recordPlan(input,index,scan,put){
     content+=result.content
     rules=result.rules
   }
-  content+='## 证据\n\n'+sources.map(s=>'- `'+s.path+'` L'+s.line+' · `'+s.sha256+'`').join('\n')+'\n'
-  if(designRef)content+='\nKeeper `'+designRef.designId+'` v'+designRef.version+' · `'+designRef.contentId+'`\n'
-  if(prior?.sha256===hash(content))return false
+  if(input.template){
+    content+=instructions(input.template)+'\n## 证据\n\n'+provenance.map((_,i)=>'- '+sourceName(i)).join('\n')+'\n'
+    if(designRef)content+='- DESIGN_REF_01\n'
+  }else{
+    content+='## 证据\n\n'+sources.map(s=>'- `'+s.path+'` L'+s.line+' · `'+s.sha256+'`').join('\n')+'\n'
+    if(designRef)content+='\nKeeper `'+designRef.designId+'` v'+designRef.version+' · `'+designRef.contentId+'`\n'
+  }
+  if(prior?.sha256===hash(content)){
+    if(input.template)check(JSON.stringify(prior.provenance)===JSON.stringify(provenance)&&
+      JSON.stringify(prior.designRef)===JSON.stringify(designRef),'STALE_EVIDENCE')
+    return false
+  }
   const file=local+'records/'+id+'/v'+version+'.md'
   put(file,content)
-  index.records.push({id,type,path:file,sha256:hash(content),version,...(item.document?{document:true}:{}),provenance:evidence(scan,sources),
+  index.records.push({id,type,path:file,sha256:hash(content),version,...(item.document?{document:true}:{}),provenance,
     ...(prior?{supersedes:prior.sha256}:{}),...(designRef?{designRef}:{}),...(rules?{rules}:{})})
   return true
 }
@@ -164,7 +176,7 @@ export function candidatePlan(input,index,scan,put){
   const {kind,description}=candidate
   check(['skill','agent'].includes(kind))
   clean(description,300)
-  const body=clean(candidate.body,12000,true).trim()+renderSolution(candidate)
+  const body=clean(candidate.body,12000,true).trim()+renderSolution(candidate)+instructions(input.template)
   check(!body.includes('"""')&&!body.includes("'''")&&!body.includes('\u0000'),'INVALID_CANDIDATE')
   const file=local+'candidates/'+id+'/'+(kind==='skill'?'SKILL.md':'agent.toml')
   const refs=references(file,body,kind)
@@ -172,7 +184,11 @@ export function candidatePlan(input,index,scan,put){
   const text=kind==='skill'?'---\nname: '+id+'\ndescription: '+JSON.stringify(description)+'\n---\n\n'+body.trim()+'\n':
     'name = "'+id+'"\ndescription = '+JSON.stringify(description)+'\ndeveloper_instructions = \u0027\u0027\u0027\n'+body.trim()+'\n\u0027\u0027\u0027\n'
   const prior=index.records.find(row=>row.id===id)
-  if(prior?.sha256===hash(text))return false
+  if(prior?.sha256===hash(text)){
+    if(input.template)check(JSON.stringify(prior.provenance)===JSON.stringify(evidence(scan,citations(input,scan)))&&
+      JSON.stringify(prior.designRef)===JSON.stringify(designRef),'STALE_EVIDENCE')
+    return false
+  }
   check(!prior,'NAME_CONFLICT')
   put(file,text)
   index.records.push({id,type:kind,version:1,path:file,sha256:hash(text),provenance:evidence(scan,citations(input,scan)),...(designRef?{designRef}:{})})

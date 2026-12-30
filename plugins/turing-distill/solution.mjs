@@ -1,3 +1,4 @@
+import {instructions} from './template.mjs'
 import {check,clean,digest,hash,json,keys,list,local,outputRead,parse,slug,safePath} from './scope.mjs'
 import {references} from './inspect.mjs'
 
@@ -64,7 +65,7 @@ export function solutionPlan(input,index,put,provenance){
   })
   const content=['# '+m.id+' · '+m.title,m.goal,
     ...Object.entries(groups).map(([k,label])=>'## '+label+'\n\n'+m[k].map(v=>'- '+v).join('\n')),
-    ...sections,'## 复核说明',m.origin+' · '+m.license,m.verification,'以上结果由提交者提供。Distill 未执行代码。'].join('\n\n')+'\n'
+    ...sections,...(input.template?[instructions(input.template)]:[]),'## 复核说明',m.origin+' · '+m.license,m.verification,'以上结果由提交者提供。Distill 未执行代码。'].join('\n\n')+'\n'
   check(Buffer.byteLength(content)<=131072&&Buffer.byteLength(meta)<=65536&&!/[\ufffd]/.test(content+meta),'OUTPUT_LIMIT')
   const refs=references('SOLUTION.md',content,'reference')
   check(!refs.out.length&&![...refs.flags].some(v=>v!=='external')&&

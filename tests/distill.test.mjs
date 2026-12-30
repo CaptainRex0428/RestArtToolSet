@@ -316,7 +316,7 @@ test('installed standalone CLI and MCP enforce the same scope and replay checks'
   const invoke=(name,args)=>({method:'tools/call',params:{name:'distill_'+name,arguments:args}})
   const batch=[{method:'initialize'},{method:'tools/list'},invoke('apply',approval),invoke('apply',approval),invoke('status',{...scope,projectId:'other'})]
   const replies=launch('mcp',batch.map((request,id)=>JSON.stringify({jsonrpc:'2.0',id,...request})).join('\n')+'\n')
-  assert.equal(replies[0].result.serverInfo.version,'0.3.0')
+  assert.equal(replies[0].result.serverInfo.version,'0.3.1')
   assert.equal(replies[1].result.tools.length,5)
   assert.match(replies[0].result.instructions,/turing_search.*entryId.*sync_git_refresh/)
   const pre=replies[1].result.tools.find(t=>t.name==='distill_preview')
@@ -423,7 +423,7 @@ test('the shipped Distill package supports progressive reading through eleven in
   assert.equal(entries.length,11)
   for(const p of entries){
     const graph=call('inspect',{paths:[p]})
-    const extra=/\/(?:capability-builder|method-distiller|knowledge-writer)\//.test(p)?1:0
+    const extra=p.includes('/knowledge-writer/')?2:/\/(?:capability-builder|method-distiller)\//.test(p)?1:0
     assert.equal(graph.files.length,3+extra)
     assert.equal(graph.links.length,2+extra+Number(p.includes('/capability-builder/')))
     assert.ok(graph.files.every(n=>n.path.startsWith(path.posix.dirname(p)+'/')))
@@ -743,7 +743,7 @@ test('installed Catalog and Sync route registered external tools by source, batc
 test('Catalog extraction uses the same scope, original evidence, one approval and no manual second adaptation',async t=>{
   const {scope,call,put,get,apply,authorize}=await setup(t,['turing-distill','turing-catalog'],['distill','catalog'])
   const {catalog}=await import('../plugins/turing-catalog/library.mjs')
-  install('turing-distill','0.3.0',src)
+  install('turing-distill','0.3.1',src)
   const files=['tools/local.py','docs/notes.md']
   put(files[0],'# local tool\nprint("not launched")')
   const args={...scope,action:'extract',id:'automatic',paths:files}
@@ -832,7 +832,7 @@ test('project-only directions require two actual claims and live independent rev
   put('skills/survey/SKILL.md',skill('survey').replace('Resolve survey without changing scope.','大地测量 坐标基准 水准闭合差 高程平差'))
   const inspected=call('inspect',{paths:['skills/survey/SKILL.md']})
   assert.ok(inspected.classification.files[0].direction.matches.some(x=>x.id==='geodesy'))
-  install('turing-distill','0.3.0',src)
+  install('turing-distill','0.3.1',src)
   const proposal=catalog('preview',{...scope,action:'collect',record})
   assert.equal(proposal.projectDirections,'checked')
   assert.ok(proposal.directions[0].classification.matches.some(x=>x.id==='geodesy'))
@@ -1121,4 +1121,92 @@ test('original 3D eye functions agree on peak, disk boundary, width limits and d
     assert.equal(f(1,0,.2),0)
   }
   assert.throws(()=>curved(0,0,.2,[0,0,0]),RangeError)
+})
+
+const adapter={alias:'ENGINE_ADAPTER_01',role:'Render adapter',replace:'Connect the public entry',verify:'Check one frame'}
+const rootAlias={alias:'PATH_ROOT_01',role:'Workspace',replace:'Set a local folder',verify:'Check the relative file'}
+const ownerAlias={alias:'PROJECT_01',role:'Target',replace:'Select one project',verify:'Check the project ID'}
+const templateDoc={
+  action:'record',id:'frame-note',paths:['docs/notes.md'],template:[adapter],
+  record:{type:'method',title:'gallery frame note',document:{
+    projectType:'gallery renderer PROJECT_ID PROJECT_ROOT ENGINE_FAILURE_404',keywords:['gallery','Frame module'],context:'Renderer/Source/Frame Source/Renderer/Private/Frame.cpp',
+    decision:'Use ENGINE_ADAPTER_01 for the backend',implementation:'Call draw(frame) through ENGINE_ADAPTER_01',
+    verification:'Compare first frames',result:'docs/notes.md line 2, fixture only',boundary:'Test frames',rollback:'Switch to the old adapter'
+  }}
+}
+test('a document keeps approved context and relative evidence, only selected interfaces are generalized',async t=>{
+  const {preview,apply,call,put}=await setup(t)
+  const request=structuredClone(templateDoc)
+  const p=preview(request)
+  assert.equal(p.storage,'private')
+  assert.equal(p.sources,undefined)
+  assert.equal(p.classification,undefined)
+  assert.deepEqual(p.template,[adapter])
+  const raw=p.changes[0].content
+  for(const text of ['gallery','PROJECT_ID PROJECT_ROOT ENGINE_FAILURE_404','Renderer/Source/Frame','Source/Renderer/Private/Frame.cpp','docs/notes.md line 2','ENGINE_ADAPTER_01','Check one frame','SOURCE_01'])assert.ok(raw.includes(text))
+  assert.equal(raw.includes(hash('Test fixture\nUse stable edges\n')),false)
+  const altered=structuredClone(request)
+  altered.template[0].verify='Use two frames'
+  assert.throws(()=>apply(altered,p),/STALE_PREVIEW/)
+  apply(request,p)
+  const {id,version,sha256}=call('search',{query:'ENGINE_ADAPTER_01'}).items[0]
+  const read=()=>call('search',{select:{id,version,sha256},purpose:'knowledge'})
+  assert.match(read().content,/gallery frame note/)
+  assert.match(read().content,/docs\/notes.md line 2/)
+  assert.doesNotMatch(read().content,/## 证据/)
+  assert.equal(sha256,hash(raw))
+  put('docs/notes.md','Changed evidence')
+  assert.throws(read,/STALE_EVIDENCE/)
+})
+test('templated variants and architecture preserve source relationships without copying private citations',async t=>{
+  const {preview,apply,call}=await setup(t)
+  const data={action:'record',id:'render-steps',paths:['docs/notes.md'],template:[adapter],
+    record:{type:'method',title:'Frame test',steps:['Use ENGINE_ADAPTER_01'],
+      variants:[{name:'Simple',source:'docs/notes.md',implementation:'Call ENGINE_ADAPTER_01 with frame input',test:'One frame',result:'Pending',boundary:'Synthetic only'}],limits:'Local fixture'}}
+  const p=preview(data)
+  assert.doesNotMatch(JSON.stringify(p),/docs\/notes.md/)
+  assert.match(p.changes[0].content,/SOURCE_01/)
+  apply(data,p)
+  const diagram={...data,id:'render-flow',record:{type:'architecture',title:'Renderer',
+    nodes:['Source','ENGINE_ADAPTER_01'],edges:[{from:'Source',to:'ENGINE_ADAPTER_01',label:'render'}],rationale:'Preserve frame order'}}
+  assert.match(preview(diagram).changes[0].content,/n0 -->\|render\| n1/)
+  apply(diagram)
+  assert.equal(call('search',{query:'ENGINE_ADAPTER_01'}).total,2)
+  diagram.record.edges[0].label='ENGINE_ADAPTER_02'
+  assert.throws(()=>preview(diagram),/UNSAFE_TEMPLATE/)
+})
+test('candidate and solution share declared aliases, keep public code and reject leaks before preview',async t=>{
+  const {preview,apply,call,root}=await setup(t)
+  const data={...candidate,template:[adapter,rootAlias,ownerAlias],candidate:{...candidate.candidate,
+    body:'Read PATH_ROOT_01/Source/Renderer for PROJECT_01. Call ENGINE_ADAPTER_01. Keep E_CODE_42.'}}
+  const solution={...eye(),template:[adapter,rootAlias,ownerAlias]}
+  solution.solution.manifest.features=['ENGINE_ADAPTER_01']
+  solution.solution.source='PROJECT_01'
+  solution.solution.steps='Open PATH_ROOT_01/Source/Renderer'
+  for(const request of [data,solution]){
+    const plan=preview(request)
+    assert.doesNotMatch(JSON.stringify(plan.changes),/docs\/notes.md|gallery/)
+    apply(request,plan)
+    const {id,version,sha256}=call('search',{query:request.id}).items.find(x=>x.id===request.id)
+    const read=call('search',{select:{id,version,sha256},purpose:request===data?'contribution':'solution'})
+    assert.match(read.content,/PATH_ROOT_01\/Source\/Renderer/)
+    assert.match(read.content,/Check one frame/)
+    if(request===solution){
+      assert.match(read.content,/function sample\(x\)/)
+      assert.deepEqual(read.manifest.features,['ENGINE_ADAPTER_01'])
+    }
+  }
+  for(const text of ['galleryX gallery','docs/notes.md',root,'D:\\Local\\Project','/opt/build/local',
+    'API_KEY=blocked','ENGINE_ADAPTER_09','ENGINE_ADAPTOR_01','PROJECT_01x','engine_adapter_01',
+    '#include "Private/Renderer.h"','FPrivate::Render() { return internal; }']){
+    assert.throws(()=>preview({...data,candidate:{...data.candidate,body:data.candidate.body+'\n'+text}}),/UNSAFE_TEMPLATE|UNSAFE_TEXT/,text)
+  }
+  for(const template of [[adapter,adapter],[{...adapter,original:'secret'}],[{...adapter,role:'token=blocked'}],
+    [{...adapter,alias:'PROJECT_00'}],[adapter,{...adapter,alias:'ENGINE_ADAPTER_02'}]]){
+    assert.throws(()=>preview({...templateDoc,template}))
+  }
+  const leak=structuredClone(solution)
+  leak.solution.manifest.object='gallery'
+  assert.throws(()=>preview(leak),/UNSAFE_TEMPLATE/)
+  assert.throws(()=>preview({...data,id:'gallery-private'}),/UNSAFE_TEMPLATE/)
 })

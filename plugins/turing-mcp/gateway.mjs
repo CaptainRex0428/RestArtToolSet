@@ -66,7 +66,7 @@ function tool(key,description,params={},required=[]){
 }
 export const tools=[
   tool('capabilities','不传参数时只检查安装状态。提供 root 和 projectId 后，核对该项目可用的功能，不读取其他插件中的项目数据。'),
-  tool('search','开始项目任务时先用简短主题查询，省略 sources 可查技能、智能体、内置方案、工具、经验与知识库本机镜像。用唯一来源 hub 和 delivery 核对 Sync 的单条回执，检索命中不能证明推送成功。',search),
+  tool('search','开始项目任务时先用简短主题查询，省略 sources 可查技能、智能体、内置方案、工具、经验与知识库本机镜像。用唯一来源 hub 和 delivery 核对 Sync 的单条回执，核对同一项目、目标和版本的 onlineSynced，检索命中不能证明已入库。',search),
   tool('knowledge_preview','预览前按独立授权查同项目的知识库本机镜像，核对 hubLookup。仅在用户明确指定某条内容入库时，交给 Keeper 预览。默认本机私有草稿，recordRef 可选择一条经验。已审定的定稿可传 finalized。保存和推送分别授权，公开需另批。',knowledge,
     ['knowledgeRequested','knowledgeId','version','title','summary','section','scenario','assetType']),
   tool('contribution_preview','默认只列项目改动摘要。明确选择条目后可用 review 在本机对比差异，或选一条 Distill 候选。不会上传或安装。',contribution,['destination']),
@@ -159,7 +159,27 @@ function deliveryStatus(access,root,projectId,ref){
     check(result.head===head&&typeof head==='string'&&/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(head)&&
       Number.isSafeInteger(checkedAt)&&age>=0&&age<=86400000,'SOURCE')
   }
-  return {projectId,network:false,delivery:{projectId,...ref,status,verified,pushed,nextAction,...(verified?{head,checkedAt}:{})}}
+  // A transfer receipt and an online readback have independent lifetimes.
+  const transfer={projectId,...ref,status,verified,pushed,...(verified?{head,checkedAt}:{})}
+  if(!Object.hasOwn(row,'onlineSynced')){
+    return {projectId,network:false,delivery:{...transfer,onlineSynced:false,onlineReason:'not_verified',
+      nextAction:'旧回执没有线上核验结果。请核对 Sync 版本，获准后重新查验，不要重发。'}}
+  }
+  const {targetKind,onlineSynced,onlineReason,onlineHead,onlineCheckedAt}=row
+  check(typeof onlineSynced==='boolean'&&targetKind===result.targetKind&&
+    ['site','remote','local'].includes(targetKind)&&
+    (/^(?:local|smb)-/.test(ref.profile)===(targetKind==='local'))&&
+    (targetKind!=='site'||ref.profile.startsWith('github-'))&&
+    ['confirmed','awaiting_site','not_verified','stale','conflict','local_only'].includes(onlineReason)&&
+    onlineSynced===(onlineReason==='confirmed'),'SOURCE')
+  if(onlineSynced){
+    const age=Date.now()-onlineCheckedAt
+    check(targetKind!=='local'&&['pushed','already_present','unknown'].includes(status)&&
+      typeof onlineHead==='string'&&/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(onlineHead)&&
+      Number.isSafeInteger(onlineCheckedAt)&&onlineCheckedAt>0&&age>=0&&age<=86400000,'SOURCE')
+  }
+  return {projectId,network:false,delivery:{...transfer,targetKind,onlineSynced,onlineReason,nextAction,
+    ...(onlineSynced?{onlineHead,onlineCheckedAt}:{})}}
 }
 function dispatch(access,key,args){
   const {root,projectId,allRoots,...data}=args
@@ -243,6 +263,11 @@ function dispatch(access,key,args){
       delete data.recordRef
       data.body=item.content.replace(/\r\n/g,'\n').trim()
       data.source=item.reference
+      // A valid private record may contain a directory segment forbidden by
+      // the receiving contract. Report its location, never echo the line.
+      const blocked=data.body.split('\n').findIndex(line=>/\/(?:Users|home|etc|root|var|tmp|private|mnt)\//i.test(line))
+      if(blocked>=0)return {status:'blocked',reason:'KNOWLEDGE_PATH_SEGMENT',line:blocked+1,onlineSynced:false,
+        nextAction:'正文第 '+(blocked+1)+' 行的目录片段不符合知识库接收规则。原文保留在本机。请核对可分享范围，必要时另写一版目录树说明并重新审核。'}
       validate(knowledge.body,data.body)
     }
     check(data.body||data.source)

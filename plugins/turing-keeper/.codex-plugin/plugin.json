@@ -1,6 +1,6 @@
 {
   "name": "turing-keeper",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "description": "辅助决策，整理结论和必要依据。你明确指定哪条定稿要进自己的知识库后，Keeper 才交给 Sync 处理。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

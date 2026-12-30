@@ -9,7 +9,7 @@ description: "用 Turing Keeper 辅助决策，比较方案、核对依据、整
 
 围绕当前选择，对照证据和约束，比较选项的收益、代价与风险。给出建议和理由，清楚区分事实、推断、建议与用户已确认的决定。把结论、必要依据、适用范围和仍待核实的事项整理成简短定稿供核对。没有证据就标明缺口。用户没有拍板时，不替用户做决定。
 
-只讨论时直接回答，不写记录。默认不收录聊天、过程操作、原始素材或杂项。用户要求保留时按需留在项目。明确指定某条内容要放进自己的知识库，才按[定稿交接与回执](references/handoff.md)操作。Keeper 整理定稿，Turing MCP 协调，Sync 按授权传输。私有内容不外传，公开另批。仅凭本机保存、排队或搜索命中不得报告已入库。
+只讨论时直接回答，不写记录。默认不收录聊天、过程操作、原始素材或杂项。用户要求保留时按需留在项目。明确指定某条内容要放进自己的知识库，才按[定稿交接与回执](references/handoff.md)操作。Keeper 整理定稿，Turing MCP 协调，Sync 按授权传输。私有内容不外传，公开另批。只要求本机保存时，可单独确认保存结果。要求入库时，须跟进获准的线上目标，核对同一项目、条目、版本和内容标识。仅有效回执的 `delivery.onlineSynced=true` 表示已入库。否则说明尚未完成，不自动重发。
 
 For evidence-backed design reviews and revisions use `keeper-design-distill`. For relevant design choices before planning or implementation use `keeper-design-context`. These two workflows require a managed authorized project. Do not duplicate their private findings in ordinary knowledge or event records.
 

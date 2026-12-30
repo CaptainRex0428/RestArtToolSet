@@ -23,7 +23,7 @@ export function knowledgeTools(tool) {
     tool('knowledge_catalog','列出本机可用的知识分类和生命周期选项。',[],true,[],false),
     tool('knowledge_query','查找本机条目，默认返回尚未过时的最新版本。查到条目不能证明知识库已收到。',[],true,queryKeys),
     tool('knowledge_preview','仅当用户明确指定这条内容要存入自己的知识库时，预览整理好的结论和必要依据。默认是本机私有草稿，不发送。',required,true,inputKeys),
-    tool('knowledge_apply','用户核准后原样保存本机预览，按 handoff 指示核对下一步。私有内容不外传，公开另需授权。只有 Sync 核实目标和这一版的成功回执后，才能报已推送。',
+    tool('knowledge_apply','用户核准后原样保存本机预览，按 handoff 指示核对下一步。私有内容不外传，公开另需授权。本机保存不算入库。只有 Sync 对同一目标和版本的有效回执显示 onlineSynced=true，才可报告已入库。',
       [...required,'previewId','expiresAt','confirm'],false,[...inputKeys,'previewId','expiresAt','confirm'])
   ]
 }
@@ -32,7 +32,7 @@ export function knowledgeTools(tool) {
 // but cannot observe Sync, grant permission, or attest remote delivery.
 function handoff({projectId,record,contentId,status}) {
   const {knowledgeId,version,visibility,validation}=record
-  const ref={projectId,knowledgeId,version,contentId,verified:false,pushed:false}
+  const ref={projectId,knowledgeId,version,contentId,verified:false,pushed:false,onlineSynced:false}
   if(status==='preview')return {...ref,status:'preview',nextTool:'keeper_knowledge_apply',
     nextAction:'仅生成本机预览。请核对内容与范围，用户确认这一版后才可在本机保存。'}
   const local={...ref,status:'local_only'}
@@ -44,7 +44,7 @@ function handoff({projectId,record,contentId,status}) {
   if(visibility==='shared')return {...local,nextTool:'sync_exchange_preview',
     nextAction:'仅限另行授权的私有目录交换。预览时设置 includeKnowledge=true，逐条确认。目录写入不能证明知识库已收到。'}
   return {...local,nextTool:'sync_git_profile',
-    nextAction:'先核对用户配置的目标，再用 sync_git_status 查询这一版。需公开时用 sync_git_preview 预览，逐条另行获准后才交由 Sync 推送。'}
+    nextAction:'先核对目标，用 sync_git_status 查询这一版。公开前用 sync_git_preview 预览，逐条另行获准后才交给 Sync 推送。继续核对 onlineSynced，未确认时不要重发。'}
 }
 // Design uses the same revision validator on its own local-only collection.
 // The target is supplied by the trusted caller and never taken from JSON.

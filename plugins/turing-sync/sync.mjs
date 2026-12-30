@@ -66,7 +66,7 @@ function snapshot(file) {
     throw e
   }
 }
-const VERSION='0.11.3'
+const VERSION='0.11.4'
 export function run(op,o={}) {
   if(op==='requirements_status')return requirementsStatus('turing-sync',VERSION)
   const remote=['git_probe','git_init','git_refresh','git_run'].includes(op)
@@ -170,8 +170,8 @@ const tools=[
   tool('git_configure','确认后保存知识库地址，可附本机 SSH 密钥文件路径或 WebDAV、HTTPS API 凭据别名。不得传入令牌或密钥内容。',{...targetFields,defaultBranch:string,confirm:bool},['url','confirm']),
   tool('git_probe','只读检查已保存或候选的知识库地址，不保存配置。候选地址需要提供当前配置标识。只查 Git 连接和分支时传 connectionOnly=true，未检查索引时不返回 hub。',{...targetFields,connectionOnly:bool}),
   tool('git_init','只有用户明确批准，才能初始化空 Git 仓库、空文件夹或缺少索引的 WebDAV、HTTPS API 目标。仅 GitHub 同时创建网站模板。',{profile:string,confirm:bool,public:bool},['profile','confirm','public']),
-  tool('git_refresh','获取已配置的公开 Hub 索引，更新本机只读镜像。不上传。',{profile:string,confirm:bool},['profile','confirm']),
-  tool('git_status','离线查队列。核对单条定稿请同时传 profile、knowledgeId、version、contentId。仅 delivery.verified 为真且状态为 pushed 时可报告上次已推送。already_present 表示目标已有同版。',{projectId:string,profile:string,knowledgeId:string,version:{type:'integer',minimum:1},contentId:{type:'string',pattern:'^[a-f0-9]{64}$'}},['projectId']),
+  tool('git_refresh','获取已配置的公开 Hub 索引，更新本机只读镜像。逐条核验时另传 root、projectId、knowledgeId、version 和 contentId。不上传。',{profile:string,confirm:bool,root:string,projectId:string,knowledgeId:string,version:{type:'integer',minimum:1},contentId:{type:'string',pattern:'^[a-f0-9]{64}$'}},['profile','confirm']),
+  tool('git_status','离线查队列。核对单条定稿请同时传 profile、knowledgeId、version、contentId。仅 delivery.verified 为真且状态为 pushed 时可报告上次已推送。仅 delivery.onlineSynced 为真才算已入库。',{projectId:string,profile:string,knowledgeId:string,version:{type:'integer',minimum:1},contentId:{type:'string',pattern:'^[a-f0-9]{64}$'}},['projectId']),
   tool('git_preview','在本机预览公开条目。用户明确要求定稿入库时才传 includeKnowledge=true。Keeper 保存不授权公开。',{projectId:string,includeAssets:bool,includeKnowledge:bool,previewId:string,...paging},['projectId']),
   tool('git_queue','用户单独批准公开到指定知识库后，只将选中的版本加入本机队列。排队不代表已入库。',{profile:string,projectId:string,includeAssets:bool,includeKnowledge:bool,previewId:string,ids,public:bool,confirm:bool},['profile','projectId','previewId','ids','public','confirm']),
   tool('git_cancel','仅取消本机队列中指定的待发布条目，不影响已经发布的内容。',{profile:string,projectId:string,ids,confirm:bool},['profile','projectId','ids','confirm']),
@@ -192,7 +192,7 @@ const tools=[
 ]
 const message=e=>e.code?'Filesystem error '+e.code:e instanceof SyntaxError?'Invalid JSON':e.message
 const textResult=(out,isError=false)=>({content:[{type:'text',text:JSON.stringify(out)}],isError})
-const instructions='Keeper 辅助决策并整理定稿。用户明确指定入库后才交接，私有记录留在项目内，公开要单独批准。Sync 只向用户配置的目标发送获准的版本。用 sync_git_status 核对单条回执，区分本机保存、已排队、目标已有同版和本次已推送。结果不明时勿重发。'
+const instructions='Keeper 辅助决策并整理定稿。用户明确指定入库后才交接，私有记录留在项目内，公开要单独批准。Sync 只向用户配置的目标发送获准的版本。用 sync_git_status 核对单条回执，只有 delivery.onlineSynced 为真才算已入库。本机保存、排队和分支推送都不能证明线上已同步。结果不明时勿重发。'
 async function mcp() {
   for await(const line of readline.createInterface({input:process.stdin,crlfDelay:Infinity})){
     let req

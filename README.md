@@ -5,10 +5,10 @@
 | 插件 | 适合做什么 |
 | --- | --- |
 | [Turing Manager 0.15.2](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
-| [Turing Keeper 0.4.6](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.11.3](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
-| [Turing MCP 0.5.1](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
-| [Turing Distill 0.3.0](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
+| [Turing Keeper 0.4.7](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
+| [Turing Sync 0.11.4](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
+| [Turing MCP 0.5.2](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
+| [Turing Distill 0.3.1](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
 | [Turing Catalog 0.2.4](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [3D 0.2.1](plugins/turing-three-d/README.md) | 三维建模、服装设计与 TuringTA 技术美术，另有 Blender、网格、材质和导出检查 |
 | [Gamer 0.1.0](plugins/turing-gamer/README.md) | 玩法原型验证、Godot 输入与碰撞排错。旧版 3D 用户需单独安装并重新授权 |
@@ -173,6 +173,10 @@ node build-skill-index.mjs
 
 只需要技能时，可说「只提取技能」。需要讲清做法和依据时，可说「只编写经验文档」。两者都要时，说「提取技能并编写经验文档」。[编写知识文档](plugins/turing-distill/skills/knowledge-writer/SKILL.md)和[提取技能](plugins/turing-distill/skills/capability-builder/SKILL.md)可以共用项目证据，分别审核和保存。保存文档不会自动入库。
 
+Distill 的项目知识库文档保留项目名、业务背景、模块名和实际的相对目录结构，让维护者能找到对应实现。只对确实需要替换的个别值使用占位符，并写清用途、替换方法和验证步骤。提炼跨项目复用的方案时，再把项目标识和环境依赖改成可替换的参数。凭据、私有源码和本机绝对路径不得写入占位说明。
+
+例如 `Source/Renderer/Private/Frame.cpp` 可原样保留在 Distill 的项目文档里。Keeper 知识条目、Sync 和个人站点仍会拦截含 `/Private/` 的路径。遇到这种情况，保留原文并说明限制，不自动替换或上传。
+
 分配没变时，不用再点「保存分配」。确认更改分配后，原有本机授权和整理偏好会清空。请先在「本机授权」核对并保存所需权限，再设置整理偏好。
 
 默认只提取。要允许整理，先给项目分配 Distill 或 Catalog 和对应权限，再到「工程配置 → 项目结构」勾选「允许插件重新整理结构」，核对后确认。选「随项目保存偏好」会写入 `.restart/toolset.json`，可以随项目提交。另一台设备收到文件后仍需关联项目、核对权限并在本机允许整理。本机关掉开关后，项目里的偏好不会把它重新打开。
@@ -265,6 +269,8 @@ Keeper 负责定稿，Turing MCP 协调预览和回执查询，Sync 按你的配
 
 ## 本机配置与项目入库
 
+**只有线上知识库已同步这条定稿，才算入库。** 请先选好你配置的目标，授权 Sync 核对该项目、知识编号、版本和内容标识。保存到本机、排队、在镜像中搜到条目，都不能证明线上已有这一版。入库要求不改变公开权限。当前公开通道只接收逐条获批的公开内容，私有笔记留在项目内。
+
 1. **设置目录**。告诉 Sync「查看本机目录配置，先预览修改」。`DEV_ROOT` 指向开发项目的 Git 工作副本所在目录，`TOOLS_ROOT` 指向共享工具和运行时所在目录。环境变量优先，其次读取 `~/.turing/bindings.json`。没有配置时不猜路径。先用 `sync_roots_status` 查看，传入要改的字段调用 `sync_roots_preview`，确认后再用 `sync_roots_apply` 保存。换电脑时分别配置。
 2. **选择项目**。在 Manager 中关联项目，选好目录，分配 Keeper 并授权。以后打开这个项目，Keeper 会自动识别目录。信任 [Keeper 的两个 Hook](plugins/turing-keeper/README.md#自动提醒) 后，项目明确且有查看状态的权限时，助手会收到只读提示。项目里程碑需附文件依据，私有笔记可以不附文件。保存前请核对预览并确认。
 3. **更新资源索引**。请 Sync 预览指定项目中的 Skill、Agent、插件等资源变化。要核对清单中登记的开发项目或工具目录，再显式传入 `useDevRoot: true` 或 `useToolsRoot: true`。检查范围、新增、变化和移除项，确认后更新本机索引。回退只恢复上一版索引，源文件保持原样。
@@ -318,7 +324,8 @@ Keeper 负责定稿，Turing MCP 协调预览和回执查询，Sync 按你的配
 
 - **查看公开内容**。用 `sync_git_refresh` 刷新本机公开索引。此操作不发送项目记录。需要定时检查时，让已获授权的管理器调用它。
 - **发布项目记录**。先用 `sync_git_preview` 核对目标、项目编号、摘要和证据路径。要包含资源信息时，再选择 `includeAssets`。只有明确同意公开的条目才可用 `sync_git_queue` 加入待发列表。授权同步后，`sync_git_run` 先检查远端，再提交仍符合条件的条目。两边同号异文时暂停发布该条。
-- **核对一条定稿**。用 `sync_git_status` 指定 `root`、`projectId`、`profile`、`knowledgeId`、`version` 和 `contentId`。也可用 [Turing MCP](plugins/turing-mcp/README.md#核对入库进度) 查询该版的回执。查询只读本机最近一次核验的结果。
+- **核对一条定稿**。用 `sync_git_status` 指定 `root`、`projectId`、`profile`、`knowledgeId`、`version` 和 `contentId`。也可用 [Turing MCP](plugins/turing-mcp/README.md#核对入库进度) 查询该版的回执。查询只读本机回执。只有 `delivery.onlineSynced=true` 才能确认已入库。
+- **重新核验**。获准联网后，把上述六项和 `confirm=true` 传给 `sync_git_refresh`。它只读线上索引，不运行队列。GitHub 个人站点须在网站索引中读到同版，分支推送成功后仍可能要等部署。本机和 SMB 目录只能证明文件可读，无法确认线上知识库已同步。
 - **换电脑继续**。在另一台电脑核对同一项目编号、目录和本机授权，核对仓库后运行项目同步。如果那台电脑已有获批的待发条目，这一步也会发送它们。用 `sync_git_query` 查询本机保存的公开项目记录，使用前请核对来源和本地文件。
 
 **公开内容可能长期保留在 Git 历史里。** 发布前请逐条去除个人信息、客户资料、凭据和敏感文件名。取消待发仅影响尚未发出的条目。只有普通空白 GitHub 仓库可单独确认创建网页模板。GitHub Pages 仍需在仓库设置里启用。详见 [连接、初始化与发布说明](plugins/turing-sync/README.md)。

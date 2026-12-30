@@ -19,4 +19,10 @@
 
 用 `sync_git_status` 传 `root`、`projectId`、`profile`、`knowledgeId`、`version`、`contentId`。也可由 Turing MCP 用 `turing_search` 指定同一项目、简短 `query`、`sources=["hub"]` 和 `delivery={profile,knowledgeId,version,contentId}`。逐项核对 `delivery` 对应的项目、目标、编号、版本和内容标识。
 
-只有对应目标回读成功，`verified=true`、`status=pushed` 且 `pushed=true` 才能报告该次已推送。`already_present` 且已核验表示目标已有这一版，本次没有重复推送。给出核实时间。其余状态按实说明仅在本机、待批准、已排队、冲突或未知。回执缺失、过期、写入失败或结果不明时不得报成功，不要盲目重试。
+只要求本机保存时，核对本机结果即可。用户明确要求入库时，请跟进获准目标的线上结果。线上目标可以是私有远端。私有内容不得擅自外传或改为公开，公开站点和公开条目都需要独立批准。
+
+核对目标、项目、编号、版本和内容标识。只有 Sync 0.11.4 或更高版本的有效回执显示 `delivery.onlineSynced=true`，才可报告已入库，并给出 `onlineCheckedAt`。普通远端要读回同一版。GitHub Pages 要在对应站点的 `/hub/index.json` 核实同一版。仅有分支回执时，说明线上仍待核实。本地文件夹、私有目录交换、镜像命中和排队都不能证明已入库。
+
+`verified=true` 只证明那次传输已核实。`status=pushed` 且 `pushed=true` 表示当次推送，`already_present` 表示目标已有这一版。单独复验不算重新推送。
+
+回执缺失、过期或结果不明时，按 `onlineReason` 和 `nextAction` 说明尚未完成的核验。只有获准联网复验后，才由 Sync 用 `sync_git_refresh` 传入 `profile`、`root`、`projectId`、`knowledgeId`、`version`、`contentId` 和 `confirm=true`，再用 `sync_git_status` 查同一条回执。只刷新镜像不能替代逐条复验。不要用 `sync_git_run` 代替核对，也不要自动重发。

@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.11.3",
+  "version": "0.11.4",
   "skills": [
     {
       "skillId": "turing-sync",
       "entry": "SKILL.md",
       "description": "在用户要求搭建知识库、开发知识库网站、复用网页模板、检索建库经验、设计索引与关系图、接入已有网站、配置 GitHub、GitLab、自建 Git SSH、WebDAV、本机或挂载目录、SMB、SFTP 或兼容的 HTTPS API、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。",
-      "fingerprint": "28c64292bedd84266555428432ee8ef86a7918ab1fbd2877881189ee533e3160",
+      "fingerprint": "25d1a677949a356153692b5eb4ee68308b852ec4c9ff476a68dd880441f9bb23",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 4982,
-          "sha256": "e007c06cc7130e8bb8978fca9da1ae731c7fd9e82a085861391d1febc1924d07",
+          "bytes": 5077,
+          "sha256": "7a7792eac185387cdb1b7c17322cf9fd2dacd402d3e2ba626649dd7ded43ac11",
           "links": [
             {
               "label": "如何搭建知识库 · 怎么搭建知识库 · 帮我搭建知识库 · 如何搭建我们的知识库 · 知识库搭建 · 从零建库 · 架构图与插件安装 · 八种存储方式",
@@ -143,7 +143,7 @@
         {
           "path": "references/kit.md",
           "bytes": 3416,
-          "sha256": "8c65fb12a47d61e8e7ce5a893f08413efbe694e7768b217abcb65ab1953d1729",
+          "sha256": "9f868c43f3824b1ef4776ad9c139ef11128223c44e9a47c092cf08afe7af9f81",
           "links": [
             {
               "label": "站点改造",
@@ -172,8 +172,8 @@
         },
         {
           "path": "references/publish.md",
-          "bytes": 8029,
-          "sha256": "3ccd272b0a96cf1d1f9cf5ae49b35d4530c2fe83082bf413793b79325a55df5e",
+          "bytes": 9083,
+          "sha256": "f995bddda323184149d53cff0e7e008884a2d5b8b3f77f625b4c69510c4ccf61",
           "links": [
             {
               "label": "接入目标",
@@ -206,8 +206,8 @@
         },
         {
           "path": "references/troubleshoot.md",
-          "bytes": 6133,
-          "sha256": "ee0528cc2b44b8cf7a7af4754464ef4d6078247ebe0dc900dabca5dfbbc87789",
+          "bytes": 6196,
+          "sha256": "a5acdbfee92d7775c2f4b9e30ab56c182f169e909597e6a0eea0d11075f4e545",
           "links": [
             {
               "label": "建库经验索引",
@@ -224,6 +224,10 @@
             {
               "label": "连接说明",
               "path": "references/providers.md"
+            },
+            {
+              "label": "单条核验步骤",
+              "path": "references/publish.md"
             }
           ]
         },

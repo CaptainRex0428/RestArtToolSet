@@ -1,4 +1,4 @@
-# Turing MCP 0.5.1
+# Turing MCP 0.5.2
 
 在 RestArtToolSet 里找到 Turing MCP，点击「＋」。安装后新开一个 Codex 任务，试着问「用 Turing MCP 看看本机装了哪些插件」。单独安装时可以检查本机安装状态。要查设计和笔记，请再安装 Keeper。要查询本机资源索引、检查资产或提议修改通用技能，请再安装 Sync。
 
@@ -100,9 +100,9 @@ Turing MCP 不提供写入、安装、上传或任意命令执行工具。拿到
 
 `turing_knowledge_preview` 默认预览一条私有草稿。若你已审定正文和可见范围，且有验证或采用依据，可传 `finalized`，写明 `visibility`、`level`、`validation`。已有草稿时请另审新版本，用原版内容标识填写 `supersedes`。用户核准后由 Keeper 保存到本机。私有内容不外传，共享版仅限私有目录交换，公开候选还需在 Sync 单独核对目标、内容和版本，批准后才能排队并按授权推送。
 
-只查结果时，用 `turing_search` 传 `root`、`projectId`、简短 `query`、`sources=["hub"]` 和 `delivery={profile,knowledgeId,version,contentId}`。不带其他筛选条件。需要项目的知识同步权限，以及 `turing_search`、`keeper_query`、`keeper_knowledge_query`、`sync_git_status` 的授权。工具只读 Sync 0.8.1 或更高版本在本机保留的单条回执，不联网。
+只查结果时，用 `turing_search` 传 `root`、`projectId`、简短 `query`、`sources=["hub"]` 和 `delivery={profile,knowledgeId,version,contentId}`。不带其他筛选条件。需要项目的知识同步权限，以及 `turing_search`、`keeper_query`、`keeper_knowledge_query`、`sync_git_status` 的授权。工具只读取本机回执，不联网。请用 Sync 0.11.4 或更高版本核对线上结果。
 
-只有项目、目标、条目、版本和内容标识都匹配，且 `verified=true`、`status=pushed`、`pushed=true`，才说明该次同步已推送并从目标端读回。已核验的 `already_present` 表示目标已有同一版。待审、排队或查询命中都不能证明已推送。回执缺失、过期或结果不明时，先核对，不重复发送。详见[交接与回执核对](skills/turing-mcp/references/knowledge.md)。
+只有目标、项目、编号、版本和内容标识都匹配，且有效回执显示 `delivery.onlineSynced=true`，才算已入库。`verified` 只核对一次传输。`pushed` 表示当次推送，`already_present` 表示目标已有同一版。对 GitHub Pages，还要核对线上 `/hub/index.json`。旧回执没有线上证据时，报告尚未确认，勿重发。详见[交接与回执核对](skills/turing-mcp/references/knowledge.md)。
 
 ## 选一条经验或候选
 

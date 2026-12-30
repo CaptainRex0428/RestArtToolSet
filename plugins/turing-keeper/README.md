@@ -1,4 +1,4 @@
-# Turing Keeper 0.4.6
+# Turing Keeper 0.4.7
 
 Keeper 帮你比较方案，核对证据，把决定、理由和适用范围整理成一份定稿。只想讨论时直接提问即可，默认不保存聊天、原始素材或操作流水。要在项目里留一笔，先看预览再确认。要把定稿放进自己的知识库，请点明是哪一条。Turing MCP 可协调预览和查询，Sync 负责按授权推送。
 
@@ -53,7 +53,7 @@ Keeper 帮你比较方案，核对证据，把决定、理由和适用范围整�
 
 只有你指明「把这条放进我的知识库」，助手才可在预览和确认保存时传 `knowledgeRequested=true`。`handoff` 告诉你这一步完成了什么、下一步由谁处理。`preview` 表示供你核对，`local_only` 只说明本机有这版。私有草稿不外传。如需交接，请先选好可见范围，审定适合传输的新版本。
 
-公开前还要在 Sync 单独核对目标、条目和版本，批准后才能排队。推送后用 `sync_git_status` 核对 `projectId`、`root`、`profile`、`knowledgeId`、`version` 和 `contentId`。只有回执匹配且 `verified=true`、`status=pushed`、`pushed=true` 才说明这次推送成功。`already_present` 表示核实时目标已有同一版。待审、排队或本机写入都不能证明已入库。回执缺失、过期或结果不明时，先核对，不重复发送。详见[定稿交接与回执](skills/turing-keeper/references/handoff.md)。
+只要求本机保存时，核对本机结果即可。要入库，请先明确条目和获准的线上目标。公开发布还需单独批准，私有内容不得擅自改为公开。用 `sync_git_status` 核对 `root`、`projectId`、`profile`、`knowledgeId`、`version` 和 `contentId`。只有 Sync 0.11.4 或更高版本的有效回执显示 `delivery.onlineSynced=true`，才算已入库。GitHub Pages 还需核实线上 `/hub/index.json` 已出现同一版。详见[定稿交接与回执](skills/turing-keeper/references/handoff.md)。
 
 先选好当前项目。你可以说「把这个展览导览的想法存进灵感库，只放本机」。助手会整理标题、摘要和正文，给你看预览。你也可以只填资料出处。已有文件的测试记录仍可用原来的 `preview` 和 `apply`。
 

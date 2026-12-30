@@ -2,7 +2,8 @@ import {rank,documentText} from './task-match.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {randomUUID} from 'node:crypto'
-import {hash,check} from './scan.mjs'
+import {siteFor} from './hub-branch.mjs'
+import {canonical,hash,check} from './scan.mjs'
 import {directory,stat,read,approvedSource,digest,identifier,knowledgeView} from './exchange.mjs'
 import {projectScope} from './project-policy.mjs'
 import {branch,profileFor,currentProfile,checkKey} from './hub-profile.mjs'
@@ -32,7 +33,7 @@ const fields={
   git_cancel:['profile','ids','confirm'],
   git_run:['profile','confirm'],
   git_query:['query','entryId','terms','history','offset','limit'],
-  git_refresh:['profile','confirm']
+  git_refresh:[...deliveryFields,'root','projectId','confirm']
 }
 function exclusive(file,fn) {
   directory(path.dirname(file),true)
@@ -94,7 +95,7 @@ function info(state,source) {
 function receiptId(state,source,profile,pushedIds){
   return digest([profile,source.grant,source.indexKey,state.projectId,state.head,state.checkedAt,state.items.map(x=>x.id),pushedIds])
 }
-function delivery(state,source,config,o){
+function transfer(state,source,config,o){
   const {projectId,profile,knowledgeId,version,contentId}=o
   const result=(status,nextAction)=>{
     const verified=status==='pushed'||status==='already_present'
@@ -129,7 +130,52 @@ function delivery(state,source,config,o){
     ?result('pushed','上次同步已推送此版本，并从知识库读回核实。')
     :result('already_present','上次核对时，知识库已有此版本，未重复推送。')
 }
-function refresh(file,config) {
+// A branch receipt proves a transfer, not a website deployment. Explicit
+// readbacks are bound to this grant, project, content and observed endpoint.
+function kind(config){
+  if(['local','smb'].includes(config.provider))return 'local'
+  return siteFor(config.url,config.provider)?'site':'remote'
+}
+function onlineProof(source,config,o,head,checkedAt){
+  return digest(['online-v1',kind(config),config.profile,source.grant,source.indexKey,o.projectId,
+    o.knowledgeId,o.version,o.contentId,head,checkedAt])
+}
+function delivery(state,source,config,o){
+  const row=transfer(state,source,config,o)
+  const targetKind=kind(config)
+  const result=(onlineReason,nextAction=row.nextAction)=>({...row,targetKind,onlineSynced:false,onlineReason,nextAction})
+  if(row.status==='conflict')return result('conflict')
+  if(row.status==='local_only')return result('local_only')
+  if(targetKind==='local')return result('local_only','本机或共享目录只能证明文件可读，无法确认线上知识库已同步。')
+  const local=source.knowledge.get(o.knowledgeId)
+  if(!local)return result('not_verified')
+  const mirror=load(config.mirror)
+  const rows=mirror.items.filter(item=>item.projectId===o.projectId)
+  if(knowledgeView(source.knowledge,rows).verdict(o.contentId,local.entry)!=='active')
+    return result('conflict','线上快照有更新版本或同版差异。请先核对内容，不要重发。')
+  const exact=state.online?.[o.contentId]
+  const waiting=()=>targetKind==='site'&&row.verified
+    ?result('awaiting_site','分支已有该版。请获准后用 sync_git_refresh 核对网站索引。')
+    :result('not_verified',row.verified?'旧回执缺少线上核验。请获准后用 sync_git_refresh 逐条核对。':row.nextAction)
+  let head,checkedAt
+  if(exact!==undefined){
+    if(typeof exact?.head!=='string'||!oid.test(exact.head)||!rows.some(item=>item.id===o.contentId)||
+      exact.proof!==onlineProof(source,config,o,exact.head,exact.checkedAt))return waiting()
+    head=exact.head
+    checkedAt=exact.checkedAt
+  }else if(targetKind==='remote'&&row.verified&&state.readback.online===digest(['remote-v1',state.readback.proof])){
+    head=state.head
+    checkedAt=state.checkedAt
+  }else if(!row.verified&&state.items.some(item=>item.id===o.contentId)&&Date.now()-state.checkedAt>snapshotTTL){
+    return result('stale')
+  }else return waiting()
+  const age=Date.now()-checkedAt
+  if(!Number.isSafeInteger(checkedAt)||checkedAt<=0||age<0||age>snapshotTTL)
+    return result('stale','线上核验已过期或时间异常。请获准后用 sync_git_refresh 重新核对。')
+  return {...row,status:row.verified?row.status:'unknown',targetKind,onlineSynced:true,onlineReason:'confirmed',
+    onlineHead:head,onlineCheckedAt:checkedAt,nextAction:state.pending.includes(o.contentId)?'线上已有同版。本次核验未处理队列，无法确认上次传输结果。不要重发。':row.verified?'已从线上知识库读回这条定稿，版本和内容编号一致。无需重发。':'线上已有同版，无法确认由哪次操作推送。无需重发。'}
+}
+function refresh(file,config,verifyScope=()=>{}) {
   const state=load(file)
   if(config.siteUrl){
     const verify=()=>{if(config.branch!==branch)check(branches(config).defaultBranch===config.branch,'GIT_BRANCH_CHANGED')}
@@ -137,6 +183,7 @@ function refresh(file,config) {
     return siteSnapshot(config).then(({head,items})=>{
       verify()
       config.guard()
+      verifyScope()
       const old=new Set(state.items.map(x=>x.id))
       const pulled=items.filter(x=>!old.has(x.id)).length
       const removed=state.items.length+pulled-items.length
@@ -148,6 +195,7 @@ function refresh(file,config) {
   }
   return remote(config,state.head,(head,items,unused,metadata)=>{
     config.guard()
+    verifyScope()
     const pulled=additions(state.items,items)
     if(metadata)config.observe(metadata.defaultBranch)
     save(file,{head,pending:[],items,checkedAt:Date.now()})
@@ -206,11 +254,14 @@ function sync(file,state,source,o,config) {
       guard()
       for (const row of batch) published.add(row.id)
       const updated={projectId,head,checkedAt:Date.now(),grant:state.grant,items:[...items,...batch].sort(sort),pending:state.pending.filter(id=>!published.has(id))}
+      // A branch run cannot renew or invalidate an independent site observation.
+      if(state.online&&kind(config)==='site')updated.online=state.online
       const unresolved=[...uncertain].filter(id=>!published.has(id))
       if(unresolved.length)updated.uncertain=unresolved
       if(updated.items.some(row=>row.entry.type==='knowledge')){
         const pushedIds=written?knowledgeIds:[]
         updated.readback={pushedIds,proof:receiptId(updated,source,config.profile,pushedIds)}
+        if(kind(config)==='remote')updated.readback.online=digest(['remote-v1',updated.readback.proof])
       }
       if (digest(updated)!==digest(state)) save(file,updated)
       return {...info(updated,source),...(metadata?{resolvedBranch:metadata.branch}:{}),pushed:written?batch.length:0,pulled,checkedAt:updated.checkedAt,
@@ -244,8 +295,8 @@ function review(file,state,source,op,o,page,config) {
   const {projectId}=o
   const status=info(state,source)
   if (op==='git_status') {
-    const receipt=o.contentId?{delivery:delivery(state,source,config,o)}:{}
-    if(receipt.delivery?.verified){
+    const receipt=o.contentId?{targetKind:kind(config),delivery:delivery(state,source,config,o)}:{}
+    if(receipt.delivery?.verified||receipt.delivery?.onlineSynced){
       projectScope(source.root,projectId,'knowledge',undefined,'git_status')
       const current=approvedSource(o)
       check(current.epoch===source.epoch&&current.indexKey===source.indexKey&&current.bindingRevision===source.bindingRevision&&
@@ -362,6 +413,13 @@ export function hub(op,o,page,gitPath) {
     check(['branch','provider','keyPath','credentialRef'].every(key=>o[key]===undefined),'Expected candidate URL')
     return mapResult(test(config),out=>{guard();return out})
   }
+  const exact=op==='git_refresh'&&['root','projectId','knowledgeId','version','contentId'].some(key=>Object.hasOwn(o,key))
+  if(exact){
+    check(typeof o.root==='string'&&identifier(o.projectId)&&identifier(o.knowledgeId)&&
+      Number.isSafeInteger(o.version)&&o.version>0&&validatedId(o.contentId),'Incomplete online reference')
+    check(kind(config)!=='local'&&(kind(config)!=='site'||config.siteUrl),'No online endpoint for this target')
+    projectScope(canonical(o.root),o.projectId,'knowledge',undefined,'git_status')
+  }
   if(op==='git_status'){
     if(deliveryFields.some(key=>Object.hasOwn(o,key))){
       check(identifier(o.knowledgeId)&&Number.isSafeInteger(o.version)&&o.version>0&&validatedId(o.contentId),
@@ -377,7 +435,7 @@ export function hub(op,o,page,gitPath) {
     return result
   }
   const dir=directory(path.dirname(config.mirror))
-  if (global) return exclusive(config.mirror,()=>refresh(config.mirror,config))
+  if (global&&!exact) return exclusive(config.mirror,()=>refresh(config.mirror,config))
   const {root,indexKey}=approvedSource(o)
   const file=path.join(dir,indexKey+'.json')
   const task=()=>{
@@ -386,6 +444,33 @@ export function hub(op,o,page,gitPath) {
       includeKnowledge:!!o.includeKnowledge || !!state.pending.length})
     source.grant=grant(epoch,source.epoch,config)
     check(source.root===root,'Project moved during review')
+    if(exact)return exclusive(config.mirror,()=>{
+      const verify=()=>{
+        config.guard()
+        projectScope(root,o.projectId,'knowledge',undefined,'git_status')
+        const current=approvedSource(o)
+        const local=current.knowledge.get(o.knowledgeId)
+        check(current.root===root&&current.indexKey===source.indexKey&&current.epoch===source.epoch&&
+          current.bindingRevision===source.bindingRevision&&local?.id===o.contentId&&local.entry.version===o.version&&
+          local.entry.visibility==='public'&&local.entry.validation!=='obsolete','Invalid online scope')
+      }
+      verify()
+      // Suppress older positives before I/O, including interrupted readbacks.
+      state.online={...state.online,[o.contentId]:null}
+      save(file,state)
+      return mapResult(refresh(config.mirror,config,verify),out=>{
+        verify()
+        check(digest(load(file,o.projectId))===digest(state),'Changed Hub receipt')
+        const {head,checkedAt,items}=load(config.mirror)
+        check(head===out.head,'Changed Hub mirror')
+        source.grant=grant(epoch,source.epoch,config)
+        if(items.some(item=>item.projectId===o.projectId&&item.id===o.contentId)){
+          state.online[o.contentId]={head,checkedAt,proof:onlineProof(source,config,o,head,checkedAt)}
+          save(file,state)
+        }
+        return {...out,profile:config.profile,...review(file,state,source,'git_status',o,page,config),branch:config.branch}
+      })
+    })
     if(op==='git_query'&&config.siteUrl&&!o.terms&&!Object.hasOwn(o,'entryId')){
       const {chosen}=cachedProject(state,config,o.projectId)
       const result=review(file,chosen,source,op,o,page,config)

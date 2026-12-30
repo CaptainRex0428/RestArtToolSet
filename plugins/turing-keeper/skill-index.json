@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-keeper",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "skills": [
     {
       "skillId": "keeper-design-context",
@@ -35,12 +35,12 @@
       "skillId": "turing-keeper",
       "entry": "SKILL.md",
       "description": "用 Turing Keeper 辅助决策，比较方案、核对依据、整理定稿。按需保留项目私有笔记。用户明确指定某条定稿要放进自己的知识库后，协调 Turing MCP 与 Sync 交接并核对回执。也可检查运行环境。普通聊天、原始素材、操作流水不收录。",
-      "fingerprint": "c151e0998cd32a5f8b407b8b5a8167ad99810a707b5e0fe0bebe485662bc81b4",
+      "fingerprint": "960459f0e8d2b1e8724492251884f12f95996add523ef29cee939048ebe47c53",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 5436,
-          "sha256": "4f4c43e0bc5d662886e5091652719590f339f67beef258c67fc837f4af921037",
+          "bytes": 5643,
+          "sha256": "aa1cb653b4c4972b32e81c048921563b1595a9222955c2e0df053963e1e19e1c",
           "links": [
             {
               "label": "定稿交接与回执",
@@ -50,8 +50,8 @@
         },
         {
           "path": "references/handoff.md",
-          "bytes": 3599,
-          "sha256": "e457964272045adf65e70fa4ac5015d0440a85acf72df287ace70d3ce2b973e1",
+          "bytes": 4519,
+          "sha256": "f0160b852908b48a54382292da4bb7ef8dbf059206081a115da8303d8799d02a",
           "links": []
         }
       ]

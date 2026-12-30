@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-distill",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "skills": [
     {
       "skillId": "architecture-distiller",
       "entry": "SKILL.md",
       "description": "根据已授权项目的资料绘制可编辑的架构图，标注依据。适用于「架构蒸馏」「可编辑流程图」。",
-      "fingerprint": "070072b91563657bcb734b7572decb8f9de960857b8445886c03003398ce313f",
+      "fingerprint": "72b9e18d125648347a049b31fbdc0b810e00c7f47cf92346195c76e4f57b9b72",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 1350,
-          "sha256": "7b0530ff199a8c791fe977f258677d9cb0881f44d52b67bd9c185b88149729a4",
+          "bytes": 1867,
+          "sha256": "f5898d9869da1341b327ddc5fe8632c710c8d710d4c72ec051f6a7cabfb7ac5b",
           "links": [
             {
               "label": "Build a Mermaid flowchart",
@@ -43,12 +43,12 @@
       "skillId": "capability-builder",
       "entry": "SKILL.md",
       "description": "提取技能、生成技能候选、智能体草案，或蒸馏独立解决方案并分层索引。仅撰写文档时交给 knowledge-writer。适用于「生成技能候选」「成熟方案复用」「把工具搭建流程整理成技能」「生成代理草案」。",
-      "fingerprint": "c543ec937e90ff86cd144a050e924f2826ec3780c3eb89878ce6056010dfcecf",
+      "fingerprint": "84b5ff76808ec6608b11f6d7bf473b927b87c4ed2f47fd2b44877bd38272ed27",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 2084,
-          "sha256": "c55e4315faf17999de41a6a5d2bec0401d7572225d24cef74a02dbed88ebb06e",
+          "bytes": 2601,
+          "sha256": "ac72bedfaf8c121d72b9698f16f04a3c85537a269570153ccc1fb434d5faf15b",
           "links": [
             {
               "label": "独立解决方案 · 方案蒸馏 · 提取解决方案 · 多方案并存 · 方案索引 · 眼睛渲染",
@@ -165,12 +165,12 @@
       "skillId": "experience-distiller",
       "entry": "SKILL.md",
       "description": "从原始报错出发，记录或检索已经验证的修复办法。适用于「排错经验提炼」「按原报错查找」。",
-      "fingerprint": "d7534f7171471375aa3155ee8dc10f98784e856b0f9e2be2609ed5d05018e3bf",
+      "fingerprint": "e71375152e3ba42fba47f1d421e99368b8fd36c3809d01c7987fe4e35872f29d",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 1507,
-          "sha256": "46282e0e628fb7e7ed0f6751e9fad8bd58198820c3b33832a39514049a0d2301",
+          "bytes": 2114,
+          "sha256": "26ccc55b0f113dfdae8ecb2c51b645d6d1d59b2e52bb42ae534c79d712f8f589",
           "links": [
             {
               "label": "Recover or record a fix",
@@ -237,13 +237,17 @@
       "skillId": "knowledge-writer",
       "entry": "SKILL.md",
       "description": "编写知识文档、撰写经验文档、项目复盘、技术手册、实现说明和故障复盘。按项目类型组织材料、引用证据、区分实测与待验证。只做可执行技能候选时用 capability-builder。",
-      "fingerprint": "1066a85e6c0fdb9a666f47627c10646d41b068d3afbe16009b3ea6a396b67b87",
+      "fingerprint": "4bbe7495806c7f01b163076026bb6ffbcab28352eb86687cf125a048e944e9c1",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 1928,
-          "sha256": "4b5ad81ad1784955008a4d3ad1c76652ce9f489ad9b65c2e2caf64adf131038c",
+          "bytes": 2148,
+          "sha256": "1e442054de16802bedf8bd533c1a5516bf4f5af3b0e66830ad9a7b9479ac3189",
           "links": [
+            {
+              "label": "项目上下文 · 局部占位 · 私有引擎接口 · 替换测试",
+              "path": "references/template.md"
+            },
             {
               "label": "只编写知识文档 · 只编写经验文档 · 书写经验文档 · 项目复盘 · 项目类型与文档模板",
               "path": "references/document.md"
@@ -255,9 +259,15 @@
           ]
         },
         {
+          "path": "references/template.md",
+          "bytes": 2451,
+          "sha256": "a95e5a03569bf7da2d5157941f38f9e96a9150ad721d015d3c1a21ad911ae1e3",
+          "links": []
+        },
+        {
           "path": "references/document.md",
-          "bytes": 4736,
-          "sha256": "fd1eca05c2b54889c1565a63fdb331ddff3f518f882f86a2d15f4b2a1e5c9133",
+          "bytes": 4889,
+          "sha256": "de43949f7aff1a082c631f08b27b9beff5f413781dc8a147e68b33af87f61b1f",
           "links": [
             {
               "label": "角色渲染 · Shader 公式、参数与代码示例",
@@ -283,12 +293,12 @@
       "skillId": "method-distiller",
       "entry": "SKILL.md",
       "description": "提炼可复用的方法，对照有源码依据的实现方案。适用于「提炼通用做法」「多种实现对照」。",
-      "fingerprint": "1e522a653a162e4c9fc7dc9cccaa44219c507ce27a5b72b5729ab2e4436b48e1",
+      "fingerprint": "ce20efe6ecddf62dba68e74c959fa52253bf5efa468b7c6c64d22a5086e94d2b",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 1540,
-          "sha256": "2a990bca9be45a4e8221f5bd1aad2abe0adac9dcb6e49cb5ff4480c774a7b09d",
+          "bytes": 2057,
+          "sha256": "52206713a7da80560a4763c2163a0293a497af885608f19dab2da1d5536a2800",
           "links": [
             {
               "label": "Write a reusable method",
@@ -401,12 +411,12 @@
       "skillId": "standard-distiller",
       "entry": "SKILL.md",
       "description": "将已批准的项目规范整理成清单，每一条都可单独验证。适用于「规范提炼」「检查项冲突」。",
-      "fingerprint": "cfd0f97068afcc69b068bb99b255b7fea3ec6d756c25e74815fa440092975ce2",
+      "fingerprint": "e214cb87f98ae1b7cb014afe3770b8585005f7004722c0202ad0b181304e9e57",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 1343,
-          "sha256": "dc1ee35c30ec4c9175d991c3dbc67e24823e2fe6b9cd089126988ab0eca36bc0",
+          "bytes": 1860,
+          "sha256": "02f35dac37bf533f97da2f8ec54d7665d4ca8bcd00fe812498eca8e20e473511",
           "links": [
             {
               "label": "Build an auditable checklist",

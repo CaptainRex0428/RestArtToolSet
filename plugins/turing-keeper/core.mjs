@@ -1,4 +1,5 @@
-import {projectScope,withinProject} from './project-policy.mjs'
+import {assertKeeperSource,assertKeeperHome} from './keeper-store.mjs'
+import {projectScope,withinProject,readRegistry} from './project-policy.mjs'
 import {catalog} from './knowledge-contract.mjs'
 import {versioned} from './knowledge.mjs'
 import {design} from './design.mjs'
@@ -20,7 +21,9 @@ function resolveProject(root) {
   return process.platform === 'win32' ? path.toLowerCase() : path
 }
 
+const keeperHome=()=>process.env.TURING_KEEPER_HOME || join(homedir(), '.turing', 'toolset', 'keeper')
 export function designAvailable(root,projectId){
+  assertKeeperHome(keeperHome())
   const dir=resolveProject(root)
   return ['design_context','knowledge_query'].every(op=>projectScope(dir,projectId,'keeper',undefined,op).managed)
 }
@@ -29,7 +32,7 @@ function readState(file) {
   try {
     const state = JSON.parse(readFileSync(file, 'utf8'))
     requireThat(state.schema === 1 && identifier(state.projectId) && Array.isArray(state.records)
-      && Number.isSafeInteger(state.revision), 'Invalid Keeper store.')
+      && Number.isSafeInteger(state.revision) && state.revision>=1, 'Invalid Keeper store.')
     return state
   } catch (err) {
     if (err.code === 'ENOENT') return null
@@ -145,9 +148,10 @@ function finish(input,state,root,base,scope){
   })
 }
 
-export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || join(homedir(), '.turing', 'toolset', 'keeper')) {
+export function keeper(action, input, base = keeperHome()) {
   if (action === 'knowledge_catalog') return catalog
   requireThat(local(base), 'Keeper storage must be an absolute local directory.')
+  assertKeeperHome(base)
   if(input.allRoots!==undefined){
     const {allRoots,projectId,...opts}=input
     requireThat(['query','knowledge_query'].includes(action) && typeof allRoots==='boolean','Only queries may span project roots.')
@@ -162,10 +166,10 @@ export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || j
         if(resolveProject(root)!==root)return {...item,status:'unavailable'}
         const current=projectScope(root,projectId,'keeper',base,action)
         requireThat(current.epoch===scope.epoch,'Project authorization changed.')
+        assertKeeperSource(base,root,current)
         const state=readState(join(base,current.keeperKey+'.json'))
-        if(!state)return {...item,status:'unbound'}
-        if(state.projectId!==projectId)return {...item,status:'unavailable'}
-        if(state.paused)return {...item,status:'paused'}
+        if(state&&state.projectId!==projectId)return {...item,status:'unavailable'}
+        if(state?.paused)return {...item,status:'paused'}
         return {...item,status:'ok',result:keeper(action,{...opts,projectId,root},base)}
       }catch(e){return {...item,status:e.code==='ENOENT'?'missing':'unavailable'}}
     })
@@ -174,6 +178,7 @@ export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || j
   }
   const root = resolveProject(input.root)
   const scope=projectScope(root,input.projectId,'keeper',base,action)
+  assertKeeperSource(base,root,scope)
   const isDesign=action.startsWith('design_')
   function checkDesignScope(){
     requireThat(scope.managed && scope.projectId===input.projectId,'Select one authorized sidebar project and its ID.')
@@ -193,13 +198,34 @@ export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || j
     if(state && !scope.managed && !input.projectId)projectScope(root,state.projectId,'keeper',base,action)
     requireThat(!state || !input.projectId || state.projectId===input.projectId,'Project ID mismatch.')
     requireThat(!state || !scope.managed || state.projectId===scope.projectId,'Project ID mismatch.')
-    return state
+    if(state)requireThat(typeof state.paused==='boolean','Invalid Keeper store.')
+    return state??(scope.managed?{schema:1,projectId:scope.projectId,revision:0,paused:false,records:[]}:null)
   }
-  if (action === 'status') return describe(verify(readState(file)))
+  const recheck=()=>{
+    if(!scope.managed)return
+    const current=projectScope(root,input.projectId,'keeper',base,action)
+    requireThat(current.managed && current.epoch===scope.epoch && current.keeperKey===scope.keeperKey,'Project authorization changed.')
+    assertKeeperSource(base,root,current)
+  }
+  if(action==='status'){
+    const saved=readState(file)
+    const result=describe(verify(saved))
+    if(!scope.managed)return result
+    const registry=readRegistry()
+    const sharedRoot=registry.projects.filter(p=>p.linked&&p.roots.includes(root)).length>1
+    const availableRoots=scope.roots.filter(r=>{try{return resolveProject(r)===r}catch{return false}}).length
+    recheck()
+    return {...result,managed:true,initialized:!!saved,sharedRoot,availableRoots,rootCount:scope.roots.length,
+      source:scope.keeperKey===digest(root)?'legacy':'manager'}
+  }
 
-  function execute(state, save) {
-    if(action!=='bind')verify(state)
-    if(scope.managed)requireThat(projectScope(root,input.projectId,'keeper',base,action).epoch===scope.epoch,'Project authorization changed.')
+  function execute(raw, persist) {
+    const state=action==='bind'&&!scope.managed?raw:verify(raw)
+    recheck()
+    const save=next=>{
+      recheck()
+      return persist(next)
+    }
     if (action === 'bind') {
       requireThat(identifier(input.projectId), 'Invalid projectId.')
       requireThat(!state || state.projectId === input.projectId, 'Directory already bound. No changes made.')
@@ -248,6 +274,7 @@ export function keeper(action, input, base = process.env.TURING_KEEPER_HOME || j
     const next = save({ ...state, revision: state.revision + 1, [collection]: [...(state[collection]??[]), { ...record, savedAt }] })
     return { ...describe(next), target:'project', transfer:false, status: 'saved', eventId: record.eventId, savedAt }
   }
+  if(action==='bind'&&scope.managed)return execute(readState(file))
   return ['bind', 'pause', 'resume', 'apply', 'knowledge_apply', 'design_apply','finish'].includes(action)
     ? exclusive(base, file, execute) : execute(readState(file))
 }

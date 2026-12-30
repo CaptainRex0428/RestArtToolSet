@@ -93,7 +93,7 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.15.1')
+ assert.equal(rows[0].serverInfo.version,'0.15.2')
  assert.ok(rows[1].tools.find(tool=>tool.name==='manager_open').inputSchema.properties.page.enum.includes('hub'))
  assert.equal(rows[1].tools.length,9)
  assert.deepEqual(rows[1].tools.slice(-2).map(t=>t.name),['manager_install_preview','manager_install_apply'])

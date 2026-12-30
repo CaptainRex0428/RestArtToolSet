@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto'
+import {workspaceManager} from '../plugins/turing-manager/workspace.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -94,7 +96,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.5.0')
+  assert.equal(rpc[0].result.serverInfo.version,'0.5.1')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -459,7 +461,7 @@ nativeTest('native project overrides, cache integrity, version preferences and s
   native(root,{keeper:true,mcp:true})
   link('second')
   grant('second')
-  assert.equal(call('search',{...search,projectId:'second'}).results.notes.reason,'BIND_REQUIRED')
+  assert.equal(call('search',{...search,projectId:'second'}).results.notes.status,'ok')
   assert.equal(call('search',{...search,projectId:'unlinked'}).error,'PROJECT_NOT_AUTHORIZED')
   assert.equal(call('search',{...search,root:path.join(root,'unlinked')}).error,'PROJECT_NOT_AUTHORIZED')
   configure({action:'assign',projectId,packages,items:['version:turing-keeper@0.3.2']})
@@ -1046,4 +1048,90 @@ nativeTest('Catalog handoff from a reviewed source previews privately through Ke
   assert.equal(catalog('status').revision,revision)
   grant(projectId,['sync','mcp','catalog'])
   assert.ok(catalog('status',{handoff}).error)
+})
+
+test('Manager and Sync read all linked roots without initializing Keeper; missing roots remain isolated',async t=>{
+  const {scope,second,link,grant,configure,env,entries,sync,keeper,invoke}=fixture(t)
+  const third=fs.mkdtempSync(path.join(env.HOME,'third-'))
+  link(projectId,[scope.root,second,third])
+  configure({action:'settings',switches:{knowledge:true}})
+  const manager=workspaceManager({
+    runtime:id=>({file:entries['turing-'+id],version:path.basename(path.dirname(entries['turing-'+id]))}),
+    cli:async(_,[file,op],body)=>JSON.stringify(invoke(file===entries['turing-keeper']?'turing-keeper':'turing-sync',op,body))
+  })
+  const search=()=>manager.run({op:'search',projectId,query:'',index:-1,offset:0})
+  await assert.rejects(search(),/ACCESS/)
+  assert.ok(sync('exchange_query',scope).error)
+  grant(projectId,['sync','keeper','knowledge'])
+  const results=await search()
+  assert.deepEqual(results.roots.map(x=>[x.status,x.result.total]),[['ok',0],['ok',0],['ok',0]])
+  for(const root of [scope.root,second,third])assert.equal(sync('exchange_query',{root,projectId}).total,0)
+  const folder=fs.mkdtempSync(path.join(env.HOME,'exchange-'))
+  assert.equal(sync('exchange_preview',{...scope,folder,includeKnowledge:true}).total,0)
+  assert.equal(fs.existsSync(env.TURING_KEEPER_HOME),false)
+  assert.ok(keeper('bind',{projectId,root:second}).bound)
+  assert.equal(sync('exchange_query',{projectId,root:second}).total,0)
+  keeper('pause',{projectId,root:second})
+  assert.ok(sync('exchange_query',{projectId,root:second}).error)
+  fs.renameSync(scope.root,scope.root+'-offline')
+  const row=sync('private_status',{}).projects.find(p=>p.projectId===projectId)
+  assert.equal(row.linked,false)
+  assert.deepEqual(row.availableRootIndexes,[1,2])
+  assert.deepEqual((await search()).roots.map(x=>x.status),['missing','paused','ok'])
+  assert.equal(sync('exchange_query',{projectId,root:third}).total,0)
+  assert.ok(sync('exchange_query',{projectId:'other',root:third}).error)
+})
+
+nativeTest('MCP queries the selected project and root without creating Keeper records',t=>{
+  const {scope,second,link,grant,env,call,keeper}=fixture(t)
+  link(projectId,[scope.root,second])
+  link('other',[second])
+  grant()
+  grant('other')
+  const find=(id,root)=>call('search',{projectId:id,root,query:'map',sources:['notes','knowledge']})
+  for(const [id,root] of [[projectId,scope.root],[projectId,second],['other',second]]){
+    const reply=find(id,root)
+    assert.equal(reply.results?.notes.status,'ok',JSON.stringify(reply))
+    assert.equal(reply.results.knowledge.status,'ok')
+  }
+  const draft=call('knowledge_preview',{...scope,root:second,...args})
+  assert.equal(draft.status,'review',JSON.stringify(draft))
+  assert.equal(fs.existsSync(env.TURING_KEEPER_HOME),false)
+  assert.ok(keeper('knowledge_apply',approve(draft)).record)
+  assert.equal(find('other',second).results.knowledge.items.length,0)
+  assert.equal(find(projectId,scope.root).results.knowledge.items.length,0)
+  fs.renameSync(scope.root,scope.root+'-offline')
+  assert.equal(find(projectId,second).results.knowledge.items.length,1)
+  keeper('pause',{projectId,root:second})
+  assert.equal(find(projectId,second).results.notes.reason,'PAUSED')
+  assert.equal(find('other',second).results.notes.status,'ok')
+})
+
+test('Sync rejects a forged empty state, a damaged store and duplicate legacy owners',t=>{
+  const {scope,link,grant,configure,sync,env}=fixture(t)
+  link()
+  configure({action:'settings',switches:{knowledge:true}})
+  grant(projectId,['sync','keeper','knowledge'])
+  const root=sync('private_status',{}).projects[0].roots[0]
+  const base=env.TURING_KEEPER_HOME
+  const file=v=>path.join(base,createHash('sha256').update(JSON.stringify(v)).digest('hex')+'.json')
+  const current=file(['sidebar',projectId,root]),legacy=file(root)
+  const read=()=>sync('exchange_query',scope)
+  const store=revision=>JSON.stringify({schema:1,projectId,revision,paused:false,records:[]})
+  fs.mkdirSync(base)
+  fs.writeFileSync(current,store(0))
+  assert.ok(read().error)
+  fs.writeFileSync(current,'{')
+  assert.ok(read().error)
+  fs.writeFileSync(current,store(1))
+  assert.equal(read().total,0)
+  fs.writeFileSync(legacy,store(1))
+  assert.ok(read().error)
+  fs.unlinkSync(current)
+  assert.equal(read().total,0)
+  fs.writeFileSync(legacy,JSON.stringify({...JSON.parse(store(1)),paused:true}))
+  assert.ok(read().error)
+  fs.unlinkSync(legacy)
+  fs.mkdirSync(current)
+  assert.ok(read().error)
 })

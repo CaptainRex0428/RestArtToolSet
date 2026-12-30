@@ -9,7 +9,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   sync_pack_resolve:'Sync · 核对继承规则',sync_contribution_status:'Sync · 查看本机提案',sync_contribution_apply:'Sync · 保存本机提案',sync_asset_apply:'Sync · 保存资产',keeper_finish:'Keeper · 整理项目记录',
   turing_capabilities:'MCP · 查看授权能力',turing_search:'MCP · 查询项目资料',turing_knowledge_preview:'MCP · 核对知识条目',turing_contribution_preview:'MCP · 查看项目改动',turing_asset_check:'MCP · 核对引用资产',turing_asset_preview:'MCP · 核对登记内容',sync_asset_status:'Sync · 查看资产',sync_asset_preview:'Sync · 核对资产',sync_contribution_preview:'Sync · 查看项目改动',
   keeper_design_preview:'Keeper · 核对设计记录',keeper_design_apply:'Keeper · 保存设计记录',keeper_design_context:'Keeper · 查询设计依据',
-  keeper_status:'Keeper · 查看状态',keeper_bind:'Keeper · 绑定项目',keeper_query:'Keeper · 查询项目记录',keeper_preview:'Keeper · 核对记录',keeper_apply:'Keeper · 保存项目记录',keeper_pause:'Keeper · 暂停',keeper_resume:'Keeper · 恢复',keeper_knowledge_query:'Keeper · 查询知识',keeper_knowledge_preview:'Keeper · 核对知识条目',keeper_knowledge_apply:'Keeper · 保存知识',
+  keeper_status:'Keeper · 查看状态',keeper_bind:'Keeper · 兼容旧版绑定',keeper_query:'Keeper · 查询项目记录',keeper_preview:'Keeper · 核对记录',keeper_apply:'Keeper · 保存项目记录',keeper_pause:'Keeper · 暂停',keeper_resume:'Keeper · 恢复',keeper_knowledge_query:'Keeper · 查询知识',keeper_knowledge_preview:'Keeper · 核对知识条目',keeper_knowledge_apply:'Keeper · 保存知识',
   sync_status:'Sync · 查看状态',sync_preview:'Sync · 查看索引变化',sync_apply:'Sync · 保存索引',sync_exchange_preview:'Sync · 核对交换内容',sync_exchange_apply:'Sync · 执行交换',sync_exchange_query:'Sync · 查询交换记录',sync_git_status:'Sync · 查看 Git 状态',sync_git_preview:'Sync · 核对待发布内容',sync_git_queue:'Sync · 加入发布队列',sync_git_cancel:'Sync · 取消待发',sync_git_run:'Sync · 执行 Git 同步',sync_git_query:'Sync · 查询已接收记录'
  }
  const names={structure:'保存整理偏好',settings:'保存设置',link:'关联本机项目',assign:'分配功能',authorize:'更改授权',remove:'移除管理关系',sync:'交换私有设置',restore:'恢复设置',rollback:'回退本机版本'}
@@ -416,6 +416,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   }
   const line=(title,checks)=>caption(title+' · '+([...new Set(checks.filter(Boolean))].join('，')||'已保存分配和授权，执行前仍需核验'))
   return '<div class="ws-preparation"><strong>项目准备检查</strong>'+
+   caption('项目只需关联一次。授权 Keeper 后，可分别查询各个有效目录。共用目录时，请按项目编号选择，记录和暂停状态各自保留。')+
    line('检索资料',[status('mcp','search')])+
    line('Distill 提取与保存',[status('distill','inspect'),status('distill','preview'),status('distill','apply')])+
    line('知识库读取',[!current.switches.knowledge&&'私有设置中未开启',!p.grants.includes('knowledge')&&'未授权知识同步',status('keeper','query'),status('keeper','knowledge_query'),status('sync','git_query')])+
@@ -452,7 +453,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   ]
   return block('自动任务检索',caption(reason)+caption('请在 Codex 核对 UserPromptSubmit 钩子是否已获信任。Manager 不能代为确认。')+
    '<details><summary>检查检索来源</summary>'+sources.map(([name,ok])=>caption(name+' · '+(ok?'已分配并授权':'请检查插件、分配和授权'))).join('')+
-   caption('技能需要 turing_skill_find 和 sync_skill_find。经验由 Distill 提供，工具由 Catalog 提供。知识库需要 Keeper、Sync 与知识授权，且项目绑定有效、未暂停。请在「知识库」里刷新本机镜像。')+'</details>')
+   caption('技能需要 turing_skill_find 和 sync_skill_find。经验由 Distill 提供，工具由 Catalog 提供。知识库需要 Keeper、Sync 与知识授权，且所选项目和目录有效、未暂停。请在「知识库」里刷新本机镜像。')+'</details>')
  }
  function structureOptions(p){
   return ['distill','catalog'].map(k=>{
@@ -505,7 +506,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    '<details '+(manual?'open':'')+'><summary>手动导入项目列表</summary><label>粘贴 list_projects 返回的 JSON<textarea id="wsPaste" rows="4" placeholder="schemaVersion 2 · projects"></textarea></label>'+button('import','读取列表')+'</details>')
   const unbound=unlinkedProjects()
   const p=selected()
-  const association=p=>!p.linked?'待关联':'已关联 · '+(p.grants.length?'已授权 '+p.grants.length+' 项':'未授权')
+  const association=p=>p.availableRootIndexes?.length?'部分目录不可用':!p.linked?'待关联':'已关联 · '+(p.grants.length?'已授权 '+p.grants.length+' 项':'未授权')
   const overlap=p=>{
    const normal=r=>r.replaceAll(String.fromCharCode(92),'/').replace(/\/$/,'').toLowerCase()
    return current.projects.filter(q=>q!==p&&q.roots.some(r=>p.roots.some(t=>{
@@ -524,7 +525,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   if(p){
    const roots=p.roots.map(root=>'<div class="ws-root">'+esc(root)+'</div>').join('')
    const shared=overlap(p)
-   const guide=!linking&&p.linked?preparation(p):''
+   const guide=!linking&&p.linked?preparation(p):p.availableRootIndexes?.length?caption('可继续查询已授权的有效目录。请核对其他目录后再更改授权或整理项目。'):''
    const archiveHint=p.relinkId?'侧栏编号已变化。有一个候选项目的目录完全相同，请核对后再决定是否更换关联。':p.sidebarStatus==='archived'?'Codex 已归档。请在 Codex 恢复。':p.sidebarStatus==='absent'?'在 Codex 侧栏找不到这个编号。可核对目录后更换关联。':p.sidebarStatus==='unknown'?'无法确认 Codex 侧栏状态。':''
    const archiveAction=p.localArchived?button('archive','取消本机归档'):p.sidebarStatus==='archived'?'':button('archive','在本机归档')
    right=block(p.name,'<strong>'+association(p)+'</strong>'+guide+caption('稳定编号 · '+p.projectId)+caption('本机侧边栏编号 · '+(p.sidebarId||'待关联'))+roots+
@@ -538,7 +539,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
      caption('使用业务技能请勾选「使用已分配的功能包与单项」。使用 Turing MCP 时，勾选「统一调用已授权的项目能力」和目标插件。内容默认留在项目里，明确要求后才会入库。公开发布需逐条确认。')+saveControls('authorize','保存授权','wsGrantDraft'),'wsPermissions')
     right+=packagesPanel.render(p,packs)+structurePanel(p)+automation(p)
    }
-   if(!linking&&p.grants.includes('keeper')&&p.roots.length){
+   if(!linking&&p.grants.includes('keeper')&&p.roots.length&&(p.linked||p.availableRootIndexes?.length)){
     right+=block('查找项目知识',select('wsSearchRoot','查询范围',[['-1','全部目录'],...p.roots.map((r,i)=>[String(i),r])],'-1')+
      '<div class="ws-row"><input id="wsQuery" maxlength="200" placeholder="输入关键词，留空看最新记录" aria-label="查找项目知识">'+button('search','查找')+'</div>'+
      caption('每个目录分别列出结果。跨目录每页各显示一条，同编号不合并。写入时请在上方选择具体目录。')+'<div id="wsResult"></div>')
@@ -1029,7 +1030,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   if(!lastSearch||lastSearch.query!==query||lastSearch.index!==index||lastSearch.id!==chosen)offset=0
   const result=await api('search',{projectId:chosen,query,index,offset})
   lastSearch={query,index,id:chosen,offset}
-  const statuses={missing:'目录不可用',unbound:'尚未绑定 Keeper',paused:'已暂停',unavailable:'暂时无法读取'}
+  const statuses={missing:'目录不可用',unbound:'请核对项目关联、目录和 Keeper 版本',paused:'已暂停',unavailable:'暂时无法读取'}
   $('wsResult').innerHTML=result.roots.map(r=>{
    const d=r.result
    const heading='<h4>'+esc(r.root)+'</h4>'

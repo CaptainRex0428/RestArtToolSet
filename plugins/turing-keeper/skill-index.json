@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-keeper",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "skills": [
     {
       "skillId": "keeper-design-context",
       "entry": "SKILL.md",
       "description": "规划或修改已授权项目的功能前，用 Turing Keeper 查找相关设计决策。适用于「继续上次设计」「为什么这样设计」「修改前查项目约束」。不处理普通问答、无关工作或新决策记录。",
-      "fingerprint": "4e716b7ff01008614715af6b4642c249d2507fee825ad0d3ba6bf7963a4ceeb3",
+      "fingerprint": "8a66f8c001fa6f38fb0adb83f93ecf1621b6d7db695e8dbcdfe7e59da74daad8",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 2780,
-          "sha256": "3ca962d55ab995fe8e2ef8ba990d2dd80f7e8a48c6e36837a58a1ce68d8e39c3",
+          "bytes": 2824,
+          "sha256": "426cf81d25d4d2c44e0d125a3a1d62af4d316b6b110fe7a430c9c4b7b3586618",
           "links": []
         }
       ]
@@ -21,12 +21,12 @@
       "skillId": "keeper-design-distill",
       "entry": "SKILL.md",
       "description": "用 Turing Keeper 从选定的项目资料中提炼或复核设计决策与架构。适用于「提炼项目设计」「整理模块决策」「检查设计是否过时」。不处理日常进度记录或只查询本次任务背景的请求。",
-      "fingerprint": "aa4709f6a19e4528786db94ded2a6d85b441e4b9bed540284660b6cd37528074",
+      "fingerprint": "47d9aeeb23c38889bc2ffbe4d4e6d7988e354ccf7674891623f8da1711289a9b",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 3935,
-          "sha256": "37503a0b385858621d171b6f02bff2fdfcc2af09a791993f8dcdbe15b532f8d8",
+          "bytes": 3971,
+          "sha256": "ac95fe8ef09a4caebfe2fd64232cbcf77ede4a56fd459e5ba2404970fa652ed6",
           "links": []
         }
       ]
@@ -35,12 +35,12 @@
       "skillId": "turing-keeper",
       "entry": "SKILL.md",
       "description": "用 Turing Keeper 辅助决策，比较方案、核对依据、整理定稿。按需保留项目私有笔记。用户明确指定某条定稿要放进自己的知识库后，协调 Turing MCP 与 Sync 交接并核对回执。也可检查运行环境。普通聊天、原始素材、操作流水不收录。",
-      "fingerprint": "66225afe188b0f0e2def9d3c944d53a52f18f6e7e1d28dfcce78e9ba2c336af2",
+      "fingerprint": "c151e0998cd32a5f8b407b8b5a8167ad99810a707b5e0fe0bebe485662bc81b4",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 5283,
-          "sha256": "ae619f344d02ad7ba3f1e4855ca4035bfdc4540ee1751cd00079ccd2f28048f1",
+          "bytes": 5436,
+          "sha256": "4f4c43e0bc5d662886e5091652719590f339f67beef258c67fc837f4af921037",
           "links": [
             {
               "label": "定稿交接与回执",
@@ -50,8 +50,8 @@
         },
         {
           "path": "references/handoff.md",
-          "bytes": 3593,
-          "sha256": "bab0fc4c42dc02631829ee00b51088436e50c017477b63826bd9143421e91ff8",
+          "bytes": 3599,
+          "sha256": "e457964272045adf65e70fa4ac5015d0440a85acf72df287ace70d3ce2b973e1",
           "links": []
         }
       ]

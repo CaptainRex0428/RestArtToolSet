@@ -1,4 +1,4 @@
-# Turing MCP 0.5.0
+# Turing MCP 0.5.1
 
 在 RestArtToolSet 里找到 Turing MCP，点击「＋」。安装后新开一个 Codex 任务，试着问「用 Turing MCP 看看本机装了哪些插件」。单独安装时可以检查本机安装状态。要查设计和笔记，请再安装 Keeper。要查询本机资源索引、检查资产或提议修改通用技能，请再安装 Sync。
 
@@ -48,7 +48,7 @@
 | `assets` | 已授权资产，允许 `turing_asset_check` 和 `sync_asset_status`。多目录项目不会自动扩大查询范围 |
 | `tools` | 已授权 Catalog 的 `catalog_status`。命中目录不代表软件已经安装 |
 | `experience` | 已授权 `distill_search`。项目方向只用于分类，不能当作已发布技能调用 |
-| `notes`、`knowledge`、`design` | 已绑定 Keeper，允许相应查询。设计依据还需 `keeper_knowledge_query` |
+| `notes`、`knowledge`、`design` | 项目已关联，Keeper 已获相应查询授权。设计依据还需 `keeper_knowledge_query` |
 | `hub`、`exchange` | 本机已开启知识同步，已授权本项目的知识、Keeper 和 Sync，允许 `keeper_query`、`keeper_knowledge_query` 及对应的 `sync_git_query` 或 `sync_exchange_query` |
 
 以眼睛渲染为例。先搜「眼睛」，同时查看 `results.solutions` 和 `results.hub`。比较每套方案的目标、特性和适用条件。选定后用同一个项目、目录和主题查询，传 `sources: ["solutions"]`、`pluginId` 和 `solutionId`。核对返回的版本、正文、来源和限制。需要源码时，在同一次精确查询中加上 `resource`，例如 `highlight.mjs`。一次只读 `files` 列出的一个已登记附件，返回原文和校验值。查不到某个包时先核对项目分配、启用状态、版本锁定和索引。不要运行命中的脚本。
@@ -64,7 +64,7 @@
 
 ## 先选工程
 
-打开 Turing Manager，选择侧边栏项目。给这个项目分配 Turing MCP 和需要调用的插件，再分别授予本机权限。使用 Keeper 时，还要先绑定目标目录。暂停、撤权或排除某项操作后，Turing MCP 也不能代为执行。
+打开 Turing Manager，选择侧边栏项目。给这个项目分配 Turing MCP 和需要调用的插件，再分别授予本机权限。Keeper 0.4.6 会自动识别该项目的各个有效目录。若多个项目共用目录，请传入目标项目的固定编号。记录按项目和目录分别保存。暂停、撤权或排除某项操作后，Turing MCP 也不能代为执行。
 
 工具会检查本机市场来源、插件缓存、版本要求和项目授权，再由 Codex 命令行核对目标目录里实际生效的插件开关。无法确认时会停止。支持 Node.js 22.13.0 或更高正式版。工程调用还需要可用的 Codex 命令行。请在设置生效后打开新任务。
 
@@ -115,7 +115,7 @@ Turing MCP 不提供写入、安装、上传或任意命令执行工具。拿到
 - `MISSING` 或 `UNVERIFIED` 时，在 Manager 中核对市场、版本和安装状态。
 - `CODEX_CLI_REQUIRED` 或 `CODEX_STATE_UNKNOWN` 时，先核对 Codex 命令行能否在目标项目读取插件状态。
 - `DISABLED`、`PACKAGE_NOT_ASSIGNED` 或 `GRANT_REQUIRED` 时，先确认选对工程，再检查原生开关和项目授权。
-- `PAUSED`、`BIND_REQUIRED` 时，核对 Keeper 的暂停状态和绑定目录。
+- `PAUSED`、`BIND_REQUIRED` 时，核对项目编号、目录、Keeper 版本和暂停状态。
 - `TIMEOUT` 或 `STALE_AUTHORIZATION` 时，重新核对环境和范围。之前的结果无法证明现在仍有权限。
 
 本插件通过选定的工程编号和目录检查授权，无法识别用户在桌面上正看着哪个侧边栏项目。它也不能限制其他插件或用户自行执行的操作。

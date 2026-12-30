@@ -76,9 +76,11 @@ function remoteDocument(data) {
 function status(s){
   const {revision,switches,preferences,target,hidden,unmanaged,tombstones,pending}=s
   const projects=s.projects.map(({epoch,structurePolicy,...p})=>{
-    const linked=p.linked&&p.roots.every(r=>{try{return canonical(r)===r}catch{return false}})
+    // A partial project remains ineligible for whole-project writes. Keep root indexes stable for scoped Keeper reads.
+    const availableRootIndexes=p.linked?p.roots.flatMap((r,i)=>{try{return canonical(r)===r?[i]:[]}catch{return []}}):[]
+    const linked=p.linked&&availableRootIndexes.length===p.roots.length
     const {stamp,...structure}=structureStatus(s,{...p,linked,epoch,structurePolicy})
-    return {...p,linked,structure}
+    return {...p,linked,structure,...(p.linked&&!linked?{availableRootIndexes}:{})}
   })
   return {revision,switches,preferences,target,projects,hidden,unmanaged,tombstones,pending,
     remoteVersion:s.base.version,history:s.history.map(({snapshot,...h})=>h)}

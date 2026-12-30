@@ -316,7 +316,7 @@ export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{},disco
    check(p?.roots.length&&p.grants.includes('keeper')&&index<p.roots.length,'ACCESS')
    const tool=runtime('keeper')
    check(tool&&(/^0\.4\.\d+$/.test(tool.version)||/^0\.3\.\d+$/.test(tool.version)&&Number(tool.version.split('.')[2])>=2),'COMPAT')
-   const root=p.roots[Math.max(0,index)]
+   const root=p.roots[index===-1?(p.availableRootIndexes?.[0]??0):index]
    const body={projectId,root,query,offset,limit:index===-1?1:8}
    if(index===-1)body.allRoots=true
    const reply=JSON.parse(await cli(process.execPath,[tool.file,'knowledge_query'],body))

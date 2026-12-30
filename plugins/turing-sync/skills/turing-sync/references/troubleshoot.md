@@ -14,7 +14,7 @@
 ## 换电脑
 
 1. 重新安装需要的插件。设置本机 `DEV_ROOT` 和 `TOOLS_ROOT`，不照搬旧盘符。私有设置恢复可以带回偏好和项目分配清单，不能代替安装、取回项目文件、迁移凭据或授权。
-2. 在 Manager 确认同一项目编号，关联新设备上的实际目录。缺少目录时保持待关联，不自动新建或匹配同名项目。按需重新分配、授权、绑定 Keeper，核对暂停状态。
+2. 在 Manager 确认同一项目编号，关联新设备上的实际目录。缺少目录时保持待关联，不自动新建或匹配同名项目。按需重新分配并授权。Keeper 0.4.6 沿用项目关联，请核对每个目录的暂停状态。
 3. 用[同一知识库目标](providers.md)并在本机重新配置认证。确认后先刷新镜像，再用准确的项目编号检索。镜像不会恢复私有笔记，也不能替代原设备的推送回执。切换地址或密钥可能产生新的配置标识，不能复制旧队列或沿用原批准。
 
 ## 遇到问题先看哪一步
@@ -22,7 +22,7 @@
 | 现象 | 检查和处理 |
 | --- | --- |
 | 找不到搭建手册 | 核对 Sync ≥ 0.8.2、项目分配、授权和启用状态。新开任务，用 `sync_skill_find` 或 `turing_skill_find` 传项目范围、`pluginId=turing-sync`、`query=搭建知识库`，只打开本包返回的路径。 |
-| `PROJECT_ID_REQUIRED`、`PROJECT_NOT_AUTHORIZED`、`KNOWLEDGE_NOT_AUTHORIZED` | 不猜编号，也不换项目重试。核对侧边栏项目、本机目录、Keeper 绑定、知识开关以及各项操作授权。 |
+| `PROJECT_ID_REQUIRED`、`PROJECT_NOT_AUTHORIZED`、`KNOWLEDGE_NOT_AUTHORIZED` | 不猜编号，也不换项目重试。核对侧边栏项目、本机目录、Keeper 版本和暂停状态、知识开关以及各项操作授权。 |
 | `configured=false` 或 `HUB_NOT_CONFIGURED` | 回到 Manager 核对所选服务和目标。没有默认仓库。更换目标后重做预览。 |
 | 显示 `indexStatus=unchecked` | 已读到 Git 分支。如需核实索引，获准后再做完整检查。个人站默认分支的镜像刷新读取网站上的 `/hub/index.json`，网站和 Git 的连接要分开排查。 |
 | `GIT_PROBE_TIMEOUT`、`GIT_FETCH_TIMEOUT` | 前者发生在读取远端分支时，检查主机与网络。后者发生在下载分支历史时，核对网络和仓库大小。只查连接可用 `connectionOnly=true`。 |

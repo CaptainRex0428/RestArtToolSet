@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.11.2",
+  "version": "0.11.3",
   "skills": [
     {
       "skillId": "turing-sync",
       "entry": "SKILL.md",
       "description": "在用户要求搭建知识库、开发知识库网站、复用网页模板、检索建库经验、设计索引与关系图、接入已有网站、配置 GitHub、GitLab、自建 Git SSH、WebDAV、本机或挂载目录、SMB、SFTP 或兼容的 HTTPS API、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。",
-      "fingerprint": "1400f5f7a3d236069aa8ad4ad8d38dd5e48c0cf890c9368c4be2725d009e6646",
+      "fingerprint": "28c64292bedd84266555428432ee8ef86a7918ab1fbd2877881189ee533e3160",
       "files": [
         {
           "path": "SKILL.md",
@@ -143,7 +143,7 @@
         {
           "path": "references/kit.md",
           "bytes": 3416,
-          "sha256": "1af83d97f25a16ec030a0d069a972f92dd2b70ce05b85175ace88961fcfdfe3d",
+          "sha256": "8c65fb12a47d61e8e7ce5a893f08413efbe694e7768b217abcb65ab1953d1729",
           "links": [
             {
               "label": "站点改造",
@@ -172,8 +172,8 @@
         },
         {
           "path": "references/publish.md",
-          "bytes": 7967,
-          "sha256": "3f0919164591eeb4340bc6bdbb20dcad8346e7b4b5b5d3d78d3a813db9869920",
+          "bytes": 8029,
+          "sha256": "3ccd272b0a96cf1d1f9cf5ae49b35d4530c2fe83082bf413793b79325a55df5e",
           "links": [
             {
               "label": "接入目标",
@@ -206,8 +206,8 @@
         },
         {
           "path": "references/troubleshoot.md",
-          "bytes": 6082,
-          "sha256": "974e3e1dd90c6767fc7d4c76fda552f546d29261b6f9af992fefb1ff32175d99",
+          "bytes": 6133,
+          "sha256": "ee0528cc2b44b8cf7a7af4754464ef4d6078247ebe0dc900dabca5dfbbc87789",
           "links": [
             {
               "label": "建库经验索引",

@@ -49,7 +49,6 @@ async function fixture(t,managed=true){
   if(managed){
     await link(projectId,root)
     await grant()
-    run('bind')
   }
   return {dir,root,local,base,run,preview,save,read}
 }
@@ -151,8 +150,12 @@ test('design uses an explicit authorized root, an active binding and both operat
 
 test('a design draft checks scope, cited lines and byte changes, never persisting source or sharing via knowledge',async t=>{
   const {root,base,local,run,preview,read}=await fixture(t)
-  const state=()=>fs.readFileSync(path.join(base,fs.readdirSync(base)[0]),'utf8')
+  const state=()=>{
+    const files=fs.existsSync(base)?fs.readdirSync(base):[]
+    return files.length?fs.readFileSync(path.join(base,files[0]),'utf8'):null
+  }
   const before=state()
+  assert.equal(before,null)
   const p=preview()
   assert.equal(p.previous,null)
   assert.equal(p.item.visibility,'private')

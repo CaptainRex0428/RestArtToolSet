@@ -17,11 +17,11 @@ Use the turing_keeper MCP tools or the package CLI described in ../../README.md.
 
 For managed sidebar projects include the exact projectId and authorized root on every operation. A shared path alone cannot identify a project. On denial, stop and ask for project selection or configuration review. Never fall back to an older plugin. For an explicit project-wide search pass allRoots=true with query or knowledge_query. Keep root labels and unavailable statuses separate. Always select a single evidence root for writes.
 
-1. Use the current project’s exact absolute directory as root. Run keeper_status. Never guess the project from its name. Bind only when explicitly requested, with a stable projectId. Never auto-resume a paused project.
+1. Use the current project’s exact absolute directory as root. Use keeper_status if authorized. A managed assignment covers all mapped roots and requires no separate keeper_bind or status grant for an authorized query. Select the project ID when roots overlap. Only unmanaged legacy directories need explicit enrollment. Never auto-resume a paused project.
 2. Retrieve relevant entries with keeper_query. Search by task, topic or file. Distinguish previous observations, current verification and actual user decisions. Check current evidence before relying on earlier notes.
 3. Work stays in the project. Do not propose recording a routine edit. When the user requests a local note, use kind=note with a short sanitized summary, even without a file. For a requested milestone use one to eight existing project-relative files. No raw chats, sensitive material or absolute paths. Keep eventId stable across retries.
 4. Run keeper_preview. If unchanged, finish. Show the exact project, event, files and revision. Obtain explicit approval for that specific entry before keeper_apply. Pass the same root and record fields, previewId, expiresAt and confirm=true. A changed or expired preview needs a fresh preview and fresh approval.
-5. Check status and read back by eventId. Report the actual outcome. Use keeper_pause and keeper_resume only at user request. No remote sync or background writing.
+5. If authorized, check status and read back by eventId. Report the actual outcome. Use keeper_pause and keeper_resume only at user request. No remote sync or background writing.
 
 ## Once at wrap-up
 

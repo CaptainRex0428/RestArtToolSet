@@ -71,7 +71,7 @@ test('first association activates local allow-list; fresh, hidden, rollback and 
   assert.equal((await status()).strict,true)
   await save(authorize('A',...plugins))
   assert.equal((await status()).projects[0].sync,true)
-  assert.equal(keeper('status',input('A',a)).bound,false)
+  assert.equal(keeper('status',input('A',a)).initialized,false)
   const denied=root=>{
     assert.throws(()=>run('preview',{root}),/PROJECT_NOT_AUTHORIZED|outside project/)
     assert.throws(()=>keeper('status',{root}),/PROJECT_NOT_AUTHORIZED/)
@@ -170,7 +170,7 @@ test('shared or nested roots refuse native overrides; inventory and proposals do
   assert.deepEqual(info.targets[0].projectIds.sort(),['A','B','C'])
   assert.throws(()=>keeper('status',{root:a}),/PROJECT_ID_REQUIRED/)
   assert.throws(()=>keeper('status',input('C',a)),/NOT_AUTHORIZED/)
-  assert.equal(keeper('status',input('A',a)).bound,false)
+  assert.equal(keeper('status',input('A',a)).initialized,false)
   await assert.rejects(preview(project(a,'C')),/SCOPE_OVERLAP/)
 })
 

@@ -11,7 +11,7 @@ Use this workflow only for an explicit design review, initial design capture or 
 
 ## Establish scope
 
-Work locally through the bundled Keeper MCP or its CLI. Every request needs the selected sidebar project's stable `projectId` and one authorized absolute `root`. Require an active Keeper binding and current access. Never guess between shared directories, enroll, resume or increase permissions. If denied, stop and point to Manager project settings. Do not open chats or send data to other services.
+Work locally through the bundled Keeper MCP or its CLI. Every request needs the selected sidebar project's stable `projectId` and one authorized absolute `root`. Use the current Manager mapping and Keeper authorization. No separate binding is needed. Never guess between shared directories, enroll, resume or increase permissions. If denied, stop and point to Manager project settings. Do not open chats or send data to other services.
 
 - For `files`, use only the files the user specified. Do not walk their parent.
 - For `feature`, choose the smallest approved set of files for that module. Separate evidence for unrelated modules.

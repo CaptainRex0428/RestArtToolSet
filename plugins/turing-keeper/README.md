@@ -1,14 +1,18 @@
-# Turing Keeper 0.4.5
+# Turing Keeper 0.4.6
 
 Keeper 帮你比较方案，核对证据，把决定、理由和适用范围整理成一份定稿。只想讨论时直接提问即可，默认不保存聊天、原始素材或操作流水。要在项目里留一笔，先看预览再确认。要把定稿放进自己的知识库，请点明是哪一条。Turing MCP 可协调预览和查询，Sync 负责按授权推送。
 
-首次关联侧边栏项目后，默认只允许已授权项目使用 Keeper。尚未接入管理的旧环境仍可按目录记事。只有编号、目录都相同，才能沿用旧绑定。移动目录后请重新关联，历史不会自动迁移。
+在 Manager 里关联一次项目，分配 Keeper 并授予本机权限，项目下的有效目录就都能使用。查看状态、查询和预览不会创建记录。首次确认保存时，Keeper 才在本机写入这条记录。
 
 ## 查询一个侧栏项目
 
-调用 `keeper_query` 或 `keeper_knowledge_query` 时传入 `projectId` 和 `root`，默认只查选定目录。加上 `allRoots: true` 可以查这个项目的全部授权目录。结果按目录分组，同名条目分开显示。某个目录丢失、暂停或尚未绑定时，其他目录的记录仍可查看。写入时一次只选一个目录。
+调用 `keeper_query` 或 `keeper_knowledge_query` 时传入 `projectId` 和 `root`，默认只查选定目录。加上 `allRoots: true` 可以查这个项目的全部授权目录。结果按目录分组，同名条目分开显示。新目录显示零条记录。某个目录丢失或暂停时，其他目录的记录仍可查看。写入时一次只选一个目录。
 
-同一路径被多个项目使用过时，须指明项目编号。只读 Hook 无法判断你选的是哪一个项目时，会保持静默。项目暂停管理、取消授权或被移除后，旧目录不能绕过项目授权。请先升级 Keeper 和 Sync，让它们读取同一份本机 Sync 设置。
+两个项目可以共用同一个文件夹。遇到这种情况，先选择项目，Keeper 会沿用该项目在这个目录里的记录和暂停状态。两边的授权与记录各自独立。只读 Hook 无法判断你选的是哪一个项目时，会保持静默。项目暂停管理、取消授权或被移除后，旧目录不能绕过项目授权。请先升级 Keeper 和 Sync，让它们读取同一份本机 Sync 设置。
+
+用 `keeper_status` 查看当前项目编号、登记目录数 `rootCount`、本机可用目录数 `availableRoots` 和目录是否共用 `sharedRoot`。已授权目录即使没有记录，也会显示 `bound: true` 和 `initialized: false`。换机后请核对本机路径和授权。只有项目编号与目录都匹配才沿用旧库。两份库同时匹配时，先核对冲突，Keeper 不会自动迁移或合并。
+
+旧版未纳管目录仍可按明确要求调用 `keeper_bind`。已纳管的项目无需这一步，也不必单独授予该操作。
 
 ## 工具检查
 
@@ -18,11 +22,11 @@ Keeper 帮你比较方案，核对证据，把决定、理由和适用范围整�
 
 ## 在 Codex 里使用
 
-安装后打开新任务，明确提出「把当前项目绑定到 Turing Keeper，项目编号为 demo」。需要回顾时，可以问「用 Turing Keeper 找出提到 README.md 的测试记录」。保存时，请先检查预览中的项目、摘要和文件，再确认这一次写入。
+安装后打开新任务，选中已授权的项目。需要回顾时，可以问「用 Turing Keeper 找出提到 README.md 的测试记录」。保存时，请先检查预览中的项目、摘要和文件，再确认这一次写入。
 
 ## 记录和查阅设计决定
 
-先在 Manager 里关联侧边栏项目，分配 Keeper 并授予本机权限，再绑定要使用的目录。设计记录只存在本机，无需开启知识同步。每次操作都要指定一个项目编号 `projectId` 和一个已授权目录 `root`，不支持跨目录查询。
+在已授权的项目中选定本次使用的目录。设计记录只存在本机，无需开启知识同步。每次操作都要指定一个项目编号 `projectId` 和一个已授权目录 `root`，不支持跨目录查询。
 
 | 想做什么 | 可以这样说 | 使用的技能 |
 | --- | --- | --- |
@@ -51,15 +55,15 @@ Keeper 帮你比较方案，核对证据，把决定、理由和适用范围整�
 
 公开前还要在 Sync 单独核对目标、条目和版本，批准后才能排队。推送后用 `sync_git_status` 核对 `projectId`、`root`、`profile`、`knowledgeId`、`version` 和 `contentId`。只有回执匹配且 `verified=true`、`status=pushed`、`pushed=true` 才说明这次推送成功。`already_present` 表示核实时目标已有同一版。待审、排队或本机写入都不能证明已入库。回执缺失、过期或结果不明时，先核对，不重复发送。详见[定稿交接与回执](skills/turing-keeper/references/handoff.md)。
 
-先绑定当前项目。你可以说「把这个展览导览的想法存进灵感库，只放本机」。助手会整理标题、摘要和正文，给你看预览。你也可以只填资料出处。已有文件的测试记录仍可用原来的 `preview` 和 `apply`。
+先选好当前项目。你可以说「把这个展览导览的想法存进灵感库，只放本机」。助手会整理标题、摘要和正文，给你看预览。你也可以只填资料出处。已有文件的测试记录仍可用原来的 `preview` 和 `apply`。
 
-在本插件目录里，先运行下方命令行示例中定义函数及绑定项目的部分，再试以下操作。PowerShell 需使用 UTF-8 标准输入。
+在本插件目录里，先运行下方命令行示例中定义函数及选择项目的部分，再试以下操作。PowerShell 需使用 UTF-8 标准输入。
 
 ```powershell
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 node ./keeper.mjs knowledge_catalog
 $idea = @{
-  root=$project; knowledgeRequested=$true; knowledgeId='map-idea'; version=1
+  root=$project; projectId='demo'; knowledgeRequested=$true; knowledgeId='map-idea'; version=1
   title='手绘导览'; summary='用观众的路线讲故事'; body='先画一张草图，标出观众停留的位置。'
   section='灵感库'; scenario='设计与创作'; assetType='知识与规范'
   validation='inspiration'
@@ -73,7 +77,7 @@ $draft | ConvertTo-Json -Depth 8
 ```powershell
 $save = $idea + @{previewId=$draft.previewId; expiresAt=$draft.expiresAt; confirm=$true}
 Invoke-TuringKeeperLocal knowledge_apply $save
-Invoke-TuringKeeperLocal knowledge_query @{root=$project; section='灵感库'; query='路线'}
+Invoke-TuringKeeperLocal knowledge_query @{root=$project; projectId='demo'; section='灵感库'; query='路线'}
 ```
 
 - `knowledge_catalog` 列出分类和状态。标题最多 120 字符，摘要 500，正文 6000，来源 1024。正文和来源至少填一项。需要链接时请在来源里填写不含登录信息、参数或锚点的 HTTPS 地址。引用不会触发下载。
@@ -86,14 +90,14 @@ Invoke-TuringKeeperLocal knowledge_query @{root=$project; section='灵感库'; q
 
 ## 自动提醒
 
-先在 Codex 中审阅并信任 Hook。未绑定、当前目录与绑定目录不符或暂停时，两个 Hook 都保持静默。不开启 Hook 也能用 MCP 或命令行。
+先在 Codex 中审阅并信任 Hook。无法确定项目、无权查看状态或当前目录已暂停时，两个 Hook 都保持静默。不开启 Hook 也能用 MCP 或命令行。
 
 | 触发时机 | Keeper 的操作 |
 | --- | --- |
 | `UserPromptSubmit` | 提醒助手按需查阅本项目的记录，不把历史内容直接插入对话。 |
 | `PostToolUse` | 仅匹配本插件的 `keeper_bind`。绑定结果与本机项目、目录、修订号一致后，提醒助手可以查询。 |
 
-普通完成消息不会触发续轮。已绑定的项目里，助手只在收尾发现原创、已验证、能用于其他项目的实质经验时调用 `keeper_finish`。它会核对证据文件、验证结果和另一处用途。符合条件的新经验合并成一次询问。你可以直接说「仅留项目」或「这次不建议」。设 `TURING_KEEPER_SUGGESTIONS=0` 可关闭这类建议。
+普通完成消息不会触发续轮。已授权的项目里，助手只在收尾发现原创、已验证、能用于其他项目的实质经验时调用 `keeper_finish`。它会核对证据文件、验证结果和另一处用途。符合条件的新经验合并成一次询问。你可以直接说「仅留项目」或「这次不建议」。设 `TURING_KEEPER_SUGGESTIONS=0` 可关闭这类建议。
 
 去重只在本机保存轮次和摘要的指纹。同一个受管项目的不同目录共用一份，换个会话也不会重复询问相同摘要。改写摘要可能再次触发。助手负责判断经验是否原创、验证是否充分，程序检查字段和文件，无法代替实际测试。
 
@@ -101,17 +105,17 @@ Hook 不打开会话文件，不保存聊天，也不会执行 `keeper_apply`。
 
 ## 命令行试用
 
-在本插件目录运行以下 PowerShell 7 示例，需要 Node.js 22.13 或更新版本。请把 `$project` 和 `demo` 改成目标目录和项目编号，并准备好该目录下的 `README.md`。绑定会在本机创建记录文件。
+在本插件目录运行以下 PowerShell 7 示例，需要 Node.js 22.13 或更新版本。请把 `$project` 和 `demo` 改成目标目录和项目编号，并准备好该目录下的 `README.md`。本例使用已在 Manager 中关联并授权的项目。
 
 ```powershell
-$project = $PWD.Path
-$base = @{root=$project}
-$entry = @{root=$project; eventId='demo-01'; kind='test'; summary='Reviewed the README'; evidence=@('README.md')}
+$project = 'C:\Projects\demo'
+$base = @{root=$project; projectId='demo'}
+$entry = @{root=$project; projectId='demo'; eventId='demo-01'; kind='test'; summary='Reviewed the README'; evidence=@('README.md')}
 function Invoke-TuringKeeperLocal([string]$Action, [hashtable]$Fields) {
     $Fields | ConvertTo-Json -Compress | node ./keeper.mjs $Action
     if ($LASTEXITCODE -ne 0) { throw 'Keeper failed' }
 }
-Invoke-TuringKeeperLocal bind @{root=$project; projectId='demo'}
+Invoke-TuringKeeperLocal status $base
 $review = Invoke-TuringKeeperLocal preview $entry | ConvertFrom-Json
 $review | ConvertTo-Json -Depth 5
 ```
@@ -121,7 +125,7 @@ $review | ConvertTo-Json -Depth 5
 ```powershell
 $approval = $entry + @{confirm=$true; expiresAt=$review.expiresAt; previewId=$review.previewId}
 Invoke-TuringKeeperLocal apply $approval
-Invoke-TuringKeeperLocal query @{root=$project; query='demo-01'}
+Invoke-TuringKeeperLocal query @{root=$project; projectId='demo'; query='demo-01'}
 Invoke-TuringKeeperLocal status $base
 ```
 

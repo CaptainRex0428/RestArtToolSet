@@ -1,4 +1,5 @@
 import {rank,documentText} from './task-match.mjs'
+import {assertKeeperSource} from './keeper-store.mjs'
 import {projectScope} from './project-policy.mjs'
 import {canonicalKnowledge,validKnowledge,latestKnowledge,contentId} from './knowledge-contract.mjs'
 import fs from 'node:fs'
@@ -93,9 +94,12 @@ export function approvedSource(o,publicOnly=true) {
   const keeper = directory(process.env.TURING_KEEPER_HOME || path.join(os.homedir(),'.turing/toolset/keeper'))
   check(!inside(root,sync) && !inside(root,keeper),'Local stores must be outside the project')
   const scope=projectScope(root,projectId,'knowledge')
-  const binding = JSON.parse(read(path.join(keeper,scope.keeperKey+'.json')))
+  if(scope.managed)assertKeeperSource(keeper,root,scope)
+  const file=path.join(keeper,scope.keeperKey+'.json')
+  const virtual=scope.managed&&!stat(file)
+  const binding=virtual?{schema:1,projectId,paused:false,revision:0,records:[]}:JSON.parse(read(file))
   check(binding.schema===1 && binding.projectId===projectId && binding.paused===false &&
-    Array.isArray(binding.records) && Number.isSafeInteger(binding.revision),'Need a matching, active Keeper binding')
+    Array.isArray(binding.records) && Number.isSafeInteger(binding.revision) && (virtual||binding.revision>=1),'Need a matching, active Keeper binding')
   const local = new Map()
   const excludedEvents = new Set()
   let skipped = 0

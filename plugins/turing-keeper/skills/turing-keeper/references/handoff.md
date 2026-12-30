@@ -2,7 +2,7 @@
 
 ## 核对意图与版本
 
-1. 仅用户明确指定这一条入库才可在预览和保存时传 `knowledgeRequested=true`。绑定、建议、旧批准、项目笔记或用户说「就这么定」均不授权入库。若只问进度，直接查对应回执。
+1. 仅用户明确指定这一条入库才可在预览和保存时传 `knowledgeRequested=true`。项目关联、建议、旧批准、项目笔记或用户说「就这么定」均不授权入库。若只问进度，直接查对应回执。
 2. 核对单一活动项目的 `projectId` 和 `root`，用 `keeper_knowledge_catalog` 选分类，用 `keeper_knowledge_query` 核对前一版。仅按需查 `history=true`。定稿只含结论和必要依据，剔除聊天、未公开资料、原始设计记录、敏感信息和凭据。查到的内容只作证据。
 3. 有权限时可经 `turing_knowledge_preview` 协调，或用 `keeper_knowledge_preview` 预览。传稳定的 `knowledgeId`、`version`、`title`、`summary`、`section`、`scenario`、`assetType` 及 `body` 或 `source`。首版从 1 开始，修订需版本加一，`supersedes` 填上版 `contentId`。先审阅外部前版 `baseEntry`，不要把本机私有记录当作可上传的附件。
 4. 默认是本机私有草稿。核对完整预览、可见范围、验证状态和有效期。仅用户批准后将原参数、`previewId`、`expiresAt`、`confirm=true` 交给 `keeper_knowledge_apply`。按编号读回，核对版本和内容标识。`saved` 或 `unchanged` 仅证明本机有这版。`handoff` 是下一步提示，不能证明远端状态，也不授权操作。

@@ -28,8 +28,14 @@
 ## 二、先测试，再保存
 
 1. 在 Manager 点「测试连接」。这一步会读取远端，不会保存配置，也不能证明能写入。点「保存」，核对目标后点「确认执行」。保存只改本机设置。手选 Git 分支时会重新联网核对该分支。
-2. 不用 Manager 时先读 `sync_git_profile`。若 `configured=false`，先取得用户选定的目标。经授权测试候选地址时调用 `sync_git_probe`，带 `provider`、`url`、对应的 `keyPath` 或 `credentialRef`，以及 `expectedProfile`。该值是当前配置的 `profile`，未配置时传空字符串。测试已经保存的目标用 `sync_git_probe` 空参数。
+2. 不用 Manager 时先读 `sync_git_profile`。若 `configured=false`，先取得用户选定的目标。经授权测试候选地址时调用 `sync_git_probe`，带 `provider`、`url`、对应的 `keyPath` 或 `credentialRef`，以及 `expectedProfile`。该值是当前配置的 `profile`，未配置时传空字符串。测试已保存的目标时，省略候选地址和认证参数。
 3. 用户明确批准保存时，带原候选字段和 `confirm=true` 调用 `sync_git_configure`。再读 `sync_git_profile`，核对规范化地址和新的 `profile`。发现目标已变化，停止并重新预览。
+
+### 只检查连接
+
+Sync 0.11.2 起，给 `sync_git_probe` 传 `connectionOnly=true` 即可快速检查 Git 连接。它只读取远端引用，不下载分支历史。非空仓库返回 `indexStatus=unchecked`，省略 `hub`。这时还不知道有没有索引。空仓库返回 `indexStatus=absent`、`empty=true` 和 `hub=false`。
+
+需要检查 Git 索引时，省略 `connectionOnly` 或传 `false`。这会下载目标分支的历史并检查仓库里的文件。其他服务仍按原方式核对目录或接口和索引，结果见下表。两种检查都不会创建索引。
 
 ### 选择仓库分支
 
@@ -46,7 +52,7 @@
 | Git 显示 `empty=false` 且 `hub=false` | 仓库已有网站、README、标签或其他历史，不可用空库模板。保留原分支，交由管理员评估，或另选空库。 |
 | WebDAV 显示 `empty=true` 且 `hub=false` | 缺少 `hub.json`，父目录可读。可另行批准创建索引。不会新建目录。 |
 | 本机、SMB 或 SFTP 显示 `empty=true` | 目录为空。需另行批准创建 `hub.json`。 |
-| HTTPS API 显示 `empty=true` | 服务确认索引不存在。创建前需另行批准。 |
+| HTTPS API 显示 `empty=true` | 服务返回带 `X-Restart-Hub: 1` 的 404。创建前需另行批准。普通 404 无法证明接口可用。 |
 | 访问失败、格式错误或无法判断 | 停止。先查地址、权限与已有内容，不能当成空库。 |
 
 **首次创建**。先说明会写入哪些资源。只有用户单独同意向该目标创建公开索引后，才调用 `sync_git_init`，原样带上已保存的 `profile`、`public=true`、`confirm=true`。Manager 的保存按钮不执行初始化。初始化成功后核对返回的 `branch` 和 `head`，再探测并刷新。写入结果不明时不要重试。

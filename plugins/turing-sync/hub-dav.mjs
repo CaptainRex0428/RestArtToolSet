@@ -85,7 +85,7 @@ function request(config,method='GET',conditions={},body,beforeSend=config.guard)
       let size=0
       res.on('data',chunk=>{
         size+=chunk.length
-        if(size>limit)req.destroy(Error('DAV_FORMAT'))
+        if(size>limit){reject(Error('DAV_FORMAT'));req.destroy(Error('DAV_FORMAT'))}
         else chunks.push(chunk)
       })
       res.on('error',fail)
@@ -109,7 +109,7 @@ function request(config,method='GET',conditions={},body,beforeSend=config.guard)
     req.on('error',fail)
     req.end(body)
   }).catch(err=>{
-    if(['DAV_CONFLICT','DAV_AUTH','DAV_TARGET','API_TARGET'].includes(err.message))throw err
+    if(['DAV_FORMAT','DAV_CONFLICT','DAV_AUTH','DAV_TARGET','API_TARGET'].includes(err.message))throw err
     throw Error('DAV_NETWORK')
   })
 }
@@ -126,8 +126,14 @@ async function read(config){
       '<D:propfind xmlns:D="DAV:"><D:prop><D:resourcetype/></D:prop></D:propfind>')
     const xml=parent.body.toString('utf8')
     check(parent.status===207&&xml.length<=65536&&!/<!/i.test(xml)&&
-      /<(?:[\w.-]+:)?collection\s*\/?>/i.test(xml)&&
-      /<(?:[\w.-]+:)?status>\s*HTTP\/[\d.]+ 200(?:\s|<)/i.test(xml),'DAV_DIRECTORY')
+      (xml.match(/<(?:[\w.-]+:)?response(?:\s|>)/gi)||[]).length===1,'DAV_DIRECTORY')
+    // A successful unrelated property must not mask a missing or denied collection.
+    const props=xml.split(/<(?:[\w.-]+:)?propstat(?:\s[^>]*)?>/i).slice(1)
+      .map(part=>part.split(/<\/(?:[\w.-]+:)?propstat>/i)[0])
+    const type=props.find(part=>/<(?:[\w.-]+:)?resourcetype(?:\s|>)/i.test(part))
+    check(!type||!/<(?:[\w.-]+:)?status>\s*HTTP\/[\d.]+ (?:401|403)(?:\s|<)/i.test(type),'DAV_AUTH')
+    check(type&&/<(?:[\w.-]+:)?collection(?:\s[^>]*)?\/?>/i.test(type)&&
+      /<(?:[\w.-]+:)?status>\s*HTTP\/[\d.]+ 200(?:\s|<)/i.test(type),'DAV_DIRECTORY')
     return null
   }
   check(result.status===200,'DAV_NETWORK')
@@ -166,6 +172,6 @@ export async function bootstrapDav(config){
 }
 export async function withDav(config,task){
   const prior=await read(config)
-  check(prior,'DAV_TARGET')
+  check(prior,'HUB_INDEX_MISSING')
   return task(prior.head,prior.items,async(items,guard)=>({head:await put(config,prior,items,guard),written:true}))
 }

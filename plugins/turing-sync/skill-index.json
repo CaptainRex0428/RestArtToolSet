@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "skills": [
     {
       "skillId": "turing-sync",
       "entry": "SKILL.md",
       "description": "在用户要求搭建知识库、开发知识库网站、复用网页模板、检索建库经验、设计索引与关系图、接入已有网站、配置 GitHub、GitLab、自建 Git SSH、WebDAV、本机或挂载目录、SMB、SFTP 或兼容的 HTTPS API、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。",
-      "fingerprint": "0081cbdc4e79780c1a60bf4c6fcd38db73554f03ba003aaa88cafac1ea06a449",
+      "fingerprint": "1400f5f7a3d236069aa8ad4ad8d38dd5e48c0cf890c9368c4be2725d009e6646",
       "files": [
         {
           "path": "SKILL.md",
@@ -143,7 +143,7 @@
         {
           "path": "references/kit.md",
           "bytes": 3416,
-          "sha256": "b3009210ec00d118660dcdcd65833e3fc6379e5341d7f88bc58c14ac1ccc8d36",
+          "sha256": "1af83d97f25a16ec030a0d069a972f92dd2b70ce05b85175ace88961fcfdfe3d",
           "links": [
             {
               "label": "站点改造",
@@ -191,8 +191,8 @@
         },
         {
           "path": "references/providers.md",
-          "bytes": 8676,
-          "sha256": "7b7ef46a90df738e5edf6803f13795d09c481ff49806fe6010447721ce9fcae4",
+          "bytes": 9321,
+          "sha256": "0db2ecfe528772f31a53f7f5db7a65babf7cec1f87fbec8bd24ac0e36d9bb03e",
           "links": [
             {
               "label": "检索验收",
@@ -206,8 +206,8 @@
         },
         {
           "path": "references/troubleshoot.md",
-          "bytes": 5125,
-          "sha256": "d8a571e54121af05da69a54a074925cb8289ca98a149100204a0b8b0e2cdb23a",
+          "bytes": 6082,
+          "sha256": "974e3e1dd90c6767fc7d4c76fda552f546d29261b6f9af992fefb1ff32175d99",
           "links": [
             {
               "label": "建库经验索引",
@@ -219,6 +219,10 @@
             },
             {
               "label": "同一知识库目标",
+              "path": "references/providers.md"
+            },
+            {
+              "label": "连接说明",
               "path": "references/providers.md"
             }
           ]

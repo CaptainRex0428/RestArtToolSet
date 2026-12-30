@@ -62,7 +62,8 @@ async function using(config,fn){
     return config.provider==='sftp'?await withSftp(config,fn):await fn(localStore(config.url))
   }catch(e){
     if(typeof e.code==='string'&&/^E[A-Z]+$/.test(e.code))
-      throw Error(e.code==='EEXIST'?conflict:e.code==='ENOENT'?invalid:'FOLDER_NETWORK')
+      throw Error(e.code==='EEXIST'?conflict:e.code==='ENOENT'?'FOLDER_MISSING':
+        ['EACCES','EPERM'].includes(e.code)?'FOLDER_AUTH':'FOLDER_NETWORK')
     throw e
   }
 }
@@ -118,7 +119,7 @@ export function bootstrapFolder(config){
 export function withFolder(config,task){
   return using(config,async store=>{
     const prior=await read(store)
-    check(prior,invalid)
+    check(prior,'HUB_INDEX_MISSING')
     return task(prior.head,prior.items,async(items,beforeWrite,guard=config.guard)=>{
       return {head:await put(store,prior,items,guard,beforeWrite),written:true}
     })

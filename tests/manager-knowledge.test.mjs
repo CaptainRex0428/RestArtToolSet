@@ -207,12 +207,15 @@ test('Git branch discovery scopes selections to one saved target and never infer
  const selected='work/验证'
  let current={configured:true,url,provider,profile,keyPath:'',branch:'HEAD',defaultBranch:'trunk',siteUrl:'https://owner.github.io/hub/'}
  let primary='trunk',removed=false,calls=0
- const service=knowledgeManager(()=>({version:'0.10.1'}),async(op,input)=>{
+ const service=knowledgeManager(()=>({version:'0.11.2'}),async(op,input)=>{
   if(op==='git_profile')return current
   if(op==='git_refresh')return {branch:current.branch,resolvedBranch:selected,received:3}
   calls++
-  if(op==='git_probe')return {profile,branch:input.branch||primary,defaultBranch:primary,
-    branches:2,branchNames:[primary,selected],hub:true,empty:false,keyPath:'redacted'}
+  if(op==='git_probe'){
+   assert.equal(input.connectionOnly,true)
+   return {profile,branch:input.branch||primary,defaultBranch:primary,
+    branches:2,branchNames:[primary,selected],indexStatus:'unchecked',empty:false,keyPath:'redacted'}
+  }
   assert.equal(op,'git_configure')
   assert.equal(input.expectedProfile,current.profile)
   assert.equal(input.confirm,true)
@@ -229,7 +232,7 @@ test('Git branch discovery scopes selections to one saved target and never infer
  await assert.rejects(service.preview({...dav,revision:profile,auth:'default',branch:selected}),/GIT_BRANCH/)
  assert.equal(calls,0)
  const reading=await service.probe(profile,args)
- assert.deepEqual(reading,{branch:'trunk',defaultBranch:'trunk',branches:2,branchNames:['trunk',selected],hub:true,empty:false})
+ assert.deepEqual(reading,{branch:'trunk',defaultBranch:'trunk',branches:2,branchNames:['trunk',selected],indexStatus:'unchecked',empty:false})
  await assert.rejects(service.preview({...choose,url:'https://github.com/owner/other'}),/GIT_BRANCH/)
  await assert.rejects(service.preview({...choose,branch:'other'}),/GIT_BRANCH/)
  assert.deepEqual((await service.preview(args)).view.changes,[])
@@ -261,13 +264,13 @@ test('a published site follows HEAD without a key, while an explicitly pinned br
  const profile='github-'+'3'.repeat(64),siteUrl='https://owner.github.io/hub/'
  const base={configured:true,url:'git@github.com:owner/owner.github.io.git',profile,provider:'github',branch:'HEAD',defaultBranch:'trunk',siteUrl,keyPath:''}
  let current=base,primary='trunk',checks=0
- const service=knowledgeManager(()=>({version:'0.10.1'}),async(op,input)=>{
+ const service=knowledgeManager(()=>({version:'0.11.2'}),async(op,input)=>{
   if(op==='git_profile')return current
   if(op==='git_refresh')return {branch:'HEAD',resolvedBranch:'',received:4}
   assert.equal(op,'git_probe')
-  assert.deepEqual(input,{expectedProfile:profile})
+  assert.deepEqual(input,{expectedProfile:profile,connectionOnly:true})
   checks++
-  return {profile,hub:true,empty:false,branches:2,branchNames:['trunk','preview'],branch:'trunk',defaultBranch:primary}
+  return {profile,indexStatus:'unchecked',empty:false,branches:2,branchNames:['trunk','preview'],branch:'trunk',defaultBranch:primary}
  })
  assert.deepEqual(await service.mirror(profile),{received:4,resolvedBranch:''})
  assert.deepEqual(await service.online(profile),{onlineUrl:siteUrl})
@@ -279,4 +282,91 @@ test('a published site follows HEAD without a key, while an explicitly pinned br
  assert.equal(checks,2)
  current={...current,branch:'preview'}
  await assert.rejects(service.online(profile),/KNOWLEDGE_URL/)
+})
+
+test('legacy Sync never starts a full clone for a Git test and can still refresh a published mirror',async()=>{
+ const profile='github-'+'d'.repeat(64)
+ const url='https://github.com/owner/owner.github.io.git'
+ for(const version of ['0.10.1','0.11.0','0.11.1']){
+  const service=knowledgeManager(()=>({version}),async op=>{
+   if(op==='git_profile')return {configured:true,url,provider:'github',profile,branch:'HEAD',siteUrl:'https://owner.github.io/hub/',keyPath:''}
+   assert.equal(op,'git_refresh')
+   return {branch:'HEAD',resolvedBranch:'',received:0}
+  })
+  assert.equal((await service.status()).quickProbe,false)
+  await assert.rejects(service.probe(profile),/KNOWLEDGE_PROBE_UPDATE/)
+  await assert.rejects(service.probe(profile,{url,provider:'github',auth:'default'}),/KNOWLEDGE_PROBE_UPDATE/)
+  assert.deepEqual(await service.mirror(profile),{received:0,resolvedBranch:''})
+ }
+})
+
+test('Git quick discovery distinguishes an empty repository from an unchecked index, preserves diagnostics and never saves',async()=>{
+ const saved={configured:false}
+ for(const [provider,url] of [['github','https://github.com/owner/repo'],['gitlab','https://gitlab.com/owner/repo'],['ssh','ssh://git@host.invalid/team/repo']]){
+  const profile=provider+'-'+'a'.repeat(64)
+  const args={provider,url,auth:provider==='ssh'?'file':'default',...provider==='ssh'?{keyPath:path.resolve(os.tmpdir(),'synthetic-key')}:{}}
+  let failure='',hub=false
+  const service=knowledgeManager(()=>({version:'0.11.2'}),async(op,input)=>{
+   if(op==='git_profile')return saved
+   assert.equal(op,'git_probe')
+   assert.equal(input.connectionOnly,true)
+   if(failure)throw Error(failure)
+   return {profile,hub,indexStatus:'absent',empty:true,branches:0,branchNames:[],branch:'main',defaultBranch:'main'}
+  })
+  assert.equal((await service.probe('',args)).indexStatus,'absent')
+  hub=true
+  await assert.rejects(service.probe('',args),/KNOWLEDGE_TEST/)
+  for(failure of ['GIT_PROBE_TIMEOUT','GIT_NETWORK','GIT_CLEANUP','GIT_KEY_INVALID','GIT_AUTH','TIMEOUT'])
+   await assert.rejects(service.probe('',args),{message:failure==='TIMEOUT'?'KNOWLEDGE_PROBE_TIMEOUT':failure})
+ }
+})
+
+test('non-Git targets retain the adapter probe and refresh errors never imply a missing repository',async()=>{
+ const profile='api-'+'1'.repeat(64),url='https://api.invalid/notes'
+ let error=''
+ const manager=knowledgeManager(()=>({version:'0.11.2'}),async(op,input)=>{
+  if(op==='git_profile')return {configured:true,provider:'api',url,profile,keyPath:'',branch:'HTTPS API'}
+  if(op==='git_probe'){
+   assert.ok(!('connectionOnly' in input))
+   return {profile,empty:true,hub:false}
+  }
+  assert.equal(op,'git_refresh')
+  throw Error(error)
+ })
+ assert.deepEqual(await manager.probe(profile),{hub:false,empty:true})
+ for(error of ['HUB_INDEX_MISSING','DAV_FORMAT','DAV_AUTH','API_TARGET','GIT_FETCH_TIMEOUT','GIT_SITE_NETWORK','FOLDER_AUTH','FOLDER_MISSING','SFTP_AUTH','SFTP_DIRECTORY','TIMEOUT','PRIVATE_DETAIL'])
+  await assert.rejects(manager.mirror(profile),{message:error==='TIMEOUT'?'KNOWLEDGE_REFRESH_TIMEOUT':error==='PRIVATE_DETAIL'?'KNOWLEDGE_REFRESH':error})
+})
+
+test('storage hints and connection results keep Pages, non-default branches, folders and API separate',()=>{
+ const code=fs.readFileSync(source('turing-manager/knowledge.js'),'utf8')
+ const {storageHint,probeResult}=vm.runInNewContext(code.replace('return {render,draft,probe','return {storageHint,probeResult,render,draft,probe')+';knowledgePanel({errors:{KNOWLEDGE_TEST:"unknown"}})',{})
+ const site={provider:'github',url:'git@github.com:owner/owner.github.io.git',defaultBranch:'trunk'}
+ for(const branch of ['','HEAD','trunk'])assert.match(storageHint({...site,branch}),/网站的 \/hub\/index\.json/)
+ assert.match(storageHint({...site,branch:'docs'}),/非默认分支只读/)
+ assert.doesNotMatch(storageHint({...site,branch:'docs'}),/网站的 \/hub/)
+ for(const provider of ['local','smb','sftp','webdav']){
+  assert.match(storageHint({provider}),/hub\.json/)
+  const result=probeResult(provider,{empty:true,hub:false})
+  assert.match(result,/初始化/)
+  assert.equal(result.includes('空目录'),provider!=='webdav')
+  assert.doesNotMatch(result,/仓库|分支/)
+ }
+ assert.match(probeResult('api',{empty:true,hub:false}),/接口已连接/)
+ assert.doesNotMatch(storageHint({provider:'api'}),/hub\.json|hub\/index/)
+ assert.equal(probeResult('local',{empty:false,hub:false}),'unknown')
+ for(const provider of ['github','gitlab','ssh']){
+  assert.match(probeResult(provider,{defaultBranch:'master',branch:'master',empty:false,indexStatus:'unchecked'}),/未检查索引/)
+  assert.match(probeResult(provider,{empty:true,hub:false}),/空仓库/)
+ }
+})
+
+test('all allowed knowledge errors have browser messages without passing child diagnostics to the page',async()=>{
+ const {knowledgeErrors}=await import('../plugins/turing-manager/knowledge.mjs')
+ const code=fs.readFileSync(source('turing-manager/app.js'),'utf8').split('const pluginNames=')[0]
+ const messages=vm.runInNewContext(code+';errors',{})
+ for(const key of knowledgeErrors)assert.ok(Object.hasOwn(messages,key),key)
+ assert.match(messages.GIT_FETCH_TIMEOUT,/下载分支/)
+ assert.match(messages.GIT_PROBE_TIMEOUT,/读取远端分支/)
+ assert.match(messages.HUB_INDEX_MISSING,/初始化/)
 })

@@ -4,6 +4,7 @@ import os from 'node:os'
 import {branch,checkKey} from './hub-profile.mjs'
 import {hubAddress} from './hub-address.mjs'
 import child from 'node:child_process'
+import {fileURLToPath} from 'node:url'
 import {check} from './scan.mjs'
 import {safe,identifier,projectEntry,envelope,digest,read,stat,directory} from './exchange.mjs'
 
@@ -105,8 +106,16 @@ function runner(cwd,config) {
     })
   }
   return (args,input)=>{
-    const result=child.spawnSync(config.gitPath,args,{cwd,env,input,encoding:'utf8',windowsHide:true,
-      timeout:30000,maxBuffer:limit+65536})
+    const network=['ls-remote','fetch','push'].includes(args[0])
+    const options={cwd,env,input,encoding:'utf8',windowsHide:true,shell:false,maxBuffer:limit+65536}
+    const result=network?child.spawnSync(process.execPath,
+      [fileURLToPath(new URL('./hub-transport.mjs',import.meta.url)),config.gitPath,...args],options)
+      :child.spawnSync(config.gitPath,args,{...options,timeout:30000})
+    if(network&&result.status===125)throw Error(args[0]==='push'?'GIT_RECEIPT_UNKNOWN':'GIT_CLEANUP')
+    if(result.error?.code==='ETIMEDOUT'||network&&result.status===124){
+      const code=({'ls-remote':'GIT_PROBE_TIMEOUT',fetch:'GIT_FETCH_TIMEOUT',push:'GIT_RECEIPT_UNKNOWN'})[args[0]]||'GIT_TIMEOUT'
+      throw Error(code+': Git '+args[0]+' timed out')
+    }
     if (result.status!==0 || result.error) {
       check(env.GIT_ALLOW_PROTOCOL!=='none'||!['fetch','push','ls-remote'].includes(args[0]),
         'GIT_KEY_REQUIRED: Git '+args[0]+' failed. 请先在管理器中配置知识库专用 SSH 密钥。')
@@ -146,11 +155,13 @@ function refs(git,config) {
     tags:entries.filter(([,name])=>name.startsWith('refs/tags/')&&!name.endsWith('^{}')).length,
     empty,head:names.get(prefix+selected)||null}
 }
-function bare(config,task) {
+function bare(config,task,refsOnly=false) {
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'restart-hub-'))
+  let failed=false
   try {
     const git=runner(temp,config)
     const metadata=refs(git,config)
+    if(refsOnly)return task(git,metadata)
     git(['init','--bare','--template=','--object-format='+(metadata.objectFormat||'sha1'),'.'])
     // Standalone bare repo; no hooks are inherited. Git exposes the exact
     // receive-pack advertisement to pre-push, including intervening deletions.
@@ -161,11 +172,15 @@ function bare(config,task) {
       '#!/bin/sh\nwhile read -r local_ref local_oid remote_ref remote_oid; do\n  test "$remote_oid" = "'+old+'" || exit 1\ndone\n',
       {flag:'wx',mode:0o700})
     return task(git,metadata)
+  } catch(error){
+    failed=true
+    throw error
   } finally {
-    fs.rmSync(temp,{recursive:true,force:true,maxRetries:3})
+    try{fs.rmSync(temp,{recursive:true,force:true,maxRetries:3})}
+    catch{if(!failed)throw Error('GIT_CLEANUP')}
   }
 }
-export function branches(config){return bare(config,(_,metadata)=>metadata)}
+export function branches(config){return bare(config,(_,metadata)=>metadata,true)}
 function fetchHead(git,config,name){
   git(['fetch','--no-tags','--no-recurse-submodules',config.url,'refs/heads/'+name])
   return gitId(git(['rev-parse','--verify','FETCH_HEAD^{commit}']))
@@ -183,12 +198,20 @@ function readIndex(git,config,metadata) {
   }
   if(!row)return null
   const id=row.split('\t')[0].split(' ')[2]
-  check(oid.test(id)&&row==='100644 blob '+id+'\t'+file+'\0','Unexpected Hub tree or links')
-  const items=decode(git(['cat-file','blob',id]))
-  if(site&&file==='public/hub/entries.json')siteEntries(items)
+  check(oid.test(id)&&row==='100644 blob '+id+'\t'+file+'\0','GIT_INDEX_INVALID: Unexpected Hub tree or links')
+  const raw=git(['cat-file','blob',id])
+  let items
+  try{
+    items=decode(raw)
+    if(site&&file==='public/hub/entries.json')siteEntries(items)
+  }catch{throw Error('GIT_INDEX_INVALID: Unexpected Hub index')}
   return {file,items,site}
 }
-export function probe(config) {
+export function probe(config,connectionOnly=false) {
+  if(connectionOnly){
+    const metadata=branches(config)
+    return metadata.empty?{...metadata,indexStatus:'absent',hub:false}:{...metadata,indexStatus:'unchecked'}
+  }
   return bare(config,(git,metadata)=>({...metadata,hub:!!readIndex(git,config,metadata)}))
 }
 export function withHub(config,prior,task) {

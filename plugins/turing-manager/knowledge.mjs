@@ -14,9 +14,14 @@ const extra=['local','smb','sftp','api']
 const aliasAuth=provider=>provider==='webdav'||provider==='api'
 const credential=(provider,ref)=>provider==='api'&&[undefined,''].includes(ref)?'':credentialAlias(ref)
 export const knowledgeErrors=['FOLDER_TARGET','FOLDER_CONFLICT','FOLDER_FORMAT','FOLDER_NETWORK','SFTP_TARGET','SFTP_NETWORK','API_TARGET',
+ 'FOLDER_AUTH','FOLDER_MISSING','SFTP_AUTH','SFTP_DIRECTORY','HUB_INDEX_MISSING',
+ 'GIT_SITE_RESPONSE','GIT_SITE_SIZE','GIT_SITE_NETWORK','GIT_PROBE_TIMEOUT','GIT_FETCH_TIMEOUT','GIT_TIMEOUT','GIT_CLEANUP','GIT_INDEX_INVALID','GIT_KEY_INVALID',
+ 'KNOWLEDGE_PROBE_UPDATE','KNOWLEDGE_PROBE_TIMEOUT','KNOWLEDGE_REFRESH_TIMEOUT','KNOWLEDGE_REFRESH',
  'KNOWLEDGE_KEY_UNSAFE','KNOWLEDGE_OPENSSH','KNOWLEDGE_UPDATE','KNOWLEDGE_MISSING',
  'GIT_BRANCH','GIT_SITE_READ_ONLY','GIT_DEFAULT_BRANCH','GIT_BRANCH_CHANGED','GIT_HUB_MISSING','GIT_KEY_REQUIRED','DAV_DIRECTORY','DAV_AUTH','DAV_NETWORK','DAV_CONFLICT','DAV_FORMAT','DAV_TARGET','GIT_AUTH','GIT_NETWORK','GIT_FAILED','GIT_HOST_KEY','GIT_TARGET','GIT_FORMAT']
 function fail(e,fallback){
+ if(e?.message==='TIMEOUT'&&fallback==='KNOWLEDGE_TEST')throw Error('KNOWLEDGE_PROBE_TIMEOUT')
+ if(e?.message==='TIMEOUT'&&fallback==='KNOWLEDGE_REFRESH')throw Error('KNOWLEDGE_REFRESH_TIMEOUT')
  throw Error(knowledgeErrors.includes(e?.message)?e.message:fallback)
 }
 function address(value,provider){
@@ -68,10 +73,11 @@ export function knowledgeManager(resolve=runtime,call=sync){
   const [major,minor,patch]=tool.version.split('.').map(Number)
   if(!(major>0||minor>5||minor===5&&patch>=4))return {view:{blocked:'UPGRADE'}}
   const modern=major>0||minor>=8,extended=major>0||minor>=9,branchSupport=major>0||minor>=10
+  const quickProbe=major>0||minor>11||minor===11&&patch>=2
   let config
   try{config=await call('git_profile',{})}catch{throw Error('KNOWLEDGE_READ')}
   check(typeof config?.configured==='boolean','KNOWLEDGE_READ')
-  if(!config.configured)return {view:{configured:false,modern,extended,branchSupport,url:'',provider:'github',revision:'',hasKey:false,branch,needsCorrection:config.needsCorrection===true}}
+  if(!config.configured)return {view:{configured:false,modern,extended,branchSupport,quickProbe,url:'',provider:'github',revision:'',hasKey:false,branch,needsCorrection:config.needsCorrection===true}}
   const a=address(config.url,config.provider),view=details(a)
   if(git(a.provider)){
    check(config.branch===branch||validBranch(config.branch)||!branchSupport&&config.branch==='codex/knowledge','KNOWLEDGE_READ')
@@ -83,7 +89,7 @@ export function knowledgeManager(resolve=runtime,call=sync){
   const key=config.keyPath
   const dedicated=!!(a.ssh&&key&&path.relative(standardPath(a),key)==='')
   check(!key||dedicated||!reservedPath(key),'KNOWLEDGE_KEY')
-  return {view:{...view,modern,extended,branchSupport,configured:true,credentialRef,revision:config.profile,hasKey:!!key,needsKey:a.ssh&&!key,dedicated,
+  return {view:{...view,modern,extended,branchSupport,quickProbe,configured:true,credentialRef,revision:config.profile,hasKey:!!key,needsKey:a.ssh&&!key,dedicated,
     onlineUrl:branchSupport&&(view.branch===branch||view.branch===view.defaultBranch)&&config.siteUrl===pagesUrl(a)?config.siteUrl:''},key}
  }
  async function reviewed(revision){
@@ -97,6 +103,7 @@ export function knowledgeManager(resolve=runtime,call=sync){
   const {auth}=args
   check(args.branch===undefined||git(a.provider)&&(args.branch===''||validBranch(args.branch)),'GIT_BRANCH')
   if(git(a.provider))check(before.branchSupport,'KNOWLEDGE_UPDATE')
+  if(testing&&git(a.provider))check(before.quickProbe,'KNOWLEDGE_PROBE_UPDATE')
   check(before.extended||!extra.includes(a.provider),'KNOWLEDGE_UPDATE')
   check(before.modern||a.provider==='github'&&!a.ssh,'KNOWLEDGE_UPDATE')
   check(a.ssh?['dedicated','file','keep','generate'].includes(auth):auth==='default','KNOWLEDGE_KEY')
@@ -157,42 +164,52 @@ export function knowledgeManager(resolve=runtime,call=sync){
   }
  }
  async function probe(revision,args){
-  let input
+  let input,provider
   verified=null
   if(args){
    const {plan}=await preview({...args,revision},true)
    check(plan.next.provider&&plan.auth!=='generate','KNOWLEDGE_UPDATE')
    input=plan.next
+   provider=input.provider
   }else{
-   usable((await reviewed(revision)).view)
+   const saved=(await reviewed(revision)).view
+   usable(saved)
+   provider=saved.provider
+   if(git(provider))check(saved.quickProbe,'KNOWLEDGE_PROBE_UPDATE')
    input={expectedProfile:revision}
   }
+  // Never fall back to a full repository fetch when lightweight discovery is unavailable.
+  const quick=git(provider)
+  if(quick)input.connectionOnly=true
   let row
-  try{row=await call('git_probe',input,45000)}catch(e){fail(e,'KNOWLEDGE_TEST')}
-  check((args?profilePattern.test(row?.profile):row?.profile===revision)&&typeof row.hub==='boolean'&&typeof row.empty==='boolean','KNOWLEDGE_TEST')
-  const {view}=await reviewed(revision)
-  const result={hub:row.hub,empty:row.empty}
-  if(view.branchSupport&&git(input.provider||view.provider)){
-   const names=row.branchNames
-   check(Array.isArray(names)&&names.every(validBranch)&&Number.isSafeInteger(row.branches)&&row.branches>=names.length,'KNOWLEDGE_TEST')
-   check((row.empty&&!row.branch||validBranch(row.branch))&&(row.empty&&!row.defaultBranch||validBranch(row.defaultBranch)),'GIT_BRANCH')
-   if(args){
-    check(!input.branch||input.branch===row.branch,'GIT_BRANCH')
-    verified={scope:scope(input),names,primary:row.empty?'':row.defaultBranch}
-   }
-   Object.assign(result,{branch:row.branch,branches:row.branches,defaultBranch:row.defaultBranch,branchNames:names})
+  try{row=await call('git_probe',input,provider==='sftp'?100000:45000)}catch(e){fail(e,'KNOWLEDGE_TEST')}
+  check((args?profilePattern.test(row?.profile):row?.profile===revision)&&typeof row.empty==='boolean','KNOWLEDGE_TEST')
+  await reviewed(revision)
+  if(!quick){
+   check(row.hub===!row.empty,'KNOWLEDGE_TEST')
+   return {hub:row.hub,empty:row.empty}
   }
-  return result
+  check(row.empty?row.indexStatus==='absent'&&row.hub===false:row.indexStatus==='unchecked'&&!Object.hasOwn(row,'hub'),'KNOWLEDGE_TEST')
+  const names=row.branchNames
+  check(Array.isArray(names)&&names.every(validBranch)&&Number.isSafeInteger(row.branches)&&row.branches>=names.length,'KNOWLEDGE_TEST')
+  check((row.empty&&!row.branch||validBranch(row.branch))&&(row.empty&&!row.defaultBranch||validBranch(row.defaultBranch)),'GIT_BRANCH')
+  check(row.empty?row.branches===0:names.includes(row.branch)&&names.includes(row.defaultBranch),'GIT_BRANCH')
+  if(args){
+   check(!input.branch||input.branch===row.branch,'GIT_BRANCH')
+   verified={scope:scope(input),names,primary:row.empty?'':row.defaultBranch}
+  }
+  return {empty:row.empty,indexStatus:row.indexStatus,...row.empty?{hub:false}:{},
+   branch:row.branch,branches:row.branches,defaultBranch:row.defaultBranch,branchNames:names}
  }
  async function mirror(revision){
   const {view}=await reviewed(revision)
   if(!(view.configured&&view.onlineUrl&&view.branch===branch))usable(view)
   let row
-  try{row=await call('git_refresh',{profile:revision,confirm:true},90000)}catch(e){fail(e,'KNOWLEDGE_TEST')}
-  check(row?.branch===view.branch&&Number.isSafeInteger(row.received)&&row.received>=0,'KNOWLEDGE_TEST')
+  try{row=await call('git_refresh',{profile:revision,confirm:true},view.provider==='sftp'?100000:90000)}catch(e){fail(e,'KNOWLEDGE_REFRESH')}
+  check(row?.branch===view.branch&&Number.isSafeInteger(row.received)&&row.received>=0,'KNOWLEDGE_REFRESH')
   await reviewed(revision)
   if(view.branchSupport&&git(view.provider)){
-   check((row.resolvedBranch===''&&view.onlineUrl||validBranch(row.resolvedBranch))&&(view.branch===branch||!row.resolvedBranch||row.resolvedBranch===view.branch),'KNOWLEDGE_TEST')
+   check((row.resolvedBranch===''&&view.onlineUrl||validBranch(row.resolvedBranch))&&(view.branch===branch||!row.resolvedBranch||row.resolvedBranch===view.branch),'KNOWLEDGE_REFRESH')
    return {received:row.received,resolvedBranch:row.resolvedBranch}
   }
   return {received:row.received}

@@ -38,9 +38,15 @@ function setup(t) {
   const flags={offline:false,pushes:0,https:false}
   // No command from this test can use the network, even on a URL mismatch.
   t.mock.method(child,'spawnSync',(exe,args,opts)=>{
+    if(exe===process.execPath&&path.basename(args[0])==='hub-transport.mjs'){
+      exe=args[1]
+      args=args.slice(2)
+    }
     assert.ok(path.isAbsolute(exe) && /^git(\.exe)?$/i.test(path.basename(exe)))
     if(flags.noGit)assert.fail('website-only refresh attempted a Git subprocess')
     if (args[0]==='--version') return spawn(exe,args,opts)
+    flags.record?.push(args[0])
+    if(flags.timeout===args[0])return {status:124}
     if (args.includes(https)) {
       assert.equal(opts.env.GCM_PROVIDER,'generic')
       assert.equal(opts.env.GIT_CONFIG_KEY_2,'credential.useHttpPath')
@@ -90,6 +96,44 @@ function setup(t) {
   const inspect=(...args)=>git('--git-dir='+remote,...args)
   return {a,b,init,flags,inspect,base,git,machine}
 }
+
+test('Git connectionOnly resolves refs without fetching, mutating a profile or claiming a missing index',t=>{
+  const {a,init,flags}=setup(t)
+  const quick={connectionOnly:true,expectedProfile:profile}
+  assert.throws(()=>a.exec('probe',{connectionOnly:'true'}),/Invalid connectionOnly/)
+  flags.record=[]
+  const empty=a.exec('probe',quick)
+  assert.deepEqual([empty.hub,empty.empty,empty.indexStatus],[false,true,'absent'])
+  assert.deepEqual(flags.record,['ls-remote'])
+  init()
+  flags.record=[]
+  for(const args of [quick,{...quick,provider:'github',url:site,branch:'main'}]){
+    const row=a.exec('probe',args)
+    assert.equal(row.indexStatus,'unchecked')
+    assert.equal(row.defaultBranch,'main')
+    assert.equal(row.branch,'main')
+    assert.equal(row.empty,false)
+    assert.ok(!Object.hasOwn(row,'hub'))
+  }
+  assert.deepEqual(flags.record,['ls-remote','ls-remote'])
+  assert.equal(a.exec('profile').profile,profile)
+  flags.timeout='fetch'
+  assert.throws(()=>a.exec('probe',{connectionOnly:false}),/GIT_FETCH_TIMEOUT/)
+  assert.equal(a.exec('probe',quick).indexStatus,'unchecked')
+  flags.timeout='ls-remote'
+  assert.throws(()=>a.exec('probe',quick),/GIT_PROBE_TIMEOUT/)
+  const rm=fs.rmSync
+  let suppress=true
+  t.mock.method(fs,'rmSync',(dir,options)=>{
+    const result=rm(dir,options)
+    if(suppress&&path.basename(dir).startsWith('restart-hub-'))throw Object.assign(Error('fixture'),{code:'EPERM'})
+    return result
+  })
+  assert.throws(()=>a.exec('probe',quick),/GIT_PROBE_TIMEOUT/)
+  flags.timeout=''
+  assert.throws(()=>a.exec('probe',quick),/GIT_CLEANUP/)
+  suppress=false
+})
 
 test('empty remote initializes only main, no project needed to refresh',t=>{
   const {a,init,inspect}=setup(t)
@@ -617,6 +661,8 @@ test('personal site refresh is strict anonymous HTTPS, replaces native records a
     type='text/html'
     await assert.rejects(refresh(),/GIT_SITE_RESPONSE/)
     type='application/json'
+    body='{}'
+    await assert.rejects(refresh(),/GIT_INDEX_INVALID/)
     body='x'.repeat(4194305)
     await assert.rejects(refresh(),/GIT_SITE_SIZE/)
     assert.equal(fs.readFileSync(mirror,'utf8'),previous)

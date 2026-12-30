@@ -21,7 +21,24 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
   v.dedicated?authLabel.dedicated:v.hasKey?'已指定本机密钥':v.ssh?'请选择密钥':'HTTPS · 本机凭据管理器'
  const git=p=>['github','gitlab','ssh'].includes(p)
  const personal=v=>v.provider==='github'&&/^(?:https:\/\/github\.com\/|git@github\.com:)([a-z0-9][a-z0-9-]{0,38})\/\1\.github\.io(?:\.git)?$/i.test(v.url)
- const gitIndex=v=>personal(v)?v.branch&&v.branch!=='HEAD'&&v.branch!==v.defaultBranch?'仅本地只读 · public/hub/entries.json 或 hub/index.json':'public/hub/entries.json':'hub/index.json'
+ const siteDefault=v=>personal(v)&&(!v.branch||v.branch==='HEAD'||v.branch===v.defaultBranch)
+ const gitIndex=v=>!personal(v)?'hub/index.json':siteDefault(v)?'网站索引 /hub/index.json · 增补 public/hub/entries.json':'仅本地只读 · public/hub/entries.json 或 hub/index.json'
+ function storageHint(v){
+  if(!v.provider)return '先选连接方式，再查看初始化要求。'
+  if(folder(v.provider))return '准备一个可访问的专用目录。已有知识库读取目录下的 hub.json。新库请先保存地址，再让 Turing Sync 初始化索引。'
+  if(v.provider==='api')return '直接读取填写的接口地址。服务确认尚无索引时，先保存地址，再让 Turing Sync 初始化。'
+  if(!personal(v))return '已有仓库读取所选分支的 hub/index.json。空仓库需在保存后另行确认初始化首个 main 分支。'
+  if(!siteDefault(v))return '个人站点的非默认分支只读。刷新时从该分支读取 public/hub/entries.json 或 hub/index.json，不访问线上主站。'
+  return '刷新时读取网站的 /hub/index.json。经批准的新增条目写入 public/hub/entries.json，由网站构建合并。'
+ }
+ function probeResult(provider,row){
+  if(git(provider))return row.empty?'已连接空仓库，尚无分支或索引。请先保存地址，再核对初始化方式。':
+   '仓库和分支可读。默认分支 '+row.defaultBranch+'，本次检查 '+row.branch+'。未检查索引。'
+  if(row.hub)return provider==='api'?'接口已连接，知识库索引可读。':'目录已连接，hub.json 可读。'
+  if(!row.empty)return errors.KNOWLEDGE_TEST
+  const status=provider==='api'?'接口已连接，尚未创建索引。':provider==='webdav'?'WebDAV 目录可读，未找到 hub.json。':'已连接空目录，知识库尚未初始化。'
+  return status+'保存地址后，可请 Turing Sync 初始化。'
+ }
  const branchLabel=v=>v.branch==='HEAD'?'跟随默认分支'+(v.defaultBranch?'（上次核对为 '+v.defaultBranch+'）':''):'固定分支 · '+v.branch
  function setBranches(names=[],selected='',primary=''){
   const select=at('kBranch')
@@ -67,7 +84,7 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
    '<div class="fields" id="kDav" hidden><label>凭据别名<input id="kAlias" autocomplete="off" spellcheck="false" maxlength="32" placeholder="TEAM" value="'+esc(saved.credentialRef||'')+'"></label></div>'+
    '<div id="kAuthHelp"></div><div id="kLocal" aria-live="polite"></div>'+
    '<h2>3　测试连接并保存</h2><div class="line kButtons">'+btn('probe','测试连接','id="kProbe" disabled')+btn('knowledge','保存','id="kPreview" disabled',true)+'</div>'+
-   '<small>测试只读取填写的目标，不保存设置，也不检查写入权限。</small><p id="kResult" role="status"></p></div>'+
+   '<small id="kTestHint"></small><p id="kResult" role="status"></p></div>'+
    '<aside class="kStatus"><h2>已保存的目标</h2><code>'+esc(url||'尚未保存地址')+'</code>'+
    '<small>'+(!configured?'请先配置地址。':esc(labels[provider])+' · '+esc(authName(saved)))+'</small>'+
    (configured?'<small>'+esc(folder(provider)?'索引文件 hub.json':provider==='api'?'远端 JSON 索引':branchLabel(saved)+' · '+gitIndex(saved))+'</small>':'')+
@@ -76,7 +93,7 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
    (configured?'<small>'+esc(canOpenOnline(saved)?'线上地址 '+saved.onlineUrl+' · 镜像读取 /hub/index.json':'此目标仅支持本地浏览。线上入口仅适用于 GitHub 个人站点仓库的默认分支。')+'</small>':'')+
    '<dialog id="kReader" aria-labelledby="kReaderTitle"></dialog>'+
    '<div class="line">'+btn('mirror','刷新本机镜像','id="kMirror" disabled')+'</div><small>只拉取已保存目标的索引。切换目标不会迁移原队列。</small>'+
-   '<h3>新建知识库</h3><p id="kInit"></p><small>初始化会写入目标，需要单独确认。知识默认留在项目，是否入库由你决定。</small></aside></div></section>'
+   '<h3>当前填写的目标</h3><p id="kInit"></p><small>初始化会写入目标，需要单独确认。知识默认留在项目，是否入库由你决定。</small></aside></div></section>'
   setBranches([],configured&&saved.branchSupport&&git(provider)&&saved.branch!=='HEAD'?saved.branch:'',saved.defaultBranch)
   at('kBranch').onchange=()=>update(false)
   let original=configured
@@ -136,7 +153,10 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
    gitlab:'支持 GitLab.com、自托管站点和多级群组。',
    ssh:'填写 Git 仓库路径。若要连接服务器文件夹，请选「SFTP 目录」。'
   }[provider]||(!url?'只在本机识别地址格式，也可以手选连接方式。':/^https:/i.test(url)?'仅凭网址无法判断存储方式。请确认服务器支持哪种服务，再选 WebDAV、自建 HTTPS API 或 GitLab。普通网页不能直接同步。':'请检查路径或手选连接方式。'))+' 请勿填写密码、令牌或私钥。'
-  at('kInit').textContent=!provider?'先选连接方式，再查看初始化要求。':git(provider)?personal(args)?'主站从 /hub/index.json 读取内容。经批准的新增条目写入 public/hub/entries.json，由网站构建合并。':'已有仓库使用所选分支的 hub/index.json，不另建分支。只有空仓库经确认后才能初始化首个 main 分支。':folder(provider)?'请先准备专用目录。Sync 在目录中维护 hub.json。':'Sync 使用填写的接口读写索引，不会创建网站。'
+  const needsUpdate=git(provider)&&!saved.quickProbe
+  at('kInit').textContent=storageHint({...args,defaultBranch:at('kBranch').dataset.primary})
+  at('kTestHint').textContent=needsUpdate?errors.KNOWLEDGE_PROBE_UPDATE:
+   (git(provider)?'只读取仓库分支，不下载仓库。保存后可刷新本机镜像，检查索引。':'只读检查目标和索引。')+'测试不保存设置，也不检查写入权限。'
   at('kDav').hidden=!aliasAuth(provider)
   at('kAuthRow').hidden=auth==='default'
   at('kKeyRow').hidden=auth!=='file'
@@ -175,7 +195,7 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
     const primary=at('kBranch').dataset.primary
     const unchanged=(!git(provider)||!primary||primary===saved.defaultBranch)&&row.url===saved.url&&provider===saved.provider&&(!git(provider)||(args.branch||'HEAD')===saved.branch)&&(saved.credentialRef||'')===(args.credentialRef||'')&&
      auth===(saved.dedicated?'dedicated':saved.hasKey?'keep':'default')
-    at('kProbe').disabled=!valid||(!saved.modern&&(!unchanged||row.ssh))
+    at('kProbe').disabled=needsUpdate||!valid||(!saved.modern&&(!unchanged||row.ssh))
     at('kFetchBranches').disabled=at('kProbe').disabled
     at('kPreview').disabled=!valid||unchanged||!saved.modern
     const published=canOpenOnline(saved)&&saved.branch==='HEAD'&&!args.branch&&row.url===saved.url&&provider===saved.provider
@@ -197,10 +217,11 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
  }
  async function probe(fetchBranches=false){
   if(at('kProbe').disabled||!info)return
-  const n=seq,args=draft(),dav=folder(args.provider)||args.provider==='api'
+  const n=seq,args=draft()
   const selected=args.branch
   if(fetchBranches&&git(args.provider))args.branch=''
-  at('kResult').textContent=fetchBranches?'正在读取仓库分支…':'正在只读测试连接…'
+  at('kProbe').disabled=at('kFetchBranches').disabled=true
+  at('kResult').textContent=git(args.provider)?'正在读取仓库分支…':'正在检查目标和索引…'
   try{
    const row=await post('knowledge',{action:'probe',revision:saved.revision,confirm:true,...saved.modern?{args}:{}})
    if(n!==seq||!at('kResult'))return
@@ -209,13 +230,12 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
     setBranches(row.branchNames,lost?'':selected,row.empty?'':row.defaultBranch)
     update(false)
     branchHint()
-    at('kResult').textContent=lost?'原分支已不可用，请重新选择并核对。':row.empty?'已连接，仓库还没有分支。':
-     '默认分支 '+row.defaultBranch+' · 当前检查 '+row.branch+' · '+(row.hub?'索引可读。':'未找到索引。')
+    at('kResult').textContent=lost?'原分支已不可用，请重新选择并核对。':probeResult(args.provider,row)
     return
    }
-   at('kResult').textContent=row.empty?(dav?'已连接，尚未找到索引。':'连接成功，仓库还是空的。'):
-    row.hub?'连接成功，已找到知识库。':dav?'未找到有效索引。':'连接成功，尚未找到索引。'
+   at('kResult').textContent=probeResult(args.provider,row)
   }catch(e){if(n===seq&&at('kResult'))at('kResult').textContent=errors[e.message]||errors.KNOWLEDGE_TEST}
+  finally{if(n===seq&&at('kProbe'))at('kProbe').disabled=at('kFetchBranches').disabled=false}
  }
  // A saved GitHub Pages repository is the only target with a known public route.
  function canOpenOnline(profile){
@@ -313,13 +333,15 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
   const source=canOpenOnline(saved)?saved.onlineUrl+'index.json':saved.url
   if(at('kMirror').disabled||!window.confirm('从 '+source+' 刷新本机索引？不会上传内容。'))return
   const n=seq
+  at('kMirror').disabled=true
   at('kResult').textContent='正在刷新本机镜像…'
   try{
    const row=await post('knowledge',{action:'mirror',revision:saved.revision,confirm:true})
    if(n===seq&&at('kResult')){
     at('kResult').textContent='镜像已刷新，共 '+row.received+' 条记录。'+(row.resolvedBranch?'读取分支 '+row.resolvedBranch+'。':'')
    }
-  }catch(e){if(n===seq&&at('kResult'))at('kResult').textContent='';throw e}
+  }catch(e){if(n===seq&&at('kResult'))at('kResult').textContent=errors[e.message]||errors.KNOWLEDGE_REFRESH}
+  finally{if(n===seq&&at('kMirror'))at('kMirror').disabled=false}
  }
  function describe(v){
   if(v.auth==='generate')return '<p>为 '+esc(v.host)+':'+v.port+' 在本机生成无口令专用 SSH 密钥（Ed25519）。请保护设备与账号，不要共享私钥。</p><p>只在本机用户的 .ssh/restart-toolset 目录新建密钥，不覆盖已有文件，不连接远端，也不保存连接配置。</p>'

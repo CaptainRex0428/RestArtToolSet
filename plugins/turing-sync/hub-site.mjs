@@ -19,10 +19,11 @@ export async function siteSnapshot(config){
           check(bytes<=limit,'GIT_SITE_SIZE')
           chunks.push(chunk)
         }
-        resolve(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)))
-      }catch(error){response.destroy();reject(error)}
+        try{resolve(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)))}
+        catch{throw Error('GIT_INDEX_INVALID')}
+      }catch(error){reject(/^GIT_/.test(error.message)?error:Error('GIT_SITE_NETWORK'));response.destroy()}
     })
     request.on('error',()=>reject(Error('GIT_SITE_NETWORK')))
   })
-  return {head:hash(raw),items:decode(raw)}
+  try{return {head:hash(raw),items:decode(raw)}}catch{throw Error('GIT_INDEX_INVALID')}
 }

@@ -25,7 +25,7 @@ const deliveryFields=['profile','knowledgeId','version','contentId']
 const snapshotTTL=86400000
 const fields={
   git_profile:[],git_configure:['defaultBranch','branch','provider','url','keyPath','credentialRef','confirm','expectedProfile'],
-  git_probe:['branch','provider','url','keyPath','credentialRef','expectedProfile'],git_init:['profile','confirm','public'],
+  git_probe:['connectionOnly','branch','provider','url','keyPath','credentialRef','expectedProfile'],git_init:['profile','confirm','public'],
   git_status:deliveryFields,
   git_preview:['includeAssets','includeKnowledge','previewId','offset','limit'],
   git_queue:['profile','includeAssets','includeKnowledge','previewId','ids','confirm','public'],
@@ -318,7 +318,8 @@ export function hub(op,o,page,gitPath) {
     const current=currentProfile()
     check(current.config?.profile===config?.profile&&current.epoch===epoch&&current.config?.defaultBranch===config?.defaultBranch,'Hub profile changed')
   }
-  const test=target=>(adapters.get(target.provider)?.probe??probe)(target)
+  check(o.connectionOnly===undefined||typeof o.connectionOnly==='boolean','Invalid connectionOnly')
+  const test=target=>adapters.has(target.provider)?adapters.get(target.provider).probe(target):probe(target,o.connectionOnly)
   if (op==='git_configure'||op==='git_probe'&&o.url!==undefined) {
     const candidate=def=>profileFor(base,o.url,o.keyPath,o.provider,o.credentialRef,o.branch,def)
     let next=candidate()

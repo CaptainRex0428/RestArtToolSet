@@ -50,6 +50,7 @@ function fake(t){
       const name=string()
       if(type===16)return send(104,u(1),str(state.redirect?'/other':name))
       if(type===7){
+        if(name===dir&&state.failed)return status(state.failed)
         if(name===dir)return send(105,attr(!state.link))
         if(!files.has(name))return status(2)
         return send(105,attr(false,files.get(name).length))
@@ -115,6 +116,11 @@ test('SFTP accepts only pinned subsystem sessions and verifies directory, exclus
     await assert.rejects(probeFolder(config),/SFTP_TARGET/)
     state[key]=false
   }
+  state.failed=2
+  await assert.rejects(probeFolder(config),/SFTP_DIRECTORY/)
+  state.failed=3
+  await assert.rejects(probeFolder(config),/SFTP_AUTH/)
+  state.failed=0
   assert.equal((await probeFolder(config)).empty,true)
   state.files.set('/notes/unrelated',Buffer.from('preserve'))
   await assert.rejects(bootstrapFolder(config),/FOLDER_CONFLICT/)

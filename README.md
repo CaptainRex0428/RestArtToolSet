@@ -4,9 +4,9 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.13.1](plugins/turing-manager/README.md) | 从项目、插件和知识三个视图查看关联，更新插件，配置知识库、工程授权和目录 |
+| [Turing Manager 0.13.2](plugins/turing-manager/README.md) | 从项目、插件和知识三个视图查看关联，更新插件，配置知识库、工程授权和目录 |
 | [Turing Keeper 0.4.5](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.11.1](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
+| [Turing Sync 0.11.2](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
 | [Turing MCP 0.5.0](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
 | [Turing Distill 0.3.0](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
 | [Turing Catalog 0.2.4](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
@@ -14,7 +14,7 @@
 | [Gamer 0.1.0](plugins/turing-gamer/README.md) | 玩法原型验证、Godot 输入与碰撞排错。旧版 3D 用户需单独安装并重新授权 |
 | [Design](plugins/turing-design/README.md)、[Development](plugins/turing-development/README.md)、[Media](plugins/turing-media/README.md)、[Education](plugins/turing-education/README.md)、[Operations](plugins/turing-operations/README.md)、[Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 这 7 个包均可安装、分配给项目。20 个方向待蒸馏，暂时没有可调用的技能。 |
 
-**[开发知识库网站](plugins/turing-sync/skills/turing-sync/references/develop.md)** · [本机模板](plugins/turing-sync/skills/turing-sync/references/kit.md) · [版本与增量更新](plugins/turing-sync/skills/turing-sync/references/index-contract.md) · [搜索与关系图](plugins/turing-sync/skills/turing-sync/references/interface.md) · [建库经验](plugins/turing-sync/skills/turing-sync/references/experience.md)。Sync 0.11.1 配合 Manager 0.13.1 使用。
+**[开发知识库网站](plugins/turing-sync/skills/turing-sync/references/develop.md)** · [本机模板](plugins/turing-sync/skills/turing-sync/references/kit.md) · [版本与增量更新](plugins/turing-sync/skills/turing-sync/references/index-contract.md) · [搜索与关系图](plugins/turing-sync/skills/turing-sync/references/interface.md) · [建库经验](plugins/turing-sync/skills/turing-sync/references/experience.md)。Sync 0.11.2 配合 Manager 0.13.2 使用。
 
 **[搭建知识库图解](plugins/turing-sync/skills/turing-sync/references/setup.md)** · 从空库开始、接入已有网站或核对第一条记录。安装 Sync 后，在 Codex 里说「帮我搭建知识库，先讲步骤，不要连接或写入」。
 
@@ -41,7 +41,7 @@ codex plugin add turing-manager@restart-toolset
 
 在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。升级后请检查 PostToolUse，Codex 可能要求重新确认。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.13.1** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.13.2** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 
@@ -286,7 +286,7 @@ Keeper 负责定稿，Turing MCP 协调预览和回执查询，Sync 按你的配
 
 ## 知识库连接与发布
 
-打开 **Manager → 设置 → 知识库**，或在 Codex 里说「配置知识库地址」。请先启用 Manager 0.13.1 和 Sync 0.11.0 或更高版本。每台电脑独立配置，使用同一份 Sync 设置的工程共用一个目标。知识库、插件市场和私有备份互相独立。
+打开 **Manager → 设置 → 知识库**，或在 Codex 里说「配置知识库地址」。请先启用 Manager 0.13.2 和 Sync 0.11.2 或更高版本。每台电脑独立配置，使用同一份 Sync 设置的工程共用一个目标。知识库、插件市场和私有备份互相独立。
 
 | 服务 | 地址示例 | 单独确认初始化后创建的内容 |
 | --- | --- | --- |
@@ -300,8 +300,17 @@ Keeper 负责定稿，Turing MCP 协调预览和回执查询，Sync 按你的配
 | WebDAV | `https://dav.example.org/项目 资料/` | 已有目录中的 `hub.json` 索引 |
 
 1. 粘贴地址。Manager 只根据格式建议连接方式。自建 HTTPS 服务需要手动选择连接方式。普通网页不能直接同步。GitHub 和 GitLab 可以直接使用 HTTPS，也可以点「一键转为 SSH」。首次生成专用密钥需确认，只把公钥添加到仓库账号。WebDAV 使用本机凭据别名。
-2. 点「测试连接」。这一步只检查读取权限。点「保存」，核对地址和认证方式后点「确认执行」。保存不会创建仓库、初始化索引或上传记录。
-3. 换电脑或切换密钥后，重新检查授权。旧配置下的待发条目不会自动移入新队列。请从项目原始记录重新预览，只将仍获准的条目加入新队列。
+2. 点「测试连接」。Git 只读取远端分支，不下载历史。能列出分支，说明仓库可读，索引还没检查。若提示更新 Sync，请先升级再试。目录和接口会同时检查索引。连接成功不代表有写入权限。
+3. 点「保存」，核对地址和认证方式后点「确认执行」。保存不会创建仓库、初始化索引或上传记录。已有知识库可点「刷新本机镜像」检查索引。
+4. 换电脑或切换密钥后，重新检查授权。旧配置下的待发条目不会自动移入新队列。请从项目原始记录重新预览，只将仍获准的条目加入新队列。
+
+### 在服务器空目录建库
+
+只需要给团队共享资料时，可以直接用服务器目录，无需 Git 仓库或 GitHub Pages。以 SFTP 为例，先在服务器准备一个可读写的专用空目录，选择「SFTP 目录」，填入目录地址并配置密钥。测试确认目录可读且为空后，保存设置。然后告诉 Turing Sync「先核对已保存的地址，告诉我会创建哪些文件」。核对公开范围并单独确认后，Sync 才会在目录中创建 `hub.json`。回到 Manager 刷新本机镜像，首次显示 0 条是正常结果。
+
+本机、挂载目录和 SMB 共享目录也可以这样初始化。WebDAV 需确认父目录可读且尚无 `hub.json`。自建 HTTPS API 需按协议明确返回索引缺失。普通网页、权限不足、目录不存在或请求超时，都不能当作空库。目录模式只创建索引，不生成网页。需要网页时可另用[离线模板](plugins/turing-sync/skills/turing-sync/references/kit.md)。
+
+### 连接 Git 仓库
 
 在仓库地址下方选择「跟随默认分支」，或点「获取分支」再从已有分支中选择。普通 Git 仓库使用所选分支的 `hub/index.json`。对于 GitHub 个人站点，默认分支读取线上 `/hub/index.json`，Git 只保存获准追加的 `public/hub/entries.json`。非默认分支只能在本地浏览。详见 [选择仓库分支](plugins/turing-manager/README.md#选择仓库分支)。
 

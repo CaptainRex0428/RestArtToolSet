@@ -97,7 +97,7 @@ function mockDav(t){
       }
       if(method==='PROPFIND'){
         assert.equal(headers.Depth,'0')
-        return send(state.directory??207,'<D:multistatus xmlns:D="DAV:"><D:response><D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response></D:multistatus>')
+        return send(state.directory??207,state.xml??'<D:multistatus xmlns:D="DAV:"><D:response><D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response></D:multistatus>')
       }
       if(method==='GET'){
         state.gets++
@@ -127,8 +127,14 @@ test('WebDAV candidate, directory, conditional initialization, offline queries a
   const {file,exec,call,queue}=setup(t),state=mockDav(t)
   state.directory=404
   await assert.rejects(exec('probe',{...dav,expectedProfile:''}),/DAV_DIRECTORY/)
+  state.directory=403
+  await assert.rejects(exec('probe',{...dav,connectionOnly:true,expectedProfile:''}),/DAV_AUTH/)
   state.directory=207
-  assert.equal((await exec('probe',{...dav,expectedProfile:''})).empty,true)
+  state.xml='<response><propstat><resourcetype><collection/></resourcetype><status>HTTP/1.1 403 Denied</status></propstat><propstat><status>HTTP/1.1 200 OK</status></propstat></response>'
+  await assert.rejects(exec('probe',{...dav,connectionOnly:true,expectedProfile:''}),/DAV_AUTH/)
+  delete state.xml
+  assert.equal((await exec('probe',{...dav,expectedProfile:'',connectionOnly:true})).empty,true)
+  assert.equal(state.puts,0)
   assert.ok(!fs.existsSync(file))
   assert.throws(()=>exec('configure',{...dav,password:secret,confirm:true}))
   const {profile}=exec('configure',{...dav,confirm:true})
@@ -246,6 +252,10 @@ test('offline GitLab and self-hosted SSH use isolated identities, verified hosts
   const spawn=child.spawnSync
   let target='git@gitlab.com:group/team/notes.git',observed=[]
   t.mock.method(child,'spawnSync',(exe,args,opts)=>{
+    if(exe===process.execPath&&path.basename(args[0])==='hub-transport.mjs'){
+      exe=args[1]
+      args=args.slice(2)
+    }
     assert.ok(path.isAbsolute(exe)&&/^git(?:\.exe)?$/i.test(path.basename(exe)))
     if(args[0]==='--version')return spawn(exe,args,opts)
     if(['ls-remote','push','fetch'].includes(args[0])){
@@ -303,6 +313,10 @@ test('a populated SHA-256 Git repository stays SHA-256 through fetch, audit and 
   const target='git@gitlab.com:demo/team/notes.git'
   const spawn=child.spawnSync
   t.mock.method(child,'spawnSync',(exe,args,opts)=>{
+    if(exe===process.execPath&&path.basename(args[0])==='hub-transport.mjs'){
+      exe=args[1]
+      args=args.slice(2)
+    }
     assert.ok(path.isAbsolute(exe)&&/^git(?:\.exe)?$/i.test(path.basename(exe)))
     return spawn(exe,args.map(x=>x===target?repo:x),{...opts,env:{...opts.env,GIT_ALLOW_PROTOCOL:'file'}})
   })
@@ -332,6 +346,10 @@ test('Git invokes a stand-in SSH transport with the exact server path and port, 
   const spawn=child.spawnSync
   let auth=false
   t.mock.method(child,'spawnSync',(exe,args,opts)=>{
+    if(exe===process.execPath&&path.basename(args[0])==='hub-transport.mjs'){
+      exe=args[1]
+      args=args.slice(2)
+    }
     assert.ok(path.isAbsolute(exe)&&/^git(?:\.exe)?$/i.test(path.basename(exe)))
     if(args[0]==='--version')return spawn(exe,args,opts)
     const env={...opts.env,GIT_SSH_COMMAND:'"$MOCK_NODE" "$MOCK_SCRIPT"',MOCK_NODE:process.execPath.replaceAll('\\','/'),
@@ -368,6 +386,9 @@ test('dedicated local Hub checks emptiness, exclusive writes, links, isolated gr
   const args={profile,confirm:true}
   const init=()=>exec('init',{...args,public:true})
   assert.throws(()=>exec('init',args))
+  await assert.rejects(exec('probe',{provider,url:path.join(url,'unknown'),expectedProfile:profile,connectionOnly:true}),/FOLDER_MISSING/)
+  await assert.rejects(exec('refresh',args),/HUB_INDEX_MISSING/)
+  assert.deepEqual(fs.readdirSync(url),[])
   fs.writeFileSync(path.join(url,'unrelated'),'untouched')
   await assert.rejects(init(),/FOLDER_CONFLICT/)
   assert.ok(!fs.existsSync(index))
@@ -441,9 +462,12 @@ test('HTTPS API verifies identity anonymously and supports conditional creation,
   const {profile}=exec('configure',{...candidate,confirm:true})
   assert.equal(requests,0)
   await assert.rejects(exec('probe'),/API_TARGET/)
+  await assert.rejects(exec('refresh',{profile,confirm:true}),/API_TARGET/)
   assert.equal(authed,0)
   marker=true
-  assert.ok((await exec('probe')).empty)
+  assert.ok((await exec('probe',{connectionOnly:true})).empty)
+  await assert.rejects(exec('refresh',{profile,confirm:true}),/HUB_INDEX_MISSING/)
+  assert.equal(puts,0)
   await exec('init',{profile,confirm:true,public:true})
   queue('api')
   assert.equal((await call('run',{profile,confirm:true})).pushed,1)

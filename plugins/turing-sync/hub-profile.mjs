@@ -37,9 +37,11 @@ export function profileFor(base,url,keyPath='',provider='github',credentialRef='
 }
 export function checkKey(keyPath) {
   if (!keyPath) return
-  directory(path.dirname(keyPath))
-  const info=stat(keyPath)
-  check(info?.isFile() && info.nlink===1 && info.size<1024*1024,'Missing or linked SSH key')
+  try{
+    directory(path.dirname(keyPath))
+    const info=stat(keyPath)
+    check(info?.isFile() && info.nlink===1 && info.size<1024*1024,'GIT_KEY_INVALID')
+  }catch{throw Error('GIT_KEY_INVALID: Missing or linked SSH key')}
 }
 export function currentProfile() {
   const base=directory(process.env.TURING_SYNC_HOME || path.join(os.homedir(),'.turing/toolset/sync'))

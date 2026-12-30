@@ -66,7 +66,7 @@ function snapshot(file) {
     throw e
   }
 }
-const VERSION='0.11.1'
+const VERSION='0.11.2'
 export function run(op,o={}) {
   if(op==='requirements_status')return requirementsStatus('turing-sync',VERSION)
   const remote=['git_probe','git_init','git_refresh','git_run'].includes(op)
@@ -168,7 +168,7 @@ const tools=[
   tool('requirements_status','检查本机 Node.js 和 Git 版本，不联网、不安装。',{}),
   tool('git_profile','检查本机是否配置了知识库目标。没有默认目标，不得包含密钥或凭据。'),
   tool('git_configure','确认后保存知识库地址，可附本机 SSH 密钥文件路径或 WebDAV、HTTPS API 凭据别名。不得传入令牌或密钥内容。',{...targetFields,defaultBranch:string,confirm:bool},['url','confirm']),
-  tool('git_probe','只读检查已保存或候选的知识库地址，不保存配置。候选地址需要提供当前配置标识。',targetFields),
+  tool('git_probe','只读检查已保存或候选的知识库地址，不保存配置。候选地址需要提供当前配置标识。只查 Git 连接和分支时传 connectionOnly=true，未检查索引时不返回 hub。',{...targetFields,connectionOnly:bool}),
   tool('git_init','只有用户明确批准，才能初始化空 Git 仓库、空文件夹或缺少索引的 WebDAV、HTTPS API 目标。仅 GitHub 同时创建网站模板。',{profile:string,confirm:bool,public:bool},['profile','confirm','public']),
   tool('git_refresh','获取已配置的公开 Hub 索引，更新本机只读镜像。不上传。',{profile:string,confirm:bool},['profile','confirm']),
   tool('git_status','离线查队列。核对单条定稿请同时传 profile、knowledgeId、version、contentId。仅 delivery.verified 为真且状态为 pushed 时可报告上次已推送。already_present 表示目标已有同版。',{projectId:string,profile:string,knowledgeId:string,version:{type:'integer',minimum:1},contentId:{type:'string',pattern:'^[a-f0-9]{64}$'}},['projectId']),

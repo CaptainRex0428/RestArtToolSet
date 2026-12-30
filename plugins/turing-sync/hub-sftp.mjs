@@ -44,6 +44,7 @@ function channel(proc){
     buf=buf.subarray(len+4)
     check(r.num()===(type===1?3:seq),network)
     if(r.type===101)r.status=r.num()
+    check(r.status!==3,'SFTP_AUTH')
     return r
   }
 }
@@ -87,6 +88,7 @@ async function session(config,proc,root){
     for(const name of root.slice(1).split('/')){
       part+='/'+name
       const r=await send(7,str(part))
+      check(r.status!==2,'SFTP_DIRECTORY')
       check(r.type===105,invalid)
       attributes(r,true)
     }

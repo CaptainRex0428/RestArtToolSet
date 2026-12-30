@@ -24,6 +24,11 @@
 | 找不到搭建手册 | 核对 Sync ≥ 0.8.2、项目分配、授权和启用状态。新开任务，用 `sync_skill_find` 或 `turing_skill_find` 传项目范围、`pluginId=turing-sync`、`query=搭建知识库`，只打开本包返回的路径。 |
 | `PROJECT_ID_REQUIRED`、`PROJECT_NOT_AUTHORIZED`、`KNOWLEDGE_NOT_AUTHORIZED` | 不猜编号，也不换项目重试。核对侧边栏项目、本机目录、Keeper 绑定、知识开关以及各项操作授权。 |
 | `configured=false` 或 `HUB_NOT_CONFIGURED` | 回到 Manager 核对所选服务和目标。没有默认仓库。更换目标后重做预览。 |
+| 显示 `indexStatus=unchecked` | 已读到 Git 分支。如需核实索引，获准后再做完整检查。个人站默认分支的镜像刷新读取网站上的 `/hub/index.json`，网站和 Git 的连接要分开排查。 |
+| `GIT_PROBE_TIMEOUT`、`GIT_FETCH_TIMEOUT` | 前者发生在读取远端分支时，检查主机与网络。后者发生在下载分支历史时，核对网络和仓库大小。只查连接可用 `connectionOnly=true`。 |
+| `GIT_INDEX_INVALID`、`GIT_SITE_RESPONSE`、`GIT_SITE_NETWORK` | 分别核对索引格式、网站响应与 HTTPS 连接。保留原镜像，不要重新初始化。 |
+| `FOLDER_MISSING`、`SFTP_DIRECTORY`、`FOLDER_AUTH`、`SFTP_AUTH` | 核对目录是否存在，以及当前账号能否列目录和读取文件。目录不存在或无权访问时，不能当成空目录。 |
+| `HUB_INDEX_MISSING` | 对照[连接说明](providers.md)确认目录或接口可用。创建索引需要单独批准。 |
 | `GIT_KEY_REQUIRED`、`GIT_HOST_KEY`、`GIT_AUTH` | 分别检查指定密钥、服务器主机记录、账号权限。不要关闭主机检查。只读成功不能证明可写。 |
 | `DAV_AUTH`、`DAV_DIRECTORY`、`DAV_CONFLICT` | 核对凭据别名与完整资源地址、父目录和 PROPFIND、强 ETag 与条件写入支持。并发变化先核对最新内容，不强制覆盖。 |
 | 没有结果，或 `cache=empty`、`stale` | 先核对 `profile` 与项目编号。空快照不代表空仓库。无有效时间、超出 24 小时或时钟异常的快照不作最新依据。获准后用 `sync_git_refresh` 更新本机镜像，再检索。 |

@@ -93,7 +93,7 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.13.1')
+ assert.equal(rows[0].serverInfo.version,'0.13.2')
  assert.equal(rows[1].tools.length,9)
  assert.deepEqual(rows[1].tools.slice(-2).map(t=>t.name),['manager_install_preview','manager_install_apply'])
  assert.deepEqual(JSON.parse(rows[2].content[0].text),{running:false,sessions:0})
@@ -548,17 +548,17 @@ test('explicit read-only connectivity check pins a saved profile and hides raw r
  const revision='github-'+'1'.repeat(64)
  const calls=[]
  let failed=false
- const manager=knowledgeManager(()=>({version:'0.5.4'}),async(op,args)=>{
+ const manager=knowledgeManager(()=>({version:'0.11.2'}),async(op,args)=>{
   calls.push(op)
-  if(op==='git_profile')return {configured:true,profile:revision,keyPath:'',url:'https://github.com/example/notes.git',branch:'codex/knowledge'}
+  if(op==='git_profile')return {configured:true,profile:revision,keyPath:'',url:'https://github.com/example/notes.git',branch:'HEAD'}
   assert.equal(op,'git_probe')
-  assert.deepEqual(args,{expectedProfile:revision})
+  assert.deepEqual(args,{expectedProfile:revision,connectionOnly:true})
   if(failed)throw Error('RAW_PRIVATE_ERROR')
-  return {profile:revision,empty:false,hub:true,internal:'RAW_DATA'}
+  return {profile:revision,empty:false,indexStatus:'unchecked',branches:1,branchNames:['master'],defaultBranch:'master',branch:'master',internal:'RAW_DATA'}
  })
  await manager.status()
  assert.deepEqual(calls,['git_profile'])
- assert.deepEqual(await manager.probe(revision),{hub:true,empty:false})
+ assert.deepEqual(await manager.probe(revision),{empty:false,indexStatus:'unchecked',branches:1,branchNames:['master'],defaultBranch:'master',branch:'master'})
  assert.deepEqual(calls,['git_profile','git_profile','git_probe','git_profile'])
  failed=true
  await assert.rejects(manager.probe(revision),{message:'KNOWLEDGE_TEST'})
@@ -850,7 +850,9 @@ function recordSample({scope,call,project}){
 test('Manager reads scoped real Distill and Sync metadata and rejects changed installation previews',async t=>{
  const f=managedPackageFixture(t)
  const {projectId,pluginId,state,call,scope,save,grants}=f
- const {post,advance}=await fixture(t,{page:'projects'})
+ const {post,advance,headers}=await fixture(t,{page:'projects'})
+ // The synchronous CLI checks below can outlive the test server's idle socket.
+ headers.connection='close'
  const {packs}=await post('summary')
  assert.equal(packs.some(p=>p.id==='turing-manager'),false)
  const three=packs.find(p=>p.id===pluginId)

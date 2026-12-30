@@ -136,6 +136,10 @@ test('runtime comparison, unknown versions, authorization and connectivity are d
   assert.equal(compareVersion(rc,'22.13.0'),'unknown')
   let version='2.28.9',calls=0,problem=''
   t.mock.method(child,'spawnSync',(exe,args,options)=>{
+    if(exe===process.execPath&&path.basename(args[0])==='hub-transport.mjs'){
+      exe=args[1]
+      args=args.slice(2)
+    }
     assert.ok(path.isAbsolute(exe))
     if(args[0]==='--version') {
       assert.equal(options.shell,false)
@@ -199,5 +203,8 @@ test('fresh Sync CLI and MCP return no implicit GitHub location',t=>{
   const row=JSON.parse(invoke([cli,'mcp'],request+'\n').stdout).result
   assert.equal(row.isError,false)
   assert.deepEqual(JSON.parse(row.content[0].text),expected)
+  const listing=JSON.parse(invoke([cli,'mcp'],JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/list'})+'\n').stdout)
+  const probe=listing.result.tools.find(item=>item.name==='sync_git_probe')
+  assert.equal(probe.inputSchema.properties.connectionOnly.type,'boolean')
   assert.equal(fs.existsSync(settings),false)
 })

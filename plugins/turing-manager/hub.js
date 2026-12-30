@@ -388,10 +388,16 @@ async function load(){
   if(response.status===403||response.status===404)throw Error('SESSION')
   const data=await response.json()
   if(!response.ok)throw Error(data.error)
+  if(location.hash===root&&typeof data.siteEntry==='string'&&/^http:\/\/127\.0\.0\.2:\d{1,5}\/open\/[a-f0-9]{48}$/.test(data.siteEntry)){
+   location.replace(data.siteEntry)
+   return
+  }
   if(data.status==='missing'){message('本机还没有镜像。请在 Manager 的知识库设置中点击「刷新本机镜像」，再回到这里点击「重新读取」。');return}
   $('stamp').textContent=data.checkedAt?'镜像核对时间 '+new Date(data.checkedAt).toLocaleString('zh-CN',{hour12:false}):'核对时间未知'
   if(!data.items.length){message('本机镜像里还没有条目。');return}
-  message(data.status==='stale'?'这份镜像的时间未确认或已过期。需要最新内容时，请在 Manager 刷新本机镜像。':'')
+  const fallback=data.offline==='missing'?'当前索引没有匹配的离线网页，已打开简版。可在知识库设置中勾选「同时下载离线网页」并刷新。':
+   data.offline==='unavailable'?'本机网页服务暂不可用，已打开简版。':''
+  message(fallback+(data.status==='stale'?'这份镜像的时间未确认或已过期。需要最新内容时，请在 Manager 刷新本机镜像。':''))
   db=catalog(data.items)
   configure()
   route()

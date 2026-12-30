@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import {createHash} from 'node:crypto'
 import os from 'node:os'
 import path from 'node:path'
 import {validKnowledge,identifier,contentId} from './knowledge-contract.mjs'
@@ -98,7 +99,7 @@ function validateHistory(items){
  }
 }
 
-export function readMirror(profile,{graph=false,page=false}={}){
+export function readMirror(profile,{graph=false,page=false,site=false}={}){
  try{
   const state=readSnapshot(profile)
   if(state===null)return {status:'missing',checkedAt:null,items:[],partial:false}
@@ -135,6 +136,7 @@ export function readMirror(profile,{graph=false,page=false}={}){
   check(checkedAt===null||Number.isSafeInteger(checkedAt)&&checkedAt>0&&checkedAt<=8640000000000000)
   const age=Date.now()-checkedAt
   const status=!checkedAt||age<0||age>snapshotTTL?'stale':items.length?'ready':'empty'
-  return {status,checkedAt,items,partial:false}
+  const digest=site?createHash('sha256').update(JSON.stringify({schema:1,items:state.items})).digest('hex'):null
+  return {status,checkedAt,items,partial:false,...site&&state.head===digest?{siteHead:digest}:{}}
  }catch{throw Error('KNOWLEDGE_READ')}
 }

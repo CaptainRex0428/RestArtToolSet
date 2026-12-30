@@ -1,0 +1,165 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import os from 'node:os'
+import https from 'node:https'
+import {createHash,randomBytes} from 'node:crypto'
+import {gunzipSync} from 'node:zlib'
+
+const check=(ok,why='INVALID')=>{if(!ok)throw Error(why)}
+const sha=b=>createHash('sha256').update(b).digest('hex')
+const hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)
+const decode=b=>new TextDecoder('utf8',{fatal:true}).decode(b)
+const max=64*1024*1024,metadata=256*1024
+const scripts=new Set([
+ '59a4cfaf91202b14da8a3643aee57d711d9b5706385a1605f46b2d6d07d14036',
+ '68da06e116c70301f7c0d31b06c17f9fa19d8e6698d5eb20a8e508a07910b8d9'
+])
+const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.json':'application/json',
+ '.svg':'image/svg+xml','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp',
+ '.gif':'image/gif','.avif':'image/avif','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf'}
+function mime(name){
+ check(typeof name==='string'&&name.length<=1024&&/^\/(?:_astro\/|blog\/|hub\/(?:index\.(?:html|json)$|pages\/)|favicon\.svg$)/.test(name))
+ for(const part of name.slice(1).split('/')){
+  const value=decodeURIComponent(part)
+  check(value&&encodeURIComponent(value)===part&&!/^[.]|[/\\:%?#\x00-\x1f\x7f]/.test(value))
+ }
+ const ext=path.posix.extname(name).toLowerCase()
+ check(Object.hasOwn(types,ext))
+ if(ext==='.js'||ext==='.css')check(name.startsWith('/_astro/'))
+ if(ext==='.json')check(name==='/hub/index.json')
+ if(ext==='.html')check(!name.startsWith('/_astro/'))
+ return types[ext]
+}
+
+function manifest(bytes,head){
+ check(bytes.length<=metadata&&hex(head))
+ const data=JSON.parse(decode(bytes))
+ const {schema,version,files,bundle}=data
+ check(schema===1&&Array.isArray(files)&&files.length>0&&files.length<=1024&&
+  version===sha(JSON.stringify(files))&&hex(bundle.sha256)&&Number.isSafeInteger(bundle.size)&&bundle.size>0&&bundle.size<=max)
+ let total=0,last=''
+ for(const entry of files){
+  const {path:name,size,sha256}=entry
+  check(typeof name==='string'&&name>last&&Number.isSafeInteger(size)&&size>0&&size<=12*1024*1024&&hex(sha256))
+  last=name
+  if(mime(name)==='text/javascript')check(scripts.has(sha256),'SCRIPT')
+  check((total+=size)<=max)
+ }
+ check(files.some(f=>f.path==='/hub/index.html')&&files.some(f=>f.path==='/hub/index.json'&&f.sha256===head),'MISMATCH')
+ return {...data,total}
+}
+
+// Treat manifest paths exclusively as URL keys. No path from a remote archive
+// is ever joined to the local filesystem, imported or executed by Node.
+function unpack(data,bytes){
+ check(data.bundle.size===bytes.length&&data.bundle.sha256===sha(bytes))
+ const raw=gunzipSync(bytes,{maxOutputLength:data.total})
+ check(raw.length===data.total)
+ const assets=new Map()
+ let pos=0
+ for(const {path:name,size,sha256} of data.files){
+  const body=raw.subarray(pos,pos+=size)
+  check(sha(body)===sha256)
+  const type=mime(name)
+  if(type==='text/html'){
+   const html=decode(body)
+   check(!/<meta\b[^>]*http-equiv\s*=/i.test(html),'INVALID')
+  }
+  assets.set(name,{type,body})
+ }
+ return {version:data.version,assets}
+}
+
+function directory(profile,head,create){
+ check(/^github-[a-f0-9]{64}$/.test(profile)&&hex(head))
+ const root=process.env.CODEX_HOME||path.join(os.homedir(),'.codex')
+ check(path.isAbsolute(root)&&!/^[/\\]{2}/.test(root))
+ const dir=path.resolve(root,'.restart-toolset-hub',sha(profile),head)
+ let current=path.parse(dir).root
+ for(const part of dir.slice(current.length).split(path.sep)){
+  current=path.join(current,part)
+  if(create&&!fs.lstatSync(current,{throwIfNoEntry:false}))fs.mkdirSync(current,{mode:0o700})
+  const info=fs.lstatSync(current)
+  check(info.isDirectory()&&!info.isSymbolicLink())
+ }
+ check(path.relative(dir,fs.realpathSync.native(dir))==='')
+ return dir
+}
+function read(file,limit){
+ const info=fs.lstatSync(file)
+ check(info.isFile()&&info.nlink===1&&info.size<=limit)
+ const fd=fs.openSync(file,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW||0))
+ try{
+  const current=fs.fstatSync(fd)
+  check(current.isFile()&&current.ino===info.ino&&current.dev===info.dev&&current.size===info.size&&current.nlink===1)
+  const buf=Buffer.alloc(current.size+1)
+  let offset=0,n
+  while(offset<buf.length&&(n=fs.readSync(fd,buf,offset,buf.length-offset,null)))offset+=n
+  check(offset===current.size)
+  return buf.subarray(0,offset)
+ }finally{fs.closeSync(fd)}
+}
+function save(dir,name,data){
+ const tmp=path.join(dir,randomBytes(16).toString('hex')+'.tmp')
+ const target=path.join(dir,name)
+ const info=fs.lstatSync(target,{throwIfNoEntry:false})
+ check(!info||info.isFile()&&info.nlink===1)
+ fs.writeFileSync(tmp,data,{flag:'wx',mode:0o600,flush:true})
+ try{fs.renameSync(tmp,target)}
+ finally{fs.rmSync(tmp,{force:true})}
+}
+export function cachedSite(profile,head){
+ try{
+  const dir=directory(profile,head,false)
+  const version=decode(read(path.join(dir,'active'),64))
+  check(hex(version))
+  const file=read(path.join(dir,version+'.dat'),max+metadata+4)
+  const offset=file.readUInt32BE(0)+4
+  const data=manifest(file.subarray(4,offset),head)
+  check(version===data.version)
+  return unpack(data,file.subarray(offset))
+ }catch{return null}
+}
+
+function get(url,limit,signal){
+ return new Promise((resolve,reject)=>{
+  const fail=()=>reject(Error('NETWORK'))
+  const req=https.get(url,{signal,agent:false,rejectUnauthorized:true,
+   headers:{'Accept-Encoding':'identity','Cache-Control':'no-cache'}},async res=>{
+   try{
+    check(res.statusCode===200&&(!res.headers['content-encoding']||res.headers['content-encoding']==='identity'),'NETWORK')
+    const chunks=[]
+    let size=0
+    for await(const buf of res){
+     check((size+=buf.length)<=limit)
+     chunks.push(buf)
+    }
+    check(res.complete!==false,'NETWORK')
+    resolve(Buffer.concat(chunks))
+   }catch(e){reject(e);res.destroy()}
+  })
+  req.on('error',fail)
+ })
+}
+export async function downloadSite({profile,site,head},recheck){
+ try{
+  check(typeof site==='string'&&/^https:\/\/[a-z0-9][a-z0-9-]{0,38}\.github\.io\/hub\/$/.test(site)&&hex(head))
+  const signal=AbortSignal.timeout(180000)
+  const bytes=await get(site+'offline-manifest.json',metadata,signal)
+  const data=manifest(bytes,head)
+  await recheck()
+  if(cachedSite(profile,head)?.version===data.version)return 'current'
+  const bundle=await get(site+'offline-bundle.bin',data.bundle.size,signal)
+  unpack(data,bundle)
+  await recheck()
+  const dir=directory(profile,head,true)
+  const prefix=Buffer.alloc(4)
+  prefix.writeUInt32BE(bytes.length)
+  save(dir,data.version+'.dat',Buffer.concat([prefix,bytes,bundle]))
+  save(dir,'active',data.version)
+  return 'updated'
+ }catch(e){
+  if(e.message==='STALE')throw e
+  return ['SCRIPT','NETWORK','MISMATCH'].includes(e.message)?e.message:'INVALID'
+ }
+}

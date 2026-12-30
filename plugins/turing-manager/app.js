@@ -70,7 +70,7 @@ const msg=(s,bad=false)=>{$('notice').textContent=s;$('notice').hidden=!s;$('not
 const btn=(a,title,attrs='',primary=false)=>'<button type="button" data-act="'+a+'" '+attrs+' class="'+(primary?'accent':'')+'">'+esc(title)+'</button>'
 let info,page,review,selected='',busy=false
 async function post(op,data={}){
- const res=await fetch('api',{method:'POST',credentials:'same-origin',redirect:'error',headers:{'Content-Type':'application/json','X-Manager':'1'},body:JSON.stringify({op,data}),keepalive:data.op==='autoStop',signal:AbortSignal.timeout(op==='packages'&&data.op==='confirm'?900000:117000)})
+ const res=await fetch('api',{method:'POST',credentials:'same-origin',redirect:'error',headers:{'Content-Type':'application/json','X-Manager':'1'},body:JSON.stringify({op,data}),keepalive:data.op==='autoStop',signal:AbortSignal.timeout(op==='packages'&&data.op==='confirm'?900000:op==='knowledge'&&data.includeSite?300000:117000)})
  if(res.status===403||res.status===404)throw Error('SESSION')
  const out=await res.json()
  if(!res.ok)throw Error(out.error)

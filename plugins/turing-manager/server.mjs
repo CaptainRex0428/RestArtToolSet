@@ -5,6 +5,7 @@ import {packErrors,packService} from './pack-service.mjs'
 import {featurePackages} from './project-policy.mjs'
 import {knowledgeManager,knowledgeErrors,inspectAddress} from './knowledge.mjs'
 import {localView} from './local.mjs'
+import {offlineHost} from './offline-host.mjs'
 import {createUpdater} from './updates.mjs'
 import {inspectManifest,requirementsStatus} from './requirements.mjs'
 import {text} from './installed.mjs'
@@ -86,8 +87,8 @@ function readPage(knowledge,data){
 }
 
 // A direct Hub launch has no project snapshot, updater or write endpoints.
-async function readerSession(){
- const knowledge=knowledgeManager()
+async function readerSession(site){
+ const knowledge=knowledgeManager(runtime,sync,site)
  let fragment='error'
  try{
   const view=await knowledge.status()
@@ -100,8 +101,8 @@ async function readerSession(){
  }}
 }
 
-function controller(input,now,updater,openFolder,pickFolder){
- const knowledge=knowledgeManager()
+function controller(input,now,updater,openFolder,pickFolder,site){
+ const knowledge=knowledgeManager(runtime,sync,site)
  const moves=moveController({now})
  const folders=folderController(moves,openFolder)
  const temporary=tempController({read:sync,launch:openFolder,pick:pickFolder,now})
@@ -177,9 +178,14 @@ function controller(input,now,updater,openFolder,pickFolder){
     if(review?.type==='knowledge'&&data.ticket===review.ticket)review=null
     return {cancelled:true}
    }
+   if(data?.action==='mirror'){
+    only(data,['action','revision','confirm','includeSite'])
+    check(data.confirm===true&&(data.includeSite===undefined||typeof data.includeSite==='boolean'))
+    return knowledge.mirror(data.revision,data.includeSite===true)
+   }
    only(data,['action','revision','confirm'])
-   check(['probe','mirror'].includes(data.action)&&data.confirm===true)
-   return knowledge[data.action](data.revision)
+   check(data.action==='probe'&&data.confirm===true)
+   return knowledge.probe(data.revision)
   }
   if(op==='launch'){
    only(data,[])
@@ -194,7 +200,7 @@ function controller(input,now,updater,openFolder,pickFolder){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.14.0')]
+   const reports=[requirementsStatus('turing-manager','0.15.0')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -314,9 +320,10 @@ function controller(input,now,updater,openFolder,pickFolder){
 
 export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,openFolder=launch,pickFolder=nativePicker,now=Date.now,updaterFactory=createUpdater}={}){
  const assets=new Map(['index.html','app.js','knowledge.js','packages.js','workspace.js','moves.js','app.css','workspace.css','workbench.js','workbench.css','graph.js','graph.css',...hubFiles].map(n=>[n,readFileSync(new URL(n,import.meta.url))]))
- const pagesById=new Map(),invites=new Map()
+ const pagesById=new Map(),invites=new Map(),site=offlineHost(now)
  let server,origin,timer,busy=false,opening,updater,usingPackages=false
  function prune(){
+  site.prune()
   for(const [k,c] of invites)if(c.until<=now())invites.delete(k)
   for(const [k,c] of pagesById)if(c.until<=now()){c.controller?.abort();c.app.expire();pagesById.delete(k)}
  }
@@ -338,7 +345,7 @@ export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,open
    invites.delete(entry[1])
    const id=nonce().slice(0,24),key=nonce()
    const base='/panel/'+id+'/'
-   const app=invite.reader||controller(invite.input,now,updater,openFolder,pickFolder)
+   const app=invite.reader||controller(invite.input,now,updater,openFolder,pickFolder,site)
    const location=invite.reader?base+'hub.html#'+app.fragment:base
    pagesById.set(id,{receipt:invite.receipt,loaded:false,app,hubOnly:!!invite.reader,until:now()+(invite.receipt?120000:idle),key})
    res.writeHead(303,{Location:location,'Set-Cookie':'tm_'+id+'='+key+'; HttpOnly; SameSite=Strict; Path='+base})
@@ -404,6 +411,7 @@ export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,open
  }
  function close(){
   clearInterval(timer)
+  site.close()
   updater?.close()
   updater=null
   for(const row of pagesById.values()){row.controller?.abort();row.app.expire()}
@@ -439,7 +447,7 @@ export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,open
   prune()
   if(!busy&&!pagesById.size&&!invites.size&&updater){updater.close();updater=null}
   check(pagesById.size+invites.size<12,'BUSY')
-  const reader=direct?await readerSession():null
+  const reader=direct?await readerSession(site):null
   await start()
   if(!direct&&!updater){
    updater=updaterFactory({now,isBusy:()=>usingPackages})

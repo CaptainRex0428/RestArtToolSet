@@ -4,7 +4,7 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.14.0](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
+| [Turing Manager 0.15.0](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
 | [Turing Keeper 0.4.5](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
 | [Turing Sync 0.11.2](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
 | [Turing MCP 0.5.0](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
@@ -14,11 +14,11 @@
 | [Gamer 0.1.0](plugins/turing-gamer/README.md) | 玩法原型验证、Godot 输入与碰撞排错。旧版 3D 用户需单独安装并重新授权 |
 | [Design](plugins/turing-design/README.md)、[Development](plugins/turing-development/README.md)、[Media](plugins/turing-media/README.md)、[Education](plugins/turing-education/README.md)、[Operations](plugins/turing-operations/README.md)、[Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 这 7 个包均可安装、分配给项目。20 个方向待蒸馏，暂时没有可调用的技能。 |
 
-**[开发知识库网站](plugins/turing-sync/skills/turing-sync/references/develop.md)** · [本机模板](plugins/turing-sync/skills/turing-sync/references/kit.md) · [版本与增量更新](plugins/turing-sync/skills/turing-sync/references/index-contract.md) · [搜索与关系图](plugins/turing-sync/skills/turing-sync/references/interface.md) · [建库经验](plugins/turing-sync/skills/turing-sync/references/experience.md)。Sync 0.11.2 配合 Manager 0.14.0 使用。
+**[开发知识库网站](plugins/turing-sync/skills/turing-sync/references/develop.md)** · [本机模板](plugins/turing-sync/skills/turing-sync/references/kit.md) · [版本与增量更新](plugins/turing-sync/skills/turing-sync/references/index-contract.md) · [搜索与关系图](plugins/turing-sync/skills/turing-sync/references/interface.md) · [建库经验](plugins/turing-sync/skills/turing-sync/references/experience.md)。Sync 0.11.2 配合 Manager 0.15.0 使用。
 
 **[搭建知识库图解](plugins/turing-sync/skills/turing-sync/references/setup.md)** · 从空库开始、接入已有网站或核对第一条记录。安装 Sync 后，在 Codex 里说「帮我搭建知识库，先讲步骤，不要连接或写入」。
 
-[浏览已保存的知识库](plugins/turing-manager/README.md#浏览已保存的知识库) · 在 Codex 里说「打开本地知识库」，直接进入只读网页。只要本机已有镜像，就能离线查阅，无需选择项目、扫描工程或连接服务器。要更换地址或获取新内容，请说「配置知识库」，在设置页核对目标后操作。保存的是 GitHub 个人站点仓库且使用默认分支时，还可以点「打开线上知识库」访问该站点的 `/hub/` 页面。
+[浏览已保存的知识库](plugins/turing-manager/README.md#浏览已保存的知识库) · 在 Codex 里说「打开本地知识库」，优先打开已下载且与索引匹配的同版网页。没有匹配的网页时，用简版查阅本机镜像，无需选择项目、扫描工程或连接服务器。要更换地址或获取新内容，请说「配置知识库」，在设置页核对目标后操作。保存的是 GitHub 个人站点仓库且使用默认分支时，还可以点「打开线上知识库」访问该站点的 `/hub/` 页面。
 
 **[业务包和配套工具安装说明](plugins/turing-catalog/skills/installation-planning/references/modes.md)** · [选择业务包](plugins/turing-catalog/skills/tool-categorization/references/packages.md) · [把搭建工具的经验整理成技能](plugins/turing-distill/skills/capability-builder/references/build.md)
 
@@ -41,7 +41,7 @@ codex plugin add turing-manager@restart-toolset
 
 在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。升级后请检查 PostToolUse，Codex 可能要求重新确认。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.14.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.15.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 
@@ -288,7 +288,7 @@ Keeper 负责定稿，Turing MCP 协调预览和回执查询，Sync 按你的配
 
 ## 知识库连接与发布
 
-打开 **Manager → 设置 → 知识库**，或在 Codex 里说「配置知识库地址」。请先启用 Manager 0.14.0 和 Sync 0.11.2 或更高版本。每台电脑独立配置，使用同一份 Sync 设置的工程共用一个目标。知识库、插件市场和私有备份互相独立。
+打开 **Manager → 设置 → 知识库**，或在 Codex 里说「配置知识库地址」。请先启用 Manager 0.15.0 和 Sync 0.11.2 或更高版本。每台电脑独立配置，使用同一份 Sync 设置的工程共用一个目标。知识库、插件市场和私有备份互相独立。
 
 | 服务 | 地址示例 | 单独确认初始化后创建的内容 |
 | --- | --- | --- |
@@ -303,7 +303,7 @@ Keeper 负责定稿，Turing MCP 协调预览和回执查询，Sync 按你的配
 
 1. 粘贴地址。Manager 只根据格式建议连接方式。自建 HTTPS 服务需要手动选择连接方式。普通网页不能直接同步。GitHub 和 GitLab 可以直接使用 HTTPS，也可以点「一键转为 SSH」。首次生成专用密钥需确认，只把公钥添加到仓库账号。WebDAV 使用本机凭据别名。
 2. 点「测试连接」。Git 只读取远端分支，不下载历史。能列出分支，说明仓库可读，索引还没检查。若提示更新 Sync，请先升级再试。目录和接口会同时检查索引。连接成功不代表有写入权限。
-3. 点「保存」，核对地址和认证方式后点「确认执行」。保存不会创建仓库、初始化索引或上传记录。已有知识库可点「刷新本机镜像」检查索引。
+3. 点「保存」，核对地址和认证方式后点「确认执行」。保存不会创建仓库、初始化索引或上传记录。已有知识库可点「刷新本机镜像」检查索引。GitHub 个人站点的默认分支会显示「同时下载离线网页」。保留勾选并确认后，Manager 会检查站点发布的清单，按需下载网页。
 4. 换电脑或切换密钥后，重新检查授权。旧配置下的待发条目不会自动移入新队列。请从项目原始记录重新预览，只将仍获准的条目加入新队列。
 
 ### 在服务器空目录建库

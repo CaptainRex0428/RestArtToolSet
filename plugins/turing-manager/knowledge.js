@@ -91,7 +91,8 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
    '<div class="kOpen">'+btn('browse','打开本地知识库','id="kBrowse" title="在新标签页浏览本机镜像"'+(configured?'':' disabled'))+
    btn('online','打开线上知识库','id="kOnline"'+(canOpenOnline(saved)?'':' disabled'))+'</div>'+
    (configured?'<small>'+esc(canOpenOnline(saved)?'线上地址 '+saved.onlineUrl+' · 镜像读取 /hub/index.json':'此目标仅支持本地浏览。线上入口仅适用于 GitHub 个人站点仓库的默认分支。')+'</small>':'')+
-   '<div class="line">'+btn('mirror','刷新本机镜像','id="kMirror" disabled')+'</div><small>只拉取已保存目标的索引。切换目标不会迁移原队列。</small>'+
+   (canOpenOnline(saved)?'<label class="line"><input type="checkbox" id="kSite" checked>同时下载离线网页</label><small>优先打开与线上同版的本机副本。缺少匹配的网页时，仍可用简版阅读。</small>':'')+
+   '<div class="line">'+btn('mirror','刷新本机镜像','id="kMirror" disabled')+'</div><small>只读取已保存的目标。切换目标不会迁移原队列。</small>'+
    '<h3>当前填写的目标</h3><p id="kInit"></p><small>初始化会写入目标，需要单独确认。知识默认留在项目，是否入库由你决定。</small></aside></div></section>'
   setBranches([],configured&&saved.branchSupport&&git(provider)&&saved.branch!=='HEAD'?saved.branch:'',saved.defaultBranch)
   at('kBranch').onchange=()=>update(false)
@@ -258,14 +259,18 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
  }
  async function mirror(){
   const source=canOpenOnline(saved)?saved.onlineUrl+'index.json':saved.url
-  if(at('kMirror').disabled||!window.confirm('从 '+source+' 刷新本机索引？不会上传内容。'))return
+  const includeSite=canOpenOnline(saved)&&at('kSite')?.checked===true
+  const extra=includeSite?'还会检查网站发布的离线清单（最多 256 KiB）。如有新版，会下载网页包（最多 64 MiB）。':'只更新索引。'
+  if(at('kMirror').disabled||!window.confirm('从 '+source+' 刷新本机索引？'+extra+'不会上传内容。'))return
   const n=seq
   at('kMirror').disabled=true
   at('kResult').textContent='正在刷新本机镜像…'
   try{
-   const row=await post('knowledge',{action:'mirror',revision:saved.revision,confirm:true})
+   const row=await post('knowledge',{action:'mirror',revision:saved.revision,confirm:true,...includeSite?{includeSite:true}:{}})
    if(n===seq&&at('kResult')){
-    at('kResult').textContent='镜像已刷新，共 '+row.received+' 条记录。'+(row.resolvedBranch?'读取分支 '+row.resolvedBranch+'。':'')
+    const outcome={updated:'已保存同版网页。',current:'本机网页已是最新版本。',NETWORK:'未能下载离线网页，请检查站点是否提供离线包。',SCRIPT:'网页脚本已变化，请先更新 Manager。',MISMATCH:'网站与索引的版本不一致，请等站点发布完成后再刷新。',INVALID:'离线包校验或保存失败。'}
+    at('kResult').textContent='镜像已刷新，共 '+row.received+' 条记录。'+(row.resolvedBranch?'读取分支 '+row.resolvedBranch+'。':'')+
+     (outcome[row.offline]||'')+(includeSite&&!['updated','current'].includes(row.offline)?'保留上次下载的网页。若与当前索引不匹配，将打开简版。':'')
    }
   }catch(e){if(n===seq&&at('kResult'))at('kResult').textContent=errors[e.message]||errors.KNOWLEDGE_REFRESH}
   finally{if(n===seq&&at('kMirror'))at('kMirror').disabled=false}

@@ -4,6 +4,7 @@ import {runtime,sync} from './market.mjs'
 import {hubAddress,credentialAlias,credentialTarget,knownHostsPath} from './hub-address.mjs'
 import {dedicatedKey,standardPath,reservedPath} from './knowledge-keys.mjs'
 import {readMirror,pagesUrl} from './hub-reader.mjs'
+import {cachedSite,downloadSite} from './offline-site.mjs'
 
 import {validBranch} from './hub-branch.mjs'
 
@@ -64,7 +65,7 @@ export function inspectAddress({url,provider,convert,credentialRef,auth}){
  return view
 }
 
-export function knowledgeManager(resolve=runtime,call=sync){
+export function knowledgeManager(resolve=runtime,call=sync,host=null){
  let verified
  const scope=({url,expectedProfile,provider,keyPath})=>JSON.stringify([url,expectedProfile,provider,keyPath])
  async function current(){
@@ -155,6 +156,7 @@ export function knowledgeManager(resolve=runtime,call=sync){
   }catch(e){fail(e,'KNOWLEDGE_SAVE')}
   verified=null
   binding=null
+  host?.close()
   return {saved:true}
  }
  function usable(view){
@@ -203,8 +205,9 @@ export function knowledgeManager(resolve=runtime,call=sync){
   return {empty:row.empty,indexStatus:row.indexStatus,...row.empty?{hub:false}:{},
    branch:row.branch,branches:row.branches,defaultBranch:row.defaultBranch,branchNames:names}
  }
- async function mirror(revision){
+ async function mirror(revision,includeSite=false){
   const {view}=await reviewed(revision)
+  if(includeSite)check(view.onlineUrl,'KNOWLEDGE_URL')
   if(!(view.configured&&view.onlineUrl&&view.branch===branch))usable(view)
   let row
   try{row=await call('git_refresh',{profile:revision,confirm:true},view.provider==='sftp'?100000:90000)}catch(e){fail(e,'KNOWLEDGE_REFRESH')}
@@ -212,7 +215,16 @@ export function knowledgeManager(resolve=runtime,call=sync){
   await reviewed(revision)
   if(view.branchSupport&&git(view.provider)){
    check((row.resolvedBranch===''&&view.onlineUrl||validBranch(row.resolvedBranch))&&(view.branch===branch||!row.resolvedBranch||row.resolvedBranch===view.branch),'KNOWLEDGE_REFRESH')
-   return {received:row.received,resolvedBranch:row.resolvedBranch}
+   const result={received:row.received,resolvedBranch:row.resolvedBranch}
+   if(includeSite){
+    const currentHead=()=>readMirror(revision,{page:true,site:true}).siteHead
+    const head=currentHead()
+    result.offline=await downloadSite({profile:revision,site:view.onlineUrl,head},async()=>{
+     const after=await reviewed(revision)
+     check(after.view.onlineUrl===view.onlineUrl&&head===currentHead(),'STALE')
+    })
+   }
+   return result
   }
   return {received:row.received}
  }
@@ -238,10 +250,18 @@ export function knowledgeManager(resolve=runtime,call=sync){
     if(binding===target)binding=null
     throw Error('STALE')
    }
+   return view
   }
   await recheck()
-  const result=readMirror(target.revision,{page:true})
-  await recheck()
+  const {siteHead,...result}=readMirror(target.revision,{page:true,site:true})
+  const latest=await recheck()
+  if(host&&latest.onlineUrl&&siteHead){
+   const saved=cachedSite(target.revision,siteHead)
+   if(saved){
+    try{result.siteEntry=await host.open(target.revision,siteHead,saved)}
+    catch{result.offline='unavailable'}
+   }else result.offline='missing'
+  }
   return result
  }
  async function browse(revision){

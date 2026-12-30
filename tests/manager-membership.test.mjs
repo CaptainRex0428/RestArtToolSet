@@ -27,12 +27,22 @@ function fixture(t){
  }
  const row=(projectId,...roots)=>({projectId,rootPaths:roots,path:roots[0],label:'Same',hostId:'local',projectKind:'local'})
  const link=(projectId,...roots)=>save({action:'link',projectId,sidebarId:'old-'+projectId,name:'Same',roots,packages:['turing-mcp'],items:['exclude:turing_asset_check']})
- const create=()=>workspaceManager({runtime:()=>({version:'0.10.1',file:'sync.mjs'}),
+ const create=(version='0.10.1')=>workspaceManager({runtime:()=>({version,file:'sync.mjs'}),
   cli:async(_exe,[,op],data)=>JSON.stringify(await privateSettings(op,data)),
   discover:()=>discoverCodexProjects({home})})
  const ws=create()
  return {home,a,b,c,ws,save,row,link,create}
 }
+
+test('project membership accepts the shipped Sync and known versions only',async t=>{
+ const {create}=fixture(t)
+ const sync=JSON.parse(fs.readFileSync(new URL('../plugins/turing-sync/requirements.json',import.meta.url),'utf8'))
+ for(const version of new Set(['0.5.3','0.10.1','0.11.0',sync.version])){
+  const {state}=await create(version).run({op:'status'})
+  assert.deepEqual(state.projects,[])
+ }
+ for(const version of ['0.5.2','0.12.0','0.11.0-rc'])await assert.rejects(create(version).run({op:'status'}),/COMPAT/)
+})
 
 test('Codex hook state is independent from plugin flags and unsafe TOML still conflicts',()=>{
  const events=['post_tool_use','user_prompt_submit','subagent_start','session_start','interrupt','stop']

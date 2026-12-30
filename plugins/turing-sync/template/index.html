@@ -8,279 +8,581 @@
 <link rel="icon" href="data:,">
 <title>知识库 · AI Hub</title>
 <style>
-:root{color-scheme:dark;--base:#0a0a0f;--panel:#13131a;--line:#292930;--muted:#acacb9;--accent:#ffa733;--gutter:clamp(20px,3.3vw,58px)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--base);color:#efeff2;font:15px/1.65 Inter,"Noto Sans SC","Microsoft YaHei",sans-serif;display:grid;grid-template-columns:246px minmax(0,1fr);min-height:100vh}
-h1,h2,p{margin:0} h1{font-size:clamp(26px,3vw,34px);letter-spacing:-.035em;overflow-wrap:anywhere}
-h2{font-size:15px} small,.muted{font-size:13px;color:var(--muted)}
-a,button,input,select{color:inherit;font:inherit}
-a{color:var(--muted);text-decoration:none}button,a,select,summary{cursor:pointer}
-input,button,select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 14px;font-size:14px}
-button:hover:not(:disabled),a:hover,summary:hover{color:var(--accent)}button:disabled{opacity:.55;cursor:default}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-[hidden]{display:none!important}
-svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.row{display:flex;align-items:center;gap:10px}
-aside{height:100vh;position:sticky;top:0;background:#101016;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:14px;padding:0 15px 20px}
-.brand{height:69px;padding:0 10px;flex:none;font-size:19px;font-weight:700;letter-spacing:-.03em}
-.brand svg{width:28px;height:28px;color:var(--accent);stroke-width:1.4}
-nav{overflow:auto;min-height:0;flex:1}
-nav button{display:flex;align-items:center;gap:10px;text-align:left;background:none;border:0;width:100%;color:var(--muted);margin:2px 0;padding:10px}
-nav span{flex:1;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-nav [aria-current=true]{background:#ff8c0017;color:var(--accent)}
-aside h2{padding:0 10px;font-weight:500;color:var(--muted);font-size:13px}
-aside a{border-top:1px solid var(--line);padding:18px 10px 0;font-size:13px}
-header{border-bottom:1px solid var(--line);padding:12px var(--gutter);min-height:69px;justify-content:space-between}
-header span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font:13px ui-monospace,monospace}
-header button{flex:none}
-article{padding:36px var(--gutter);max-width:1330px;margin:auto}
-.eyebrow{font:600 11px/1.8 ui-monospace,monospace;color:var(--accent);letter-spacing:.18em}
-#state{color:var(--muted);font-size:14px;margin:7px 0 24px;overflow-wrap:anywhere}
-#state.warn{color:var(--accent)}
-label{position:relative;min-width:0;flex:1}label svg{position:absolute;top:13px;left:13px;color:var(--muted)}
-input{width:100%;padding-left:42px}select{min-width:112px;height:43px}
-#filters{flex-wrap:wrap}
-#filters label{flex:1 0 100%}
-#filters select{min-width:0;flex:1 1 140px}
-dl dd{min-width:0}
-#matches{margin:24px 0 10px;justify-content:space-between}
-#clear{background:none;color:var(--accent);border:none;padding:3px}
-#items{border-top:1px solid var(--line)}
-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;list-style:none;padding:19px 4px}
-summary::-webkit-details-marker{display:none}
-summary svg{color:var(--muted)}
-details[open] summary svg{transform:rotate(180deg)}
-details{border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-.tag{display:inline-block;padding:1px 8px;background:#ff8c0014;color:var(--accent);font:500 12px/1.7 Inter,sans-serif;border-radius:5px;margin-right:10px}
-.title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;margin-top:7px}
-details[open] .title{display:block}
-dl{margin:0 4px 18px;padding:13px 18px;background:var(--panel);border-radius:9px;display:grid;grid-template-columns:84px 1fr;gap:9px;font-size:13px}
-dt{color:var(--muted)}dd{margin:0;white-space:pre-wrap;font-family:ui-monospace,monospace}
-#notice{text-align:center;padding:clamp(42px,10vh,106px) 0}
-#notice svg{width:110px;height:94px;stroke-width:1.3;color:var(--accent)}
-#notice h2{margin:10px 0 6px;font-size:19px}
-#notice p{max-width:33em;margin:auto;line-height:1.9;font-size:14px;text-wrap:balance}
-footer{margin-top:22px;justify-content:flex-end}
+:root{color-scheme:dark;--base:#0c0d11;--panel:#15161d;--line:#292b34;--muted:#a1a3b2;--gold:#ffb054;--glow:#ff9c251a;--pad:clamp(22px,4vw,72px)}
+*{box-sizing:border-box}body{margin:0;background:var(--base);color:#f1f1f4;font:15px/1.65 Inter,"Noto Sans SC","Microsoft YaHei",sans-serif;display:grid;grid-template-columns:clamp(215px,19vw,285px) minmax(0,1fr);min-height:100vh}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,3vw,36px);letter-spacing:-.04em;line-height:1.4}h2{font-size:19px}h1,h2,p,dd,code{overflow-wrap:anywhere}
+small,.muted{font-size:13px;color:var(--muted)}a,button,input,select{color:inherit;font:inherit}
+a{text-decoration:none}button,a,select{cursor:pointer}button,input,select{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 14px;font-size:14px}
+button:hover:not(:disabled),a:hover,select:hover{color:var(--gold);border-color:#855629}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}[hidden]{display:none!important}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}.sprite{position:absolute;width:0;height:0}
+.row{display:flex;align-items:center;gap:10px}.row>*{min-width:0}
+aside{height:100vh;position:sticky;top:0;background:#111218;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:16px;padding:0 15px 22px;min-width:0}
+.brand{height:72px;padding:0 10px;flex:none;font-size:22px;font-weight:700;letter-spacing:-.045em}.brand svg{width:32px;height:32px;color:var(--gold)}
+.navTitle{padding:0 11px;color:var(--muted);font-size:13px;justify-content:space-between}
+nav{min-height:0;flex:1;overflow:auto;scrollbar-width:thin}nav button{display:flex;align-items:center;gap:11px;text-align:left;background:none;border:0;width:100%;color:#c0c1ca;margin:3px 0;padding:12px 10px}
+nav span,.origin span,.clamp{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}nav span{flex:1}nav [aria-current=true]{background:var(--glow);color:var(--gold)}nav [aria-current=true] small{color:inherit}
+#source{border-top:1px solid var(--line);padding:18px 10px 0;font-size:13px;color:var(--muted)}
+header{border-bottom:1px solid var(--line);padding:12px var(--pad);min-height:72px;justify-content:space-between}.origin{color:var(--muted);font-size:13px}header button{flex:none}
+article{padding:36px var(--pad) 72px;max-width:1370px;margin:auto}#state{font-size:14px;margin-bottom:20px;padding:10px 14px;background:var(--glow);color:var(--gold);border-radius:8px}
+.intro{justify-content:space-between;gap:24px;margin:4px 0 28px}#stats{margin-top:6px}#metrics{gap:22px;flex:none}#metrics span{display:grid;text-align:right;min-width:55px}#metrics b{font:600 24px/1.4 ui-monospace,monospace}
+.search{position:relative;display:block}.search svg{position:absolute;top:16px;left:16px;color:var(--gold)}.search input{width:100%;padding:12px 44px;border-color:#353741;font-size:15px;min-height:50px}kbd{position:absolute;right:15px;top:12px;color:var(--muted);padding:0 7px;border:1px solid var(--line);border-radius:5px;font-size:13px}.search:focus-within kbd,.search:has(input:not(:placeholder-shown)) kbd{display:none}
+.facets{margin-top:13px}.facets select{flex:1;min-width:0;color:#d2d4df}.facets select:has(option:checked:not([value=""])){color:var(--gold)}
+#matches{margin:28px 0 12px;justify-content:space-between;font-size:14px}#matches b{font-weight:500}button.plain{background:none;color:var(--gold);border:none;padding:3px}
+#items{border-top:1px solid var(--line)}.record{padding:19px 6px;display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:20px;border-bottom:1px solid var(--line)}
+.record:hover{background:#ffffff03;border-color:var(--line)}.record>svg{color:#8a8d9d}.record h2{font-size:17px;font-weight:600;margin:7px 0 3px}.record p,.clamp{color:var(--muted);font-size:13px}.record p,.record h2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.metadata{color:var(--muted);font-size:12px;flex-wrap:wrap;gap:8px}.metadata span{overflow-wrap:anywhere}
+.tag,.pill{display:inline-block;padding:2px 9px;background:var(--glow);color:var(--gold);font-size:12px;border-radius:5px}.pill{background:#252630;color:#cdd0dc}.meta{display:grid;justify-items:end;gap:5px;font-size:13px;color:var(--muted);max-width:140px;overflow-wrap:anywhere}
+#notice{text-align:center;padding:clamp(42px,10vh,106px) 0}#notice svg{width:120px;height:92px;color:var(--gold);stroke-width:1.3}#notice h2{margin:10px 0 6px}#notice p{max-width:36em;margin:auto;line-height:1.9;font-size:14px;text-wrap:balance}
+#pick{margin-top:22px;background:var(--gold);color:#251909;border:0;font-weight:600}
+footer{margin-top:22px;justify-content:flex-end;font-size:14px}
+.return{justify-content:space-between;color:var(--gold);margin-bottom:24px;font-size:14px}.return select{max-width:44vw}
+#content h1{margin:14px 0}.lead{padding:6px 0 6px 16px;border-left:2px solid var(--gold);color:#cdcfda;white-space:pre-wrap}.body{margin-top:24px;white-space:pre-wrap;line-height:1.95;font-size:16px}
+dl{margin:26px 0;padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:12px;display:grid;grid-template-columns:80px minmax(0,1fr);gap:12px;font-size:13px}
+dt{color:var(--muted)}dd{margin:0;white-space:pre-wrap}dd button{margin:0 7px 4px 0;font-size:13px;padding:3px 8px;color:var(--gold);overflow-wrap:anywhere;max-width:100%}
+#relations h2 svg{color:var(--gold)}#relations p{margin:7px 0 16px}
+#network{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,5vw,94px);padding:22px;position:relative;background:radial-gradient(ellipse at center,#ffa7330d,transparent 70%),radial-gradient(#2a2b32 1px,transparent 1px) 0 0/18px 18px;border:1px solid var(--line);border-radius:13px;align-items:center}
+#network>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:#ba803e}
+.branch{display:grid;gap:10px;position:relative;min-width:0;text-align:center}.branch a,.hub{position:relative;background:#1b1c24;border:1px solid #363842;border-radius:9px;padding:12px;text-align:left;font-size:14px;overflow-wrap:anywhere}.branch a:hover{border-color:var(--gold)}
+.branch b{font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.branch small{display:block;font-size:12px}.hub{border-color:#ad773c;color:var(--gold);background:#2b2118}
+#missing p{margin-top:14px}.branch .row{justify-content:center}.branch button{padding:4px 12px}
+@media(max-width:950px){#metrics{display:none}.record{gap:10px}.facets{display:grid;grid-template-columns:1fr 1fr}.facets select{width:100%}}
 @media(max-width:790px){
- body{display:block}aside{height:auto;position:static;border:0;border-bottom:1px solid var(--line);padding:0 var(--gutter) 8px;display:grid;grid-template-columns:1fr auto;gap:0}
- aside h2{display:none}.brand{height:58px;padding:0}.brand svg{width:24px}
- nav{grid-area:2/1/3/3;display:flex;gap:6px;padding:3px 0}
- nav button{width:auto;max-width:220px;flex:none;padding:8px}
- aside a{grid-area:1/2;border:0;padding:0}
- header{min-height:52px;padding:8px var(--gutter);border:none}
- header button{font-size:13px;padding:6px 10px}article{padding-top:16px}.tag{margin-right:6px}
- input,select{font-size:14px}select{min-width:95px;padding:8px 6px}
- dl{grid-template-columns:1fr;gap:3px}dd+dt{margin-top:6px}
+ body{display:block}aside{height:auto;position:static;display:block;border:0;padding:0 16px}.brand{height:57px;font-size:20px;padding:0}.brand svg{width:26px;height:26px}.navTitle{display:none}
+ nav{display:flex;gap:6px;padding:4px 0 10px}nav button{width:auto;flex:none;max-width:230px;padding:8px 11px;margin:0;background:#1c1d25}
+ #source{position:absolute;right:16px;top:15px;border:none;padding:3px 0}
+ header{padding:10px 16px;min-height:0;gap:8px}.origin svg{display:none}header button{padding:8px 10px;font-size:13px}header .row{gap:6px}#refresh span{white-space:nowrap}
+ article{padding:22px 16px 48px}.intro{margin-bottom:18px}#matches{margin-top:20px}.facets{gap:8px}.facets select{font-size:13px;padding:9px}
+ .search input{font-size:16px}.record{padding:16px 0}.meta{max-width:90px}
+ #network{padding:16px;grid-template-columns:minmax(0,1fr);gap:38px}.branch{gap:6px}.branch a,.hub{padding:9px 12px}
 }
+@media(max-width:490px){.record{grid-template-columns:minmax(0,1fr) 18px}.meta{display:none}dl{padding:13px 12px;grid-template-columns:65px minmax(0,1fr);gap:9px}}
+
 </style>
 </head>
 <body>
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/></symbol>
+ <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></symbol>
+ <symbol id="flow" viewBox="0 0 24 24"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8 11 7-5M8 13l7 5"/></symbol>
+ <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M4 17V6a3 3 0 0 1 3-3h13v13H7a2.5 2.5 0 0 0 0 5h13M18 16v5M9 8h6"/></symbol>
+</svg>
 <aside>
-  <div class="brand row"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 7 14 1l12 6-12 6Zm0 6 12 6 12-6M2 19l12 6 12-6"/></svg>AI Hub</div>
-  <h2>项目</h2>
-  <nav id="projects" aria-label="按项目浏览"></nav>
-  <a class="row" id="source" target="_blank" rel="noopener noreferrer">在 GitHub 查看 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+ <a class="brand row" href="#"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 2 33 10 18 18 3 10Z" fill="currentColor"/><path d="m3 17 15 8 15-8M3 24l15 8 15-8" stroke-width="3.2"/></svg>AI Hub</a>
+ <div class="row navTitle">项目空间 <span id="projectCount"></span></div>
+ <nav id="projects" aria-label="按项目浏览"></nav>
+ <a id="source" target="_blank" rel="noopener noreferrer" hidden>在 GitHub 查看仓库 ↗</a>
 </aside>
 <main>
-  <header class="row">
-    <span id="repo"></span>
-    <button class="row" id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3v6h-6M3 21v-6h6M4 9a8.5 8.5 0 0 1 15-3l2 3M3 15l2 3a8.5 8.5 0 0 0 15-3"/></svg>刷新</button>
-  </header>
-  <article>
-    <p class="eyebrow">KNOWLEDGE LIBRARY</p>
-    <h1 id="heading">全部项目</h1>
-    <p role="status" id="state">正在读取公开条目…</p>
-    <div class="row" id="filters" hidden>
-      <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="search" aria-label="搜索项目、条目或文件" type="search" placeholder="搜索项目、条目或文件"></label>
-      <select id="section" aria-label="内容板块"><option value="">全部板块</option></select>
-      <select id="scenario" aria-label="用途场景"><option value="">全部场景</option></select>
-      <select id="assetType" aria-label="资产主类"><option value="">全部资产主类</option></select>
-      <select id="kind" aria-label="条目类型"><option value="">全部类型</option></select>
+ <header class="row">
+  <div class="row origin"><svg aria-hidden="true"><use href="#book"/></svg><span id="origin">本机浏览</span></div>
+  <div class="row">
+   <input id="file" type="file" accept=".json,application/json" hidden>
+   <button class="row" id="open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v5h16v-5M12 3v13m-5-5 5 5 5-5"/></svg>打开本地索引</button>
+   <button class="row" id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3v6h-6M3 21v-6h6M4 9a8.5 8.5 0 0 1 15-3l2 3M3 15l2 3a8.5 8.5 0 0 0 15-3"/></svg><span>刷新</span></button>
+  </div>
+ </header>
+ <article>
+  <p id="state" role="status" hidden></p>
+  <section id="browse">
+   <div class="row intro">
+    <div><h1 id="heading">知识库</h1><p id="stats" class="muted">浏览项目知识、经验与能力</p></div>
+    <div id="metrics" class="row"></div>
+   </div>
+   <div id="filters" hidden>
+    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6 6-6"/></svg><input id="search" type="search" aria-label="搜索知识库" placeholder="搜索标题、正文、来源或能力编号"><kbd>/</kbd></label>
+    <div class="row facets">
+     <select id="section" aria-label="内容分类"><option value="">全部分类</option></select>
+     <select id="scenario" aria-label="用途场景"><option value="">全部场景</option></select>
+     <select id="assetType" aria-label="资产主类"><option value="">全部资产</option></select>
+     <select id="kind" aria-label="条目类型"><option value="">全部类型</option></select>
     </div>
-    <div class="row" id="matches" hidden><small id="count" aria-live="polite"></small><button id="clear">清空筛选</button></div>
-    <div id="items"></div>
-    <div id="notice" hidden>
-      <svg viewBox="0 0 110 94" aria-hidden="true">
-        <path d="m14 55 41-20 41 20-41 21Z" fill="#2d2118"/><path d="m14 44 41-20 41 20-41 21Z" fill="#43301d"/>
-        <path d="m14 33 41-20 41 20-41 21Z" fill="#17171d"/><path d="m41 32 15 7 15-7M56 39v-13"/>
-        <path d="M9 33H3m104 0h-6M55 6V1m0 81v7" opacity=".6"/>
-      </svg>
-      <h2 id="message"></h2><p id="hint" class="muted"></p>
-    </div>
-    <footer class="row" id="pager" hidden><button id="back">上一页</button><small id="page"></small><button id="next">下一页</button></footer>
-    <noscript>请启用 JavaScript 以读取 GitHub 上的公开条目。</noscript>
-  </article>
+   </div>
+   <div class="row" id="matches" hidden><b id="count" aria-live="polite"></b><button class="plain" id="clear">清空筛选</button></div>
+   <div id="items"></div>
+   <div id="notice">
+    <svg viewBox="0 0 120 92" aria-hidden="true"><path fill="#38271a" d="m13 52 47-22 47 22-47 23Z"/><path fill="#231d18" d="m13 40 47-22 47 22-47 23Z"/><path fill="#16161c" d="m13 28 47-22 47 22-47 23Z"/><path d="M60 18v20M50 28h20M3 28h3m108 0h3M60 81v6"/></svg>
+    <h2 id="message">正在准备知识库</h2><p id="hint" class="muted"></p><button id="pick" hidden>选择 JSON 文件</button>
+   </div>
+   <footer class="row" id="pager" hidden><button id="back">上一页</button><span id="page"></span><button id="next">下一页</button></footer>
+  </section>
+  <section id="detail" hidden>
+   <div class="row return"><a href="#" id="return">← 返回列表</a><span id="versions"></span></div>
+   <div id="content"></div>
+   <section id="relations" hidden>
+    <h2 class="row"><svg aria-hidden="true"><use href="#flow"/></svg>关联网络</h2>
+    <p class="muted">箭头指向被引用的条目。点击可查看同一项目内该条目的最新版本。</p>
+    <div id="network"></div>
+    <div id="missing"></div>
+   </section>
+  </section>
+  <noscript>请启用 JavaScript 查看知识库。</noscript>
+ </article>
 </main>
 <script>
 'use strict'
-const owner='__HUB_OWNER__', repo='__HUB_REPO__'
-const source=owner+'/'+repo
-const url='./index.json'
-const $=id=>document.getElementById(id)
-const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
-$('repo').textContent=source
-$('source').href='https://github.com/'+source+'/tree/HEAD/hub'
-document.title=repo+' · AI Hub'
-const noteKinds = { decision:'决策', progress:'进度', fix:'修复', test:'测试', blocker:'待解决' }
-const assetKinds = { skill:'Skill', agent:'Agent', plugin:'插件' }
-const hex = (s) => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s)
-const identifier = (s) => typeof s === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(s)
-const clean = (s, n) => typeof s === 'string' && s.length <= n && s.trim() !== '' && !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(s)
-const catalog={"sections":["灵感库","项目库","知识库","经验库","工作流库","AI 能力库","工具库","参考资源库","作品与案例库","管理方法库"],"scenarios":["基础能力","设计与创作","数字艺术与技术","工程与开发","影音与自媒体","教学与研究","机构与管理","简历与求职"],"assetTypes":["项目与组合","知识与规范","AI 能力","工程实现","工具与模型","来源与参考","待核实来源"],"levels":["draft","reviewed","reusable"],"validations":["inspiration","unverified","verified","adopted","obsolete","disputed"],"visibilities":["private","shared","public"]}
+// BEGIN HUB VALIDATOR
+async function validateHubIndex(raw) {
+  const check = value => { if (!value) throw new Error('HUB_INVALID') }
+  const bytes = new TextEncoder()
+  check(typeof raw === 'string' && raw.length <= 4194304 && bytes.encode(raw).length <= 4194304)
+  const data = JSON.parse(raw)
+  check(data?.schema === 1 && Array.isArray(data.items) && data.items.length <= 5000)
 
-const groupFilters={section:catalog.sections,scenario:catalog.scenarios,assetType:catalog.assetTypes}
-for (const [key,values] of Object.entries(groupFilters)) {
-  for (const value of values) $(key).add(new Option(value,value))
-  $(key).onchange=()=>{page=0;render()}
-}
-const references=values=>Array.isArray(values)&&values.length<=16&&values.every(identifier)
-function validEntry(e) {
-  if (e?.type==='knowledge') return identifier(e.knowledgeId) && Number.isSafeInteger(e.version) && e.version>0 &&
-    (e.version===1?e.supersedes==='':hex(e.supersedes)) &&
-    e.visibility==='public' && ['verified','adopted'].includes(e.validation) && ['reviewed','reusable'].includes(e.level) &&
-    Object.entries(groupFilters).every(([key,values])=>values.includes(e[key])) &&
-    clean(e.title,120)&&clean(e.summary,500)&&typeof e.body==='string'&&e.body.length<=6000&&
-    (!e.body||clean(e.body.replaceAll('\n',' '),6000)) && (e.source===''||clean(e.source,1024)) && !!(e.source||e.body) &&
-    references(e.related)&&references(e.capabilities)&&clean(e.createdAt,32)&&Number.isFinite(Date.parse(e.createdAt))
-  if (!e || typeof e.kind !== 'string') return false
-  if (e.type === 'asset') return Object.hasOwn(assetKinds,e.kind) && clean(e.id,180) && hex(e.digest)
-    && (e.version === null || clean(e.version,64))
-  return e.type === 'note' && Object.hasOwn(noteKinds,e.kind) && identifier(e.eventId)
-    && clean(e.summary,500) && Array.isArray(e.evidence) && e.evidence.length >= 1 && e.evidence.length <= 8
-    && e.evidence.every(p => clean(p,240) && !/[\\:*?"<>|]/.test(p) && p.split('/').every(part => part && !part.startsWith('.')))
-}
-async function loadIndex(url) {
-  const response = await fetch(url, {signal:AbortSignal.timeout(10000),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
-  if (!response.ok || !response.body) throw Error('network')
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder('utf-8',{fatal:true})
-  const max = 4*1024*1024
-  let size=0, raw=''
-  for (;;) {
-    const {done,value}=await reader.read()
-    if (done) break
-    size+=value.byteLength
-    if(size>max) { await reader.cancel(); throw Error('invalid') }
-    raw+=decoder.decode(value,{stream:true})
+  const catalog={
+    sections:['灵感库','项目库','知识库','经验库','工作流库','AI 能力库','工具库','参考资源库','作品与案例库','管理方法库'],
+    scenarios:['基础能力','设计与创作','数字艺术与技术','工程与开发','影音与自媒体','教学与研究','机构与管理','简历与求职'],
+    assetTypes:['项目与组合','知识与规范','AI 能力','工程实现','工具与模型','来源与参考','待核实来源'],
+    levels:['draft','reviewed','reusable'],
+    validations:['inspiration','unverified','verified','adopted','obsolete','disputed'],
+    visibilities:['private','shared','public']
   }
-  const data=JSON.parse(raw+decoder.decode())
-  if(data?.schema!==1 || !Array.isArray(data.items) || data.items.length>5000) throw Error('invalid')
-  let previous=''
-  const events=new Set(),latest=new Map()
-  for (const row of data.items) {
-    if (!hex(row?.id) || row.id<=previous || !identifier(row.projectId) || !validEntry(row.entry)) throw Error('invalid')
-    previous=row.id
-    if(row.entry.type==='knowledge'){
-      const key=row.projectId+'/'+row.entry.knowledgeId
-      const revision=key+'/'+row.entry.version
-      if(events.has(revision))throw Error('conflict')
-      events.add(revision)
-      if((latest.get(key)?.entry.version??0)<row.entry.version) latest.set(key,row)
+  const filters={section:catalog.sections,scenario:catalog.scenarios,assetType:catalog.assetTypes,
+    validation:catalog.validations,visibility:catalog.visibilities,level:catalog.levels}
+  const idPattern=/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/
+  const identifier=s=>typeof s==='string' && idPattern.test(s) && !sensitive.test(s)
+  const sensitive=/(?:password|passwd|api[-_ ]?key|authorization|secret|token|cookie|密码|密钥|令牌)\s*[:=：]|\bbearer\s+\S+|-----BEGIN |\\|[a-z]:\/(?!\/)|(?:^|[\s"'(=：，。])\/|\/(?:Users|home|etc|root|var|tmp|private|mnt)\/|[\w.+-]+@[\w.-]+\.\w+|1[3-9]\d{9}|(?:sk-|gh[pousr]_|github_pat_)[\w-]{8,}|[\x00-\x09\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]/i
+  const clean=(v,n,body=false)=>typeof v==='string' && v.length<=n && v===v.trim() && !sensitive.test(v)
+    && (body||!v.includes('\n')) && !/(?:\w+:\/\/|www\.)/i.test(v)
+  function sourceOK(source) {
+    if (typeof source!=='string' || source.length>1024 || source!==source.trim() || sensitive.test(source)) return false
+    if (!source.startsWith('https://')) return clean(source,1024) && !/(?:^|\/)\.\.?(?:$|\/)|^(?:data|javascript|file|mailto):/i.test(source)
+    if (/[\s?#@%]/.test(source)) return false
+    try {
+      const u=new URL(source)
+      return !u.username && !u.password && !u.port && /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname)
+        && !/(^|\.)(localhost|internal|local|lan|invalid)$/.test(u.hostname)
+    } catch { return false }
+  }
+  const listOK=values=>Array.isArray(values) && values.length<=16 && new Set(values).size===values.length && values.every(identifier)
+  function canonicalKnowledge(r,createdAt) {
+    return {type:'knowledge',knowledgeId:r.knowledgeId,version:r.version,supersedes:r.supersedes??'',
+      title:r.title,summary:r.summary,section:r.section,scenario:r.scenario,assetType:r.assetType,
+      body:r.body??'',source:r.source??'',related:r.related??[],capabilities:r.capabilities??[],
+      validation:r.validation??'unverified',visibility:r.visibility??'private',level:r.level??'draft',createdAt}
+  }
+  function validKnowledge(r) {
+    return r?.type==='knowledge' && identifier(r.knowledgeId)
+      && Number.isSafeInteger(r.version) && r.version>=1 && typeof r.supersedes==='string'
+      && (r.version===1?r.supersedes==='':/^[a-f0-9]{64}$/.test(r.supersedes))
+      && Object.entries(filters).every(([key,values])=>values.includes(r[key]))
+      && clean(r.title,120) && !!r.title && clean(r.summary,500) && !!r.summary
+      && clean(r.body,6000,true) && sourceOK(r.source) && !!(r.source||r.body)
+      && listOK(r.related) && !r.related.includes(r.knowledgeId) && listOK(r.capabilities)
+      && (r.level!=='draft'||r.visibility==='private')
+      && ((r.visibility!=='public' && r.level!=='reusable')||['verified','adopted'].includes(r.validation))
+      && typeof r.createdAt==='string' && Number.isFinite(Date.parse(r.createdAt))
+      && new Date(r.createdAt).toISOString()===r.createdAt
+      && JSON.stringify(canonicalKnowledge(r,r.createdAt))===JSON.stringify(r)
+  }
+
+  const exchange = (() => {
+    const hex = /^[a-f0-9]{64}$/
+    const sensitive = /(?:password|passwd|api[-_ ]?key|authorization|secret|token|cookie|密码|密钥|令牌)\s*[:=：]|\bbearer\s+\S+|-----BEGIN |[A-Za-z]:|\\|(?:^|[\s"'(=：，。])\/|https?:|[\w.+-]+@[\w.-]+\.\w+|1[3-9]\d{9}|(?:sk-|gh[pousr]_|github_pat_)[\w-]{8,}|[\x00-\x1f\x7f]/i
+    const valid = s => typeof s === 'string' && !sensitive.test(s)
+    const identifier = s => valid(s) && /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(s)
+    const assetId = s => valid(s) && /^[\p{L}\p{N}_][\p{L}\p{N}_.+ -]{0,179}$/u.test(s)
+    const kinds = ['skill','agent','plugin']
+    function safe(entry) {
+      if (entry.type==='knowledge') return validKnowledge(entry) && entry.visibility!=='private' && entry.validation!=='obsolete'
+      if (entry.type === 'asset') return kinds.includes(entry.kind) && assetId(entry.id)
+        && (entry.version === null || (valid(entry.version) && /^[\w.+-]{1,64}$/.test(entry.version)))
+        && typeof entry.digest === 'string' && hex.test(entry.digest)
+      return entry.type === 'note' && identifier(entry.eventId)
+        && ['decision','progress','fix','test','blocker'].includes(entry.kind)
+        && valid(entry.summary) && !entry.summary.includes('/') && entry.summary.trim() && entry.summary.length <= 500
+        && Array.isArray(entry.evidence) && entry.evidence.length >= 1 && entry.evidence.length <= 8
+        && entry.evidence.every(ref => valid(ref) && ref.length <= 240 && !/[:*?"<>|]/.test(ref)
+          && !/\.(pem|key|pfx|env)$/i.test(ref)
+          && ref.split('/').every(p => p && !p.startsWith('.') && !/[. ]$/.test(p)))
     }
-    if(row.entry.type==='note') {
-      const key=row.projectId+'/'+row.entry.eventId
-      if(events.has(key)) throw Error('invalid')
+    function projectEntry(row) {
+      if (row.type==='knowledge') return canonicalKnowledge(row,row.createdAt)
+      return row.type === 'asset'
+        ? {type:'asset',kind:row.kind,id:row.id,version:row.version,digest:row.digest}
+        : {type:'note',eventId:row.eventId,kind:row.kind,summary:row.summary,evidence:row.evidence}
+    }
+    const envelope = (projectId,entry) => ({schema:1,projectId,entry})
+    return {safe,identifier,projectEntry,envelope}
+  })()
+  // Plain-text readers use the exchange contract. Only site builds apply publication rules.
+  const items = [], versions = new Map(), events = new Set()
+  const versionKey = (projectId, entry, version) => projectId + '/' + entry.knowledgeId + '/' + version
+  let previous = ''
+  for (const row of data.items) {
+    const {id, projectId, entry} = row
+    check(typeof id === 'string' && /^[a-f0-9]{64}$/.test(id) && id > previous)
+    check(exchange.identifier(projectId) && entry && exchange.safe(entry))
+    if (entry.type === 'knowledge') {
+      const key = versionKey(projectId, entry, entry.version)
+      check(entry.visibility === 'public' && !versions.has(key))
+      versions.set(key, id)
+    } else if (entry.type === 'note') {
+      const key = projectId + '/' + entry.eventId
+      check(!events.has(key))
       events.add(key)
     }
+    // Asset snapshots with different digests have distinct content IDs, even at one version.
+    previous = id
+    items.push({id, projectId, entry:exchange.projectEntry(entry)})
   }
-  return data.items.filter(row=>row.entry.type!=='knowledge'||latest.get(row.projectId+'/'+row.entry.knowledgeId)===row)
+  check(JSON.stringify({schema:1, items}) === raw)
+  if (items.length && !globalThis.crypto?.subtle) throw new Error('HUB_CRYPTO')
+  const byId = new Map(items.map(row => [row.id, row]))
+  for (const {id, projectId, entry} of items) {
+    if (entry.type === 'knowledge') {
+      const expected = versions.get(versionKey(projectId, entry, entry.version - 1))
+      check(!expected || expected === entry.supersedes)
+    }
+    const prior = entry.type === 'knowledge' && byId.get(entry.supersedes)
+    if (prior) check(prior.projectId === projectId && prior.entry.knowledgeId === entry.knowledgeId
+      && prior.entry.version + 1 === entry.version)
+    const value = bytes.encode(JSON.stringify(exchange.envelope(projectId, entry)))
+    const digest = await globalThis.crypto.subtle.digest('SHA-256', value)
+    check(Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('') === id)
+  }
+  return items
 }
-const kinds={knowledge:'知识条目',...noteKinds,...assetKinds}
-for(const [id,title] of Object.entries(kinds)) $('kind').add(new Option(title,id))
-let rows=[],project='',page=0,failed=false
-const limit=25
-function select(id){
-  project=id
-  for(const b of $('projects').children) b.setAttribute('aria-current',String(b.value===id))
-  $('heading').textContent=id||'全部项目'
-  page=0
-  render()
+// END HUB VALIDATOR
+// BEGIN HUB MODEL
+const kinds={knowledge:'知识',decision:'决策',progress:'进度',fix:'修复',test:'测试',blocker:'待解决',skill:'技能',agent:'智能体',plugin:'插件'}
+const kind=e=>e.type==='knowledge'?e.type:e.kind
+const title=e=>e.title||e.summary||e.id
+const key=(project,id)=>project+'/'+id
+function library(all){
+ const byId=new Map(),chains=new Map(),reverse=new Map(),rows=[],counts=new Map(),text=new Map()
+ for(const row of all){
+  byId.set(row.id,row)
+  if(row.entry.type!=='knowledge'){rows.push(row);continue}
+  const group=key(row.projectId,row.entry.knowledgeId)
+  if(!chains.has(group))chains.set(group,[])
+  chains.get(group).push(row)
+ }
+ let links=0
+ for(const versions of chains.values()){
+  versions.sort((a,b)=>b.entry.version-a.entry.version)
+  const row=versions[0]
+  rows.push(row)
+  for(const ref of row.entry.related){
+   const target=key(row.projectId,ref)
+   if(!chains.has(target))continue
+   if(!reverse.has(target))reverse.set(target,[])
+   reverse.get(target).push(row)
+   links++
+  }
+ }
+ rows.sort((a,b)=>(b.entry.createdAt||'').localeCompare(a.entry.createdAt||'')||title(a.entry).localeCompare(title(b.entry),'zh-CN'))
+ for(const row of rows){
+  const {projectId,entry:e}=row
+  counts.set(projectId,1+(counts.get(projectId)||0))
+  text.set(row.id,[projectId,kinds[kind(e)],...Object.values(e)].flat().join(' ').toLowerCase())
+ }
+ return {byId,rows,chains,counts,text,reverse,links}
+}
+function related(db,{projectId,entry}){
+ const outgoing=[],missing=[]
+ for(const ref of entry.related){
+  const row=db.chains.get(key(projectId,ref))?.[0]
+  if(row)outgoing.push(row)
+  else missing.push(ref)
+ }
+ return {outgoing,missing,incoming:db.reverse.get(key(projectId,entry.knowledgeId))||[]}
+}
+function matches(db,project,keyword,filters){
+ const terms=keyword.toLowerCase().trim().split(/\s+/)
+ return db.rows.filter(({id,projectId,entry:e})=>(!project||project===projectId)&&
+   filters.every(([k,v])=>!v||v===(k==='kind'?kind(e):e[k]))&&terms.every(t=>db.text.get(id).includes(t)))
+}
+// END HUB MODEL
+
+const owner='__HUB_OWNER__',repo='__HUB_REPO__'
+const online=/^https?:$/.test(location.protocol)
+const source=/^[a-z\d][a-z\d-]*$/i.test(owner)&&/^[a-z\d_.-]+$/i.test(repo)?owner+'/'+repo:''
+const $=id=>document.getElementById(id)
+const node=(tag,text='',cls='')=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el}
+const svg=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag)
+function icon(name){
+ const el=svg('svg'),use=svg('use')
+ el.setAttribute('aria-hidden','true')
+ use.setAttribute('href','#'+name)
+ el.append(use)
+ return el
+}
+const filters=['section','scenario','assetType','kind']
+let db=library([]),project='',page=0,loaded=false,local=false
+const pageSize=10
+function reset(){
+ $('search').value=''
+ for(const k of filters)$(k).value=''
+ page=0
+}
+function browse(){
+ if(location.hash)location.hash=''
+ else render()
+}
+function choose(id){
+ project=id
+ reset()
+ browse()
 }
 function projects(){
-  const counts=new Map()
-  for(const row of rows) counts.set(row.projectId,(counts.get(row.projectId)||0)+1)
-  const buttons=document.createDocumentFragment()
-  for(const [name,n] of [['',rows.length],...Array.from(counts).sort(([a],[b])=>a.localeCompare(b))]){
-    const b=node('button','')
-    b.value=name
-    b.title=name||'全部项目'
-    b.append(node('span',b.title),node('small',n))
-    b.onclick=()=>select(name)
-    buttons.append(b)
-  }
-  $('projects').replaceChildren(buttons)
-  select(counts.has(project)?project:'')
+ const links=document.createDocumentFragment()
+ for(const [id,n] of [['',db.rows.length],...db.counts]){
+  const b=node('button')
+  b.title=id||'全部项目'
+  b.dataset.project=id
+  b.append(icon(id?'folder':'grid'),node('span',b.title),node('small',n))
+  b.onclick=()=>choose(id)
+  links.append(b)
+ }
+ $('projects').replaceChildren(links)
+ $('projectCount').textContent=db.counts.size
+ for(const k of filters){
+  const field=$(k)
+  const values=new Set(db.rows.map(({entry:e})=>k==='kind'?kind(e):e[k]).filter(Boolean))
+  field.replaceChildren(field.options[0])
+  for(const v of values)field.add(new Option(k==='kind'?kinds[v]:v,v))
+ }
 }
-function detail({projectId,entry:e}){
-  const row=node('details','')
-  const summary=node('summary','')
-  const group=node('div','')
-  const tag=node('span',e.type==='knowledge'?e.section:kinds[e.kind])
-  tag.className='tag'
-  const title=node('span',e.type==='knowledge'?e.title:e.type==='note'?e.summary:e.id)
-  title.className='title'
-  group.append(tag,node('small',projectId),title)
-  const arrow=node('span','')
-  arrow.setAttribute('aria-hidden','true')
-  arrow.innerHTML='<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>'
-  summary.append(group,arrow)
-  const list=node('dl','')
-  const props=e.type==='knowledge'?[
-    ['摘要',e.summary],['正文',e.body],['来源',e.source],['用途场景',e.scenario],['资产主类',e.assetType],
-    ['编号',e.knowledgeId],['版本','v'+e.version],['状态',e.validation==='adopted'?'采用中':'已验证'],
-    ['记录时间',e.createdAt],['相关知识',e.related.join('、')],['关联能力',e.capabilities.join('、')]
-  ].filter(([,v])=>v):e.type==='note'?[['记录编号',e.eventId],['相关文件',e.evidence.join('\n')]]:[['版本',e.version??'未注明'],['SHA-256',e.digest]]
-  for(const [label,value] of props) list.append(node('dt',label),node('dd',value))
-  row.append(summary,list)
-  return row
+function tags(row){
+ const e=row.entry,group=node('div','','row metadata')
+ group.append(node('span',e.section||kinds[kind(e)],'tag'),node('span',row.projectId))
+ if(e.type==='knowledge')group.append(node('span','v'+e.version,'pill'))
+ return group
+}
+const link=row=>'#entry='+row.id
+function record(row){
+ const e=row.entry,a=node('a','','record'),info=node('div'),meta=node('div','','meta')
+ a.href=link(row)
+ info.append(tags(row),node('h2',title(e)))
+ if(e.type==='knowledge'){
+  info.append(node('p',e.summary))
+  meta.append(node('span',e.scenario),node('small',e.createdAt.slice(0,10)))
+ }else if(e.type==='note')info.append(node('p',e.evidence.join(' · ')))
+ else info.append(node('p',e.version||'未注明版本'))
+ a.append(info,meta,icon('chevron'))
+ return a
 }
 function render(){
-  const keyword=$('search').value.trim().toLowerCase()
-  const kind=$('kind').value
-  const active=Object.keys(groupFilters).filter(k=>$(k).value)
-  const list=rows.filter(({projectId,entry:e})=>(!project||project===projectId)&&
-    (!kind||kind===(e.type==='knowledge'?'knowledge':e.kind))&&active.every(k=>$(k).value===e[k])&&
-    (!keyword||[projectId,kinds[e.kind],...Object.values(e)].flat().join(' ').toLowerCase().includes(keyword)))
-  const n=list.length
-  $('filters').hidden=$('matches').hidden=rows.length===0
-  $('clear').hidden=!keyword&&!kind&&!active.length
-  $('count').textContent=n+' 条公开记录'
-  $('items').replaceChildren(...list.slice(page*limit,(page+1)*limit).map(detail))
-  $('notice').hidden=n>0
-  if(!n){
-    $('message').textContent=rows.length?'没有匹配的条目':failed?'暂时读不到知识库':'还没有公开条目'
-    $('hint').textContent=rows.length?'换个关键词，或清空筛选再试。':failed?'请检查网络、仓库的访问权限和索引格式，然后刷新。':'在 Sync 中选好要公开的记录，确认推送后，再回来刷新。'
-  }
-  $('pager').hidden=n<=limit
-  $('back').disabled=page===0
-  $('next').disabled=(page+1)*limit>=n
-  $('page').textContent=(page+1)+' / '+Math.ceil(n/limit)
+ const id=loaded?location.hash.slice(1):''
+ const row=id.startsWith('entry=')?db.byId.get(id.slice(6)):null
+ const scope=row?.projectId??project
+ for(const b of $('projects').children)b.setAttribute('aria-current',String(b.dataset.project===scope))
+ $('detail').hidden=!id
+ $('browse').hidden=!!id
+ if(id){
+  $('versions').replaceChildren()
+  $('relations').hidden=true
+  if(row)detail(row)
+  else $('content').replaceChildren(node('h2','当前索引中没有这条记录'),node('p','请核对索引来源，或返回列表重新查找。','muted'))
+  return
+ }
+ const active=filters.map(k=>[k,$(k).value])
+ const list=matches(db,project,$('search').value,active)
+ const n=list.length
+ page=Math.min(page,Math.max(0,Math.ceil(n/pageSize)-1))
+ $('heading').textContent=project||'知识库'
+ $('stats').textContent=project?'当前项目 · '+db.counts.get(project)+' 条记录':db.rows.length?'全部项目 · 默认显示最新版本':'浏览项目知识、经验与能力'
+ $('metrics').replaceChildren()
+ if(db.rows.length)for(const [v,name] of [[db.counts.size,'项目'],[db.rows.length,'条目'],[db.links,'引用']]){
+  const metric=node('span')
+  metric.append(node('b',v),node('small',name))
+  $('metrics').append(metric)
+ }
+ $('filters').hidden=$('matches').hidden=!db.rows.length
+ $('count').textContent='共 '+n+' 条记录'
+ $('clear').hidden=!$('search').value&&!active.some(([,v])=>v)
+ $('items').replaceChildren(...list.slice(page*pageSize,(page+1)*pageSize).map(record))
+ $('notice').hidden=!!n
+ $('pick').hidden=!!db.rows.length
+ if(!n){
+  $('message').textContent=db.rows.length?'没有匹配的条目':loaded?'索引中还没有记录':'打开知识库索引'
+  $('hint').textContent=db.rows.length?'请更换关键词或清空筛选。':loaded?'可在 Sync 中添加已确认公开的条目，也可以打开其他本地索引。':'选择 Sync 生成的 index.json。文件只在当前页面读取，不会上传。'
+ }
+ $('pager').hidden=n<=pageSize
+ $('back').disabled=!page
+ $('next').disabled=(page+1)*pageSize>=n
+ $('page').textContent=(page+1)+' / '+Math.ceil(n/pageSize)
 }
-async function reload(){
-  $('refresh').disabled=true
-  $('state').textContent='正在读取公开条目…'
-  try{
-    const latest=await loadIndex(url)
-    rows=latest
-    failed=false
-    $('state').textContent=new Set(rows.map(r=>r.projectId)).size+' 个项目 · '+rows.length+' 条记录'
-    projects()
-  }catch{
-    failed=true
-    $('state').textContent=rows.length?'刷新失败，仍显示上次读取的条目。':'未能读取公开索引。'
-    if(!rows.length) projects()
-  }finally{
-    $('state').classList.toggle('warn',failed)
-    $('refresh').disabled=false
+function detail(row){
+ const e=row.entry,content=$('content'),props=node('dl')
+ content.replaceChildren(tags(row),node('h1',title(e)))
+ function field(name,value){
+  if(value)props.append(node('dt',name),node('dd',value))
+ }
+ if(e.type==='knowledge'){
+  const chain=db.chains.get(key(row.projectId,e.knowledgeId))
+  const select=node('select')
+  select.setAttribute('aria-label','选择版本')
+  for(const [i,item] of chain.entries())select.add(new Option('v'+item.entry.version+(i?' · 历史版本':' · 最新版'),item.id,false,item===row))
+  select.onchange=()=>location.hash=link(db.byId.get(select.value))
+  $('versions').append(select)
+  content.append(node('p',e.summary,'lead'))
+  if(e.body)content.append(node('p',e.body,'body'))
+  field('来源',e.source)
+  field('编号',e.knowledgeId)
+  field('场景',e.scenario)
+  field('资产',e.assetType)
+  field('状态',(e.validation==='adopted'?'采用中':'已验证')+' · '+(e.level==='reusable'?'可复用':'已审核'))
+  field('记录时间',new Date(e.createdAt).toLocaleString('zh-CN'))
+  if(e.capabilities.length){
+   const dd=node('dd')
+   for(const id of e.capabilities){
+    const b=node('button',id)
+    b.title='在本项目中搜索 '+id
+    b.onclick=()=>{project=row.projectId;reset();$('search').value=id;browse()}
+    dd.append(b)
+   }
+   props.append(node('dt','关联能力'),dd)
   }
+  network(row)
+ }else if(e.type==='note'){
+  field('记录编号',e.eventId)
+  field('相关文件',e.evidence.join('\n'))
+ }else{
+  field('版本',e.version||'未注明')
+  field('SHA-256',e.digest)
+ }
+ content.append(props)
 }
-$('refresh').onclick=reload
-$('search').oninput=$('kind').onchange=()=>{page=0;render()}
-$('clear').onclick=()=>{for(const key of Object.keys(groupFilters))$(key).value='';$('search').value=$('kind').value='';page=0;render();$('search').focus()}
-function move(d){page+=d;render();$('matches').scrollIntoView({block:'start'})}
+
+function network(row){
+ const {incoming,outgoing,missing}=related(db,row)
+ $('relations').hidden=false
+ $('missing').replaceChildren()
+ if(missing.length)$('missing').append(node('p','本项目索引中未找到 · '+missing.join('、'),'muted'))
+ const center=node('div','','branch')
+ center.append(node('small','当前条目'),node('b',row.entry.title,'hub'))
+ function branch(rows,title,side){
+  const group=node('div','','branch '+side)
+  let offset=0
+  function show(){
+   group.replaceChildren(node('small',title+' · '+rows.length))
+   for(const item of rows.slice(offset,offset+3)){
+    const a=node('a')
+    a.href=link(item)
+    a.title=item.entry.title
+    a.append(node('b',item.entry.title),node('small',item.entry.knowledgeId))
+    group.append(a)
+   }
+   if(rows.length>3){
+    const pager=node('div','','row')
+    for(const d of [-3,3]){
+     const b=node('button',d<0?'‹':'›')
+     b.disabled=offset+d<0||offset+d>=rows.length
+     b.setAttribute('aria-label',title+(d<0?'上一页':'下一页'))
+     b.onclick=()=>{offset+=d;show();draw()}
+     pager.append(b)
+    }
+    group.append(pager)
+   }
+  }
+  show()
+  return group
+ }
+ $('network').replaceChildren(branch(incoming,'引用本条','in'),center,branch(outgoing,'本条引用','out'))
+ requestAnimationFrame(draw)
+}
+function draw(){
+ const host=$('network')
+ if(!host.offsetWidth||$('relations').hidden)return
+ const rect=host.getBoundingClientRect(),c=host.querySelector('.hub').getBoundingClientRect()
+ const graph=svg('svg'),vertical=matchMedia('(max-width:790px)').matches
+ graph.setAttribute('aria-hidden','true')
+ for(const a of host.querySelectorAll('a')){
+  const b=a.getBoundingClientRect(),first=a.parentElement.classList.contains('in')
+  const [from,to]=first?[b,c]:[c,b]
+  const x=from.right-rect.x,y=from.top+from.height/2-rect.y
+  const u=to.left-rect.x,v=to.top+to.height/2-rect.y
+  const path=svg('path')
+  const cx=c.left+c.width/2-rect.x,l=b.left-rect.x,t=b.top+b.height/2-rect.y
+  const top=c.top-rect.y,bottom=c.bottom-rect.y
+  const d=!vertical?'M '+x+' '+y+' C '+(x+u)/2+' '+y+' '+(x+u)/2+' '+v+' '+u+' '+v+' m-5 -4 5 4-5 4':
+    first?'M '+l+' '+t+' H 6 V '+(top+c.height/2)+' H '+(c.left-rect.x)+' m-5 -4 5 4-5 4':
+      'M '+cx+' '+bottom+' v12 H 6 V '+t+' H '+l+' m-5 -4 5 4-5 4'
+  path.setAttribute('d',d)
+  graph.append(path)
+ }
+ host.querySelector('svg')?.remove()
+ host.prepend(graph)
+}
+new ResizeObserver(draw).observe($('network'))
+window.addEventListener('resize',draw)
+const max=4*1024*1024
+async function readIndex(file){
+ const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
+ if(file){
+  if(file.size>max)throw Error('SIZE')
+  return decoder.decode(await file.arrayBuffer())
+ }
+ const response=await fetch('./index.json',{signal:AbortSignal.timeout(10000),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',mode:'same-origin'})
+ if(!response.ok||!response.body)throw Error('NETWORK')
+ const reader=response.body.getReader()
+ let size=0,raw=''
+ try{
+  for(;;){
+   const {done,value}=await reader.read()
+   if(done)return raw+decoder.decode()
+   size+=value.byteLength
+   if(size>max)throw Error('SIZE')
+   raw+=decoder.decode(value,{stream:true})
+  }
+ }catch(error){await reader.cancel().catch(()=>{});throw error}
+}
+async function load(file){
+ const status=$('state')
+ $('open').disabled=$('pick').disabled=$('refresh').disabled=true
+ status.hidden=false
+ status.textContent='正在读取并校验索引…'
+ try{
+  const next=library(await validateHubIndex(await readIndex(file)))
+  const switchSource=loaded&&(file||local)
+  db=next
+  local=!!file
+  loaded=true
+  if(switchSource){project='';reset();location.hash=''}
+  if(!db.counts.has(project))project=''
+  const previous=filters.map(k=>$(k).value)
+  projects()
+  filters.forEach((k,i)=>{$(k).value=previous[i];if($(k).selectedIndex<0)$(k).selectedIndex=0})
+  $('origin').textContent=file?'本机 · '+file.name:source||'站点索引'
+  $('refresh').querySelector('span').textContent=local?'返回站点':'刷新'
+  $('source').hidden=!source||local
+  status.hidden=true
+  render()
+ }catch(error){
+  const reason=error.message==='HUB_CRYPTO'?'浏览器无法验证摘要。请改用 HTTPS、localhost 或双击打开模板。':
+   error.message==='SIZE'?'索引超过 4 MiB。':file?'文件未通过校验，请选择有效的 Sync 索引。':'读取或校验失败，请检查站点的 index.json。'
+  status.textContent=reason+(loaded?' 已保留上次读取的内容。':'')
+  if(!loaded)render()
+ }finally{
+  $('open').disabled=$('pick').disabled=$('refresh').disabled=false
+ }
+}
+$('file').onchange=()=>{
+ const file=$('file').files[0]
+ $('file').value=''
+ if(file)load(file)
+}
+$('open').onclick=$('pick').onclick=()=>$('file').click()
+$('refresh').hidden=!online
+$('refresh').onclick=()=>load()
+$('clear').onclick=()=>{reset();render();$('search').focus()}
+$('search').oninput=()=>{page=0;render()}
+for(const k of filters)$(k).onchange=()=>{page=0;render()}
+function move(d){page+=d;render();$('matches').scrollIntoView()}
 $('back').onclick=()=>move(-1)
 $('next').onclick=()=>move(1)
-reload()
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)})
+window.addEventListener('keydown',e=>{
+ if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!$('filters').hidden&&$('detail').hidden&&!['INPUT','SELECT'].includes(e.target.tagName)){
+  e.preventDefault()
+  $('search').focus()
+ }
+})
+if(source)$('source').href='https://github.com/'+source+'/tree/HEAD/hub'
+if(online)load()
+else render()
 </script>
 </body>
 </html>

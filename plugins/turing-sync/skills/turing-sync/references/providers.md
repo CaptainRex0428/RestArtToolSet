@@ -59,4 +59,4 @@
 
 获准后，点「刷新本机镜像」并确认，或调用 `sync_git_refresh`，带当前 `profile` 和 `confirm=true`。无需项目编号。核对 `head`、`received` 和 `pulled`。第一项是本次读取的版本，后两项是总条数和新增条数。刷新不会发布项目记录。已有数据时继续做[检索验收](troubleshoot.md)，空库可以试做[第一条定稿](publish.md)。
 
-**实现定位** · `hub-address.mjs` 校验地址，`hub-profile.mjs:12` 区分配置，`hub.mjs` 检查目标与确认。`hub-git.mjs:131` 校验提交历史，`hub-git.mjs:202` 生成空库，`hub-dav.mjs` 处理 WebDAV 和 HTTPS API，`hub-folder.mjs` 与 `hub-sftp.mjs` 处理文件夹。
+**实现定位** · `hub-address.mjs` 校验地址，`hub-profile.mjs` 区分配置，`hub.mjs` 检查目标与确认。`hub-git.mjs` 的 `withHub` 核对目标历史，`bootstrap` 生成空库，`hub-dav.mjs` 处理 WebDAV 和 HTTPS API，`hub-folder.mjs` 与 `hub-sftp.mjs` 处理文件夹。

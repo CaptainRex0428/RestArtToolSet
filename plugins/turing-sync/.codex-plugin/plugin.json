@@ -1,7 +1,7 @@
 {
   "name": "turing-sync",
-  "version": "0.10.1",
-  "description": "指导搭建知识库或接入已有网站，核对项目索引，通过私有文件夹交换已批准的记录。用户确认目标、条目和版本并批准公开后，才向 GitHub、GitLab、自建 Git 或 WebDAV 知识库发布定稿，随后逐条核对回执。",
+  "version": "0.11.0",
+  "description": "开发知识库网站、生成公开索引、接入已有站点，核对项目索引，通过私有文件夹交换已批准的记录。用户确认目标、条目和版本并批准公开后，才向 GitHub、GitLab、自建 Git 或 WebDAV 知识库发布定稿，随后逐条核对回执。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
@@ -9,13 +9,13 @@
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#0977F6",
-    "shortDescription": "搭建知识库，核对同步范围和入库回执。",
+    "shortDescription": "搭建知识库网站，管理索引并核对入库回执。",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools",
-    "longDescription": "从空库开始或接入已有知识库。按需查阅分步指南，检查项目配置，按授权交换记录和资产信息。用户指定要入库的定稿后，先核对目标和版本。公开发布需单独批准，发布后再从知识库逐条读回核实。",
+    "longDescription": "用合成示例从零搭建知识库网站，或沿用已有站点，添加分类、检索和关系图。按需查阅分步指南，检查项目配置，按授权交换记录和资产信息。用户指定要入库的定稿后，先核对目标和版本。公开发布需单独批准，发布后再从知识库逐条读回核实。",
     "defaultPrompt": [
       "帮我搭建知识库，先讲步骤，不要连接或写入。",
-      "列出当前项目的本机索引变化，先不要保存。",
+      "用合成样例搭建知识库网站，演示搜索、关系图和版本切换。只在本机验证，不部署。",
       "核对这条定稿的知识库回执，告诉我上次是否推送成功。"
     ]
   }

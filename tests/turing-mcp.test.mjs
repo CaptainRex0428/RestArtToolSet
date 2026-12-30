@@ -8,6 +8,9 @@ import {fileURLToPath} from 'node:url'
 import {checkedIndex,matchRefs} from '../plugins/turing-sync/skill-index.mjs'
 import {hubAddress} from '../plugins/turing-sync/hub-address.mjs'
 
+import {canonicalKnowledge,validKnowledge,contentId} from '../plugins/turing-sync/knowledge-contract.mjs'
+import {decode,siteEntries} from '../plugins/turing-sync/hub-git.mjs'
+
 const repo=fileURLToPath(new URL('../',import.meta.url))
 const pkg='turing-mcp',projectId='alpha'
 const all=['turing-keeper','turing-sync','turing-manager','turing-mcp']
@@ -146,11 +149,20 @@ test('the Sync setup guide routes specific questions to indexed, package-local r
   assert.equal(index.version,JSON.parse(fs.readFileSync(path.join(plugin,'requirements.json'),'utf8')).version)
   const queries=[
     ['setup',['搭建知识库','如何搭建我们的知识库','知识库搭建','从零建库']],
+    ['develop',['开发知识库网站','知识库开发方案','已有网站改造']],
+    ['kit',['知识库网站模板','本地建库示例']],
+    ['index-contract',['统一索引','增量更新','版本控制','去重']],
+    ['interface',['搜索分类','关系图']],
+    ['experience',['知识库开发经验','重复条目']],
     ['providers',['配置知识库','GitHub Pages','GitLab','WebDAV','自建 Git','空库初始化','本机或挂载目录','SMB','SFTP','HTTPS API']],
     ['publish',['首条定稿','入库回执','项目授权','知识分类']],
     ['troubleshoot',['迁机','排障','镜像检索']]
   ]
   const allowed=id=>id==='turing-sync'
+  for(const topic of ['完整的知识库开发方案','完整知识库开发方案','如何开发知识库','知识库开发教程','知识库模板']){
+    const target=topic==='知识库模板'?'kit':'develop'
+    assert.equal(matchRefs(index,topic,allowed)[0]?.path,route+target+'.md',topic)
+  }
   for(const [name,topics] of queries){
     for(const topic of topics){
       const hits=matchRefs(index,topic,allowed)
@@ -162,6 +174,18 @@ test('the Sync setup guide routes specific questions to indexed, package-local r
   assert.deepEqual(matchRefs(index,'水彩写生技法',allowed),[])
   const read=file=>fs.readFileSync(path.join(plugin,route,file+'.md'),'utf8')
   const providers=read('providers')
+  const [{projectId,entry:input}]=JSON.parse(read('kit').split(/```json\r?\n/)[1].split('```')[0])
+  const entry=canonicalKnowledge(input,input.createdAt)
+  assert.ok(validKnowledge(entry))
+  const row={id:contentId(projectId,entry),projectId,entry}
+  const raw=JSON.stringify({schema:1,items:[row]})
+  assert.deepEqual(decode(raw),[row])
+  siteEntries(decode(raw))
+  assert.match(read('develop'),/```mermaid/)
+  assert.match(read('interface'),/```mermaid/)
+  for(const guide of ['develop','interface','kit','experience','index-contract']){
+    assert.ok(fs.readFileSync(path.join(repo,'README.md'),'utf8').includes(route+guide+'.md)'))
+  }
   // Validate the published examples with the same offline parser used by Sync.
   for(const provider of ['github','gitlab','ssh','webdav']){
     const row=providers.split('\n').find(line=>line.startsWith('|')&&line.split('|')[1].includes('`'+provider+'`'))
@@ -190,7 +214,10 @@ const guideRoutes=[
   ['turing-distill','capability-builder','build',['工具搭建','搭建工具']],
   ['turing-catalog','installation-planning','modes',['工具安装说明','安装说明']],
   ['turing-catalog','tool-categorization','packages',['玩法设计']],
-  ['turing-sync','turing-sync','setup',['搭建知识库']]
+  ['turing-sync','turing-sync','setup',['搭建知识库']],
+  ['turing-sync','turing-sync','develop',['知识库开发方案']],
+  ['turing-sync','turing-sync','kit',['知识库网站模板']],
+  ['turing-sync','turing-sync','experience',['知识库开发经验']]
 ]
 test('tool building, installation and Hub guides resolve only to the selected indexed skill',()=>{
   for(const [name,skill,file,topics] of guideRoutes){

@@ -1,4 +1,6 @@
-# Turing Manager 0.13.0
+# Turing Manager 0.13.1
+
+本版支持 Sync 0.11.x。升级 Sync 后若项目列表提示版本不兼容，请同步更新 Manager，并在新会话中重新打开。
 
 在 Codex 里说「打开管理器」。Manager 打开时会自动读取本机 Codex 项目注册表，首页打开星图，可切换「项目」「插件」「知识」。点右上角「设置」可以管理插件、目录和项目。
 
@@ -115,7 +117,7 @@ Get-Content -LiteralPath '<本次安装的插件根>\skills\turing-manager\SKILL
 
 如果 Code Mode 通过嵌套调用打开面板，Manager 无法核实本轮直接调用了 `manager_open`，也会保留对话。
 
-升级后，请在 Codex 插件里打开 Turing Manager，查看「钩子」。0.10.1 调整了 PostToolUse 的匹配范围，Codex 可能要求重新确认。请先核对变更，Manager 不会代为授权。以下六项都必须启用并受信任，少一项就保留会话。
+升级后，请在 Codex 插件里打开 Turing Manager，查看「钩子」。0.11.0 调整了 PostToolUse 的匹配范围，Codex 可能要求重新确认。请先核对变更，Manager 不会代为授权。以下六项都必须启用并受信任，少一项就保留会话。
 
 - SessionStart
 - UserPromptSubmit

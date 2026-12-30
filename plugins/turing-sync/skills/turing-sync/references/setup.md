@@ -6,6 +6,8 @@
 
 > 帮我搭建知识库。我有一个空的 GitHub 仓库，先讲步骤，不要连接或写入。
 
+如果你想自己开发网页，先看[建站手册](develop.md)。要先看看效果，按[本机示例](kit.md)试做，不必先准备仓库。
+
 ## 第一次搭建
 
 1. **准备目标**。GitHub、GitLab 和自建 Git SSH 用仓库克隆地址。想从普通空仓库开始，建库时不加 README、许可或忽略文件。WebDAV、本机或挂载目录、SMB 和 SFTP 使用已有专用目录，初始化前先确认目录为空。HTTPS API 要填兼容接口的完整地址。普通网站首页无法证明有写入接口。不要把插件市场当作知识库。
@@ -30,7 +32,7 @@ codex plugin marketplace add CaptainRex0428/RestArtToolSet --ref main
 codex plugin list --marketplace restart-toolset --available --json
 ```
 
-本指南随 Sync 0.10.1 提供。要在界面配置这八种存储方式，请使用 Manager 0.12.0 或更高版本。跟随下文演练定稿交接，请使用 Keeper 0.4.2、Turing MCP 0.4.2 或更高版本。运行时已启动且用户要求环境检查时，可调用 `sync_requirements_status`。缺依赖只说明缺项、来源和验证方法，不自行下载安装。
+本指南随 Sync 0.11.0 提供。要在界面配置这八种存储方式，请使用 Manager 0.13.1 或更高版本。跟随下文演练定稿交接，请使用 Keeper 0.4.2、Turing MCP 0.4.2 或更高版本。运行时已启动且用户要求环境检查时，可调用 `sync_requirements_status`。缺依赖只说明缺项、来源和验证方法，不自行下载安装。
 
 ## 复用这套架构
 

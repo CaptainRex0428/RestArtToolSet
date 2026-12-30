@@ -4,15 +4,17 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.13.0](plugins/turing-manager/README.md) | 从项目、插件和知识三个视图查看关联，更新插件，配置知识库、工程授权和目录 |
+| [Turing Manager 0.13.1](plugins/turing-manager/README.md) | 从项目、插件和知识三个视图查看关联，更新插件，配置知识库、工程授权和目录 |
 | [Turing Keeper 0.4.5](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.10.1](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
+| [Turing Sync 0.11.0](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
 | [Turing MCP 0.4.7](plugins/turing-mcp/README.md) | 查询项目资料和知识库，协调 Keeper 预览与 Sync 回执查询，预览通用能力变更 |
 | [Turing Distill 0.2.6](plugins/turing-distill/README.md) | 从获准的项目文件中提炼方法、编写知识文档，检查依赖并保留项目规则 |
 | [Turing Catalog 0.2.4](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [3D 0.2.0](plugins/turing-three-d/README.md) | 三维建模、服装设计与 TuringTA 技术美术，另有 Blender、网格、材质和导出检查 |
 | [Gamer 0.1.0](plugins/turing-gamer/README.md) | 玩法原型验证、Godot 输入与碰撞排错。旧版 3D 用户需单独安装并重新授权 |
 | [Design](plugins/turing-design/README.md)、[Development](plugins/turing-development/README.md)、[Media](plugins/turing-media/README.md)、[Education](plugins/turing-education/README.md)、[Operations](plugins/turing-operations/README.md)、[Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 这 7 个包均可安装、分配给项目。20 个方向待蒸馏，暂时没有可调用的技能。 |
+
+**[开发知识库网站](plugins/turing-sync/skills/turing-sync/references/develop.md)** · [本机模板](plugins/turing-sync/skills/turing-sync/references/kit.md) · [版本与增量更新](plugins/turing-sync/skills/turing-sync/references/index-contract.md) · [搜索与关系图](plugins/turing-sync/skills/turing-sync/references/interface.md) · [建库经验](plugins/turing-sync/skills/turing-sync/references/experience.md)。Sync 0.11.0 配合 Manager 0.13.1 使用。
 
 **[搭建知识库图解](plugins/turing-sync/skills/turing-sync/references/setup.md)** · 从空库开始、接入已有网站或核对第一条记录。安装 Sync 后，在 Codex 里说「帮我搭建知识库，先讲步骤，不要连接或写入」。
 
@@ -39,7 +41,7 @@ codex plugin add turing-manager@restart-toolset
 
 在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。升级后请检查 PostToolUse，Codex 可能要求重新确认。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.13.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.13.1** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 
@@ -266,7 +268,7 @@ Keeper 负责定稿，Turing MCP 协调预览和回执查询，Sync 按你的配
 
 ## 知识库连接与发布
 
-打开 **Manager → 设置 → 知识库**，或在 Codex 里说「配置知识库地址」。请先启用 Manager 0.11.0 和 Sync 0.9.0 或更高版本。每台电脑独立配置，使用同一份 Sync 设置的工程共用一个目标。知识库、插件市场和私有备份互相独立。
+打开 **Manager → 设置 → 知识库**，或在 Codex 里说「配置知识库地址」。请先启用 Manager 0.13.1 和 Sync 0.11.0 或更高版本。每台电脑独立配置，使用同一份 Sync 设置的工程共用一个目标。知识库、插件市场和私有备份互相独立。
 
 | 服务 | 地址示例 | 单独确认初始化后创建的内容 |
 | --- | --- | --- |

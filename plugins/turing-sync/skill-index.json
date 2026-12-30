@@ -1,22 +1,42 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "skills": [
     {
       "skillId": "turing-sync",
       "entry": "SKILL.md",
-      "description": "在用户要求搭建知识库、接入已有网站、配置 GitHub、GitLab、自建 Git SSH、WebDAV、本机或挂载目录、SMB、SFTP 或兼容的 HTTPS API、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。",
-      "fingerprint": "fa0fec43ee49cc47f84af2e5537fa782a515af7b1d76b46c36db7f8b9df39d07",
+      "description": "在用户要求搭建知识库、开发知识库网站、复用网页模板、检索建库经验、设计索引与关系图、接入已有网站、配置 GitHub、GitLab、自建 Git SSH、WebDAV、本机或挂载目录、SMB、SFTP 或兼容的 HTTPS API、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。",
+      "fingerprint": "34be3bbfc0c231523cf04136368922b21c9d35634cfe1a1329537df155c459e6",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 3144,
-          "sha256": "279257f7f55f72cccce65e4c8c40a89f6c218278216a6961ea38731b86bffa32",
+          "bytes": 4812,
+          "sha256": "780f328399f6c83496138a199a55efa68a1f698d8f1af7958525b9a369a60289",
           "links": [
             {
               "label": "如何搭建知识库 · 怎么搭建知识库 · 帮我搭建知识库 · 如何搭建我们的知识库 · 知识库搭建 · 从零建库 · 架构图与插件安装 · 八种存储方式",
               "path": "references/setup.md"
+            },
+            {
+              "label": "开发知识库网站 · 知识库网站开发 · 如何开发知识库 · 知识库开发教程 · 知识库开发方案 · 完整的知识库开发方案 · 完整知识库开发方案 · 知识库开发手册 · 已有网站改造",
+              "path": "references/develop.md"
+            },
+            {
+              "label": "知识库网站模板 · 知识库模板 · 本地建库示例 · 单文件模板",
+              "path": "references/kit.md"
+            },
+            {
+              "label": "统一索引 · 去重 · 版本控制 · 增量更新 · 核心代码",
+              "path": "references/index-contract.md"
+            },
+            {
+              "label": "搜索分类 · 搜索与分类 · 关系网络 · 关系图",
+              "path": "references/interface.md"
+            },
+            {
+              "label": "知识库开发经验 · 建库经验 · 索引 404 · 重复条目",
+              "path": "references/experience.md"
             },
             {
               "label": "配置知识库 · 选择仓库分支 · 默认分支 · GitHub Pages 与已有网站 /hub/ · GitLab · 自建 Git SSH · WebDAV · 本机或挂载目录 · SMB · SFTP · HTTPS API · 空库初始化",
@@ -46,12 +66,20 @@
         },
         {
           "path": "references/setup.md",
-          "bytes": 5971,
-          "sha256": "c14a88458622b1bffc1a8aaa64d71d89bb120d04d1bca3f6687193b00f7e4c3e",
+          "bytes": 6120,
+          "sha256": "8fa42f9de12777c9cc9a2c4dfc1c44da02acef59dee752a63243040fbd6aeee7",
           "links": [
             {
               "label": "私有文件夹交换",
               "path": "references/exchange.md"
+            },
+            {
+              "label": "建站手册",
+              "path": "references/develop.md"
+            },
+            {
+              "label": "本机示例",
+              "path": "references/kit.md"
             },
             {
               "label": "目标接入指南",
@@ -74,32 +102,71 @@
           "links": []
         },
         {
-          "path": "references/providers.md",
-          "bytes": 8675,
-          "sha256": "c76276d4709d7010f873d45c4f160ec5efa55b3abd0a60d18dc19725b9be1651",
+          "path": "references/develop.md",
+          "bytes": 6361,
+          "sha256": "7be3e42a2208e51109ce6fd44405290f7a2d9509476095914674ed3d52561df2",
           "links": [
             {
-              "label": "检索验收",
-              "path": "references/troubleshoot.md"
+              "label": "本机样例",
+              "path": "references/kit.md"
             },
             {
-              "label": "第一条定稿",
-              "path": "references/publish.md"
-            }
-          ]
-        },
-        {
-          "path": "references/troubleshoot.md",
-          "bytes": 5008,
-          "sha256": "5005fe60a10a6494c10b1d1d08cc10b027b4e450a65b58073bd8e4f149578cb1",
-          "links": [
+              "label": "目标接入",
+              "path": "references/providers.md"
+            },
+            {
+              "label": "数据合并规则",
+              "path": "references/index-contract.md"
+            },
+            {
+              "label": "核心实现",
+              "path": "references/index-contract.md"
+            },
+            {
+              "label": "分类、检索和关系网络",
+              "path": "references/interface.md"
+            },
+            {
+              "label": "分项核验",
+              "path": "references/troubleshoot.md"
+            },
             {
               "label": "逐条回执",
               "path": "references/publish.md"
             },
             {
-              "label": "同一知识库目标",
-              "path": "references/providers.md"
+              "label": "症状查修复经验",
+              "path": "references/experience.md"
+            }
+          ]
+        },
+        {
+          "path": "references/kit.md",
+          "bytes": 3416,
+          "sha256": "f3981525448d3ee87659382d30e59671375cb60cb17d57564cff67d9dbbe8412",
+          "links": [
+            {
+              "label": "站点改造",
+              "path": "references/develop.md"
+            },
+            {
+              "label": "索引约定",
+              "path": "references/index-contract.md"
+            }
+          ]
+        },
+        {
+          "path": "references/index-contract.md",
+          "bytes": 4628,
+          "sha256": "1124959df2d05f7d9ecb125204e1fdd15f94ecf8b84f85206f18dcc4cf68639c",
+          "links": [
+            {
+              "label": "本地样例",
+              "path": "references/kit.md"
+            },
+            {
+              "label": "逐条授权和回执",
+              "path": "references/publish.md"
             }
           ]
         },
@@ -119,6 +186,66 @@
             {
               "label": "故障处理",
               "path": "references/troubleshoot.md"
+            }
+          ]
+        },
+        {
+          "path": "references/providers.md",
+          "bytes": 8676,
+          "sha256": "7b7ef46a90df738e5edf6803f13795d09c481ff49806fe6010447721ce9fcae4",
+          "links": [
+            {
+              "label": "检索验收",
+              "path": "references/troubleshoot.md"
+            },
+            {
+              "label": "第一条定稿",
+              "path": "references/publish.md"
+            }
+          ]
+        },
+        {
+          "path": "references/troubleshoot.md",
+          "bytes": 5125,
+          "sha256": "d8a571e54121af05da69a54a074925cb8289ca98a149100204a0b8b0e2cdb23a",
+          "links": [
+            {
+              "label": "建库经验索引",
+              "path": "references/experience.md"
+            },
+            {
+              "label": "逐条回执",
+              "path": "references/publish.md"
+            },
+            {
+              "label": "同一知识库目标",
+              "path": "references/providers.md"
+            }
+          ]
+        },
+        {
+          "path": "references/experience.md",
+          "bytes": 5437,
+          "sha256": "2eaa01b4b900940035a94e5ed875c7453a7b361e2c924a6b180366f6d32d200b",
+          "links": [
+            {
+              "label": "静态路由实现",
+              "path": "references/develop.md"
+            },
+            {
+              "label": "回执检查步骤",
+              "path": "references/publish.md"
+            }
+          ]
+        },
+        {
+          "path": "references/interface.md",
+          "bytes": 4618,
+          "sha256": "5dfd9a4abce8ca08bdaafc2e8e1304c28e03edf5375fdbec1441ddec74770146",
+          "links": [
+            {
+              "label": "本机示例",
+              "path": "references/kit.md"
             }
           ]
         },

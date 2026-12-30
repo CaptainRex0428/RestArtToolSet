@@ -93,7 +93,8 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.13.2')
+ assert.equal(rows[0].serverInfo.version,'0.14.0')
+ assert.ok(rows[1].tools.find(tool=>tool.name==='manager_open').inputSchema.properties.page.enum.includes('hub'))
  assert.equal(rows[1].tools.length,9)
  assert.deepEqual(rows[1].tools.slice(-2).map(t=>t.name),['manager_install_preview','manager_install_apply'])
  assert.deepEqual(JSON.parse(rows[2].content[0].text),{running:false,sessions:0})
@@ -467,6 +468,58 @@ test('local index pages stay inside the requested workspace and never mix revisi
  assert.deepEqual(logs,[])
 })
 
+test('standalone local Hub is read-only, avoids updater and requires its own session ticket',async t=>{
+ const {cache}=isolate(t)
+ let invite,clock=Date.now()
+ const d=dashboard({now:()=>clock,updaterFactory:()=>assert.fail('Hub must not start the updater'),openBrowser:async url=>{invite=url;return true}})
+ t.after(()=>d.close())
+ const launch=async()=>{
+  const result=await d.open({page:'hub'})
+  assert.equal(result.candidates,0)
+  assert.doesNotMatch(JSON.stringify(result),/127\.0\.0\.1|https?:|[a-f0-9]{32}/)
+  const redirect=await fetch(invite,{redirect:'manual'})
+  assert.equal(redirect.status,303)
+  const target=new URL(redirect.headers.get('location'),invite)
+  const cookie=redirect.headers.get('set-cookie').split(';')[0]
+  const headers={cookie,origin:target.origin,'sec-fetch-site':'same-origin','content-type':'application/json','x-manager':'1'}
+  const ticket=target.hash.slice(1)
+  const post=(op='knowledge',data={action:'page',ticket},extra={})=>fetch(new URL('api',target),
+   {headers:{...headers,...extra},method:'POST',body:JSON.stringify({op,data})})
+  return {target,ticket,headers,post}
+ }
+ assert.equal((await launch()).ticket,'missing')
+ const syncEntry=path.join(cache['turing-sync'],'sync.mjs')
+ assert.ok(fs.statSync(syncEntry).isFile())
+ const configure=url=>JSON.parse(execFileSync(process.execPath,[syncEntry,'git_configure'],
+  {input:JSON.stringify({url,confirm:true}),windowsHide:true}))
+ const config=configure('https://github.com/example/handbook')
+ const a=await launch(),b=await launch()
+ assert.match(a.target.href,/\/hub\.html#[a-f0-9]{32}$/)
+ assert.notEqual(a.ticket,b.ticket)
+ assert.equal((await fetch(a.target)).status,403)
+ for(const [file,mime] of [['hub.html','text/html'],['hub.css','text/css'],['hub.js','text/javascript']]){
+  const response=await fetch(new URL(file,a.target),{headers:a.headers})
+  assert.equal(response.status,200)
+  assert.equal(response.headers.get('cache-control'),'no-store')
+  assert.ok(response.headers.get('content-type').startsWith(mime))
+  assert.match(response.headers.get('content-security-policy'),/default-src 'none'/)
+ }
+ assert.equal((await fetch(new URL('app.js',a.target),{headers:a.headers})).status,403)
+ assert.equal((await a.post('knowledge',{action:'mirror',confirm:true})).status,403)
+ assert.equal((await a.post('updates',{action:'check'})).status,403)
+ assert.equal((await a.post('knowledge',{action:'page',ticket:b.ticket})).status,422)
+ assert.equal((await a.post('knowledge',{action:'page',ticket:a.ticket,url:'other'})).status,422)
+ assert.equal((await a.post(undefined,undefined,{origin:'https://example.invalid'})).status,403)
+ assert.equal((await (await a.post()).json()).status,'missing')
+ fs.mkdirSync(path.dirname(config.mirror),{recursive:true})
+ fs.writeFileSync(config.mirror,JSON.stringify({head:'1'.repeat(40),pending:[],items:[],checkedAt:Date.now()}))
+ assert.equal((await (await a.post()).json()).status,'empty')
+ configure('https://github.com/example/other')
+ assert.equal((await (await a.post()).json()).error,'STALE')
+ clock+=3600001
+ assert.equal((await b.post()).status,403)
+})
+
 test('knowledge editor previews, binds and verifies saved Sync targets without binding an engineering root',async t=>{
  const {dir,cache,codex}=isolate(t)
  const {post,advance}=await fixture(t,{page:'knowledge'})
@@ -507,6 +560,7 @@ test('knowledge editor previews, binds and verifies saved Sync targets without b
  assert.equal(active.url,repo+'.git')
  assert.equal(active.revision,sync('git_profile').profile)
  assert.equal(active.onlineUrl,'')
+ assert.equal((await post('knowledge',{action:'page',ticket:active.localTicket})).status,'missing')
  assert.equal((await post('knowledge',{action:'online',revision:active.revision},false)).error,'KNOWLEDGE_URL')
  assert.equal((await post('knowledge',{action:'browse',revision:active.revision})).status,'missing')
  for(const action of ['browse','online']){

@@ -82,7 +82,23 @@ function summary(row,events){
  return item
 }
 
-export function readMirror(profile,{graph=false}={}){
+// A mirror may contain only part of the history. Validate every available
+// predecessor in both directions, never infer links across projects or gaps.
+function validateHistory(items){
+ const byId=new Map(items.map(item=>[item.id,item]))
+ const versions=new Map()
+ const key=(item,v)=>item.projectId+'/'+item.knowledgeId+'/'+v
+ for(const item of items)if(item.type==='knowledge')versions.set(key(item,item.version),item.id)
+ for(const item of items)if(item.type==='knowledge'){
+  const prev=versions.get(key(item,item.version-1))
+  const actual=byId.get(item.supersedes)
+  check(!prev||item.supersedes===prev)
+  check(!actual||actual.type==='knowledge'&&actual.projectId===item.projectId&&
+   actual.knowledgeId===item.knowledgeId&&actual.version+1===item.version)
+ }
+}
+
+export function readMirror(profile,{graph=false,page=false}={}){
  try{
   const state=readSnapshot(profile)
   if(state===null)return {status:'missing',checkedAt:null,items:[],partial:false}
@@ -96,6 +112,15 @@ export function readMirror(profile,{graph=false}={}){
    check(row.id>prior&&Object.keys(row).join(',')==='id,projectId,entry')
    prior=row.id
    const item=summary(row,events)
+   if(page){
+    const e=row.entry
+    const detail={knowledgeId:'',related:[],capabilities:[],supersedes:'',createdAt:'',validation:'',level:'',kind:''}
+    if(e.type==='knowledge'){
+     for(const field of ['knowledgeId','related','capabilities','supersedes','createdAt','validation','level'])detail[field]=e[field]
+    }else detail.kind=e.kind
+    items.push({...item,...detail})
+    continue
+   }
    if(item.type!=='knowledge'){if(!graph)items.push(item);continue}
    const key=item.projectId+'/'+row.entry.knowledgeId
    if((latest.get(key)?.version??0)<item.version){
@@ -104,6 +129,7 @@ export function readMirror(profile,{graph=false}={}){
     latest.set(key,graph?{projectId,title,section,version,knowledgeId,related,capabilities}:item)
    }
   }
+  if(page)validateHistory(items)
   items.push(...latest.values())
   const checkedAt=state.checkedAt??null
   check(checkedAt===null||Number.isSafeInteger(checkedAt)&&checkedAt>0&&checkedAt<=8640000000000000)

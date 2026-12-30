@@ -88,10 +88,9 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
    '<aside class="kStatus"><h2>已保存的目标</h2><code>'+esc(url||'尚未保存地址')+'</code>'+
    '<small>'+(!configured?'请先配置地址。':esc(labels[provider])+' · '+esc(authName(saved)))+'</small>'+
    (configured?'<small>'+esc(folder(provider)?'索引文件 hub.json':provider==='api'?'远端 JSON 索引':branchLabel(saved)+' · '+gitIndex(saved))+'</small>':'')+
-   '<div class="kOpen">'+btn('browse','打开本地知识库','id="kBrowse" aria-haspopup="dialog"'+(configured?'':' disabled'))+
+   '<div class="kOpen">'+btn('browse','打开本地知识库','id="kBrowse" title="在新标签页浏览本机镜像"'+(configured?'':' disabled'))+
    btn('online','打开线上知识库','id="kOnline"'+(canOpenOnline(saved)?'':' disabled'))+'</div>'+
    (configured?'<small>'+esc(canOpenOnline(saved)?'线上地址 '+saved.onlineUrl+' · 镜像读取 /hub/index.json':'此目标仅支持本地浏览。线上入口仅适用于 GitHub 个人站点仓库的默认分支。')+'</small>':'')+
-   '<dialog id="kReader" aria-labelledby="kReaderTitle"></dialog>'+
    '<div class="line">'+btn('mirror','刷新本机镜像','id="kMirror" disabled')+'</div><small>只拉取已保存目标的索引。切换目标不会迁移原队列。</small>'+
    '<h3>当前填写的目标</h3><p id="kInit"></p><small>初始化会写入目标，需要单独确认。知识默认留在项目，是否入库由你决定。</small></aside></div></section>'
   setBranches([],configured&&saved.branchSupport&&git(provider)&&saved.branch!=='HEAD'?saved.branch:'',saved.defaultBranch)
@@ -251,83 +250,11 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
   if(row.onlineUrl!==target.onlineUrl)throw Error('STALE')
   window.open(row.onlineUrl,'_blank','noopener,noreferrer')
  }
- async function browse(){
-  const target=saved,button=at('kBrowse')
-  if(!button||button.disabled||!target.configured)return
-  let row
-  try{row=await post('knowledge',{action:'browse',revision:target.revision})}
-  catch(error){
-   if(target!==saved||!button.isConnected)return
-   if(error.message==='KNOWLEDGE_READ')return msg('本机镜像无法读取。请核对已保存的目标，再手动刷新本机镜像。',true)
-   throw error
-  }
-  if(target!==saved||!button.isConnected)return
-  const dialog=at('kReader')
-  const stamp=Number.isFinite(row.checkedAt)?' · 上次核对 '+new Date(row.checkedAt).toLocaleString('zh-CN'):''
-  const hint={missing:'还没有本机镜像。关闭窗口后，点「刷新本机镜像」并确认。',empty:'已读取镜像，知识库里还没有条目。',
-   stale:'镜像已过期。需要最新内容时，请关闭窗口并手动刷新本机镜像。',ready:''}[row.status]
-  dialog.innerHTML='<div class="between"><h2 id="kReaderTitle">本地知识库</h2><button type="button" id="kClose">关闭</button></div>'+
-   '<small>离线浏览'+esc(stamp)+'</small><small>'+esc(target.url+(git(target.provider)?' · '+branchLabel(target):''))+'</small>'+
-   (hint?'<p class="kHint">'+hint+'</p>':'')+
-   (row.partial?'<p class="kHint">仅显示部分内容，搜索范围限于已读取的条目。</p>':'')
-  at('kClose').onclick=()=>dialog.close()
-  dialog.onclose=()=>dialog.replaceChildren()
-  if(row.items.length){
-   const content=document.createElement('div')
-   content.innerHTML='<label class="kSearch">搜索条目<input id="kSearch" type="search" maxlength="160" autocomplete="off" placeholder="标题、正文、分类或项目编号"></label>'+
-    '<small id="kMatches" role="status"></small><div id="kEntries"></div>'+
-    '<div class="between" id="kPages"><button type="button" id="kPrev">上一页</button><span id="kPage"></span><button type="button" id="kNext">下一页</button></div>'
-   dialog.append(content)
-   const limit=20,search=at('kSearch'),list=at('kEntries')
-   const entries=row.items.map(item=>{
-    const kind=({note:'项目记录',asset:'资产',knowledge:'知识条目'})[item.type]||item.type
-    const note=({decision:'决策',progress:'进展',fix:'修复',test:'测试',blocker:'阻碍'})[item.title]
-    const title=item.type==='note'&&note?note+' · '+item.summary.slice(0,60):item.title||item.id
-    const meta=[item.projectId,item.section,item.scenario,item.assetType,kind,item.version?'v'+item.version:''].filter(Boolean).join(' · ')
-    return {item,title,meta,key:[title,meta,item.summary,item.body,item.id].join('\n').toLowerCase()}
-   })
-   let matches=entries,page=0
-   function display(){
-    const first=page*limit,pages=Math.ceil(matches.length/limit)
-    at('kMatches').textContent=matches.length?'共 '+matches.length+' 条':'没有匹配的条目，请换个关键词。'
-    at('kPages').hidden=pages<=1
-    at('kPrev').disabled=page===0
-    at('kNext').disabled=page>=pages-1
-    at('kPage').textContent=(page+1)+' / '+pages
-    list.replaceChildren()
-    for(const {item,title,meta} of matches.slice(first,first+limit)){
-     const detail=document.createElement('details')
-     const summary=document.createElement('summary')
-     summary.textContent=title
-     const info=document.createElement('small')
-     info.textContent=meta
-     summary.append(info)
-     detail.append(summary)
-     for(const text of [item.summary,item.body]){
-      if(!text)continue
-      const p=document.createElement('p')
-      p.textContent=text
-      detail.append(p)
-     }
-     const id=document.createElement('small')
-     id.textContent=item.id
-     detail.append(id)
-     list.append(detail)
-    }
-    list.scrollTop=0
-   }
-   search.oninput=()=>{
-    const query=search.value.trim().toLowerCase()
-    matches=query?entries.filter(entry=>entry.key.includes(query)):entries
-    page=0
-    display()
-   }
-   at('kPrev').onclick=()=>{page--;display()}
-   at('kNext').onclick=()=>{page++;display()}
-   display()
-  }
-  dialog.showModal()
-  at('kSearch')?.focus()
+ function browse(){
+  const button=at('kBrowse')
+  if(!button||button.disabled||!saved.configured)return
+  if(!/^[0-9a-f]{32}$/.test(saved.localTicket))throw Error('STALE')
+  window.open('hub.html#'+saved.localTicket,'_blank','noopener,noreferrer')
  }
  async function mirror(){
   const source=canOpenOnline(saved)?saved.onlineUrl+'index.json':saved.url

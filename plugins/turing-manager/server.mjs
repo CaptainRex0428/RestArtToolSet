@@ -22,7 +22,7 @@ import {discoverCodexProjects,mergeCodexSnapshots} from './codex-projects.mjs'
 const nonce=()=>randomBytes(32).toString('hex')
 const check=(ok,message='INPUT')=>{if(!ok)throw Error(message)}
 const only=(v,keys)=>check(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>keys.includes(k)))
-const pages=['projects','matrix','plugins','settings','assets','roots','knowledge','workbench','graph']
+const pages=['projects','matrix','plugins','settings','assets','roots','knowledge','hub','workbench','graph']
 const host='127.0.0.1'
 const idle=60*60*1000
 const safeErrors=[...knowledgeErrors,'TEMP_PICK','TEMP_UNAVAILABLE',...packErrors,'KNOWLEDGE_URL','KNOWLEDGE_MARKET','KNOWLEDGE_KEY','KNOWLEDGE_SAVE','KNOWLEDGE_READ','KNOWLEDGE_TEST','GIT','STORAGE','TLS','REMOTE','FOLDER_OPEN','PINNED','RECOVERY','NETWORK','MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
@@ -76,6 +76,28 @@ function updateView(updater,args){
   return {id,installed:row.installed||null,version:row.version}
  })
  return {action,revision,targets}
+}
+
+const hubFiles=['hub.html','hub.css','hub.js']
+function readPage(knowledge,data){
+ only(data,['action','ticket'])
+ check(data.action==='page'&&typeof data.ticket==='string'&&/^[a-f0-9]{32}$/.test(data.ticket))
+ return knowledge.page(data.ticket)
+}
+
+// A direct Hub launch has no project snapshot, updater or write endpoints.
+async function readerSession(){
+ const knowledge=knowledgeManager()
+ let fragment='error'
+ try{
+  const view=await knowledge.status()
+  if(!view.blocked)fragment=view.localTicket||'missing'
+ }catch{}
+ return {fragment,expire(){},request(body){
+  only(body,['op','data'])
+  check(body.op==='knowledge')
+  return readPage(knowledge,body.data)
+ }}
 }
 
 function controller(input,now,updater,openFolder,pickFolder){
@@ -134,6 +156,7 @@ function controller(input,now,updater,openFolder,pickFolder){
   }
   if(op==='knowledge'){
    if(data?.action==='status'){only(data,['action']);return knowledge.status()}
+   if(data?.action==='page')return readPage(knowledge,data)
    if(data?.action==='browse'||data?.action==='online'){
     only(data,['action','revision'])
     return knowledge[data.action](data.revision)
@@ -171,7 +194,7 @@ function controller(input,now,updater,openFolder,pickFolder){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.13.2')]
+   const reports=[requirementsStatus('turing-manager','0.14.0')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -290,7 +313,7 @@ function controller(input,now,updater,openFolder,pickFolder){
 }
 
 export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,openFolder=launch,pickFolder=nativePicker,now=Date.now,updaterFactory=createUpdater}={}){
- const assets=new Map(['index.html','app.js','knowledge.js','packages.js','workspace.js','moves.js','app.css','workspace.css','workbench.js','workbench.css','graph.js','graph.css'].map(n=>[n,readFileSync(new URL(n,import.meta.url))]))
+ const assets=new Map(['index.html','app.js','knowledge.js','packages.js','workspace.js','moves.js','app.css','workspace.css','workbench.js','workbench.css','graph.js','graph.css',...hubFiles].map(n=>[n,readFileSync(new URL(n,import.meta.url))]))
  const pagesById=new Map(),invites=new Map()
  let server,origin,timer,busy=false,opening,updater,usingPackages=false
  function prune(){
@@ -315,8 +338,10 @@ export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,open
    invites.delete(entry[1])
    const id=nonce().slice(0,24),key=nonce()
    const base='/panel/'+id+'/'
-   pagesById.set(id,{receipt:invite.receipt,loaded:false,app:controller(invite.input,now,updater,openFolder,pickFolder),until:now()+(invite.receipt?120000:idle),key})
-   res.writeHead(303,{Location:base,'Set-Cookie':'tm_'+id+'='+key+'; HttpOnly; SameSite=Strict; Path='+base})
+   const app=invite.reader||controller(invite.input,now,updater,openFolder,pickFolder)
+   const location=invite.reader?base+'hub.html#'+app.fragment:base
+   pagesById.set(id,{receipt:invite.receipt,loaded:false,app,hubOnly:!!invite.reader,until:now()+(invite.receipt?120000:idle),key})
+   res.writeHead(303,{Location:location,'Set-Cookie':'tm_'+id+'='+key+'; HttpOnly; SameSite=Strict; Path='+base})
    return res.end()
   }
   const match=req.url.match(/^\/panel\/([a-f0-9]{24})\/([a-z.]*)$/)
@@ -325,10 +350,12 @@ export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,open
   const entryData=pagesById.get(id)
   if(!entryData||!req.headers.cookie?.split(/;\s*/).includes('tm_'+id+'='+entryData.key))return reject(403)
   if(req.method==='GET'){
+   if(entryData.hubOnly&&!hubFiles.includes(file))return reject(403)
+   if(hubFiles.includes(file)&&![undefined,'none','same-origin'].includes(req.headers['sec-fetch-site']))return reject(403)
    const content=assets.get(file||'index.html')
    if(!content||file==='index.html')return reject(404)
    if(!file)entryData.loaded=true
-   const type=!file?'text/html':file.endsWith('.js')?'text/javascript':'text/css'
+   const type=!file||file==='hub.html'?'text/html':file.endsWith('.js')?'text/javascript':'text/css'
    return res.writeHead(200,{'Content-Type':type+'; charset=utf-8'}).end(content)
   }
   if(req.method!=='POST'||file!=='api'||req.headers.origin!==origin||req.headers['content-type']!=='application/json'||req.headers['x-manager']!=='1'||req.headers['sec-fetch-site']!=='same-origin')return reject(403)
@@ -341,6 +368,7 @@ export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,open
    }
    const body=JSON.parse(Buffer.concat(chunks).toString('utf8'))
    check(pagesById.get(id)===entryData&&entryData.until>now(),'STALE')
+   if(entryData.hubOnly&&(body?.op!=='knowledge'||body?.data?.action!=='page'))return reject(403)
    if(body?.op==='pageReady'){
     only(body,['op','data'])
     only(body.data,[])
@@ -362,11 +390,12 @@ export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,open
    check(!busy,'BUSY')
    const updateOperation=body?.op==='updates'||body?.op==='confirm'&&entryData.app.isUpdate()
    const changing=body?.op==='temp'&&body.data?.action!=='status'||body?.op==='packages'&&['confirm','preview'].includes(body.data?.op)||body?.op==='confirm'||body?.op==='knowledge'||body?.op==='preview'&&body.data?.type==='knowledge'||body?.op==='workspace'&&['apply','archive','contributionApply','autoStart','autoCommit'].includes(body.data?.op)||body?.op==='roots'&&['apply','resume','open'].includes(body.data?.action)
-   if(changing&&!updateOperation)check(!['install','update'].includes(updater.status().busy),'BUSY')
+   if(changing&&!updateOperation&&updater)check(!['install','update'].includes(updater.status().busy),'BUSY')
    busy=true
    usingPackages=changing&&!updateOperation
    try{
     const result=await entryData.app.request(body)
+    if(body.op==='knowledge'&&body.data?.action==='page')check(pagesById.get(id)===entryData&&entryData.until>now(),'STALE')
     if(body.op==='summary'&&entryData.loaded)entryData.summary=true
     if(body.op==='local'&&entryData.summary)entryData.graph=true
     return json(result)
@@ -402,19 +431,22 @@ export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,open
   only(input,['page','snapshot','currentId'])
   const page=input.page??'graph'
   check(pages.includes(page))
+  const direct=page==='hub'
+  if(direct)only(input,['page'])
   const supplied=input.snapshot===undefined?undefined:projectSnapshot(input.snapshot)
-  const snapshot=mergeCodexSnapshots(discoverCodexProjects(),supplied)
+  const snapshot=direct?undefined:mergeCodexSnapshots(discoverCodexProjects(),supplied)
   if(input.currentId!==undefined)check(snapshot?.projects.some(p=>p.projectId===input.currentId),'SIDEBAR')
   prune()
   if(!busy&&!pagesById.size&&!invites.size&&updater){updater.close();updater=null}
   check(pagesById.size+invites.size<12,'BUSY')
+  const reader=direct?await readerSession():null
   await start()
-  if(!updater){
+  if(!direct&&!updater){
    updater=updaterFactory({now,isBusy:()=>usingPackages})
    updater.start()
   }
   const ticket=nonce()
-  invites.set(ticket,{receipt:onReady&&input.page==='graph'?receipt:null,input:{page,snapshot,supplied,currentId:input.currentId},until:now()+30000})
+  invites.set(ticket,{reader,receipt:onReady&&input.page==='graph'?receipt:null,input:{page,snapshot,supplied,currentId:input.currentId},until:now()+30000})
   let opened=false
   try{opened=await openBrowser(origin+'/open/'+ticket)}catch{}
   if(!opened)invites.delete(ticket)

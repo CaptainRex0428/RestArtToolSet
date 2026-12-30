@@ -1,4 +1,5 @@
 import path from 'node:path'
+import {randomBytes} from 'node:crypto'
 import {runtime,sync} from './market.mjs'
 import {hubAddress,credentialAlias,credentialTarget,knownHostsPath} from './hub-address.mjs'
 import {dedicatedKey,standardPath,reservedPath} from './knowledge-keys.mjs'
@@ -153,6 +154,7 @@ export function knowledgeManager(resolve=runtime,call=sync){
     (result.credentialRef||'')===(next.credentialRef||'')&&result.branch===targetBranch,'KNOWLEDGE_SAVE')
   }catch(e){fail(e,'KNOWLEDGE_SAVE')}
   verified=null
+  binding=null
   return {saved:true}
  }
  function usable(view){
@@ -214,6 +216,34 @@ export function knowledgeManager(resolve=runtime,call=sync){
   }
   return {received:row.received}
  }
+ // One opaque handle per saved target and panel session. An old tab cannot
+ // silently follow a target switch, even when a new profile is already saved.
+ let binding
+ const matches=(entry,view)=>entry&&view.configured&&['revision','provider','url','branch'].every(k=>entry[k]===view[k])
+ async function status(){
+  const {view}=await current()
+  if(!view.configured){binding=null;return view}
+  if(!matches(binding,view)){
+   const {revision,provider,url,branch}=view
+   binding={revision,provider,url,branch,ticket:randomBytes(16).toString('hex')}
+  }
+  return {...view,localTicket:binding.ticket}
+ }
+ async function page(ticket){
+  const target=binding
+  check(target&&target.ticket===ticket,'STALE')
+  const recheck=async()=>{
+   const {view}=await current()
+   if(binding!==target||!matches(target,view)){
+    if(binding===target)binding=null
+    throw Error('STALE')
+   }
+  }
+  await recheck()
+  const result=readMirror(target.revision,{page:true})
+  await recheck()
+  return result
+ }
  async function browse(revision){
   const {view}=await reviewed(revision)
   check(view.configured,'STALE')
@@ -241,5 +271,5 @@ export function knowledgeManager(resolve=runtime,call=sync){
   check(after.view.provider===view.provider&&after.view.url===view.url,'STALE')
   return result
  }
- return {status:async()=>(await current()).view,preview,save,probe,mirror,browse,online,graph}
+ return {status,page,preview,save,probe,mirror,browse,online,graph}
 }

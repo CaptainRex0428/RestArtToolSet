@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="referrer" content="no-referrer">
+ <title>本地知识库</title>
+ <link rel="stylesheet" href="hub.css">
+ <script src="hub.js" defer></script>
+</head>
+<body>
+<header>
+ <div class="wrap row">
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l13 4 13-4v20l-13 4-13-4zM16 9v20M8 1l8 3 8-3"/></svg>
+  <strong>本地知识库</strong>
+  <span class="offline">离线阅读</span>
+  <span id="stamp"></span>
+  <button id="reload" title="重新读取本机镜像，不访问远端">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 3v6h-6M3 21v-6h6M21 9A9 9 0 0 0 4 7M3 15a9 9 0 0 0 17 2"/></svg>
+   重新读取
+  </button>
+ </div>
+</header>
+<main class="wrap">
+ <p id="notice" role="status">正在读取本机镜像…</p>
+ <div id="library" hidden>
+  <aside>
+   <label for="project">项目</label>
+   <select id="project"></select>
+   <span class="section-label">分区</span>
+   <nav id="sections" aria-label="分区"></nav>
+   <div id="stats"></div>
+  </aside>
+  <div class="results">
+   <div class="row heading"><h1 id="heading"></h1><span id="count" role="status"></span><button id="clear">清空筛选</button></div>
+   <label class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+    <input id="search" type="search" aria-label="搜索本地知识库" placeholder="搜索标题、正文、编号或关联能力" maxlength="160" autocomplete="off">
+    <kbd>/</kbd>
+   </label>
+   <div class="filters">
+    <select id="form" aria-label="展示形式"></select>
+    <select id="scenario" aria-label="使用场景"></select>
+    <select id="assetType" aria-label="资产类型"></select>
+   </div>
+   <div id="list"></div>
+   <div class="row" id="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
+  </div>
+ </div>
+ <div id="reading" hidden>
+  <div class="row readingHead"><a id="back">← 返回目录</a><select id="versions" aria-label="切换版本"></select></div>
+  <div class="readingLayout"><article id="article"></article><aside id="meta"></aside></div>
+ </div>
+</main>
+<noscript>请启用 JavaScript 以读取本机镜像。</noscript>
+</body>
+</html>

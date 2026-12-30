@@ -40,6 +40,47 @@ const base=canonicalKnowledge({knowledgeId:'example',version:1,title:'Original',
  section:'项目库',scenario:'工程与开发',assetType:'知识与规范'},new Date(0).toISOString())
 const note={type:'note',eventId:'fix',kind:'fix',summary:'Fixed',evidence:['docs/readme.md']}
 
+test('local Hub compiles every public version without evidence and rejects cross-project chains and stale tickets',async t=>{
+ const {manager,write,state,config,first}=fixture(t)
+ const {localTicket}=await manager.status()
+ assert.match(localTicket,/^[a-f0-9]{32}$/)
+ assert.equal((await manager.status()).localTicket,localTicket)
+ const page=()=>manager.page(localTicket)
+ assert.equal((await page()).status,'missing')
+ const asset={type:'asset',kind:'skill',id:'safe',version:'v2',digest:'b'.repeat(64)}
+ const current={...base,version:2,body:'[hub:article]\n'+'x'.repeat(5986),supersedes:row(base).id,related:['demo'],capabilities:['design']}
+ write([row(base),row(current),row(note),row(asset),row(base,'other')])
+ const result=await page()
+ assert.equal(result.status,'ready')
+ assert.equal(result.items.length,5)
+ assert.deepEqual(result.items.find(i=>i.version===2),{
+  id:row(current).id,projectId:'project',type:'knowledge',title:current.title,summary:current.summary,body:current.body,
+  version:2,section:current.section,scenario:current.scenario,assetType:current.assetType,knowledgeId:'example',
+  related:['demo'],capabilities:['design'],supersedes:current.supersedes,createdAt:current.createdAt,
+  validation:'verified',level:'reviewed',kind:''
+ })
+ assert.equal(result.items.find(i=>i.type==='note').kind,'fix')
+ assert.equal(result.items.find(i=>i.type==='asset').kind,'skill')
+ assert.doesNotMatch(JSON.stringify(result),/example\.org|readme\.md|evidence|known_hosts|keyPath|hub\.json|digest|source|visibility/)
+ assert.equal((await manager.browse(first.profile)).items.length,4)
+ assert.equal((await manager.graph()).items.length,2)
+ write([row(current)],{checkedAt:1})
+ assert.equal((await page()).status,'stale')
+ write([row(base),row({...current,supersedes:'1'.repeat(64)})])
+ await assert.rejects(page(),/KNOWLEDGE_READ/)
+ write([row(base,'other'),row({...current,supersedes:row(base,'other').id})])
+ await assert.rejects(page(),/KNOWLEDGE_READ/)
+ write([row({...base,visibility:'private'})])
+ await assert.rejects(page(),/KNOWLEDGE_READ/)
+ write([])
+ assert.equal((await page()).status,'empty')
+ state.current=config('https://github.com/example/other')
+ await assert.rejects(page(),/STALE/)
+ state.current=first
+ await assert.rejects(page(),/STALE/)
+ assert.notEqual((await manager.status()).localTicket,localTicket)
+})
+
 test('only the exact saved personal GitHub repository yields an online Hub URL',async t=>{
  const {config,state,manager,first}=fixture(t)
  for(const target of [first,config('https://github.com/EXAMPLE/example.GitHub.io.git')]){

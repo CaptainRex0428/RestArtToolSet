@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url'
 import {independentPanel} from './panel-process.mjs'
 import {requirementsStatus,preflight} from './requirements.mjs'
 
-const version='0.13.2'
+const version='0.14.0'
 const string={type:'string'}
 const schema=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false})
 const project=schema({projectId:string,projectKind:{const:'local',type:'string'},hostId:{const:'local',type:'string'},label:string,path:string,rootPaths:{type:'array',items:string,minItems:1,maxItems:64}},['projectId','projectKind','hostId','label','path','rootPaths'])
@@ -42,8 +42,8 @@ function runInstall(op,data){
  return installation(op,data)
 }
 const tools=[
- {name:'manager_open',description:'在本机打开 Turing Manager。自动读取本机 Codex 项目注册表，来源为 CODEX_HOME。若宿主提供 list_projects 快照，则补充显示。只读展示所有本机项目的元数据，不读取项目正文，不自动关联或上传。按本机偏好检查官方市场并执行已批准的更新。',inputSchema:schema({
-  page:{type:'string',enum:['projects','matrix','plugins','settings','assets','roots','knowledge','workbench','graph']},currentId:string,
+ {name:'manager_open',description:'在本机打开 Turing Manager。page=hub 只打开已保存的本地知识库，不联网、不扫描项目。其他页面自动读取本机 Codex 项目注册表，来源为 CODEX_HOME。若宿主提供 list_projects 快照，则补充显示。只读展示所有本机项目的元数据，不读取项目正文，不自动关联或上传。按本机偏好检查官方市场并执行已批准的更新。',inputSchema:schema({
+  page:{type:'string',enum:['projects','matrix','plugins','settings','assets','roots','knowledge','hub','workbench','graph']},currentId:string,
   snapshot:schema({schemaVersion:{type:'integer',const:2},projects:{type:'array',items:project,maxItems:256}},['schemaVersion','projects'])
  })},
  {name:'manager_status',description:'检查本次 Manager 服务状态，不打开页面。',inputSchema:schema({})},

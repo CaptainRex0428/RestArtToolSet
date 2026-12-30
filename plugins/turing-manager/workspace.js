@@ -111,11 +111,13 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  const available=()=>sidebar?.projects.filter(s=>!s.archived&&!current.projects.some(p=>p.sidebarId===s.projectId&&p.projectId!==chosen))||[]
  function lock(on){
   reading=on
+  $('workspace').setAttribute('aria-busy',String(on))
   for(const el of $('workspace').querySelectorAll('button,select,input,textarea')){
    if(el.closest('#workspaceExtras'))continue
    if(on&&!el.disabled){el.dataset.wsLock='1';el.disabled=true}
    else if(!on&&el.dataset.wsLock){el.disabled=false;delete el.dataset.wsLock}
   }
+  for(const el of $('workspace').querySelectorAll('[data-can-save]'))el.disabled=on||el.dataset.canSave!=='true'
  }
  async function task(fn){
   if(reading)return
@@ -146,6 +148,8 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   if(page==='projects')filterManaged()
   packagesPanel.updateMode()
   for(const group of $('wsBody').querySelectorAll('[data-pack]'))updateGroup(group)
+  updateSaves()
+  if(reading)lock(true)
   $('workspaceExtras').hidden=page!=='projects'||!selected()
   alertProject()
  }
@@ -420,18 +424,30 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    '<details><summary>检查检索来源</summary>'+sources.map(([name,ok])=>caption(name+' · '+(ok?'已分配并授权':'请检查插件、分配和授权'))).join('')+
    caption('技能需要 turing_skill_find 和 sync_skill_find。经验由 Distill 提供，工具由 Catalog 提供。知识库需要 Keeper、Sync 与知识授权，且项目绑定有效、未暂停。请在「知识库」里刷新本机镜像。')+'</details>')
  }
+ function structureOptions(p){
+  return ['distill','catalog'].map(k=>{
+   const name=k==='distill'?'Distill':'Catalog',op=k+'_apply'
+   const pack=packs.find(x=>x.id==='turing-'+k)
+   const installed=({ready:'',disabled:'已关闭',missing:'未安装'})[pack?.status]??'版本未核验'
+   const excluded=p.items.includes('exclude:'+op)
+   const assigned=!excluded&&(packOn(p,{id:'turing-'+k})||p.items.includes('mcp:'+op))
+   const needsGrant=assigned&&!p.grants.includes(k)
+   const issue=excluded?'请移除对 '+op+' 的排除':!assigned?'请分配整包或 '+op:needsGrant?'请勾选并保存本机授权':''
+   return {name,installed,issue,needsGrant}
+  })
+ }
  function structurePanel(p){
   const v=p.structure
   if(!v)return block('项目结构',caption('请将 Sync 更新到 0.7.0 或更高版本，再重新读取。'))
-  const help={unauthorized:'请先分配并授权 Distill 或 Catalog，并允许相应的执行操作。',unsafe:'配置不安全或项目编号不匹配，已暂停整理。',conflict:'多个目录的偏好不一致，请先核对各自的项目文件。',rebind:'目录或仓库已变化，请重新核对本机偏好。',localOff:'本机未开启整理。',projectOff:'项目文件已关闭整理。',missing:'没有找到之前选用的项目文件。',enabled:'本机允许整理。改动项目文件前仍需核对并确认。'}
-  const source=v.detected===null?'未读到项目偏好':v.detected?'项目偏好允许整理':'项目偏好只提取'
+  const help={unauthorized:'任选一个插件完成分配和授权，再开启整理。',unsafe:'无法验证目录或项目编号，已暂停整理。',conflict:'多个目录的偏好不一致，请先核对各自的项目文件。',rebind:'目录或仓库已变化，请重新核对本机偏好。',localOff:v.detected===false?'项目已关闭整理。要开启，请同时选择随项目保存。':'开启后，实际整理前仍需确认。',projectOff:'项目已关闭整理。要开启，请同时选择随项目保存。',missing:'项目偏好文件缺失，请重新保存。',enabled:'实际整理前仍需确认。'}
   const locked=v.reason==='unauthorized'
-  return block('项目结构',caption('当前生效 · '+(v.effective?'允许整理':'仅提取')+' · '+source)+caption(help[v.reason])+
-   '<fieldset class="ws-structure" '+(locked?'disabled':'')+'>'+
-   tick('wsReorganize','yes','允许插件重新整理结构',v.allowReorganize)+
-   select('wsPortable','保存方式',[['device','仅本机'],['project','随项目保存偏好']],v.portable?'project':'device')+
-   caption('本机或项目关闭整理时，只提取内容。可将 .restart/toolset.json 提交到 Git，换机后仍需单独授权。')+
-   '<p id="wsStructureDraft" class="ws-note" role="status" hidden></p>'+button('structure','保存整理偏好')+'</fieldset>')
+  const steps=structureOptions(p).filter(o=>locked||!o.issue&&o.installed).map(o=>caption([o.name,o.installed,o.issue].filter(Boolean).join(' · '))).join('')
+  const links=locked?'<div class="ws-row">'+button('gotoAssignment','去分配功能')+button('gotoGrants','去授权')+'</div>':''
+  return block('项目结构',caption('当前生效 · '+(v.effective?'允许整理':'仅提取')+'。'+help[v.reason])+
+   '<div class="ws-structure">'+tick('wsReorganize','yes','允许插件重新整理结构',v.allowReorganize)+
+   steps+links+(locked?'':'<details><summary>保存位置 · '+(v.portable?'随项目':'仅本机')+'</summary>'+
+    tick('wsPortable','yes','随项目保存偏好',v.portable)+caption('Manager 会写入 .restart/toolset.json。换机后仍需本机授权。')+'</details>')+
+   '<p id="wsStructureDraft" class="ws-save" role="status" tabindex="-1" hidden></p></div>','wsStructure')
  }
  function projects(){
   const list=sidebar?.projects||[]
@@ -470,9 +486,9 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
     caption('功能 · '+assigned(p))+caption('授权 · '+grants(p))+
     '<div class="ws-row">'+button('relink',p.linked?'更换关联':'选择本机项目',!p.linked)+(p.grants.length?button('pause','暂停全部授权'):'')+archiveAction+'</div>'+(archiveAction?caption('本机归档只调整 Manager 列表，保留授权，不改 Codex 侧栏。'):''),'wsProjectStatus')
    if(!linking&&p.linked){
-    right+=block('分配功能',assignment(p)+refControls(p)+caption('改动分配后要重新授权。本机原有记录保留。')+button('assign','保存分配'),'wsAssignment')
+    right+=block('分配功能',assignment(p)+refControls(p)+saveControls('assign','保存分配','wsAssignDraft'),'wsAssignment')
     right+=block('本机授权','<div class="ws-checks ws-grants">'+Object.entries(grantLabels).map(([k,v])=>tick('wsGrant',k,v,p.grants.includes(k))).join('')+'</div>'+
-     caption('使用业务技能请勾选「使用已分配的功能包与单项」。使用 Turing MCP 时，勾选「统一调用已授权的项目能力」和目标插件。内容默认留在项目里，明确要求后才会入库。公开发布需逐条确认。')+'<p id="wsGrantDraft" role="status" hidden></p>'+button('authorize','保存授权'),'wsPermissions')
+     caption('使用业务技能请勾选「使用已分配的功能包与单项」。使用 Turing MCP 时，勾选「统一调用已授权的项目能力」和目标插件。内容默认留在项目里，明确要求后才会入库。公开发布需逐条确认。')+saveControls('authorize','保存授权','wsGrantDraft'),'wsPermissions')
     right+=structurePanel(p)+automation(p)+packagesPanel.render(p,packs)
    }
    if(!linking&&p.grants.includes('keeper')&&p.roots.length){
@@ -735,12 +751,149 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   if(body.action==='sync'&&r.changes.some(c=>/^(upload|tombstone):/.test(c)))warnings.push('确认后将把以上配置变更写入私有位置。')
   return '<dl class="ws-diff">'+(lines.join('')||dt('结果','没有配置差异'))+'</dl>'+warnings.map(caption).join('')
  }
+ const sameList=(a,b)=>a.length===b.length&&a.every(k=>b.includes(k))
+ const sameAssignment=(a,b)=>sameList(a.packages,b.packages)&&sameList(a.items,b.items)
+ const saveIds={assign:'wsAssignDraft',authorize:'wsGrantDraft',structure:'wsStructureDraft'}
+ function saveControls(action,name,id){
+  return '<div class="ws-save-row"><button type="button" data-ws="'+action+'" aria-describedby="'+id+'" disabled>'+name+'</button><p class="ws-save" id="'+id+'" role="status" tabindex="-1"></p></div>'
+ }
+ function saveStatus(action,text,bad=false){
+  const id=saveIds[action]
+  if($(id))show(id,text,bad)
+  else alert(text,bad)
+ }
+ function grantIssues(p,grants){
+  const issues=[]
+  const missing=[]
+  for(const k of ['keeper','sync','distill','catalog','mcp']){
+   const prefix='mcp:'+(k==='mcp'?'turing':k)+'_'
+   if(grants.includes(k)&&!packOn(p,{id:'turing-'+k})&&!p.items.some(i=>i.startsWith(prefix)&&!p.items.includes(i.replace('mcp:','exclude:'))))missing.push(k==='mcp'?'Turing MCP':k[0].toUpperCase()+k.slice(1))
+  }
+  if(missing.length)issues.push('请先分配 '+missing.join('、')+' 整包或可用单项。')
+  if(grants.includes('packs')&&!business().some(k=>featureItems(p,k).some(id=>k.features.active.includes(id)))&&!p.grants.includes('packs'))issues.push('请先分配已发布的技能。待蒸馏的方向只能预选。')
+  if(grants.includes('knowledge')){
+   if(!current.switches.knowledge)issues.push('请在「私有设置」开启「允许按项目授权知识同步」，或取消勾选「允许审阅指定的入库内容」。')
+   if(!['sync','keeper'].every(k=>grants.includes(k)))issues.push('入库审阅需要同时勾选 Keeper 和 Sync。')
+  }
+  return issues
+ }
+ function projectDraft(){
+  const p=selected(),grants=values('wsGrant')
+  let assignment
+  try{assignment=readAssignment()}catch(e){if(e.message!=='INPUT')throw e}
+  const changed=!assignment||!sameAssignment(assignment,p)
+  const dirty=!sameList(grants,p.grants)
+  const renew=p.grants.includes('packs')&&business().some(k=>['ready','disabled'].includes(k.status)&&featureItems(p,k).some(id=>k.features.active.includes(id)&&!approved(p,k,id)))
+  const issues=dirty||renew?grantIssues(p,grants):[]
+  if(changed&&(dirty||renew))issues.unshift('请先保存或还原上方的功能分配。')
+  return {assignment,changed,grants,dirty,renew,issues}
+ }
+ function updateSaves(action='',notice='',bad=false){
+  if(!$('wsGrantDraft'))return
+  const p=selected(),{assignment,changed,grants,dirty,renew,issues}=projectDraft()
+  function display(key,enabled,text,invalid){
+   const b=$('wsBody').querySelector('[data-ws="'+key+'"]')
+   b.dataset.canSave=String(enabled)
+   b.disabled=reading||!enabled
+   b.classList.toggle('ws-primary',enabled)
+   saveStatus(key,(key===action?notice:'')+text,invalid||key===action&&bad)
+  }
+  const warning='保存新分配会清空本机授权和整理偏好。请重新授权。'
+  display('assign',!!assignment&&changed,!assignment?'请检查已选单项的格式和重复项。':!changed?'分配没有变化，无需保存。':p.grants.length?warning:'分配尚未保存。保存后再授权。',!assignment||changed&&p.grants.length>0)
+  const detail=dirty?grants.length?'已勾选 '+grants.length+' 项，尚未保存。':'尚未保存，确认后将撤销全部授权。':renew?'有新技能待授权。':p.grants.length?'没有改动，无需保存。':'请勾选需要的权限，再保存授权。'
+  display('authorize',(dirty||renew)&&!issues.length,'本机已授权 '+p.grants.length+' 项。'+detail+issues.join(''),!!issues.length)
+ }
+ function resetStructure(){
+  const v=selected().structure
+  for(const el of $('wsStructure').querySelectorAll('input'))el.checked=el.name==='wsPortable'?v.portable:v.allowReorganize
+ }
+ async function reviewProject(action,pause=false){
+  const p=selected(),d=projectDraft()
+  const body={action,projectId:p.projectId}
+  if(action==='structure'){
+   if(p.structure.reason==='unauthorized'){
+    resetStructure()
+    const need=structureOptions(p).some(o=>o.needsGrant)
+    saveStatus(action,need?'尚未开启。请点击「去授权」，保存上方所需的本机授权。':'尚未开启。请点击「去分配功能」，允许上方列出的执行操作。',true)
+    return
+   }
+   if(d.changed||d.dirty){
+    resetStructure()
+    return saveStatus(action,'请先保存或还原上方的分配和授权，再调整整理偏好。',true)
+   }
+   body.allowReorganize=!!values('wsReorganize').length
+   body.portable=!!values('wsPortable').length
+   if(body.allowReorganize&&!body.portable&&p.structure.detected===false){
+    $('wsStructure').querySelector('details').open=true
+    return saveStatus(action,'尚未开启。项目已关闭整理。要修改项目偏好，请勾选「随项目保存偏好」。',true)
+   }
+  }else if(action==='assign'){
+   if(!d.assignment||!d.changed)return updateSaves()
+   Object.assign(body,d.assignment)
+  }else{
+   if(!pause&&(!(d.dirty||d.renew)||d.issues.length))return updateSaves()
+   body.grants=pause?[]:d.grants
+  }
+  saveStatus(action,'正在核对…')
+  try{
+   await preview(body)
+   saveStatus(action,'等待确认，当前设置仍然有效。')
+  }catch(e){
+   lastReview=null
+   if(action==='structure')resetStructure()
+   saveStatus(action,'未保存。'+error(e),true)
+  }
+ }
+ function projectMatches(body,r,saved){
+  const p=selected(),expected=r.next.projects.find(x=>x.projectId===body.projectId)
+  if(!p?.linked||!expected||p.projectId!==body.projectId||current.revision!==saved.revision)return false
+  if(!sameAssignment(p,expected)||!sameList(p.grants,expected.grants))return false
+  if(body.action==='structure')return p.structure?.effective===r.structure.effective&&p.structure.allowReorganize===body.allowReorganize&&p.structure.portable===body.portable
+  if(body.action==='assign')return sameAssignment(p,body)&&!p.grants.length
+  return sameList(p.grants,body.grants)&&JSON.stringify(p.approvedSkills||{})===JSON.stringify(expected.approvedSkills||{})
+ }
+ async function applyProject(body,r){
+  const {action}=body
+  const draft=projectDraft()
+  lastReview=null
+  $('wsAccept').textContent='正在保存…'
+  try{
+   if(!r.ticket||Date.now()>r.until||body.projectId!==chosen)throw Error('STALE')
+   if(auto&&action!=='assign')stopAuto('手动修改已停止自动同步。')
+   const saved=await api('apply',{ticket:r.ticket,confirm:true})
+   autoSeed=null
+   if(checkMinutes)stopTimer('配置已变更。需要继续检查时，请重新选择间隔。')
+   $('wsAccept').textContent='正在核对保存结果…'
+   await refresh()
+   await reload()
+   if(!projectMatches(body,r,saved))throw Error('STALE')
+   if(action==='assign'&&draft.dirty){
+    for(const el of $('wsBody').querySelectorAll('[name=wsGrant]'))el.checked=draft.grants.includes(el.value)
+    updateSaves()
+   }
+   const p=selected()
+   const result=action==='structure'?(p.structure.effective?'允许整理。':'仅提取。'):
+    action==='assign'?'本机已授权 0 项。请在下方选择权限并保存授权。':
+    p.grants.length?'本机已授权 '+p.grants.length+' 项。':'本机已授权 0 项，全部授权已撤销。'
+   saveStatus(action,'已保存 · '+p.name+' · '+result)
+  }catch(e){
+   if(action==='structure'&&$('wsStructure'))resetStructure()
+   saveStatus(action,'未能确认保存结果。'+(e.message==='STALE'?'请重新读取本机配置，核对当前项目。':error(e)+' 请先重新读取本机配置。'),true)
+  }finally{
+   $('wsDialog').close()
+   const el=$(saveIds[action])||$('wsAlert')
+   el.focus({preventScroll:true})
+   el.scrollIntoView({block:'nearest'})
+  }
+ }
  async function preview(body,independent=false){
   const r=await api('preview',{body,revision:current.revision,...(independent?{independent:true}:{})})
   lastReview={body,r}
   const conflict=r.conflicts.length>0
   $('wsReviewHeading').textContent=conflict?'选择要保留的版本':label(names,body.action)
   let html=describeReview(r.next,body,r)
+  if(body.action==='assign'&&selected().grants.length)html=caption('确认后会清空这个项目的本机授权和整理偏好。请重新授权。')+html
+  if(body.action==='authorize'&&selected().structure?.allowReorganize&&['distill','catalog'].some(k=>body.grants.includes(k)!==selected().grants.includes(k)))html=caption('修改 Distill 或 Catalog 的授权后，需要重新开启项目整理。')+html
   if(conflict){
    html=caption('本机和远端都改过这些配置。逐项选择后重新核对，不会自动覆盖。')+r.conflicts.map((id,i)=>{
     const there=id==='$preferences'?r.remotePreferences:r.remoteProjects.find(p=>p.projectId===id)
@@ -749,6 +902,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   }else html+=caption('请在 '+fmt(r.until)+' 前确认。')
   $('wsReview').innerHTML=html
   show('wsReviewError','')
+  $('wsAccept').hidden=false
   $('wsAccept').textContent=conflict?'重新核对':({sync:'确认同步设置',link:'确认关联',assign:'确认分配',authorize:body.grants?.length?'确认授权':'确认撤销授权'})[body.action]||'确认应用'
   if(!$('wsDialog').open)$('wsDialog').showModal()
   $('wsDialog').scrollTop=0
@@ -756,6 +910,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  async function accept(){
   if(!lastReview)return
   const {body,r}=lastReview
+  if(['assign','authorize','structure'].includes(body.action))return applyProject(body,r)
   if(body.action==='packages'){
    const {entry}=lastReview
    if(!entry.allowed)return
@@ -795,7 +950,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   if(body.action==='restore'){mode='preferences';chosen=''}
   if(body.action==='restore'&&body.mode==='fresh'){await api('forget');sidebar=null}
   await refresh();await reload()
-  if(['link','assign','authorize'].includes(body.action)&&selected()?.linked)focusSection(body.action==='assign'?'wsPermissions':'wsProjectStatus')
+  if(body.action==='link'&&selected()?.linked)focusSection('wsProjectStatus')
   alert('已完成「'+label(names,body.action)+'」 · 本机 v'+saved.revision+(saved.pending?'。还有待同步的配置。':'。'))
  }
  async function readOnly(automatic=false){
@@ -907,17 +1062,10 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    $('wsItems').value=[...new Set([...value('wsItems').split(/[\s,，]+/),item].filter(Boolean))].join('\n')
    $('wsItem').value=''
   },
-  structure:()=>preview({action:'structure',projectId:chosen,allowReorganize:values('wsReorganize').length>0,portable:value('wsPortable')==='project'}),
-  assign:()=>preview({action:'assign',projectId:chosen,...readAssignment()}),
-  authorize(){
-   const grants=values('wsGrant'),p=selected()
-   for(const k of ['keeper','sync','distill','catalog'])if(grants.includes(k)&&!p.packages.includes('turing-'+k)&&!p.items.includes('plugin:turing-'+k)&&!p.items.some(item=>item.startsWith('mcp:'+k+'_')&&!p.items.includes(item.replace('mcp:','exclude:'))))return alert('请先分配 '+k[0].toUpperCase()+k.slice(1)+' 整包或可用单项，再授权。',true)
-   if(grants.includes('packs')&&!business().some(k=>featureItems(p,k).some(id=>k.features.active.includes(id)))&&!p.grants.includes('packs'))return alert('请先分配已发布的技能。待蒸馏的方向只能预选。',true)
-   if(grants.includes('mcp')&&!p.packages.includes('turing-mcp')&&!p.items.includes('plugin:turing-mcp')&&!p.items.some(i=>i.startsWith('mcp:turing_')&&!p.items.includes(i.replace('mcp:','exclude:'))))return alert('请先分配 Turing MCP。',true)
-   if(grants.includes('knowledge')&&(!current.switches.knowledge||!['sync','keeper'].every(k=>grants.includes(k))))return alert('请先到「私有设置」的「私有同步」开启知识开关，并同时授权 Keeper 和 Sync。',true)
-   return preview({action:'authorize',projectId:chosen,grants})
-  },
-  pause:()=>preview({action:'authorize',projectId:chosen,grants:[]}),
+
+  assign:()=>reviewProject('assign'),
+  authorize:()=>reviewProject('authorize'),
+  pause:()=>reviewProject('authorize',true),
   remove(){
    const mode=value('wsRemoval')
    if(mode==='everywhere'&&(!current.target||!current.switches.projects))return alert('请先设置私有位置并开启项目分配同步。',true)
@@ -954,7 +1102,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   const b=e.target.closest('button')
   if(!b||reading)return
   if(b.dataset.ws==='discard'){drafts.delete(b.closest('[data-edit]').dataset.edit);render();return}
-  if(b.dataset.id){chosen=b.dataset.id;candidate='';linking=false;render()}
+  if(b.dataset.id){if(b.dataset.id===chosen&&!linking)return;chosen=b.dataset.id;candidate='';linking=false;render()}
   else if(b.dataset.side){chosen='';candidate=b.dataset.side;linking=true;render()}
   else if(Object.hasOwn(actions,b.dataset.ws))task(async()=>{
    if(!Object.hasOwn(packagesPanel.actions,b.dataset.ws))return actions[b.dataset.ws]()
@@ -965,7 +1113,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
     out.focus()
    }
   })
-  if(['additem','includeop','excludeop','keeperread','syncread'].includes(b.dataset.ws))changed(b.closest('[data-edit]'))
+  if(['additem','includeop','excludeop','keeperread','syncread'].includes(b.dataset.ws)){changed(b.closest('[data-edit]'));updateSaves()}
   if(b.dataset.side||b.dataset.id){
    alert('')
    if(innerWidth<=980)$('wsBody').querySelector('.ws-columns>div:last-child')?.scrollIntoView({block:'start'})
@@ -973,23 +1121,16 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  }
  $('wsBody').oninput=e=>{
   if(e.target.id==='wsFilterText'){query=e.target.value;filterManaged();return}
+  if(e.target.id==='wsItems')updateSaves()
   changed(e.target.closest('[data-edit]'))
  }
  $('wsBody').onchange=e=>{
   if(e.target.id==='wsFilter'){filter=e.target.value;filterManaged();return}
   packagesPanel.change(e.target)
-  if(e.target.name==='wsGrant'){
-   const grants=values('wsGrant'),saved=selected().grants
-   const dirty=grants.length!==saved.length||grants.some(k=>!saved.includes(k))
-   show('wsGrantDraft',dirty?(grants.length?'已勾选 '+grants.length+' 项':'将撤销本机全部授权')+'，点击「保存授权」并确认后生效。':'')
-  }
-  if(e.target.closest('.ws-structure')){
-   const saved=selected().structure,on=values('wsReorganize').length>0,portable=value('wsPortable')==='project'
-   const changed=on!==saved.allowReorganize||portable!==saved.portable
-   show('wsStructureDraft',changed?'未保存 · '+(on?'允许整理':'仅提取')+' · '+(portable?'随项目保存偏好':'仅本机')+'。确认前沿用当前设置。':'')
-  }
+  if(e.target.closest('.ws-structure'))return task(()=>reviewProject('structure'))
   const group=e.target.closest('[data-pack]')
   if(group)updateGroup(group,e.target)
+  if(e.target.name==='wsGrant'||e.target.closest('#wsAssignment'))updateSaves()
   if(['wsLayerRoot','wsLayerPack'].includes(e.target.id))$('wsLayers').replaceChildren()
   if(e.target.name==='wsAllRoots')$('wsFindings').replaceChildren()
   if(e.target.id==='wsRefRoot'||e.target.name==='wsRefKind')$('wsRefResult').replaceChildren()
@@ -1002,8 +1143,12 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  }
  $('wsNav').onclick=e=>{if(!reading&&current&&e.target.dataset.page)jump(e.target.dataset.page)}
  $('wsAccept').onclick=()=>task(accept)
- $('wsBack').onclick=$('wsDismiss').onclick=()=>$('wsDialog').close()
+ $('wsBack').onclick=$('wsDismiss').onclick=()=>{if(!reading)$('wsDialog').close()}
  $('wsDialog').onclose=()=>{
+  if($('wsDialog').open)return
+  const body=lastReview?.body
+  if(body?.action==='structure'&&body.projectId===chosen){resetStructure();saveStatus('structure','已取消，整理偏好没有变化。')}
+  if(['assign','authorize'].includes(body?.action)&&body.projectId===chosen)updateSaves(body.action,'已取消，未保存。')
   const entry=lastReview?.entry
   if(entry?.allowed&&entry.result.ticket)packagesPanel.cancel(entry.result.ticket)
   lastReview=null

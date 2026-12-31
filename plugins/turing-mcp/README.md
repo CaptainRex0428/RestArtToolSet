@@ -1,4 +1,4 @@
-# Turing MCP 0.7.4
+# Turing MCP 0.8.0
 
 在 RestArtToolSet 里找到 Turing MCP，点击「＋」。安装后新开一个 Codex 任务，试着问「用 Turing MCP 看看本机装了哪些插件」。单独安装时可以检查本机安装状态。要查设计和笔记，请再安装 Keeper。要查询本机资源索引、检查资产或提议修改通用技能，请再安装 Sync。
 
@@ -150,3 +150,9 @@ Keeper 帮你比较方案、核对依据和整理定稿。默认不收录聊天�
 - 确认具体目标和版本后，沿用项目和目标，改为 `action=apply`，附原 `previewId`、`expiresAt` 和 `confirm=true`。新定稿保留原 `input`，已保存的定稿由预览编号定位。插件保留原选择和版本。每次只处理这一项。知识与插件分别报告结果。
 
 Git 仓库（包括 GitHub Pages）以指定分支的 `git push` 成功为准。记录项目、目标、版本、内容标识和提交号。推送成功后停止，不回查远端或等待网站部署。Git 回执没有 24 小时时限。目标已有同版时说明未重复推送。失败或结果不明时不要重发。
+
+## Selecting complementary methods
+
+Query the complete goal, including exclusions and any required order. Only the authorized inventory contributes candidates. For a new layout, hierarchy and spacing may be separate tasks. Reviewing an existing layout can require a critique method instead. A matching role can carry out the task under the current project and version.
+
+For a ready plan, the host checks each task's inputs, authority, dependencies and expected output. The host follows the specified sequence and only parallelizes independent work. A close match or a choice between alternatives returns up to four review candidates without dispatch. The host can use their scope to refine the query. A single response carries at most six tasks. The built-in topic vocabulary covers selected design terms and does not constitute a general translation service.

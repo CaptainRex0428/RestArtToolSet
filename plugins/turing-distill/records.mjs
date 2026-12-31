@@ -203,7 +203,8 @@ export function extractionPlan(input,index,scan,put,report){
   const version=previous.length+1
   const file=local+'records/'+id+'/v'+version+'.md'
   const sources=citations(input,scan)
-  const lines=report.files.map(f=>[f.kind,f.category,f.path,f.sha256,f.catalogId,...(f.assetIds??[])].filter(Boolean).join(' '))
+  const lines=report.files.map(f=>[f.kind,f.category,f.path,f.sha256,f.catalogId,...(f.assetIds??[]),
+    f.originalTrigger?f.originalTrigger+' -> '+f.trigger:null].filter(Boolean).join(' '))
   const content='# '+id+'\n\n'+lines.join('\n')+'\n\n## 证据\n\n'+sources.map(s=>s.path+' L'+s.line+' '+s.sha256).join('\n')+'\n'
   if(prior?.sha256===hash(content))return false
   put(file,content)

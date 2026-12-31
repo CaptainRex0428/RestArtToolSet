@@ -188,9 +188,9 @@ function buildBundle(o,host,apply=false){
   if(mode!=='light')try{env.base=toolRoot()}catch(e){if(e.message==='INSTALL_BUSY')throw e}
   const combined=new Map(),downloads=new Map()
   for(const pluginId of featurePackages){
-    const {items:assigned,excluded,mode:packageMode}=packSelection(project,pluginId)
     const row=info.rows.find(x=>x.id===pluginId)
     const active=row?.features?.active??[]
+    const {items:assigned,excluded,mode:packageMode}=packSelection(project,pluginId,active)
     const selected=assigned.filter(id=>active.includes(id))
     const approved=project.grants.includes('packs')?approvedItems(project,pluginId).filter(id=>selected.includes(id)):[]
     const part={pluginId,version:row?.version??null,packageMode,status:'unassigned',assigned,approved,active,selected,excluded,

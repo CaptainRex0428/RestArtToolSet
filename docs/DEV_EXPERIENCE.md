@@ -512,3 +512,24 @@
 - 根因。独立包各自保存方向状态，旧测试只对照 Distill 和业务包。项目编辑器把所有方向都当作项目技能。
 - 修法。用各包 `pack.json` 交叉核对 Distill、Catalog 和 Sync。当前六个方向已有技能。通用规范随 Development 启用，保留旧项目选择，匹配任务只给固定提示，不占用专家分工。
 - 边界。市场收录不代表本机已安装。方法提示不证明已经执行，也不授予项目访问权。引擎技能仍需单独核对项目分配与授权。
+
+## Method selection and legacy import
+
+- Symptom. Multiple methods for one direction competed for the same slot. Combining goals could also turn a negative clause into a positive match.
+- Cause. The standard entry represented the whole direction, while the planner split requests before preserving constraints.
+- Fix. Validate additional method IDs against their direction and the active index. Retain exact grant snapshots. Rank by task, separate creation from review and check exclusions before dispatch. Exercise a hundred synthetic methods and verify single-item approval, graph ownership, conflict handling and both orders of exclusion.
+- Boundary. The host verifies dependencies and resolves ambiguity. The package still has file, byte and skill limits. An approval snapshot only covers the items it recorded.
+
+## Import identity and references
+
+- Symptom. Underscored agent names were empty after parsing. Quoted multiline Skill descriptions disappeared. Inline workspace paths were resolved under the Skill folder.
+- Cause. The stored ID grammar doubled as the input grammar, and parsing assumed one physical line per field and one base for all links.
+- Fix. Normalize valid legacy aliases on input, keep the original name locally, handle common scalar forms and bound workspace lookup. Check name collisions independently from the report size.
+- Boundary. Keep strict stored identifiers, reject unsafe paths and leave uncertain template references for review. Retain the original source bytes.
+
+## Manager and Sync compatibility
+
+- Symptom. Membership and workspace operations returned COMPAT for Sync 0.14.0.
+- Cause. The Manager allowlist ended at 0.13.x.
+- Fix. Admit the 0.14 minor series and test both the previous series and the current package.
+- Boundary. Keep prereleases and unknown future versions outside the allowlist.

@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-mcp",
-  "version": "0.7.4",
+  "version": "0.8.0",
   "skills": [
     {
       "skillId": "turing-mcp",
       "entry": "SKILL.md",
       "description": "在已授权项目中，开始任务前用 Turing MCP 检索技能、智能体、内置方案、工具、经验和知识库资料。协调 Keeper 整理指定决策的定稿，按明确请求预览入库、核对 Sync 逐条回执。也可检查资产重复、预览蒸馏、工具收录、能力变更和项目安装。按单条授权自动发布知识、技能和独立方案。需要分享独立插件 ZIP 时配合 Turing Export 选取和打包。",
-      "fingerprint": "925f7b00a8e34c940c2d3763cb069ce913a34a73cbde86e1a185aeafa8bf4810",
+      "fingerprint": "0a714e846c39546014b520b76086203329ca3d0473ca5033d8d11b9b00f1eb2b",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 15765,
-          "sha256": "d4b80255fb74a589f30441d6030f04b377dc9c833930255553f0747878fc1d64",
+          "bytes": 16275,
+          "sha256": "9c006940321a9f7cccfb1c1f3ae5d3967035db762281f6d15583ef1fda0d7ab2",
           "links": [
             {
               "label": "交接与回执核对",
@@ -42,7 +42,7 @@
   "mcp": {
     "server": "turing_mcp",
     "entry": "./mcp.mjs",
-    "fingerprint": "de6594f44c68e7a2279eb20ad890bb72958ebe0be81ef69f667eac63272f1726",
+    "fingerprint": "02ad26ba366cdba52e5f639339893cf35900c1e226d6f6a92a79474f108894de",
     "operations": [
       {
         "id": "turing_agent_resolve",
@@ -106,8 +106,8 @@
       },
       {
         "id": "turing_search",
-        "purpose": "主会话接到项目任务时先传简短主题，省略 sources。即使没有 Hook，宿主允许委派且 routing.status=ready 时也按 tasks 自动分派，不重复确认。子任务禁止递归，主会话等待并验收。子任务只读规划不限制主会话已获准的发布。用唯一来源 hub 和 delivery 核对 Sync 的单条回执，核对同一项目、目标和版本的 onlineSynced，检索命中不能证明已入库。",
-        "fingerprint": "a33022d7db1db49cdbb49ee3aa2baf382c272d55e4690db62c09189c5233e0a4"
+        "purpose": "即使没有 Hook，主会话接到项目任务时也先传简短主题，省略 sources。主会话逐项核权并核对目标和输入输出。routing.status=ambiguous 时只读比较 candidates，不派发。能判定时保留约束，用明确编号重查。仅宿主允许且 routing.status=ready 时按 tasks 的 hostRole 自动分派，无需再次确认。核对 combination.order，sequential 依次验收，independent 仅无依赖和冲突时并行。等待并核验结果，合并互补项，暂停采用冲突项。子任务禁止递归。子任务只读规划不限制主会话已获准的发布。用唯一来源 hub 和 delivery 核对 Sync 的单条回执，核对同一项目、目标和版本的 onlineSynced，检索命中不能证明已入库。",
+        "fingerprint": "8f8e6910fdf30d0fd06e12aa7d3af334a955758c068fbe385e13e768b8a9b096"
       },
       {
         "id": "turing_skill_find",

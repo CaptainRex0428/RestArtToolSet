@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "plugin": "turing-distill",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "category": "基础能力",
   "requirements": [
     {

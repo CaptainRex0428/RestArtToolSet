@@ -1,6 +1,6 @@
 {
   "name": "turing-export",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "选择已授权的技能和智能体，核对依赖与分享范围，在本机生成独立的 Codex 插件 ZIP。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

@@ -1,4 +1,4 @@
-# Turing Manager 0.16.4
+# Turing Manager 0.16.5
 
 本版支持 Sync 0.11.x。升级 Sync 后若项目列表提示版本不兼容，请同步更新 Manager，并在新会话中重新打开。
 

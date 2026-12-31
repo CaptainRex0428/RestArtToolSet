@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-export",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "skills": [
     {
       "skillId": "turing-export",
@@ -21,7 +21,7 @@
   "mcp": {
     "server": "turing_export",
     "entry": "./export.mjs",
-    "fingerprint": "7aded81005dcaeaa85a20eb92759639d4ed9f0b0d679c707ff19ee7ec4f13f23",
+    "fingerprint": "057147c8929d79b4d100f38f091b56899ea914b69864c80e5d82ebfa50edaf5a",
     "operations": [
       {
         "id": "export_apply",

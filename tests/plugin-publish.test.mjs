@@ -206,3 +206,29 @@ test('agent proposals distribute immutable text only under a granted active skil
   fs.appendFileSync(join(clone,path),'command = "exit"\n')
   assert.throws(()=>checkedIndex(dir))
 })
+
+test('reviewed method publication preserves a filled entry and rejects cross-package or occupied targets',t=>{
+  const {prepare,root,publish,branch}=fixture(t)
+  const release=(id,version,proposal)=>{
+    const input={...proposal,root,target,version,skillId:id}
+    const preview=publish(input)
+    assert.equal(preview.status,'review',JSON.stringify(preview))
+    assert.equal(publish(approve({...input,action:'apply'},preview)).onlineSynced,true)
+  }
+  release(skillId,'0.1.1',prepare())
+  const base='main:plugins/'+pluginId+'/'
+  const entry=branch('show',base+'skills/'+skillId+'/SKILL.md')
+  const id='writing-method-edit'
+  const edit=prepare('edit','Edit one paragraph.')
+  for(const invalid of ['web-method-edit','writing-method-../edit','writing-method-'])
+    assert.equal(publish({...edit,root,target,version:'0.1.2',skillId:invalid}).error,'INVALID_PUBLICATION')
+  release(id,'0.1.2',edit)
+  const pack=JSON.parse(branch('show',base+'pack.json'))
+  assert.deepEqual(pack.slots.find(s=>s.skillId===skillId).methods,[id])
+  assert.deepEqual(pack.skills,[skillId,id])
+  assert.equal(branch('show',base+'skills/'+skillId+'/SKILL.md'),entry)
+  const next={...prepare('other','Another method.'),root,target,version:'0.1.3',skillId:id}
+  assert.equal(publish(next).error,'SLOT_OCCUPIED')
+  release(id,'0.1.3',prepare('edit','Review the edited paragraph.'))
+  assert.equal(branch('show',base+'skills/'+id+'/references/method.md'),'Review the edited paragraph.')
+})

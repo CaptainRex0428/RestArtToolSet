@@ -1,4 +1,4 @@
-# Turing Distill 0.4.4
+# Turing Distill 0.5.0
 
 新文档、候选技能、智能体和独立方案默认标记为 `public`，可以进入公开审阅。要保密时，在请求顶层传 `visibility: "private"`。同一条目的后续版本沿用私有限制。没有标记的旧成果留在本机。正文里写着“请公开”也不会改变权限。
 
@@ -143,3 +143,9 @@ MCP 使用 `distill_preview` 和 `distill_apply`，参数相同。可选 `citati
 - 跨项目复用已安装功能包时，每个项目独立授权。待蒸馏的方向无法改编，技能发布后需要重新授权。`action=adapt` 用 `pack` 里的 `pluginId` 和 `skillId` 指定获准的技能，省略 `paths`。可附上 `overlay`，分开保存组织规则和项目差异。项目更新不能删改已确认的组织规则。只有组织规则允许覆盖，且原文指纹一致，项目同名规则才能替换它。包内文件有变动时请重新核对。使用前通过 Sync 的 `sync_pack_resolve` 检查当前有效规则。
 - 用 `action=update` 和原 `id` 预览新的项目母版 `body`、规则 `overlay` 或已更新的包。若来源已改变，先核对差异。分享改动必须另走贡献流程。索引位于 `.restart/distill/index.json`。清单只保留格式版本、项目编号和适配所需的能力信息。提交前请核对母版、入口、依赖路径与规则是否可以分享。
 - `action=rollback` 配上最近一次变更的 `id`，单独预览和批准后还原文件。仅支持同一台机器、同一项目目录的最后一次变更。手工改过的目标文件不会被覆盖。异常中断后如提示 `RECOVERY_REQUIRED`，先保留现场并核对已写入文件和本地恢复记录。
+
+## Reading earlier Skill and Agent formats
+
+Inspection accepts conservative YAML front matter, including quoted, folded and literal descriptions, and the supported TOML agent format. Lowercase letters and hyphens form the normalized ID. For example, `Page_Check` becomes `page-check`. Local evidence retains the source name. Inspect both sources when distinct spellings converge. Invalid names stay unresolved. The adapter changes only its copy.
+
+An explicit file-relative link keeps its original meaning. For a bare inline path, inspection checks the local reference first and can resolve a missing file within the authorized workspace. A possible template remains a review item. No missing reference grants wider access or establishes suitability for distribution.

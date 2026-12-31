@@ -229,3 +229,29 @@ test('Development 0.1.1 remains readable without inventing a released engine ski
   save(join(dir,'pack.json'),{...doc,version:'0.2.0'})
   assert.throws(()=>describeFeatures(dir,id,'0.2.0',true),/PACK_INVALID/)
 })
+
+test('standalone methods can precede the standard entry and each needs fresh project approval',t=>{
+  const {prepare,promote,dir,resolve,grant,install}=fixture(t)
+  const first='writing-method-headline',other='writing-method-tone'
+  for(const id of [first,skillId,other]){
+    const input={...prepare(id,'Review '+id+'.'),skillId:id}
+    const preview=promote(input)
+    assert.equal(preview.status,'review',JSON.stringify(preview))
+    const apply=approve({...input,action:'apply'},preview)
+    assert.equal(promote(apply).status,'applied')
+    assert.equal(promote(apply).error,'SLOT_OCCUPIED')
+    install()
+    const result=resolve()
+    assert.deepEqual(result.needsApproval,[id])
+    assert.ok(!result.items.includes(id))
+    if(id===first)assert.ok(result.pending.includes(skillId))
+    if(id===other)assert.deepEqual(result.items,[skillId,first])
+    grant()
+    assert.ok(resolve().items.includes(id))
+  }
+  const pack=read(join(dir,'pack.json'))
+  const slot=pack.slots.find(s=>s.skillId===skillId)
+  assert.equal(slot.status,'active')
+  assert.deepEqual(slot.methods,[first,other])
+  assert.deepEqual(resolve().items,[skillId,first,other])
+})

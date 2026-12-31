@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {inventory,text} from './installed.mjs'
-import {featurePackages,bundleDirections,directionSkill,skillIds,packSelection,technicalArtSkills,designMethods} from './project-policy.mjs'
+import {featurePackages,bundleDirections,directionSkill,skillIds,packSelection,technicalArtSkills,designMethods,methodDirection} from './project-policy.mjs'
 
 const legacy3D=['turing-three-d','turing-garment','turing-unreal','turing-game-dev','three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check']
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
@@ -12,7 +12,8 @@ const check=ok=>{if(!ok)throw Error('PACK_INVALID')}
 export function describeFeatures(dir,id,version,building=false){
   const doc=JSON.parse(text(path.join(dir,'pack.json'),65536))
   check(doc.schema===1&&doc.id===id&&doc.version===version&&Array.isArray(doc.skills))
-  const active=doc.skills,pending=[]
+  const active=doc.skills,pending=[],methods=[]
+  check(active.length<=128&&new Set(active).size===active.length)
   // Verify the complete historical list, but only expose surviving 3D skills.
   if(id==='turing-three-d'&&/^0\.1\.\d+$/.test(version)&&!Object.hasOwn(doc,'slots')){
     check(equal(active,legacy3D))
@@ -32,11 +33,16 @@ export function describeFeatures(dir,id,version,building=false){
     const slot=doc.slots.find(item=>item.id===direction)
     check(slot&&slot.skillId===directionSkill(direction)&&['pending','active'].includes(slot.status))
     if(slot.status==='pending')pending.push(slot.skillId)
+    if(Object.hasOwn(slot,'methods')){
+      check(Array.isArray(slot.methods)&&slot.methods.length<=128&&
+        slot.methods.every(k=>methodDirection(id,k)===direction)&&new Set(slot.methods).size===slot.methods.length)
+      methods.push(...slot.methods)
+    }
   }
   // Design 0.1 shipped only the four legacy directions. Never infer authorisation for the two methods.
   if(id==='turing-design'&&/^0\.1\.\d+$/.test(version))pending.push(...designMethods)
   const sameMembers=list=>equal([...list].sort(),[...active].sort())
-  check(sameMembers(skillIds(id).filter(k=>!pending.includes(k))))
+  check(sameMembers(skillIds(id,methods).filter(k=>!pending.includes(k))))
   const meta=JSON.parse(text(path.join(dir,'.codex-plugin/plugin.json'),65536))
   const folder=path.join(dir,'skills')
   if(!active.length){
@@ -53,6 +59,23 @@ export function describeFeatures(dir,id,version,building=false){
       Array.isArray(index.skills)&&sameMembers(index.skills.map(s=>s.skillId)))
   }
   return {status:!active.length?'pending':pending.length?'partial':'active',active,pending}
+}
+// Called only on a validated pack in a staged release or a preview copy.
+// New methods leave the standard entry untouched, even while it is pending.
+export function activateSkill(pack,meta,skillId){
+  const direction=methodDirection(pack.id,skillId)
+  const slot=pack.slots?.find(s=>direction?s.id===direction:s.skillId===skillId)
+  if(!slot)throw Error('INVALID_SLOT')
+  if(pack.skills.includes(skillId)||!direction&&slot.status!=='pending')throw Error('SLOT_OCCUPIED')
+  check(pack.skills.length<128)
+  if(direction)(slot.methods??=[]).push(skillId)
+  else slot.status='active'
+  pack.skills=skillIds(pack.id,[...pack.skills,skillId]).filter(id=>id===skillId||pack.skills.includes(id))
+  meta.skills='./skills/'
+  const subject=meta.interface.shortDescription.split(' · ')[0]
+  const count=pack.slots.filter(s=>s.status==='active').length+'/'+pack.slots.length
+  meta.interface.shortDescription=subject+' · 已收录 '+pack.skills.length+' 项技能'
+  meta.description=subject+'。已收录 '+pack.skills.length+' 项技能，常规入口 '+count+'。请在 Manager 中按项目分配和授权。'
 }
 export function featureInventory(){
   const result=inventory()
@@ -73,13 +96,16 @@ export function approvedItems(project,id){
 }
 export function approvalSnapshot(project){
   const approved={}
-  const requested=featurePackages.filter(id=>packSelection(project,id).items.some(k=>id!=='turing-three-d'||!legacy3D.includes(k)))
+  const requested=featurePackages.filter(id=>{
+    const choice=packSelection(project,id)
+    return choice.mode==='package'||choice.items.some(k=>id!=='turing-three-d'||!legacy3D.includes(k))
+  })
   if(requested.length){
     const {rows}=featureInventory()
     for(const id of requested){
       const row=rows.find(r=>r.id===id)
       const ready=['ready','disabled'].includes(row?.status)?row.features?.active:[]
-      approved[id]=packSelection(project,id).items.filter(k=>ready?.includes(k))
+      approved[id]=packSelection(project,id,ready).items.filter(k=>ready?.includes(k))
     }
   }
   return approved

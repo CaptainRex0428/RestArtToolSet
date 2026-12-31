@@ -3,7 +3,7 @@ import {createInterface} from 'node:readline'
 import {preflight,requirementsStatus} from './requirements.mjs'
 import {run} from './bundle.mjs'
 
-const name='turing-export',version='0.1.2'
+const name='turing-export',version='0.1.3'
 const instructions='只在当前项目打包已授权的业务技能和当前智能体模板。export_list 查完整 key，export_preview 核对新增依赖、文件、外部要求、版本和目标。用户明确确认本次分享范围后才用 export_apply 原样提交。仅生成本机 ZIP，方案留在项目内。不上传、不自动安装、不执行包内脚本。'
 const str={type:'string'}
 const plan={

@@ -32,12 +32,12 @@ const hints={
 // decision, not merely mention a demo, a project or the word "design".
 const methods={
  'design-stanford-thinking':{
-  name:'斯坦福设计思维',named:/斯坦福(?:大学)?(?:的?设计(?:思维|模式|方法|模型|流程)?)?|stanford[ -]design[ -]thinking|\bd\.school\b|design-stanford-thinking/i,
+  name:'斯坦福设计思维',named:/斯坦福(?:大学)?(?:的?设计(?:思维|模式|方法|模型|流程)?)?|(?<![a-z0-9_-])(?:stanford[ -]design[ -]thinking|d\.school|design-stanford-thinking)(?![a-z0-9_-])/i,
   signal:/设计思维|design thinking|(?:用户|使用者)(?:访谈|调研|观察|研究|需求验证|体验设计)|同理心访谈|可用性测试|原型(?:设计|试验|验证|测试)|(?:验证|测试|设计|做|开发).{0,12}(?:产品原型|交互原型|体验原型|可测试的?\s*demo|产品\s*demo)|(?:做|设计|创建|开发)(?:一?个)?(?:小型?|小)?\s*demo\b|(?:demo|原型).{0,12}(?:用户|假设|体验|可用性)|(?:产品|交互)设计/i,
   acceptance:'说明用户任务和未验证假设，交付可观察的原型与测试判据'
  },
  'design-double-diamond':{
-  name:'双钻设计模型',named:/双钻(?:石)?(?:设计|模型|模式|法|流程|框架)?|double[ -]?diamond|design-double-diamond/i,
+  name:'双钻设计模型',named:/双钻(?:石)?(?:设计|模型|模式|法|流程|框架)?|(?<![a-z0-9_-])(?:double[ -]?diamond|design-double-diamond)(?![a-z0-9_-])/i,
   signal:/服务设计|流程(?:设计|再造|优化)|(?:规划|设计|梳理|改进|优化|重构|重做).{0,12}(?:流程|产品方案)|(?:产品|服务|项目)(?:规划|立项|方案|计划)|(?:设计|比较|对比|评估|筛选).{0,8}方案|方案(?:设计|取舍|比较|选型)|范围收敛|试点交付|问题界定/i,
   acceptance:'交代问题与方案的取舍，列出试点依据、验收和退出条件'
  }
@@ -63,35 +63,126 @@ const safety=/发布|推送|传输|上传|同步|入库|授权|安装|管理器|
 const common=/^(?:检查|复核|查看|使用|进行|审查|分析|项目|任务|工作|输出|验证|处理|帮我|执行|自动|需要|please|check|review|test|project|use|the|and|for)$/i
 const words=text=>[...new Set([...new Intl.Segmenter('zh',{granularity:'word'}).segment(text.toLowerCase())]
  .filter(x=>x.isWordLike&&x.segment.length>=2&&!common.test(x.segment)).map(x=>x.segment))]
-function score(text,id,description,tokens){
- const exact=text.includes(id.toLowerCase())
- const matches=tokens.filter(w=>description.toLowerCase().includes(w))
- const specific=matches.filter(w=>w.length>=4||/[一-龥]/.test(w))
- return exact?[100,[id]]:specific.length>=2||specific.some(w=>w.length>=5)?[Math.min(70,24+specific.length*9),specific.slice(0,4)]:[0,[]]
+// A short standalone goal can be meaningful even if the segmenter splits
+// it into single characters. Require a literal phrase in the skill's scope.
+const negative=/(?:不要|不用|别用|无需|不采用|不使用|跳过|(?<!自投)排除|禁止使用|禁用|不需要|(?<![a-z0-9_-])(?:skip|exclude|without|do not use|don't use)(?![a-z0-9_-]))/i
+const disabled=/不(?:用|要|需)(?:分派|分工|委派|子任务)|禁止委派|不要检查|不要只|仅聊天|闲聊/i
+const readOnlyRequest=/只读|(?:不要|禁止|不允许|无需|别|不)(?:再|直接|实际|做任何)?(?:修改|改动|写入|变更|保存|编辑)|\bread[ -]?only\b|\b(?:without|no|do not|don't)\s+(?:any\s+)?(?:chang|edit|writ|modif)/i
+const alternative=/(?:或|(?<![a-z0-9_-])or(?![a-z0-9_-])|二选一)/
+// Preserve registered compound labels when splitting adjacent goals.
+const compounds=Object.values(hints).map(([label])=>label.toLowerCase()).filter(label=>label.includes('与'))
+const splitGoals=text=>text.replace(/(?<!参)与/g,(word,i)=>
+ compounds.some(label=>text.startsWith(label,i-label.indexOf(word)))?word:'、').split(/、|以及|(?<!涉)及(?!时)|同时|并且|配合|搭配|结合|然后|接着|二选一|(?:再|并)(?=用|使用|检查|统一|建立|创建|审阅|评审|设计|复核|调整|优化|评估)|(?<!饱)和(?!度)|(?<!\+)\+(?!\+)|(?<![a-z0-9_-])(?:and|plus|then|or)(?![a-z0-9_-])|或者?/)
+ .map(s=>s.trim()).filter(Boolean)
+const ids=text=>new Set(text.split(/[^a-z0-9_-]+/).filter(Boolean))
+function goals(query,items){
+ // Gather exclusions before ranking any clause, including ambiguity previews.
+ const positive=[],excluded=[]
+ for(const clause of query.split(/[,，;；。\n]/)){
+  const match=negative.exec(clause)
+  if(!match)positive.push(...splitGoals(clause))
+  else{
+   positive.push(...splitGoals(clause.slice(0,match.index)))
+   excluded.push(...splitGoals(clause.slice(match.index+match[0].length)))
+  }
+ }
+ if(!excluded.length)return {parts:positive,eligible:items}
+ const denied=ids(excluded.join(' '))
+ // A denied identifier applies to that item, not siblings sharing an ID token.
+ const topics=excluded.map(s=>s.replace(/[a-z0-9]+(?:[-_][a-z0-9]+)+/g,' '))
+ const blocked=designTopics.filter(([pattern])=>topics.some(t=>pattern.test(t)))
+ const terms=new Set(topics.map(phrase).filter(Boolean))
+ const parts=positive.filter(s=>!blocked.some(([pattern])=>pattern.test(s))&&!terms.has(phrase(s)))
+ const veto=(id,description)=>{
+  if(denied.has(id))return true
+  const name=id.replaceAll('-',' ')
+  // A recognized primary topic wins over secondary terms in the description.
+  if(designTopics.some(([,pattern])=>pattern.test(name)))return blocked.some(([,pattern])=>pattern.test(name))
+  const primary=description.toLowerCase().split(/[.,，。;；]/,1)[0]
+  return blocked.some(([pattern])=>pattern.test(primary))||terms.has(phrase(primary))
+ }
+ const eligible=items.filter(({skillId,description})=>!veto(skillId,description)&&
+  !topics.some(t=>Object.hasOwn(methods,skillId)&&methods[skillId].named.test(t)||
+                   Object.hasOwn(hints,skillId)&&hints[skillId][1].test(t)))
+  .map(item=>({...item,agents:item.agents.filter(a=>!veto(a.agentId,a.description))}))
+ // A filtered goal may supply a shared review verb, never write intent.
+ return {parts,eligible,sharedReview:positive.some(s=>review.test(s)&&!parts.includes(s))}
 }
+// Translate topics, not individual skill IDs. A method may mention several
+// sibling methods in its examples. Only its own name supplies topic evidence.
+const designTopics=[
+ [/视觉层级|视觉层次|信息层级|\bvisual hierarchy\b/,/\bvisual hierarchy\b/],
+ [/间距|留白|\b(?:spacing|white ?space)\b/,/\b(?:spacing|white ?space)\b/],
+ [/布局网格|版式网格|布局栅格|\blayout grid\b/,/\blayout grid\b/],
+ [/字体排印|文字排版|\btypography\b/,/\btypography\b/],
+ [/配色方案|调色板|\bcolou?r palette\b/,/\bcolou?r palette\b/],
+ [/颜色对比度|色彩对比度|\bcolou?r contrast\b/,/\bcolou?r contrast\b/]
+]
+const review=/审阅|评审|复核|检查|点评|诊断|评价|已有稿|现有稿|\b(?:critique|audit|evaluate|review|check|assess)\b/
+const create=/新设计|新建|建立|创建|统一|设计一|制作|生成|\b(?:create|build|establish|define|generate|standardize|standardise)\b/
+function intent(text){
+ return review.test(text)===create.test(text)?null:review.test(text)?'review':'create'
+}
+function topicScore(topics,action,skillId,description){
+ const name=skillId.replaceAll('-',' ')
+ if(!topics.length||!designTopics.some(([,pattern])=>pattern.test(name)))return
+ const topic=topics.find(([,pattern])=>pattern.test(name))
+ if(!topic)return [0,[]]
+ // Classify by the primary verb only, never by a later "For ... use ...".
+ const primary=description.trim().toLowerCase().split(/[\s,，。；;]/,1)[0]
+ const role=review.test(name)?'review':intent(primary)
+ if(action&&role&&action!==role)return [0,[]]
+ return [action&&role?90:82,[topic[0]]]
+}
+function phrase(text){
+ const goal=text.replace(/^(?:请|帮我|先|使用|采用|综合|运用|检查|复核|评估|调整|优化|改善|修改|生成|拉开|实现|用|\s)+/,'').split('的').at(-1).trim()
+ return /^[一-龥]{2,24}$/.test(goal)&&!common.test(goal)&&!/^(?:设计|工具|模型|技能|效果|方法|内容|问题|用户|系统|页面|方案|插件)$/.test(goal)?goal:''
+}
+function score(id,description,tokens,names,goal){
+ if(names.has(id.toLowerCase()))return [100,[id]]
+ const scope=description.normalize('NFKC').toLowerCase().split(/(?:[.;。；]\s*(?:for\b|see\b|refer to\b|可参阅|请参阅|另见|改用))/,1)[0]
+  .split(/[，,。；;]/)
+  .filter(s=>!/(?:不适用|不处理|不负责|排除|不包含|不支持|不用于)/.test(s)).join(' ')
+ if(goal&&scope.includes(goal))return [scope.includes('「'+goal+'」')?78:72,[goal]]
+ const specific=tokens.filter(w=>(w.length>=4||/[一-龥]/.test(w))&&scope.includes(w))
+ return specific.length>=2||specific.some(w=>w.length>=5)?[Math.min(70,24+specific.length*9),specific.slice(0,4)]:[0,[]]
+}
+function ambiguous(tasks){
+ // Review choices are metadata only, never a dispatch list or a new grant.
+ const candidates=tasks.slice(0,4).map(({pluginId,skillId,evidence,agent})=>({
+  pluginId,skillId,evidence,...(agent?{agentId:agent.agentId}:{})}))
+ return {status:'ambiguous',tasks:[],candidates}
+}
+// Ponytail is reference guidance even when a tool or solution references it.
+const guidanceOnly=({pluginId,skillId})=>pluginId==='turing-development'&&skillId===pluginId
 export function plan(query,items){
  const none={status:'none',tasks:[]}
- if(!items.length||/不(?:用|要|需)(?:分派|分工|委派|子任务)|禁止委派|不要检查|仅聊天|闲聊/i.test(query))return none
+ if(!items.length||disabled.test(query))return none
  const normalized=query.normalize('NFKC').toLowerCase()
  const paired=Object.values(methods).every(m=>m.named.test(normalized))&&!/双钻(?:石)?(?:戒|耳|项链|珠宝|价格|吊坠)|斯坦福大学的?申请/.test(normalized)
- const skipPair=paired&&/(?:不要(?:使用|用|采用)?|不用|别用|无需(?:使用)?|不采用|不使用|跳过|排除)\s*(?:斯坦福|双钻|stanford|double diamond)[^，,。；;\n]{0,18}(?:和|与|以及|\+|\band\b)\s*(?:斯坦福|双钻|stanford|double diamond)/.test(normalized)
- const clauses=paired?normalized.replace(/(?:与|配合|搭配|结合|\+)\s*(?=斯坦福|双钻|stanford|double diamond|design-(?:double|stanford))/g,'，'):normalized
- const parts=clauses.split(/[,，、;；。\n]|以及|同时|并且|和|\band\b/).map(s=>s.trim()).filter(Boolean)
+ const {parts,eligible,sharedReview}=goals(normalized,items),overall=sharedReview?'review':intent(parts.join(' '))
  if(parts.length>10)return none
  const tasks=new Map()
  for(const text of parts){
-  const tokens=words(text),candidates=[],choice=skipPair?null:designChoice(text,paired)
-  for(const item of items){
+  const tokens=words(text),candidates=[],choice=designChoice(text,paired)
+  const names=ids(text),goal=phrase(text)
+  const topics=designTopics.filter(([pattern])=>pattern.test(text)).map(([pattern,name])=>[pattern.exec(text)[0],name])
+  const action=intent(text)??overall
+  for(const item of eligible){
    const {skillId,pluginId,pluginVersion,agents,description,fingerprint}=item
-   if(pluginId==='turing-development'&&skillId===pluginId)continue // Guidance, never a delegated specialist.
+   if(guidanceOnly(item))continue
+   const namedAgent=agents.some(a=>names.has(a.agentId))
    const method=pluginId==='turing-design'&&Object.hasOwn(methods,skillId)?methods[skillId]:null
-   if(method&&choice?.key!==skillId)continue
-   const [specialty,pattern,acceptance]=method?[method.name,null,method.acceptance]:hints[skillId]??[skillId,null,'按技能要求提交可复核结果与限制']
+   if(method&&choice?.key!==skillId&&!names.has(skillId)&&!namedAgent)continue
+   const [specialty,pattern,acceptance]=method?[method.name,null,method.acceptance]:Object.hasOwn(hints,skillId)?hints[skillId]:[skillId,null,'按技能要求提交可复核结果与限制']
    const match=pattern?.exec(text)
-   const [base,evidence]=method?[choice.weight,[choice.word]]:match?[80,[match[0]]]:score(text,skillId,description,tokens)
+   const topic=pluginId==='turing-design'&&!method&&!names.has(skillId)?topicScore(topics,action,skillId,description):null
+   if(topic?.[0]===0&&!namedAgent)continue
+   const [base,evidence]=namedAgent?[0,[]]:names.has(skillId)?[100,[skillId]]:method?[choice.weight,[choice.word]]:
+    match?[80,[match[0]]]:topic??score(skillId,description,tokens,names,goal)
    const add=(weight,proof,agent)=>{
-    const sensitive=safety.test(text)||['turing-manager','turing-sync','turing-mcp','turing-export'].includes(pluginId)
-    const readOnly=reviewRole(item)||sensitive||!/制作|创建|实现|生成|修复|修改|编写|开发|build|create|implement|fix/i.test(text)
+    const sensitive=safety.test(normalized)||['turing-manager','turing-sync','turing-mcp','turing-export'].includes(pluginId)
+    const readOnly=reviewRole(item)||sensitive||readOnlyRequest.test(normalized)||(topic?action!=='create':!/制作|创建|实现|生成|修复|修改|编写|开发|build|create|implement|fix/i.test(text))
     const task={pluginId,pluginVersion,skillId,fingerprint,specialty,acceptance:sensitive?'只提供操作计划、权限要求和风险，不执行变更':acceptance,
       evidence:proof,confidence:'high',readOnly,hostRole:agent?agentRole({pluginId,skillId,agentId:agent.agentId}):readOnly?'explorer':'worker'}
     if(agent)task.agent={agentId:agent.agentId,version:agent.version,sha256:agent.sha256}
@@ -99,20 +190,28 @@ export function plan(query,items){
    }
    if(base)add(base,evidence)
    for(const agent of agents){
-    const [direct,proof]=score(text,agent.agentId,agent.description,tokens)
+    const [direct,proof]=score(agent.agentId,agent.description,tokens,names,goal)
     if(direct)add(direct===100?150:base?base+10:direct+5,proof,agent)
    }
   }
   candidates.sort((a,b)=>b.weight-a.weight)
   if(!candidates.length)continue
-  if(candidates[1]&&candidates[0].weight-candidates[1].weight<5)return {status:'ambiguous',tasks:[]}
+  if(candidates[1]&&candidates[0].weight-candidates[1].weight<5)
+   return ambiguous(candidates.filter(c=>candidates[0].weight-c.weight<5).map(c=>c.task))
   const {task}=candidates[0]
   const key=task.pluginId+'/'+task.skillId
-  if(tasks.has(key)&&tasks.get(key).hostRole!==task.hostRole)return {status:'ambiguous',tasks:[]}
+  if(tasks.has(key)&&tasks.get(key).hostRole!==task.hostRole)return ambiguous([tasks.get(key),task])
   tasks.set(key,task)
  }
- if(tasks.size>6)return {status:'ambiguous',tasks:[]}
- return tasks.size?{status:'ready',tasks:[...tasks.values()]}:none
+ const selected=[...tasks.values()]
+ if(selected.length>6||selected.length>1&&alternative.test(normalized))return ambiguous(selected)
+ if(!selected.length)return none
+ const result={status:'ready',tasks:selected}
+ if(selected.length>1)result.combination={
+  order:/先.+再|然后|接着|(?<![a-z0-9_-])then(?![a-z0-9_-])/.test(normalized)?'sequential':'independent',
+  review:'按任务顺序核对各项授权和依赖，合并互补结果，遇冲突保留依据并停止自动采用。'
+ }
+ return result
 }
 
 const dedupe=(rows,key)=>[...new Map(rows.map(row=>[key(row),row])).values()]
@@ -122,9 +221,9 @@ export function enrich(result,scope,results,items){
  const terms=words(query)
  const matches=solutions.filter(s=>terms.some(w=>[s.solutionId,s.title,s.object,...s.features,s.goal].join(' ').toLowerCase().includes(w)))
  const owners=new Set(matches.map(s=>s.pluginId+'/'+s.skillId))
- if(!/不(?:用|要|需)(?:分派|分工|委派|子任务)|禁止委派|不要检查|仅聊天|闲聊/.test(query)&&result.status==='none'&&owners.size===1&&matches.some(s=>query.toLowerCase().includes(s.solutionId.toLowerCase())||
+ if(!disabled.test(query)&&!negative.test(query)&&result.status==='none'&&owners.size===1&&matches.some(s=>query.toLowerCase().includes(s.solutionId.toLowerCase())||
    terms.some(w=>s.title.includes(w)||s.object.toLowerCase()===w))){
-  const candidate=items.find(x=>owners.has(x.pluginId+'/'+x.skillId))
+  const candidate=items.find(x=>!guidanceOnly(x)&&owners.has(x.pluginId+'/'+x.skillId))
   if(candidate){
    const {pluginId,pluginVersion,skillId,fingerprint}=candidate
    result={status:'ready',tasks:[{pluginId,pluginVersion,skillId,fingerprint,specialty:skillId,confidence:'high',hostRole:'explorer',
@@ -165,8 +264,8 @@ export function applyTools(routing,items,query){
  const precise=routing.tools.filter(row=>row.association==='skill'&&row.evidence.some(w=>
    [row.id,row.name].some(n=>n.toLowerCase()===w.toLowerCase())))
  const targets=new Set(precise.map(x=>x.pluginId+'/'+x.skillId))
- if(routing.status==='none'&&targets.size===1&&!/不(?:用|要|需)(?:分派|分工|委派|子任务)|禁止委派|不要检查|仅聊天|闲聊/.test(query)){
-  const item=items.find(i=>targets.has(i.pluginId+'/'+i.skillId))
+ if(routing.status==='none'&&targets.size===1&&!disabled.test(query)&&!negative.test(query)){
+  const item=items.find(i=>!guidanceOnly(i)&&targets.has(i.pluginId+'/'+i.skillId))
   if(item){
    const {pluginId,pluginVersion,skillId,fingerprint}=item
    routing.status='ready'

@@ -4,13 +4,13 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.16.4](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
-| [Turing Keeper 0.5.3](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.13.4](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
-| [Turing MCP 0.7.4](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
-| [Turing Distill 0.4.4](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
-| [Turing Catalog 0.3.4](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
-| [Turing Export 0.1.2](plugins/turing-export/README.md) | 选择技能与智能体，生成可独立安装的分享包，保留本地更新方案 |
+| [Turing Manager 0.16.5](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
+| [Turing Keeper 0.5.4](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
+| [Turing Sync 0.14.0](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
+| [Turing MCP 0.8.0](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
+| [Turing Distill 0.5.0](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
+| [Turing Catalog 0.3.5](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
+| [Turing Export 0.1.3](plugins/turing-export/README.md) | 选择技能与智能体，生成可独立安装的分享包，保留本地更新方案 |
 | [3D 0.3.0](plugins/turing-three-d/README.md) | 三维建模、服装、Baker、角色着色、材质资产操作、研发经验与恢复 |
 | [Gamer 0.1.0](plugins/turing-gamer/README.md) | 玩法原型验证、Godot 输入与碰撞排错。旧版 3D 用户需单独安装并重新授权 |
 | [Development 0.3.0](plugins/turing-development/README.md) | 默认提供通用开发规范。按项目授权后可移植 UE 材质参数翻译 |
@@ -48,7 +48,7 @@ codex plugin add turing-manager@restart-toolset
 
 在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。升级后请检查 PostToolUse，Codex 可能要求重新确认。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.16.4** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.16.5** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 
@@ -81,7 +81,7 @@ codex plugin list --marketplace restart-toolset --json
 - **核对来源**。已关联项目获准使用 Sync 和 `sync_preview` 后，Manager 才会读取项目里的本地声明。例如，在 `.agents/skills` 找到技能会标为「项目发现」，从 `AGENTS.md` 识别出的技能引用会标为「项目引用」。配置里的开关另标「配置启用」或「配置停用」。未读到目录声明时，仍可查看已有权限范围内的分配和登记引用。这些记录都不能证明技能实际运行过。
 - **辨认星点**。星点颜色按类型区分，项目为橙色，插件为蓝色，技能为绿色，Agent 为紫色，工具为金色，MCP 为青色，Hook 为粉色。同类星点在各个星系中的颜色相同。
 - **查看关联**。静态关系用细虚线表示，蓝色表示能核实目标的引用或依赖。青色实线表示观测事件，同一条线在所选时段累计 10 次及以上时显示金色。次数包含失败和结果未知的记录。悬停可点亮连线，点选后在图下查看关联依据。
-- **按项目开启本机观察**。单独安装 Turing MCP 0.4.4 或更新版本，为项目分配并授权 Turing MCP。在星图中选中项目，点「开启本机观察」，核对范围后确认。在 Codex 中核对 PostToolUse 的信任状态。仅记录能核实来源的事件，保存在本机。关闭后停止记录并隐藏历史。重新分配或改变授权后需重新核对。
+- **按项目开启本机观察**。单独安装 Turing MCP 0.5.0 或更新版本，为项目分配并授权 Turing MCP。在星图中选中项目，点「开启本机观察」，核对范围后确认。在 Codex 中核对 PostToolUse 的信任状态。仅记录能核实来源的事件，保存在本机。关闭后停止记录并隐藏历史。重新分配或改变授权后需重新核对。
 - **反查记录**。选择「观测事件」，在「项目资源」中搜索技能名，可以反查关联项目。观察时段可选近 7 天、30 天、90 天或全部，仅影响事件。入口读取、专属脚本执行和 MCP 调用分开计数。单纯检索和配置不算调用。授权、版本或来源已变化的记录可能无法显示，未观测到事件不代表从未使用。
 - **调整关联层数**。默认 1 层，只看直接关联。把「关联层数」滑块往右拖，最多可看 10 层。例如，项目整包分配了一个插件，第 1 层显示插件，第 2 层展开包内组件。点「聚焦此项」可缩小范围，点「重置」可返回全图。
 - **操作星图**。拖动旋转，滚轮或双指缩放。星图可延伸到窗口边缘。要取消选择，可点空白处或「取消选择」，也可以按 Esc。选中、改选或取消选择都不会移动视角或改变缩放。播放时，连线淡入淡出，光沿着连线流动。星系继续转动，背景星轨仍然可见。手动暂停后，星系和流光停下，点选时仍有渐变。系统开启减少动态效果时，星图默认静止，选择结果会直接显示。浏览器不支持 WebGL 时仍可用资源列表和详情。

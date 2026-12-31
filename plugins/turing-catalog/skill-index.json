@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-catalog",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "skills": [
     {
       "skillId": "compatibility-review",
@@ -297,7 +297,7 @@
   "mcp": {
     "server": "turing_catalog",
     "entry": "./catalog.mjs",
-    "fingerprint": "ed1bbc832fde1c9a8fb5e342b6dd003472aff6a9b499c1a37bc55427a1ba1099",
+    "fingerprint": "eb0c353f4daf138c1f1449b1ef4362682c9834c63f0ed1f55253e494aa55fa5f",
     "operations": [
       {
         "id": "catalog_apply",

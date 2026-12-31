@@ -113,7 +113,7 @@ test('Keeper: standalone CLI, private read-only hooks and stdio MCP handshake', 
   const replies = send([entry, 'mcp'], lines + '\n').split('\n').map(line => JSON.parse(line))
   assert.equal(replies.length, 4)
   assert.equal(replies[0].result.protocolVersion, '2025-06-18')
-  assert.equal(replies[0].result.serverInfo.version,'0.5.3')
+  assert.equal(replies[0].result.serverInfo.version,'0.5.4')
   assert.match(replies[0].result.instructions,/辅助决策.*默认不收录聊天.*Sync.*公开另行批准.*回执/)
   assert.match(replies[1].result.tools.find(x=>x.name==='keeper_knowledge_apply').description,/本机.*回执/)
   assert.equal(replies[1].result.tools.length, 16)

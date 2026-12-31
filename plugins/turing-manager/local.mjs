@@ -6,7 +6,7 @@ import {declarations,declarationStatus,definitionKey} from './declarations.mjs'
 import {approvedItems} from './pack-state.mjs'
 import {usageEnabled,readUsage} from './usage-reader.mjs'
 import {mayObserve} from './usage-settings.mjs'
-import {readRegistry,projectEnabled,assigned,packageName,skillIds,featurePackages,packSelection} from './project-policy.mjs'
+import {readRegistry,projectEnabled,assigned,packageName,skillTarget,featurePackages,packSelection} from './project-policy.mjs'
 
 const idFor=key=>createHash('sha256').update(key).digest('hex').slice(0,24)
 const clean=s=>typeof s==='string'&&s.length>0&&s.length<=200&&!/[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\\/:]|(?:sk-|gh[pousr]_|github_pat_|AKIA|ASIA)[\w-]{8,}|(?:password|secret|token|key)\s*[:=]/i.test(s)
@@ -204,8 +204,8 @@ export async function localView({sidebar,supplied,sidebarOnly=false,focus,index,
    if(!sourceId(r?.id)||refs.has(r.id)||!types.includes(r.kind)&&r.kind!=='asset'){incomplete=true;continue}
    // Only join a declaration to a verified, exact package/version/skill.
    // A name or cached plugin alone cannot prove identity.
-   const installed=r.kind==='skill'&&skillIds(r.pluginId).includes(r.skillId)&&
-    verified.some(row=>row.id===r.pluginId&&row.version===r.version&&row.status==='ready')
+   const installed=r.kind==='skill'&&skillTarget(r.pluginId,r.skillId)&&
+    verified.some(row=>row.id===r.pluginId&&row.version===r.version&&row.status==='ready'&&row.features?.active.includes(r.skillId))
    const key=installed&&idFor('file:'+r.pluginId+'@restart-toolset · '+r.version+':skill:'+r.skillId)
    const id=(key&&nodes.has(key))?key:node('lineage:'+lineage+':'+rootIndex+':'+r.id,r.kind,r.label,
     'Distill · 目录 '+(rootIndex+1),clean(r.detail)?r.detail:'项目能力记录',
@@ -245,9 +245,9 @@ export async function localView({sidebar,supplied,sidebarOnly=false,focus,index,
   // A full assignment with exclusions is a proper subset. Link only the
   // surviving skills, never attribute the entire installed package to it.
   for(const pack of featurePackages){
-   const selected=packSelection(p,pack)
-   if(!selected.items.length)continue
    const features=verified.find(r=>r.id===pack)?.features
+   const selected=packSelection(p,pack,features?.active)
+   if(!selected.items.length)continue
    const active=selected.items.filter(item=>features?.active.includes(item))
    if(!active.length)continue
    const full=selected.mode==='package'&&!selected.excluded.length&&features.status==='active'
@@ -268,9 +268,9 @@ export async function localView({sidebar,supplied,sidebarOnly=false,focus,index,
   }
   for(const item of p.items){
    const [kind,name]=item.split(':')
-   if(kind==='plugin'&&featurePackages.includes(name)||kind==='skill'&&featurePackages.some(k=>skillIds(k).includes(name)))continue
+   if(kind==='plugin'&&featurePackages.includes(name)||kind==='skill'&&featurePackages.some(k=>skillTarget(k,name)))continue
    if(kind==='exclude'){
-    const skill=featurePackages.some(k=>skillIds(k).includes(name))
+    const skill=featurePackages.some(k=>skillTarget(k,name))
     if(!skill||verified.some(r=>r.features?.active.includes(name)))assignedResource(id,skill?'skill':'mcp',name,skill?'排除技能':'排除操作')
    }
    else if(kind==='version')assignedResource(id,'plugin',name,'版本要求')

@@ -2,3 +2,5 @@ plugins/turing-keeper/knowledge-contract.mjs text eol=lf
 plugins/turing-sync/knowledge-contract.mjs text eol=lf
 plugins/turing-catalog/knowledge-contract.mjs text eol=lf
 plugins/turing-manager/knowledge-contract.mjs text eol=lf
+plugins/*/skill-index.json text eol=lf
+plugins/*/solutions-index.json text eol=lf

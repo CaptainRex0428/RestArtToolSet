@@ -1,9 +1,11 @@
 {
   "schema": 1,
   "id": "turing-development",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "index": "skill-index.json",
-  "skills": [],
+  "skills": [
+    "turing-engine-development"
+  ],
   "slots": [
     {
       "id": "development",
@@ -28,7 +30,7 @@
     {
       "id": "engine-development",
       "skillId": "turing-engine-development",
-      "status": "pending"
+      "status": "active"
     }
   ],
   "tools": [],

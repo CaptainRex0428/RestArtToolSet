@@ -860,9 +860,10 @@ test('pending packs are installable without tools and never create skills in the
  const {packs}=await post('summary')
  const features=packs.filter(p=>p.feature)
  assert.equal(features.length,9)
- assert.equal(features.filter(p=>p.features.status==='pending').length,7)
- assert.equal(features.flatMap(p=>p.features.pending).length,29)
- assert.equal(features.flatMap(p=>p.features.active).length,8)
+ assert.equal(features.filter(p=>p.features.status==='pending').length,6)
+ assert.equal(features.flatMap(p=>p.features.pending).length,28)
+ assert.equal(features.flatMap(p=>p.features.active).length,9)
+ assert.deepEqual(features.find(p=>p.id==='turing-development').features.active,['turing-engine-development'])
  const three=features.find(p=>p.id==='turing-three-d').features
  assert.equal(three.active.length,7)
  assert.ok(!three.active.includes('turing-game-dev'))

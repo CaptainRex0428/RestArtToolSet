@@ -107,7 +107,7 @@ const policies=[
 const split=value=>value.split('|')
 const builtins=policies.map(([id,name,scope,outputs,checks,handoffs,aliases])=>{
   const targets=split(handoffs).map(value=>value.split(':'))
-  const marketActive=['three-d','garment','unreal','gameplay'].includes(id)
+  const marketActive=['three-d','garment','unreal','gameplay','engine-development'].includes(id)
   return {id,name,scope,deliverables:split(outputs),acceptance:split(checks),
     exclusions:targets.map(([,reason])=>reason),redirects:targets.map(([to])=>to),
     keywords:split(aliases),status:marketActive?'active':'pending',marketActive}

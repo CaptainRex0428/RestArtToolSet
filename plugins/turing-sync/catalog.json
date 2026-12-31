@@ -239,7 +239,7 @@
         {
           "id": "engine-development",
           "name": "TuringEngineer 引擎开发",
-          "status": "pending",
+          "status": "available",
           "description": "引擎内核、渲染后端与底层模块",
           "icon": "⚙️",
           "pluginId": "turing-development"

@@ -1,6 +1,32 @@
 {
   "schema": 1,
   "pluginId": "turing-development",
-  "version": "0.2.0",
-  "skills": []
+  "version": "0.2.1",
+  "skills": [
+    {
+      "skillId": "turing-engine-development",
+      "entry": "SKILL.md",
+      "description": "将 UE 材质参数的手工 Translation 显示移植到其他源码工程，验证编译和运行时仍使用原参数键。适合处理实例翻译缺失、同名层冲突和空白翻译。排除自动翻译、MPC 和着色算法。",
+      "fingerprint": "336901188b701b39711aafd67c0d60b243d4cdeb8bd78ebfa3640bfede2eb77e",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 678,
+          "sha256": "4b5c293776249612608b37dba7927894a468da2ed95a5aa3a0de0de9dc9474c0",
+          "links": [
+            {
+              "label": "方法与步骤",
+              "path": "references/method.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 6380,
+          "sha256": "15028e7a23cb93346719e57cd0181d65578550406ec8e241191a1bd6f047cd8b",
+          "links": []
+        }
+      ]
+    }
+  ]
 }

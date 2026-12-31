@@ -1,0 +1,1840 @@
+
+===== skills/ta-rex/references/experience/interaction-history.md =====
+# 交互、网络、AI、动画与编辑器自研提交索引
+
+生成日期：2026-10-29。来源：当前引擎分支 first-parent 区间 `396c9f059903..6a67ef6880d966f513b937709123d12a1349b829`；该 release anchor 之后的项目自研提交按受影响模块过滤。使用 first-parent 避免 `--all` 中重复 cherry-pick 与上游大量同关键词提交污染项目开发记录。
+
+共 65 个相关提交。此表保留标题、提交 body、作者时间、集成时间和完整变更文件列表；它是历史证据索引，不是运行验证表。某提交涉及多个领域时列出全部变更文件，以保留配套关系。概念与复用经验见 [interaction-network-editor.md](interaction-network-editor.md)。
+
+查询方法：`git show <完整ID>`；迁移先检查目标版本当前实现，不把历史 commit 当可无冲突直接应用的独立补丁。NextGame 业务工程不在此 Git 历史范围，相关文档/源码来源另列于经验主文。
+
+## `8446ea4a0f7b` UTargetingSubsystem： 给OverrideCollisionQueryTaskData函数添加TARGETINGSYSTEM_API
+
+- 完整 ID：`8446ea4a0f7b798162f2c5a6d710e27436a81975`
+- 作者时间：`2025-09-12T18:48:50+08:00`
+- 当前分支提交时间：`2026-09-30T14:49:28+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 5f9c61dcf464b88b4b8781aec7d72f810e75d6df)
+(cherry picked from commit b6764d7df4579c6ae44d6ff4d4f89f3488ebb98f)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/GameplayTargetingSystem/Source/GameplayTargetingSystem/Public/TargetingSystem/TargetingSubsystem.h`
+
+## `3f1521ca0155` Extend GameplayTargetingSystem
+
+- 完整 ID：`3f1521ca01554d0fbca65e3852ef2136c2525886`
+- 作者时间：`2025-09-15T15:07:12+08:00`
+- 当前分支提交时间：`2026-09-30T14:49:28+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit d374bc6a1fac4f6cfbcfcecacffc097e3b97935c)
+(cherry picked from commit a81834e5d626794a055ac6ab3e4f74a78781de5b)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/GameplayTargetingSystem/Source/GameplayTargetingSystem/Private/TargetingSystem/TargetingSubsystem.cpp`
+- `Engine/Plugins/Experimental/GameplayTargetingSystem/Source/GameplayTargetingSystem/Public/TargetingSystem/TargetingSubsystem.h`
+
+## `ab65e2cf14b9` 扩展CameraShakeBase ApplyPlaySpace接口
+
+- 完整 ID：`ab65e2cf14b98f3e1180554c5232dc442578627a`
+- 作者时间：`2025-11-11T10:16:40+08:00`
+- 当前分支提交时间：`2026-09-30T14:49:29+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 4fe7b9e5630294ac759cfc3811d1bc0563a7f314)
+(cherry picked from commit 22a1b26b516ec3e043159447b0e89358eb98b411)
+```
+
+变更文件：
+
+- `Engine/Source/Runtime/Engine/Classes/Camera/CameraShakeBase.h`
+
+## `a5e10ce36cdb` AnimInstanceProxy添加接口用于混合Slot动画
+
+- 完整 ID：`a5e10ce36cdb9cd097751382d7faae2456adbb2e`
+- 作者时间：`2026-01-28T15:17:31+08:00`
+- 当前分支提交时间：`2026-09-30T14:49:29+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+用参数控制AnimInstanceProxy是否允许slot blending
+
+删除优化宏
+
+(cherry picked from commit 31950d0bfc4c34c79353a5740ad8da418c3514cb)
+(cherry picked from commit e0e9472d8bf6f294e23f75f3bfca39775cc9ed99)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/Persona/Private/BlendProfileCustomization.cpp`
+- `Engine/Source/Runtime/Engine/Private/Animation/AnimInstanceProxy.cpp`
+- `Engine/Source/Runtime/Engine/Public/Animation/AnimInstanceProxy.h`
+
+## `e7086679355d` 【战斗表现】CameraShake，时间膨胀系数影响Duration，但不要影响效果（可用Role002 的动画： AM_LA_Combo_04 进行复现，即：普通攻击第四段）
+
+- 完整 ID：`e7086679355deb2a4bdb7735e7cb95c1dd7fdaf4`
+- 作者时间：`2026-03-04T17:28:31+08:00`
+- 当前分支提交时间：`2026-09-30T14:49:30+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 6726424ff8920365e593087305421a3369ac5e01)
+(cherry picked from commit 66a518b709783807bc8a325d32190024554a8385)
+```
+
+变更文件：
+
+- `Engine/Plugins/Cameras/EngineCameras/Source/EngineCameras/Public/Shakes/LegacyCameraShake.h`
+
+## `0de258ea95a1` [Cloth] Add Interface for animation blend weight setting
+
+- 完整 ID：`0de258ea95a195e56c6c3e9846ec97a9f34dd65a`
+- 作者时间：`2025-08-07T14:22:15+08:00`
+- 当前分支提交时间：`2026-09-30T14:49:30+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 8fc1d82391aa375054241d9f61a0886e585267f0)
+(cherry picked from commit 9f4124bb9a85043f5e2257edba20cd9c7d1876f9)
+```
+
+变更文件：
+
+- `Engine/Plugins/ChaosClothAsset/Source/ChaosClothAssetEngine/Private/ChaosClothAsset/ClothComponent.cpp`
+- `Engine/Plugins/ChaosClothAsset/Source/ChaosClothAssetEngine/Public/ChaosClothAsset/ClothComponent.h`
+
+## `829d75c294d8` 禁止cast to蓝图
+
+- 完整 ID：`829d75c294d83ba7335903872e1d33297064a444`
+- 作者时间：`2026-03-12T13:11:02+08:00`
+- 当前分支提交时间：`2026-09-30T14:49:30+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 62cae91c664927dcbae0a09b243aca3c80c476a9)
+(cherry picked from commit 771875fa7519c884b019d97b5a9fad0380324e15)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/BlueprintGraph/Private/K2Node_DynamicCast.cpp`
+
+## `bd1fa44e340f` Allow Blueprint Interface types
+
+- 完整 ID：`bd1fa44e340f5f410b5137fbe3e0dbafd01288b3`
+- 作者时间：`2026-03-17T15:19:12+08:00`
+- 当前分支提交时间：`2026-09-30T14:49:31+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 232e34dc183ad78f270413be78a3382a4be91dc1)
+(cherry picked from commit 3bea1fb354b2b2e86a98a236e491850fe2eb897e)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/BlueprintGraph/Private/K2Node_DynamicCast.cpp`
+
+## `def5f6956172` Animation Hybrid: 支持按 BlendMask 混合动画
+
+- 完整 ID：`def5f695617262e2ae035d793b1ecd66e5843629`
+- 作者时间：`2026-03-26T16:07:26+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:14+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+- BlendMask 覆盖的骨骼使用 Inertialization，其余骨骼使用普通混合。
+- 补齐非 Editor 构建条件，修复蒙太奇 Hybrid 混合的权重归一化与骨骼 scale 问题。
+
+Squashed commits:
+- f039bddac6e68cca5dc28607ce578093c1750671: 动画混合添加Hybrid选项，BlendMask覆盖的骨骼走Inertialization，其他骨骼走普通混合
+- 3ef23658058c85b7ffd2396c0b5b5f379d0c962c: 修复编译错误
+- e659674bce34512987be20b118a4d8c11f0ee299: 修复蒙太奇启用Hybrid混合模式时会导致骨骼scale变小的问题
+
+(cherry picked from commit dcc85f5d48c565ee1fc855c2fc22b0e8d812c11a)
+(cherry picked from commit 282439aeccb0f3aa34d485e6736cc5b295965e09)
+(cherry picked from commit 582c93bdc523aca87a862aa0ce3711aefad7ea07)
+(cherry picked from commit 435f1b7ca2f8253d4ac8f55e9831d859fd6f6f40)
+(cherry picked from commit 07aa5914b382d56c6c2386e5a3dbfb14fc6747d1)
+(cherry picked from commit a3a7e971fc72213d196aee9123b883545b1095e8)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/AnimGraph/Private/AnimGraphNode_BlendListBase.cpp`
+- `Engine/Source/Editor/AnimGraph/Private/AnimGraphNode_StateMachineBase.cpp`
+- `Engine/Source/Editor/AnimGraph/Private/AnimStateTransitionNode.cpp`
+- `Engine/Source/Editor/AnimGraph/Public/AnimGraphNode_BlendListBase.h`
+- `Engine/Source/Editor/AnimGraph/Public/AnimStateTransitionNode.h`
+- `Engine/Source/Runtime/AnimGraphRuntime/Private/AnimNodes/AnimNode_BlendListBase.cpp`
+- `Engine/Source/Runtime/AnimGraphRuntime/Public/AnimNodes/AnimNode_BlendListBase.h`
+- `Engine/Source/Runtime/Engine/Classes/Animation/AnimInertializationRequest.h`
+- `Engine/Source/Runtime/Engine/Classes/Animation/AnimMontage.h`
+- `Engine/Source/Runtime/Engine/Classes/Animation/AnimMontageEvaluationState.h`
+- `Engine/Source/Runtime/Engine/Classes/Animation/AnimNode_DeadBlending.h`
+- `Engine/Source/Runtime/Engine/Classes/Animation/AnimNode_Inertialization.h`
+- `Engine/Source/Runtime/Engine/Classes/Animation/AnimNode_StateMachine.h`
+- `Engine/Source/Runtime/Engine/Classes/Animation/AnimStateMachineTypes.h`
+- `Engine/Source/Runtime/Engine/Private/Animation/AnimInstance.cpp`
+- `Engine/Source/Runtime/Engine/Private/Animation/AnimInstanceProxy.cpp`
+- `Engine/Source/Runtime/Engine/Private/Animation/AnimMontage.cpp`
+- `Engine/Source/Runtime/Engine/Private/Animation/AnimNode_DeadBlending.cpp`
+- `Engine/Source/Runtime/Engine/Private/Animation/AnimNode_Inertialization.cpp`
+- `Engine/Source/Runtime/Engine/Private/Animation/AnimNode_StateMachine.cpp`
+- `Engine/Source/Runtime/Engine/Public/Animation/AnimInstanceProxy.h`
+
+## `49975d450677` Animation Hybrid: 区分蒙太奇混入混出并修复 RewindDebugger 读取
+
+- 完整 ID：`49975d4506772508f76d48170c1d1f2f85465763`
+- 作者时间：`2026-03-27T19:01:35+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:17+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+- 分别计算蒙太奇 Hybrid 混入与混出的目标姿态及掩码。
+- RewindDebugger 显示动画节点名时持有 AnimationProvider 读取锁，修复新增读取路径的崩溃。
+
+Squashed commits:
+- 5f5a6afea941b5c5bc3f4dbed4a3c0cee87bdbe3: 蒙太奇在Hybrid混合模式下区分混入混出
+- afb42eabb136583ccc16be0213b637622dca55cd: 修复rewinddebugger崩溃
+
+(cherry picked from commit 40d84b2cc6fdc825f713e9e1fe574b5ff95b8724)
+(cherry picked from commit 0406f986e22ec206b909c5c71582ed5b388d326e)
+(cherry picked from commit 2ad9581b174000eb3c551e01b5c8e2c066b4ef04)
+```
+
+变更文件：
+
+- `Engine/Plugins/Animation/GameplayInsights/Source/GameplayInsights/Private/InertializationsTrack.cpp`
+- `Engine/Source/Runtime/Engine/Private/Animation/AnimInstanceProxy.cpp`
+
+## `2a3549b7f86f` 添加 bAllowCastToBlueprint
+
+- 完整 ID：`2a3549b7f86fa838b64fe28ec19129b8f5d3baf9`
+- 作者时间：`2026-03-30T15:39:24+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:19+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 1c7ec671caa6d05650a008aa7b0276680e2870b4)
+(cherry picked from commit c4e4f63934c4defb89eb42e977fcb81ad8c8fd50)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/BlueprintGraph/Private/K2Node_DynamicCast.cpp`
+- `Engine/Source/Runtime/Engine/Classes/Engine/Blueprint.h`
+
+## `4bffd0e22646` 添加动画Hybrid混合fallback方式的CVar
+
+- 完整 ID：`4bffd0e22646f451ab5ce87bc49591e52fbc8d7c`
+- 作者时间：`2026-04-14T10:18:19+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:19+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 527833918f6ba43536dca7b3faaddb9fe9d681f1)
+(cherry picked from commit 29329668f32a82c1f5c0ef777593eb6ff01775af)
+```
+
+变更文件：
+
+- `Engine/Source/Runtime/AnimGraphRuntime/Private/AnimNodes/AnimNode_BlendListBase.cpp`
+- `Engine/Source/Runtime/Engine/Classes/Animation/AnimHybridBlendMode.h`
+- `Engine/Source/Runtime/Engine/Classes/Animation/AnimNode_StateMachine.h`
+- `Engine/Source/Runtime/Engine/Private/Animation/AnimHybridBlendMode.cpp`
+- `Engine/Source/Runtime/Engine/Private/Animation/AnimMontage.cpp`
+- `Engine/Source/Runtime/Engine/Private/Animation/AnimNode_StateMachine.cpp`
+
+## `0d3e61edd078` feat[RVT]: RVT 默认开启bool Scalability及RVTVolume快捷命名 [ue-5.6: b3adf7fcfcdb]
+
+- 完整 ID：`0d3e61edd0785316bf157a5d5869683f7dbf326c`
+- 作者时间：`2026-03-06T10:12:40+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:19+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit f5c629d212c8641aed48044fba2d2ffbfc1a6c2e)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/LandscapeEditor/Private/LandscapeProxyUIDetails.cpp`
+- `Engine/Source/Runtime/Engine/Classes/Components/RuntimeVirtualTextureComponent.h`
+
+## `f71f55ab1b75` Feat: [PhysicalMaterialMask] 添加 PhysicalMaterialMask 导入、蓝图创建及材质实例 override 支持
+
+- 完整 ID：`f71f55ab1b759682dd116d77790ef9da5f0144de`
+- 作者时间：`2026-03-06T10:13:37+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:20+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+合并 UE5.6 shijian 自定义模块至 UE5.7
+
+Squashed commits:
+
+- 87e94a61 | 2025-09-11
+  feat: 添加import Physics Material Mask功能
+
+- e53f37c0 | 2025-09-12
+  Feat: 修复Physical material mask 的错误导入崩溃
+
+- b7001acf | 2025-09-15
+  Fix: fix with editor marco
+
+- 7ca3452e | 2025-09-12
+  feat: material instance add PhyMaterialMask and PhysicalMaterialMap override Property
+
+- 01d20028 | 2025-09-16
+  Feat: add PhysicalMaterialMask blueprint asset create function
+
+- a94879b0 | 2025-09-16
+  Fix: add miss file
+
+(cherry picked from commit 58fbf3b31fc029c82ba905e28d6c4bd31b32c76c)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/MaterialEditor/Private/MaterialEditorInstanceDetailCustomization.cpp`
+- `Engine/Source/Editor/MaterialEditor/Private/MaterialEditorInstanceDetailCustomization.h`
+- `Engine/Source/Editor/UnrealEd/Classes/MaterialEditor/MaterialEditorInstanceConstant.h`
+- `Engine/Source/Editor/UnrealEd/Private/PhysicalMaterialMaskBlueprintLibrary.cpp`
+- `Engine/Source/Editor/UnrealEd/Private/PreviewMaterial.cpp`
+- `Engine/Source/Editor/UnrealEd/Public/PhysicalMaterialMaskBlueprintLibrary.h`
+- `Engine/Source/Editor/UnrealEd/Public/PhysicalMaterialMaskImport.h`
+- `Engine/Source/Runtime/Engine/Classes/PhysicalMaterials/PhysicalMaterialMask.h`
+- `Engine/Source/Runtime/Engine/Private/Materials/MaterialInstance.cpp`
+- `Engine/Source/Runtime/Engine/Private/Materials/MaterialInstanceConstant.cpp`
+- `Engine/Source/Runtime/Engine/Private/Materials/MaterialShared.cpp`
+- `Engine/Source/Runtime/Engine/Private/PhysicsEngine/PhysicalMaterialMask.cpp`
+- `Engine/Source/Runtime/Engine/Public/Materials/MaterialInstanceBasePropertyOverrides.h`
+- `Engine/Source/Runtime/Engine/Public/Materials/MaterialInstanceConstant.h`
+
+## `d5e8ad504340` Feat: [SeasunTonemap-LUT] Seasun 自定义 Tonemap 多模式支持及原生 LUT 修复
+
+- 完整 ID：`d5e8ad5043409be19456d8ef29aed306bd8dd6d3`
+- 作者时间：`2026-03-06T10:19:44+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:21+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+合并 UE5.6 shijian 自定义模块至 UE5.7
+
+Squashed commits:
+
+- 7e24b169 | 2026-02-24
+  Feat: Seasun Tonemap All in one 实现, 实现了Agx, Agx punchy, Flimic, GT7, GT, Hejl等多种算法方案
+
+- fd083169 | 2026-02-25
+  Fix: 修复UE原生LUT 的错误应用
+
+(cherry picked from commit 4a693a28a953dae4c73e6ca1ca1a45b03ef582fd)
+```
+
+变更文件：
+
+- `.claude/settings.local.json`
+- `CLAUDE.md`
+- `Engine/Config/DefaultEngine.ini`
+- `Engine/Shaders/Private/PostProcessCombineLUTs.usf`
+- `Engine/Shaders/Private/SeasunTonemap/GT7.cpp`
+- `Engine/Shaders/Private/SeasunTonemap/SeasunAgX.usf`
+- `Engine/Shaders/Private/SeasunTonemap/SeasunFlim.usf`
+- `Engine/Shaders/Private/SeasunTonemap/SeasunGT.usf`
+- `Engine/Shaders/Private/SeasunTonemap/SeasunGT7.usf`
+- `Engine/Shaders/Private/SeasunTonemap/SeasunHejl.usf`
+- `Engine/Shaders/Private/SeasunTonemap/SeasunReinhard.usf`
+- `Engine/Shaders/Private/SeasunTonemap/SeasunTony.usf`
+- `Engine/Source/Editor/DetailCustomizations/Private/DetailCustomizations.cpp`
+- `Engine/Source/Editor/DetailCustomizations/Private/PostProcessSettingsCustomization.cpp`
+- `Engine/Source/Programs/AutomationTool/Android/uatobj/Android.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Android/uatobj/Development/net10.0/Android.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Android/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Apple/uatobj/Apple.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Apple/uatobj/Development/net10.0/Apple.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Apple/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/AutomationUtils/uatobj/AutomationUtils.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/AutomationUtils/uatobj/Development/net10.0/AutomationUtils.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/AutomationUtils/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/BuildGraph/uatobj/BuildGraph.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/BuildGraph/uatobj/Development/net10.0/BuildGraph.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/BuildGraph/uatobj/Development/net10.0/BuildGraph.Automation.xml`
+- `Engine/Source/Programs/AutomationTool/BuildGraph/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/CookedEditor/uatobj/CookedEditor.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/CookedEditor/uatobj/Development/net10.0/CookedEditor.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/CookedEditor/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/CrowdinLocalization/uatobj/CrowdinLocalization.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/CrowdinLocalization/uatobj/Development/net10.0/CrowdinLocalization.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/CrowdinLocalization/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Gauntlet/uatobj/Development/net10.0/Gauntlet.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Gauntlet/uatobj/Gauntlet.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Gauntlet/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/IOS/uatobj/Development/net10.0/IOS.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/IOS/uatobj/IOS.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/IOS/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Insights/uatobj/Development/net10.0/Insights.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Insights/uatobj/Insights.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Insights/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Linux/uatobj/Development/net10.0/Linux.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Linux/uatobj/Linux.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Linux/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/LiveLinkHub/uatobj/Development/net10.0/LiveLinkHub.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/LiveLinkHub/uatobj/LiveLinkHub.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/LiveLinkHub/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Localization/uatobj/Development/net10.0/Localization.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Localization/uatobj/Localization.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Localization/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/LowLevelTests/uatobj/Development/net10.0/LowLevelTests.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/LowLevelTests/uatobj/LowLevelTests.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/LowLevelTests/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Mac/uatobj/Development/net10.0/Mac.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Mac/uatobj/Mac.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Mac/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Microsoft/uatobj/Development/net10.0/Microsoft.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Microsoft/uatobj/Microsoft.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Microsoft/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Mutable/uatobj/Development/net10.0/Mutable.Automation.GlobalUsings.g.cs`
+- `Engine/Source/Programs/AutomationTool/Mutable/uatobj/Development/net10.0/Mutable.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Mutable/uatobj/Mutable.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Mutable/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/OneSkyLocalization/uatobj/Development/net10.0/OneSkyLocalization.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/OneSkyLocalization/uatobj/OneSkyLocalization.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/OneSkyLocalization/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Scripts/uatobj/AutomationScripts.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Scripts/uatobj/Development/net10.0/AutomationScripts.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Scripts/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/SmartlingLocalization/uatobj/Development/net10.0/SmartlingLocalization.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/SmartlingLocalization/uatobj/SmartlingLocalization.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/SmartlingLocalization/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/SteamDeck/uatobj/Development/net10.0/SteamDeck.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/SteamDeck/uatobj/SteamDeck.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/SteamDeck/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/TVOS/uatobj/Development/net10.0/TVOS.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/TVOS/uatobj/TVOS.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/TVOS/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Turnkey/uatobj/Development/net10.0/Turnkey.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Turnkey/uatobj/Turnkey.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Turnkey/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Win/uatobj/Development/net10.0/Win.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Win/uatobj/Win.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Win/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/XLocLocalization/uatobj/Development/net10.0/XLocLocalization.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/XLocLocalization/uatobj/XLocLocalization.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/XLocLocalization/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.Analytics.Telemetry/uatobj/Development/net10.0/EpicGames.Analytics.Telemetry.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.Analytics.Telemetry/uatobj/EpicGames.Analytics.Telemetry.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.Analytics.Telemetry/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.Build/uatobj/Development/net10.0/EpicGames.Build.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.Build/uatobj/EpicGames.Build.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.Build/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.BuildGraph/uatbin/Development/net10.0/EpicGames.BuildGraph.xml`
+- `Engine/Source/Programs/Shared/EpicGames.BuildGraph/uatbin/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/Shared/EpicGames.BuildGraph/uatobj/Development/net10.0/EpicGames.BuildGraph.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.BuildGraph/uatobj/Development/net10.0/EpicGames.BuildGraph.xml`
+- `Engine/Source/Programs/Shared/EpicGames.BuildGraph/uatobj/EpicGames.BuildGraph.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.BuildGraph/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.Core/uatobj/Development/net10.0/EpicGames.Core.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.Core/uatobj/EpicGames.Core.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.Core/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatbin/Development/net10.0/EpicGames.Horde.xml`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatbin/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatobj/Development/net10.0/EpicGames.Horde.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatobj/Development/net10.0/EpicGames.Horde.xml`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatobj/Development/net10.0/horde/LogRpc.cs`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatobj/Development/net10.0/horde/LogRpcGrpc.cs`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatobj/Development/net10.0/horde/LogRpcMessages.cs`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatobj/EpicGames.Horde.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.IoHash/uatobj/Development/net10.0/EpicGames.IoHash.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.IoHash/uatobj/EpicGames.IoHash.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.IoHash/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.LogMatchers/uatbin/Development/net10.0/EpicGames.Horde.xml`
+- `Engine/Source/Programs/Shared/EpicGames.LogMatchers/uatbin/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/Shared/EpicGames.LogMatchers/uatobj/Development/net10.0/EpicGames.LogMatchers.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.LogMatchers/uatobj/EpicGames.LogMatchers.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.LogMatchers/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.MsBuild/uatobj/Development/net10.0/EpicGames.MsBuild.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.MsBuild/uatobj/EpicGames.MsBuild.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.MsBuild/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.OIDC/uatobj/Development/net10.0/EpicGames.OIDC.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.OIDC/uatobj/EpicGames.OIDC.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.OIDC/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.Oodle/uatbin/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/Shared/EpicGames.Oodle/uatobj/Development/net10.0/EpicGames.Oodle.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.Oodle/uatobj/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/Shared/EpicGames.Oodle/uatobj/EpicGames.Oodle.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.Oodle/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.Perforce/uatobj/Development/net10.0/EpicGames.Perforce.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.Perforce/uatobj/EpicGames.Perforce.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.Perforce/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.ProjectStore/uatbin/Development/net10.0/EpicGames.Horde.xml`
+- `Engine/Source/Programs/Shared/EpicGames.ProjectStore/uatbin/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/Shared/EpicGames.ProjectStore/uatobj/Development/net10.0/EpicGames.ProjectStore.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.ProjectStore/uatobj/EpicGames.ProjectStore.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.ProjectStore/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.ScriptBuild/uatobj/Development/net10.0/EpicGames.ScriptBuild.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.ScriptBuild/uatobj/EpicGames.ScriptBuild.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.ScriptBuild/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.Serialization/uatbin/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/Shared/EpicGames.Serialization/uatobj/Development/net10.0/EpicGames.Serialization.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.Serialization/uatobj/EpicGames.Serialization.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.Serialization/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.UBA/uatbin/Development/net10.0/EpicGames.UBA.xml`
+- `Engine/Source/Programs/Shared/EpicGames.UBA/uatobj/Development/net10.0/EpicGames.UBA.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.UBA/uatobj/Development/net10.0/EpicGames.UBA.xml`
+- `Engine/Source/Programs/Shared/EpicGames.UBA/uatobj/EpicGames.UBA.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.UBA/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.UHT/uatbin/Development/net10.0/EpicGames.UHT.xml`
+- `Engine/Source/Programs/Shared/EpicGames.UHT/uatobj/Development/net10.0/EpicGames.UHT.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.UHT/uatobj/Development/net10.0/EpicGames.UHT.xml`
+- `Engine/Source/Programs/Shared/EpicGames.UHT/uatobj/EpicGames.UHT.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.UHT/uatobj/project.assets.json`
+- `Engine/Source/Programs/UnrealBuildTool/uatbin/Development/net10.0/EpicGames.Horde.xml`
+- `Engine/Source/Programs/UnrealBuildTool/uatbin/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/UnrealBuildTool/uatbin/Development/net10.0/EpicGames.UBA.xml`
+- `Engine/Source/Programs/UnrealBuildTool/uatbin/Development/net10.0/EpicGames.UHT.xml`
+- `Engine/Source/Programs/UnrealBuildTool/uatbin/Development/net10.0/UnrealBuildTool.xml`
+- `Engine/Source/Programs/UnrealBuildTool/uatobj/Development/net10.0/UnrealBuildTool.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/UnrealBuildTool/uatobj/Development/net10.0/UnrealBuildTool.xml`
+- `Engine/Source/Programs/UnrealBuildTool/uatobj/UnrealBuildTool.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/UnrealBuildTool/uatobj/project.assets.json`
+- `Engine/Source/Runtime/Engine/Classes/Engine/Scene.h`
+- `Engine/Source/Runtime/Engine/Private/PostProcessUtils.cpp`
+- `Engine/Source/Runtime/Engine/Private/Scene.cpp`
+- `Engine/Source/Runtime/Engine/Private/SceneView.cpp`
+- `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessCombineLUTs.cpp`
+- `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessCombineLUTs.h`
+- `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessing.cpp`
+
+## `4d253ca42707` Feature: PCG相关的修改
+
+- 完整 ID：`4d253ca427070db4abfec4743a7f75bc41ad7155`
+- 作者时间：`2026-03-06T17:01:29+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:25+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+1. 在地形材质编辑层中添加权重mask来是实现类似PS中的图层编辑功能(WIP)
+2. Support an edit layer name input parameter to support import to edit layers weightmap in landscape
+3. Add brush to multiply land edit layer
+4. Landmass插件修改，以支持自定义笔刷
+5. 修复地形腐蚀笔刷无法创建edit layer层
+6. PCG插件中更改Splinesubdivide，把锚点从模型中心变成模型左下角
+7. add BlueprintReadOnly properties to Landscape LayerInfoObject
+8. Add PCGInstancedFoliageActor for PCG tool
+9. 修复PCG Foliage actor获取植被列表错误的问题
+10. 添加CollectionTransformSelectionCustomDataflowNode V3节点
+11. 优化GeometryCollection的包围盒计算逻辑
+12. 修复PCG Custom HLSL 本地化报错的问题
+
+(cherry picked from commit 3b123504ae82e721d0e0523b20e778179d87b1c4)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/GeometryCollectionPlugin/Source/GeometryCollectionNodes/Private/Dataflow/GeometryCollectionNodes.cpp`
+- `Engine/Plugins/Experimental/GeometryCollectionPlugin/Source/GeometryCollectionNodes/Private/Dataflow/GeometryCollectionSelectionNodes.cpp`
+- `Engine/Plugins/Experimental/GeometryCollectionPlugin/Source/GeometryCollectionNodes/Public/Dataflow/GeometryCollectionNodes.h`
+- `Engine/Plugins/Experimental/GeometryCollectionPlugin/Source/GeometryCollectionNodes/Public/Dataflow/GeometryCollectionSelectionNodes.h`
+- `Engine/Plugins/Experimental/Landmass/Source/Editor/Private/LandmassActor.cpp`
+- `Engine/Plugins/Experimental/Landmass/Source/Editor/Private/LandmassErosionBrushBase.cpp`
+- `Engine/Plugins/Experimental/Landmass/Source/Editor/Private/LandmassManagerBase.cpp`
+- `Engine/Plugins/Experimental/Landmass/Source/Editor/Public/LandmassActor.h`
+- `Engine/Plugins/Experimental/Landmass/Source/Editor/Public/LandmassErosionBrushBase.h`
+- `Engine/Plugins/Experimental/Landmass/Source/Editor/Public/LandmassManagerBase.h`
+- `Engine/Plugins/PCG/Source/PCG/Private/Compute/Elements/PCGCustomHLSL.h`
+- `Engine/Plugins/PCG/Source/PCG/Private/Elements/Grammar/PCGSubdivideSegment.cpp`
+- `Engine/Plugins/PCG/Source/PCG/Private/Elements/Grammar/PCGSubdivideSpline.cpp`
+- `Engine/Source/Editor/FoliageEdit/Private/FoliageEdMode.cpp`
+- `Engine/Source/Runtime/Experimental/Chaos/Private/GeometryCollection/Facades/CollectionBoundsFacade.cpp`
+- `Engine/Source/Runtime/Experimental/Chaos/Public/GeometryCollection/Facades/CollectionBoundsFacade.h`
+- `Engine/Source/Runtime/Foliage/Private/PCGInstancedFoliageActor.cpp`
+- `Engine/Source/Runtime/Foliage/Public/PCGInstancedFoliageActor.h`
+- `Engine/Source/Runtime/Landscape/Classes/Landscape.h`
+- `Engine/Source/Runtime/Landscape/Classes/LandscapeEditLayer.h`
+- `Engine/Source/Runtime/Landscape/Classes/LandscapeLayerInfoObject.h`
+- `Engine/Source/Runtime/Landscape/Classes/LandscapeProxy.h`
+- `Engine/Source/Runtime/Landscape/Private/LandscapeEdit.cpp`
+- `Engine/Source/Runtime/Landscape/Private/LandscapeEditLayer.cpp`
+- `Engine/Source/Runtime/Landscape/Private/LandscapeEditLayers.cpp`
+
+## `360a45081ccf` Feature: Landmass Actor 支持外部功能扩展
+
+- 完整 ID：`360a45081ccfa9b132ff7bad0cd1243c59a65206`
+- 作者时间：`2026-03-11T17:39:54+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:26+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 05541d669219d85f80ae565433544f103c51bf47)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/Landmass/Source/Editor/Private/LandmassActor.cpp`
+- `Engine/Plugins/Experimental/Landmass/Source/Editor/Public/LandmassActor.h`
+
+## `66d760f1c58d` PCG: 修复地形笔刷无法获取编辑层名字
+
+- 完整 ID：`66d760f1c58d1b6d92a33a75aa6b61f291291050`
+- 作者时间：`2026-03-24T14:03:18+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:28+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit ada53a9690203b23b14b1ef8c6078ac5c41ef16e)
+```
+
+变更文件：
+
+- `Engine/Source/Runtime/Landscape/Classes/LandscapeEditLayer.h`
+- `Engine/Source/Runtime/Landscape/Private/LandscapeBlueprintBrushBase.cpp`
+- `Engine/Source/Runtime/Landscape/Private/LandscapeEditLayers.cpp`
+- `Engine/Source/Runtime/Landscape/Public/LandscapeBlueprintBrushBase.h`
+
+## `4f4f45824051` 修复物理对象被销毁后，在 resim 时的崩溃
+
+- 完整 ID：`4f4f4582405175122b4fc8d5be5c2ffdc8f6ce0f`
+- 作者时间：`2026-06-26T19:23:59+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:29+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 337ed14d019c1307e1ab2d2a51ab79bb0d8126d2)
+```
+
+变更文件：
+
+- `Engine/Source/Runtime/Experimental/Chaos/Private/PBDRigidsSolver.cpp`
+
+## `a83f4434c98f` Mover: 导出 LayeredMove 与动画根运动扩展 API
+
+- 完整 ID：`a83f4434c98f470435fd5bb12061aca4fade0e6d`
+- 作者时间：`2026-06-26T19:24:17+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:30+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+- 导出 ULayeredMoveLogic、MoverComponent 注册和排队入口。
+- 补齐 FLayeredMove_AnimRootMotion_SimDriven::OnStart_Async 的模块导出。
+
+Squashed commits:
+- ca84f292a895a00cc7aca603b0680e4f8825a79b: mover 模组暴露必要的API
+- 3b3347c636a504a055abe8f43f1aa9db6ae51f88: mover 模组暴露必要的API
+
+(cherry picked from commit 1f7a9361880ca013c344e7e970156f0510741379)
+(cherry picked from commit aefc4b4982aa50c9d751982912d12704b359d572)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/DefaultMovementSet/LayeredMoves/AnimRootMotionLayeredMove.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/LayeredMoveBase.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverComponent.h`
+
+## `e0c478263376` 修复Chaos ProducerData同步期间重复写脏 proxy，导致物理线程拿到无效数据的BUG
+
+- 完整 ID：`e0c478263376622b75702a3b86f65e352e7cec66`
+- 作者时间：`2026-06-29T18:57:37+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:32+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 77a38252a923b7bd8aa59a698b87ebecb4eae751)
+```
+
+变更文件：
+
+- `Engine/Source/Runtime/Experimental/Chaos/Private/Chaos/ChaosMarshallingManager.cpp`
+- `Engine/Source/Runtime/Experimental/Chaos/Private/PBDRigidsSolver.cpp`
+- `Engine/Source/Runtime/Experimental/Chaos/Private/PhysicsProxy/SingleParticlePhysicsProxy.cpp`
+- `Engine/Source/Runtime/Experimental/Chaos/Public/Chaos/ChaosMarshallingManager.h`
+- `Engine/Source/Runtime/Experimental/Chaos/Public/Chaos/ParticleDirtyFlags.h`
+
+## `acf1cc5fbd66` fix: engine compile error, modify by opencode with mimo-v2.5-pro
+
+- 完整 ID：`acf1cc5fbd6654d197cb27c57b6df6a309cf3ff8`
+- 作者时间：`2026-07-07T09:48:19+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:33+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 0874f248316da4edef18387974c90db4ee058423)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/GeometryCollectionPlugin/Source/GeometryCollectionNodes/Private/Dataflow/GeometryCollectionSelectionNodes.cpp`
+- `Engine/Plugins/Experimental/Landmass/Source/Editor/Private/LandmassActor.cpp`
+
+## `7ce8afd95944` Fix: 修复ChaosMover在联机模式下内存泄漏的问题
+
+- 完整 ID：`7ce8afd959447182f15d7386d933925cd9d12331`
+- 作者时间：`2026-07-08T17:13:55+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:33+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit a479f9b71b0e9ed6da46f4d21cfcb5e42e07d772)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/ChaosMover/Source/ChaosMover/Private/ChaosMoverSimulationTypes.cpp`
+
+## `332b9140a9a8` Fix compile warnings for deprecated methods
+
+- 完整 ID：`332b9140a9a805446f36092d2df5394c65b5d019`
+- 作者时间：`2026-07-09T15:30:05+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:33+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 13b4f5396647280c2eec6bd758d4f7a1a94141f1)
+```
+
+变更文件：
+
+- `Engine/Plugins/ChaosClothAsset/Source/ChaosClothAssetEngine/Private/ChaosClothAsset/ClothComponent.cpp`
+
+## `1183aac540b6` [WorldPartition]修复UE5.8的RuntimeGrid预览仅支持显示一层的问题
+
+- 完整 ID：`1183aac540b6aeae3fcfa01cd4e763795e3508e6`
+- 作者时间：`2026-07-09T15:56:49+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:33+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 579a5251df2e9de7e1646cbc95e28594f7f94628)
+```
+
+变更文件：
+
+- `Engine/Source/Runtime/Engine/Private/WorldPartition/RuntimeHashSet/RuntimePartitionLHGrid.cpp`
+- `Engine/Source/Runtime/Engine/Private/WorldPartition/RuntimeHashSet/WorldPartitionRuntimeHashSet.cpp`
+- `Engine/Source/Runtime/Engine/Public/WorldPartition/RuntimeHashSet/RuntimePartitionLHGrid.h`
+- `Engine/Source/Runtime/Engine/Public/WorldPartition/RuntimeHashSet/WorldPartitionRuntimeHashSet.h`
+
+## `4dac4b51c67f` [WorldPartition]新建RuntimePartitionLHGrid默认开启Is2D选项
+
+- 完整 ID：`4dac4b51c67fad0b871de6318cc7a5acde89020f`
+- 作者时间：`2026-07-09T16:02:27+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:34+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 9e269b3e1165358a3cb35a5f09e0f6d42f27129d)
+```
+
+变更文件：
+
+- `Engine/Source/Runtime/Engine/Public/WorldPartition/RuntimeHashSet/RuntimePartitionLHGrid.h`
+
+## `6739d70a1c3b` [WorldPartition]修复UE5.8的RuntimeGrid预览仅支持显示一层的问题，补提交新文件
+
+- 完整 ID：`6739d70a1c3b6eb6092f3a15bc3d0e3b76982240`
+- 作者时间：`2026-07-09T16:18:13+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:34+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 738e3132687fb9a3fd781f2d8f1d060ba8b5972f)
+```
+
+变更文件：
+
+- `Engine/Source/Runtime/Engine/Private/WorldPartition/RuntimeHashSet/WorldPartitionRuntimeHashSetGridPreviewer.cpp`
+- `Engine/Source/Runtime/Engine/Public/WorldPartition/RuntimeHashSet/WorldPartitionRuntimeHashSetGridPreviewer.h`
+
+## `1eadbc12aa6e` StateTree的蓝图节点尝试走内存池
+
+- 完整 ID：`1eadbc12aa6ec431ca62b592e4a068d0be94c08b`
+- 作者时间：`2026-07-10T17:46:23+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:34+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 419a4f45e1ec7962917317bec4fc5be5c3c0b248)
+```
+
+变更文件：
+
+- `Engine/Plugins/Runtime/StateTree/Source/StateTreeModule/Private/StateTreeInstanceData.cpp`
+- `Engine/Plugins/Runtime/StateTree/Source/StateTreeModule/Private/StateTreeInstanceDataHelpers.h`
+
+## `82a9f13f3476` Cleanup: Remove unnecessary files introduced by 4a693a28a953dae4c73e6ca1ca1a45b03ef582fd and ignore all `uatobj` path
+
+- 完整 ID：`82a9f13f3476e22bc88c4dc8a1a12b9241f3d125`
+- 作者时间：`2026-07-13T14:12:19+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:35+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 8a5565cd4adc91b3ae815cd36d049aa9fa280acb)
+```
+
+变更文件：
+
+- `.gitignore`
+- `Engine/Source/Programs/AutomationTool/Android/uatobj/Android.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Android/uatobj/Development/net10.0/Android.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Android/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Apple/uatobj/Apple.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Apple/uatobj/Development/net10.0/Apple.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Apple/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/AutomationUtils/uatobj/AutomationUtils.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/AutomationUtils/uatobj/Development/net10.0/AutomationUtils.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/AutomationUtils/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/BuildGraph/uatobj/BuildGraph.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/BuildGraph/uatobj/Development/net10.0/BuildGraph.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/BuildGraph/uatobj/Development/net10.0/BuildGraph.Automation.xml`
+- `Engine/Source/Programs/AutomationTool/BuildGraph/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/CookedEditor/uatobj/CookedEditor.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/CookedEditor/uatobj/Development/net10.0/CookedEditor.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/CookedEditor/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/CrowdinLocalization/uatobj/CrowdinLocalization.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/CrowdinLocalization/uatobj/Development/net10.0/CrowdinLocalization.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/CrowdinLocalization/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Gauntlet/uatobj/Development/net10.0/Gauntlet.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Gauntlet/uatobj/Gauntlet.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Gauntlet/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/IOS/uatobj/Development/net10.0/IOS.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/IOS/uatobj/IOS.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/IOS/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Insights/uatobj/Development/net10.0/Insights.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Insights/uatobj/Insights.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Insights/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Linux/uatobj/Development/net10.0/Linux.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Linux/uatobj/Linux.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Linux/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/LiveLinkHub/uatobj/Development/net10.0/LiveLinkHub.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/LiveLinkHub/uatobj/LiveLinkHub.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/LiveLinkHub/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Localization/uatobj/Development/net10.0/Localization.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Localization/uatobj/Localization.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Localization/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/LowLevelTests/uatobj/Development/net10.0/LowLevelTests.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/LowLevelTests/uatobj/LowLevelTests.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/LowLevelTests/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Mac/uatobj/Development/net10.0/Mac.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Mac/uatobj/Mac.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Mac/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Microsoft/uatobj/Development/net10.0/Microsoft.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Microsoft/uatobj/Microsoft.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Microsoft/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Mutable/uatobj/Development/net10.0/Mutable.Automation.GlobalUsings.g.cs`
+- `Engine/Source/Programs/AutomationTool/Mutable/uatobj/Development/net10.0/Mutable.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Mutable/uatobj/Mutable.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Mutable/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/OneSkyLocalization/uatobj/Development/net10.0/OneSkyLocalization.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/OneSkyLocalization/uatobj/OneSkyLocalization.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/OneSkyLocalization/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Scripts/uatobj/AutomationScripts.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Scripts/uatobj/Development/net10.0/AutomationScripts.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Scripts/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/SmartlingLocalization/uatobj/Development/net10.0/SmartlingLocalization.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/SmartlingLocalization/uatobj/SmartlingLocalization.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/SmartlingLocalization/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/SteamDeck/uatobj/Development/net10.0/SteamDeck.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/SteamDeck/uatobj/SteamDeck.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/SteamDeck/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/TVOS/uatobj/Development/net10.0/TVOS.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/TVOS/uatobj/TVOS.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/TVOS/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Turnkey/uatobj/Development/net10.0/Turnkey.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Turnkey/uatobj/Turnkey.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Turnkey/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/Win/uatobj/Development/net10.0/Win.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/Win/uatobj/Win.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/Win/uatobj/project.assets.json`
+- `Engine/Source/Programs/AutomationTool/XLocLocalization/uatobj/Development/net10.0/XLocLocalization.Automation.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/AutomationTool/XLocLocalization/uatobj/XLocLocalization.Automation.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/AutomationTool/XLocLocalization/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.Analytics.Telemetry/uatobj/Development/net10.0/EpicGames.Analytics.Telemetry.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.Analytics.Telemetry/uatobj/EpicGames.Analytics.Telemetry.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.Analytics.Telemetry/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.Build/uatobj/Development/net10.0/EpicGames.Build.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.Build/uatobj/EpicGames.Build.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.Build/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.BuildGraph/uatbin/Development/net10.0/EpicGames.BuildGraph.xml`
+- `Engine/Source/Programs/Shared/EpicGames.BuildGraph/uatbin/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/Shared/EpicGames.BuildGraph/uatobj/Development/net10.0/EpicGames.BuildGraph.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.BuildGraph/uatobj/Development/net10.0/EpicGames.BuildGraph.xml`
+- `Engine/Source/Programs/Shared/EpicGames.BuildGraph/uatobj/EpicGames.BuildGraph.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.BuildGraph/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.Core/uatobj/Development/net10.0/EpicGames.Core.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.Core/uatobj/EpicGames.Core.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.Core/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatbin/Development/net10.0/EpicGames.Horde.xml`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatbin/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatobj/Development/net10.0/EpicGames.Horde.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatobj/Development/net10.0/EpicGames.Horde.xml`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatobj/Development/net10.0/horde/LogRpc.cs`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatobj/Development/net10.0/horde/LogRpcGrpc.cs`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatobj/Development/net10.0/horde/LogRpcMessages.cs`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatobj/EpicGames.Horde.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.Horde/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.IoHash/uatobj/Development/net10.0/EpicGames.IoHash.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.IoHash/uatobj/EpicGames.IoHash.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.IoHash/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.LogMatchers/uatbin/Development/net10.0/EpicGames.Horde.xml`
+- `Engine/Source/Programs/Shared/EpicGames.LogMatchers/uatbin/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/Shared/EpicGames.LogMatchers/uatobj/Development/net10.0/EpicGames.LogMatchers.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.LogMatchers/uatobj/EpicGames.LogMatchers.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.LogMatchers/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.MsBuild/uatobj/Development/net10.0/EpicGames.MsBuild.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.MsBuild/uatobj/EpicGames.MsBuild.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.MsBuild/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.OIDC/uatobj/Development/net10.0/EpicGames.OIDC.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.OIDC/uatobj/EpicGames.OIDC.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.OIDC/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.Oodle/uatbin/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/Shared/EpicGames.Oodle/uatobj/Development/net10.0/EpicGames.Oodle.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.Oodle/uatobj/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/Shared/EpicGames.Oodle/uatobj/EpicGames.Oodle.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.Oodle/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.Perforce/uatobj/Development/net10.0/EpicGames.Perforce.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.Perforce/uatobj/EpicGames.Perforce.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.Perforce/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.ProjectStore/uatbin/Development/net10.0/EpicGames.Horde.xml`
+- `Engine/Source/Programs/Shared/EpicGames.ProjectStore/uatbin/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/Shared/EpicGames.ProjectStore/uatobj/Development/net10.0/EpicGames.ProjectStore.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.ProjectStore/uatobj/EpicGames.ProjectStore.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.ProjectStore/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.ScriptBuild/uatobj/Development/net10.0/EpicGames.ScriptBuild.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.ScriptBuild/uatobj/EpicGames.ScriptBuild.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.ScriptBuild/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.Serialization/uatbin/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/Shared/EpicGames.Serialization/uatobj/Development/net10.0/EpicGames.Serialization.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.Serialization/uatobj/EpicGames.Serialization.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.Serialization/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.UBA/uatbin/Development/net10.0/EpicGames.UBA.xml`
+- `Engine/Source/Programs/Shared/EpicGames.UBA/uatobj/Development/net10.0/EpicGames.UBA.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.UBA/uatobj/Development/net10.0/EpicGames.UBA.xml`
+- `Engine/Source/Programs/Shared/EpicGames.UBA/uatobj/EpicGames.UBA.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.UBA/uatobj/project.assets.json`
+- `Engine/Source/Programs/Shared/EpicGames.UHT/uatbin/Development/net10.0/EpicGames.UHT.xml`
+- `Engine/Source/Programs/Shared/EpicGames.UHT/uatobj/Development/net10.0/EpicGames.UHT.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/Shared/EpicGames.UHT/uatobj/Development/net10.0/EpicGames.UHT.xml`
+- `Engine/Source/Programs/Shared/EpicGames.UHT/uatobj/EpicGames.UHT.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/Shared/EpicGames.UHT/uatobj/project.assets.json`
+- `Engine/Source/Programs/UnrealBuildTool/uatbin/Development/net10.0/EpicGames.Horde.xml`
+- `Engine/Source/Programs/UnrealBuildTool/uatbin/Development/net10.0/EpicGames.Oodle.xml`
+- `Engine/Source/Programs/UnrealBuildTool/uatbin/Development/net10.0/EpicGames.UBA.xml`
+- `Engine/Source/Programs/UnrealBuildTool/uatbin/Development/net10.0/EpicGames.UHT.xml`
+- `Engine/Source/Programs/UnrealBuildTool/uatbin/Development/net10.0/UnrealBuildTool.xml`
+- `Engine/Source/Programs/UnrealBuildTool/uatobj/Development/net10.0/UnrealBuildTool.csproj.FileListAbsolute.txt`
+- `Engine/Source/Programs/UnrealBuildTool/uatobj/Development/net10.0/UnrealBuildTool.xml`
+- `Engine/Source/Programs/UnrealBuildTool/uatobj/UnrealBuildTool.csproj.nuget.dgspec.json`
+- `Engine/Source/Programs/UnrealBuildTool/uatobj/project.assets.json`
+
+## `4057443bd327` Fix: compilation error "Native pointer usage in member declaration detected [[[UTexture*]]]. This is disallowed for the target/module, consider TObjectPtr as an alternative."
+
+- 完整 ID：`4057443bd3275b850b7888a8ddfc6be2bf0386cb`
+- 作者时间：`2026-07-17T15:12:16+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:35+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit b8c53b0d7866f2da82b469406c8623d010b4890a)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/Landmass/Source/Editor/Public/LandmassActor.h`
+
+## `9f878b2981a2` 修复PhysicsControlAsset使用Mesh默认PhysicsAsset，添加RigidBodyWithControlNode添加AddImpulseAtLocation
+
+- 完整 ID：`9f878b2981a20e93b1d1ef9ed248cf70b793115c`
+- 作者时间：`2026-07-20T15:15:23+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:35+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 2fd770190382d8b11c09a3560bba88759d477573)
+```
+
+变更文件：
+
+- `Engine/Plugins/Animation/PhysicsControl/Source/PhysicsControl/Private/PhysicsControlBPLibrary.cpp`
+- `Engine/Plugins/Animation/PhysicsControl/Source/PhysicsControl/Public/PhysicsControlBPLibrary.h`
+- `Engine/Plugins/Animation/PhysicsControl/Source/PhysicsControlEditor/Private/PhysicsControlAssetEditor.cpp`
+
+## `39860a11bde2` Mover: 添加 LayeredMoveHandle 与精确取消接口
+
+- 完整 ID：`39860a11bde27a97e189659672781d77f21d1f0f`
+- 作者时间：`2026-07-24T22:05:43+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:36+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+- 增加稳定的 LayeredMoveHandle、排队和调度取消请求，以及模拟和回滚处理。
+- 移除 ScheduleLayeredMove 与 QueueLayeredMove 中后来撤销的重复 Handle 断言。
+
+Squashed commits:
+- a36ff1ea847c3581d074fc08c01cee27a9418611: 添加LayeredMoveHandle，以便精准取消LayeredMove
+- a38941bd497dd6712c0abba8c21645157f4cf90d: 删除QueueLayeredMove中的判重断言
+
+(cherry picked from commit 4a428dba8aaef5e9a7c1a99db01014b867f3731c)
+(cherry picked from commit 1fa27edc200a5daf1f6deda8541162ba65408bca)
+```
+
+变更文件：
+
+- `.gitignore`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/LayeredMove.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MovementModeStateMachine.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoverComponent.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoverSchedulingUtils.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoverSimulation.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/LayeredMove.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MovementModeStateMachine.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverComponent.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverSchedulingUtils.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverSimulation.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverSimulationTypes.h`
+
+## `63e0f48b3bc4` [SVN插件]优化综合性能，包括开图预取远程状态、合批零碎请求等
+
+- 完整 ID：`63e0f48b3bc402449398787ed75baf71671d8c6a`
+- 作者时间：`2026-07-27T17:35:11+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:39+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 7f6bafa7a94e7acc1f9d63f2782fa5860587a9dc)
+```
+
+变更文件：
+
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionMapStatusRefresher.cpp`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionMapStatusRefresher.h`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlModule.cpp`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlModule.h`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlOperations.cpp`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlState.cpp`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlUtils.cpp`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlUtils.h`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/SubversionSourceControl.Build.cs`
+
+## `30577bcf17b3` [编辑器版本管理]优化编辑器版本管理逻辑，支持分组提交和批量回退
+
+- 完整 ID：`30577bcf17b34c33211139216295b2b420b3c093`
+- 作者时间：`2026-07-28T15:32:53+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:39+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 29fe208e24a14b11cde90cbc4ac4d0a4e32e79de)
+```
+
+变更文件：
+
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlModule.cpp`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlOperations.cpp`
+- `Engine/Source/Editor/SourceControlWindows/Private/SSourceControlChangelistRows.cpp`
+- `Engine/Source/Editor/SourceControlWindows/Private/SSourceControlChangelistRows.h`
+- `Engine/Source/Editor/SourceControlWindows/Private/SSourceControlCommon.h`
+- `Engine/Source/Editor/SourceControlWindows/Private/SSourceControlSubmit.cpp`
+- `Engine/Source/Editor/SourceControlWindows/Private/SSourceControlSubmit.h`
+- `Engine/Source/Editor/SourceControlWindows/Private/SourceControlSubmitGrouping.cpp`
+- `Engine/Source/Editor/SourceControlWindows/Private/SourceControlSubmitGrouping.h`
+- `Engine/Source/Editor/SourceControlWindows/Private/Tests/SourceControlSubmitGroupingTests.cpp`
+- `Engine/Source/Editor/SourceControlWindows/SourceControlWindows.Build.cs`
+
+## `c8342633c503` [编辑器版本管理]优化编辑器版本管理性能
+
+- 完整 ID：`c8342633c50339a08b0ee7d47d5193ed7beb4005`
+- 作者时间：`2026-07-29T14:07:01+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:40+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 71f243dc9355a1cd7378a0986325b5ce5b988435)
+```
+
+变更文件：
+
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlCommand.h`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlModule.cpp`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlOperations.cpp`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlProvider.cpp`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlProvider.h`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlUtils.cpp`
+- `Engine/Plugins/Developer/SubversionSourceControl/Source/SubversionSourceControl/Private/SubversionSourceControlUtils.h`
+- `Engine/Source/Editor/SourceControlWindows/Private/SSourceControlSubmit.cpp`
+- `Engine/Source/Editor/SourceControlWindows/Private/SSourceControlSubmit.h`
+- `Engine/Source/Editor/SourceControlWindows/Private/SourceControlSubmitGrouping.cpp`
+- `Engine/Source/Editor/SourceControlWindows/Private/SourceControlSubmitGrouping.h`
+
+## `7bb07553e29b` [编辑器版本管理]迁出窗口也支持分组和Goto
+
+- 完整 ID：`7bb07553e29b63c8c65ba1eb6e0632658d753bd4`
+- 作者时间：`2026-07-29T16:50:44+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:40+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 4b7f024443503e7a9b756015b2b9292283870833)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/PackagesDialog/PackagesDialog.Build.cs`
+- `Engine/Source/Editor/PackagesDialog/Private/SPackagesDialog.cpp`
+- `Engine/Source/Editor/PackagesDialog/Private/SPackagesDialog.h`
+- `Engine/Source/Editor/SourceControlEditorUtils/Private/SourceControlEditorUtilsModule.cpp`
+- `Engine/Source/Editor/SourceControlEditorUtils/Private/SourceControlGotoActor.cpp`
+- `Engine/Source/Editor/SourceControlEditorUtils/Private/SourceControlSubmitGrouping.cpp`
+- `Engine/Source/Editor/SourceControlEditorUtils/Private/Tests/SourceControlSubmitGroupingTests.cpp`
+- `Engine/Source/Editor/SourceControlEditorUtils/Public/SourceControlGotoActor.h`
+- `Engine/Source/Editor/SourceControlEditorUtils/Public/SourceControlSubmitGrouping.h`
+- `Engine/Source/Editor/SourceControlEditorUtils/SourceControlEditorUtils.Build.cs`
+- `Engine/Source/Editor/SourceControlWindows/Private/SSourceControlSubmit.cpp`
+- `Engine/Source/Editor/SourceControlWindows/Private/SSourceControlSubmit.h`
+- `Engine/Source/Editor/SourceControlWindows/Private/SourceControlSubmitGrouping.cpp`
+- `Engine/Source/Editor/SourceControlWindows/Private/SourceControlSubmitGrouping.h`
+- `Engine/Source/Editor/SourceControlWindows/Private/Tests/SourceControlSubmitGroupingTests.cpp`
+- `Engine/Source/Editor/SourceControlWindows/SourceControlWindows.Build.cs`
+
+## `fed84db8ec4f` [编辑器版本管理]修复MultiUser下版本管理可能出现迁入提示窗口不会被正常销毁的问题
+
+- 完整 ID：`fed84db8ec4f838358ca07c5719578245f1f8bcc`
+- 作者时间：`2026-08-05T15:41:40+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:41+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 6d7bc820e5f3b83c84bd0691d10419fc00240d97)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/SourceControlWindows/Private/SourceControlWindows.cpp`
+
+## `c56b6c917cce` 修复GC时Mover崩溃
+
+- 完整 ID：`c56b6c917cce47f5d47e6c945f41fe28aa77faa8`
+- 作者时间：`2026-08-06T15:35:49+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:41+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 306825849bfa033737e24c573b2102af08cfe664)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MovementModeStateMachine.cpp`
+
+## `01d5c4789f76` Mover: 支持重置断线重连的remote input session
+
+- 完整 ID：`01d5c4789f766dbd8e0a15c1ed7167c84697819d`
+- 作者时间：`2026-08-11T13:47:53+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:41+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 530ab4b238973bd37afb140835d888418f767ed2)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/Backends/MoverNetworkPredictionLiaison.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/Backends/MoverNetworkPredictionLiaison.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionBuffer.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionWorldManager.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/Services/NetworkPredictionInstanceData.h`
+
+## `a3490deefa0f` 修复使用Iris后，GameplayTag同步后，GameplayTagEventMap被清空导致注册的事件不会执行，以及DS上移除Tag后，客户端没有正确移除的问题。
+
+- 完整 ID：`a3490deefa0fffa0be4bd7c7bbd262049c51be70`
+- 作者时间：`2026-08-11T18:00:41+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:42+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 951e31f2b8c1238b4ac66036df06cb478748ab74)
+```
+
+变更文件：
+
+- `Engine/Plugins/Runtime/GameplayAbilities/Source/GameplayAbilities/Public/Serialization/GameplayTagCountContainerNetSerializer.cpp`
+
+## `9252ea373bd4` 修复NetworkPrediction在固定帧插值时，如果客户端长时间未收包，就再也无法恢复插值到正确状态的问题
+
+- 完整 ID：`9252ea373bd46ded4832f0139358acb70afa56f3`
+- 作者时间：`2026-08-14T17:31:07+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:43+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit b596516f73494dbbf0161c985b2ff5f056df4fd4)
+```
+
+变更文件：
+
+- `Engine/Plugins/Runtime/NetworkPrediction/Config/DefaultNetworkPrediction.ini`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Private/NetworkPredictionWorldManager.cpp`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionSettings.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/Services/NetworkPredictionInstanceData.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/Services/NetworkPredictionService_Interpolate.inl`
+
+## `65e690b084f7` MoverActor Spwan时不贴地问题处理
+
+- 完整 ID：`65e690b084f72554aba7763b372fb1ff2c519a52`
+- 作者时间：`2026-08-21T22:35:42+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:44+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 264085b4748fb0655a80f828629df5ab80dd1319)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/DefaultMovementSet/Modes/FallingMode.cpp`
+
+## `01530eeb1e3e` [AIModule] Blackboard: 继承 Key 支持子级按名 override 默认值
+
+- 完整 ID：`01530eeb1e3ebeaf46cfa73b32dee6de4311afab`
+- 作者时间：`2026-08-28T11:35:40+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:45+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+- UBlackboardData: ParentKeyOverrides 存储；GetKey 按父链就近解析本地 override
+- 镜像回填 / 懒清理 / PostEditUndo 派生缓存重建
+- WITH_EDITOR 类型一致性守卫 + 类型变更 Prune 兜底
+- BehaviorTreeEditor: 三区(继承/重载/自有) Key 列表、跨资产视图刷新、
+  Override/Revert 共享助手命令、Details 状态横幅与放权表、
+  override 名册差分选择收口（含撤销路径）
+
+(cherry picked from commit 0a0121b8345bd582084683bde8ad90539f2a87b7)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/BehaviorTreeEditor/Private/BehaviorTreeEditor.cpp`
+- `Engine/Source/Editor/BehaviorTreeEditor/Private/BehaviorTreeEditorCommands.cpp`
+- `Engine/Source/Editor/BehaviorTreeEditor/Private/BehaviorTreeEditorCommands.h`
+- `Engine/Source/Editor/BehaviorTreeEditor/Private/DetailCustomizations/BlackboardDataDetails.cpp`
+- `Engine/Source/Editor/BehaviorTreeEditor/Private/DetailCustomizations/BlackboardDataDetails.h`
+- `Engine/Source/Editor/BehaviorTreeEditor/Private/SBehaviorTreeBlackboardEditor.cpp`
+- `Engine/Source/Editor/BehaviorTreeEditor/Private/SBehaviorTreeBlackboardEditor.h`
+- `Engine/Source/Editor/BehaviorTreeEditor/Private/SBehaviorTreeBlackboardView.cpp`
+- `Engine/Source/Editor/BehaviorTreeEditor/Private/SBehaviorTreeBlackboardView.h`
+- `Engine/Source/Editor/BehaviorTreeEditor/Public/BehaviorTreeEditor.h`
+- `Engine/Source/Runtime/AIModule/Classes/BehaviorTree/BlackboardData.h`
+- `Engine/Source/Runtime/AIModule/Private/BehaviorTree/BlackboardData.cpp`
+
+## `1f115b9be15d` [编辑器版本管理]将提交窗口中被删除的OFPA资产显示难以分辨的Hash文件名改为显示Actor Label
+
+- 完整 ID：`1f115b9be15d7673a9aa1f82e720ab6a723dc85e`
+- 作者时间：`2026-08-29T20:28:07+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:46+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 70aa8e6eb723094d18b9cf4618a832cffb11cf36)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/SourceControlEditorUtils/Private/SourceControlSubmitDisplayName.cpp`
+- `Engine/Source/Editor/SourceControlEditorUtils/Public/SourceControlSubmitDisplayName.h`
+- `Engine/Source/Editor/SourceControlWindows/Private/SSourceControlCommon.cpp`
+
+## `48da38709422` [WorldPartition]修复WP场景后新建或复制Actor并自动进入LocationVolume后的加载状态错误的问题
+
+- 完整 ID：`48da3870942240770b9e1fb723d9dc075ce1c284`
+- 作者时间：`2026-08-30T15:43:06+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:47+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 33d59060c0916f780ed119b607c3293fefccaba6)
+```
+
+变更文件：
+
+- `Engine/Source/Runtime/Engine/Private/WorldPartition/WorldPartition.cpp`
+- `Engine/Source/Runtime/Engine/Private/WorldPartition/WorldPartitionActorLoaderInterface.cpp`
+- `Engine/Source/Runtime/Engine/Public/WorldPartition/WorldPartition.h`
+- `Engine/Source/Runtime/Engine/Public/WorldPartition/WorldPartitionActorLoaderInterface.h`
+
+## `5b092ca9c33a` NPP支持缓存和获取最新一次收到的服务器的状态快照
+
+- 完整 ID：`5b092ca9c33ade13b22d9136151fd0c5f703a06b`
+- 作者时间：`2026-08-31T11:56:18+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:47+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 1ebb5c813f53f524cdc4bdbd33013284b0adbe11)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/Backends/MoverNetworkPredictionLiaison.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/Backends/MoverStandaloneLiaison.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/Backends/MoverBackendLiaison.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/Backends/MoverNetworkPredictionLiaison.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/Backends/MoverStandaloneLiaison.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionBuffer.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionProxy.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionSerialization.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionStateView.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionWorldManager.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/Services/NetworkPredictionInstanceData.h`
+
+## `82b633d7d1d8` 添加ClientSetReplicatedEventWithPayload，下行也带 payload参数
+
+- 完整 ID：`82b633d7d1d8ce9feff03c0eae152f4ce5d8e140`
+- 作者时间：`2026-08-31T14:47:07+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:48+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit f3a2afd875ad8ad12960540b5f87fcb89acd0210)
+```
+
+变更文件：
+
+- `Engine/Plugins/Runtime/GameplayAbilities/Source/GameplayAbilities/Private/AbilitySystemComponent_Abilities.cpp`
+- `Engine/Plugins/Runtime/GameplayAbilities/Source/GameplayAbilities/Public/AbilitySystemComponent.h`
+
+## `6ca21f262dff` [MultiUser优化]绕过MultiUser封装的版本管理逻辑，确保能正确迁出未修改或被删除的OFPA资产
+
+- 完整 ID：`6ca21f262dff2b522f027cecca15e3452ffe15f2`
+- 作者时间：`2026-09-01T21:49:52+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:48+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 4f5525eb910a5d235d397836a1c2acd32fcddef6)
+```
+
+变更文件：
+
+- `Engine/Source/Developer/SourceControl/Public/ISourceControlProvider.h`
+- `Engine/Source/Editor/UnrealEd/Private/FileHelpers.cpp`
+- `Engine/Source/Editor/UnrealEd/Public/FileHelpers.h`
+
+## `8c8b5022f6fc` NetworkPredictionComponent 只在客户端移动帧变化后才发包
+
+- 完整 ID：`8c8b5022f6fcbca794f9abaf19b608f05df0cf4f`
+- 作者时间：`2026-09-02T20:32:43+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:48+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 3a0f3e0bb60fd6b3db5076cf5c32b27587a32c04)
+```
+
+变更文件：
+
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Private/NetworkPredictionComponent.cpp`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionComponent.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionProxy.h`
+
+## `f571ca752bd2` 移动包对InputCmd中携带的Payload去重
+
+- 完整 ID：`f571ca752bd25965eb7dcd9a727633b09d3095ab`
+- 作者时间：`2026-09-02T21:31:59+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:49+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 2175c199022ce95c09ab3479804faaae69754d91)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoverInputPayloadMap.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoverTypes.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverInputPayloadMap.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverSimulationTypes.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverTypes.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionDriver.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionReplicationProxy.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionSerialization.h`
+
+## `00e9c43e8a38` [编辑器版本管理]缓存被删除的OFPA资产信息以在提交窗口中显示
+
+- 完整 ID：`00e9c43e8a385bb3ea424df2dcfd5067a173aed7`
+- 作者时间：`2026-09-03T15:10:12+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:49+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 25d76eabbb675413231772be44f51b52f25ac60a)
+```
+
+变更文件：
+
+- `Engine/Plugins/Developer/Sandbox/FileSandbox/Source/FileSandboxCore/Private/SourceControl/Proxy/SourceControlProviderProxyBase.h`
+- `Engine/Source/Editor/SourceControlEditorUtils/Private/SourceControlEditorUtilsModule.cpp`
+- `Engine/Source/Editor/SourceControlEditorUtils/Private/SourceControlSubmitDisplayName.cpp`
+- `Engine/Source/Editor/SourceControlEditorUtils/Public/SourceControlSubmitDisplayName.h`
+- `Engine/Source/Editor/SourceControlEditorUtils/SourceControlEditorUtils.Build.cs`
+- `Engine/Source/Editor/SourceControlWindows/Private/SSourceControlCommon.cpp`
+
+## `d83abddaa587` 3D UI has been fully rewritten, keeping component parameters unchanged. - Improved architecture - Reduced memory footprint - Faster hit-testing - Added caching optimization - Removed expensive MSAA/SSAA overhead
+
+- 完整 ID：`d83abddaa587d9b3d9dfd830b632b98ecc7e0867`
+- 作者时间：`2026-09-07T20:33:35+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:49+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 024acc508579b452cb5a8621afb973f8cbb10300)
+```
+
+变更文件：
+
+- `Engine/Shaders/Private/SlateMaskingShader.usf`
+- `Engine/Shaders/Private/SlateVertexShader.usf`
+- `Engine/Source/Editor/MaterialEditor/Private/MaterialStatsCommon.cpp`
+- `Engine/Source/Editor/UMGEditor/Private/Designer/SDesignerView.cpp`
+- `Engine/Source/Runtime/Slate/Private/Widgets/Layout/SConstraintCanvas3D.cpp`
+- `Engine/Source/Runtime/Slate/Private/Widgets/Notifications/SProgressBar.cpp`
+- `Engine/Source/Runtime/Slate/Public/Widgets/Layout/SConstraintCanvas3D.h`
+- `Engine/Source/Runtime/SlateCore/Private/Input/HittestGrid.cpp`
+- `Engine/Source/Runtime/SlateCore/Private/Rendering/DrawElementTypes.cpp`
+- `Engine/Source/Runtime/SlateCore/Private/Rendering/DrawElements.cpp`
+- `Engine/Source/Runtime/SlateCore/Private/Rendering/ElementBatcher.cpp`
+- `Engine/Source/Runtime/SlateCore/Private/Widgets/SWidget.cpp`
+- `Engine/Source/Runtime/SlateCore/Public/FastUpdate/WidgetProxy.h`
+- `Engine/Source/Runtime/SlateCore/Public/Input/HittestGrid.h`
+- `Engine/Source/Runtime/SlateCore/Public/Layout/Clipping.h`
+- `Engine/Source/Runtime/SlateCore/Public/Rendering/DrawElementCoreTypes.h`
+- `Engine/Source/Runtime/SlateCore/Public/Rendering/DrawElementTypes.h`
+- `Engine/Source/Runtime/SlateCore/Public/Rendering/DrawElements.h`
+- `Engine/Source/Runtime/SlateCore/Public/Rendering/SlateRenderBatch.h`
+- `Engine/Source/Runtime/SlateCore/Public/Types/PaintArgs.h`
+- `Engine/Source/Runtime/SlateCore/Public/Widgets/SWidget.h`
+- `Engine/Source/Runtime/SlateRHIRenderer/Private/Slate3DRenderer.cpp`
+- `Engine/Source/Runtime/SlateRHIRenderer/Private/SlateMaterialShader.cpp`
+- `Engine/Source/Runtime/SlateRHIRenderer/Private/SlateMaterialShader.h`
+- `Engine/Source/Runtime/SlateRHIRenderer/Private/SlatePostProcessor.h`
+- `Engine/Source/Runtime/SlateRHIRenderer/Private/SlateRHIRenderer.cpp`
+- `Engine/Source/Runtime/SlateRHIRenderer/Private/SlateRHIRenderer.h`
+- `Engine/Source/Runtime/SlateRHIRenderer/Private/SlateRHIRenderingPolicy.cpp`
+- `Engine/Source/Runtime/SlateRHIRenderer/Private/SlateRHIRenderingPolicy.h`
+- `Engine/Source/Runtime/SlateRHIRenderer/Private/SlateShaders.h`
+- `Engine/Source/Runtime/UMG/Private/Components/CanvasPanel3D.cpp`
+- `Engine/Source/Runtime/UMG/Private/Components/Widget.cpp`
+- `Engine/Source/Runtime/UMG/Public/Components/CanvasPanel3D.h`
+- `Engine/Source/Runtime/UMG/Public/Components/Widget.h`
+
+## `3b404fb9a87d` [编辑器版本管理]提交窗口中的File Validation信息允许折叠
+
+- 完整 ID：`3b404fb9a87dad89431359e0723748d63fb821b7`
+- 作者时间：`2026-09-07T11:32:34+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:50+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 6ca6a9c4c86de4bcf619e6a692ca05b9052b3c76)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/SourceControlWindows/Private/SSourceControlSubmit.cpp`
+
+## `092c85cdbaf7` [MultiUser优化]优化MultiUser会话中的SVN版本管理性能
+
+- 完整 ID：`092c85cdbaf7f60d0d37e0ba4765d6adc6699586`
+- 作者时间：`2026-09-07T17:49:39+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:50+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit a656d0b274ef8a847b349095703794b5dfd2218f)
+```
+
+变更文件：
+
+- `Engine/Plugins/Developer/Sandbox/FileSandbox/Source/FileSandboxCore/Private/Sandbox/Persist/PersistUtils.cpp`
+- `Engine/Plugins/Developer/Sandbox/FileSandbox/Source/FileSandboxCore/Private/Sandbox/Persist/PersistUtils.h`
+- `Engine/Plugins/Developer/Sandbox/FileSandbox/Source/FileSandboxCore/Private/Sandbox/Platform/SandboxPlatformFile.cpp`
+- `Engine/Plugins/Developer/Sandbox/FileSandbox/Source/FileSandboxCore/Public/Types/Sandbox/PersistArgs.h`
+
+## `03bdbea059b1` [LandscapeEditor]WP场景下创建地形时支持将自动创建的LocationVolume移出地形，同时修复Proxy与父Landscape之间TargetLayer信息不同步的问题
+
+- 完整 ID：`03bdbea059b1df812ce43de45c6668fd78874596`
+- 作者时间：`2026-09-11T11:00:34+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:50+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 09737f90a646d54ab65a733ad2ed95ca9db09b44)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/LandscapeEditor/Private/LandscapeEditorDetailCustomization_ImportExport.cpp`
+- `Engine/Source/Editor/LandscapeEditor/Private/LandscapeEditorDetailCustomization_NewLandscape.cpp`
+- `Engine/Source/Editor/LandscapeEditor/Private/LandscapeEditorDetailCustomization_NewLandscape.h`
+- `Engine/Source/Editor/LandscapeEditor/Private/LandscapeRegionUtils.cpp`
+- `Engine/Source/Editor/LandscapeEditor/Private/LandscapeRegionUtils.h`
+- `Engine/Source/Editor/LandscapeEditor/Public/LandscapeEditorObject.h`
+
+## `252317328b39` [LandscapeEditor]WP场景内创建地形时允许配置自动创建的LocationVolume缩放比例
+
+- 完整 ID：`252317328b39600d1f676a715f4e081467d4fafe`
+- 作者时间：`2026-09-11T16:31:54+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:50+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 7838e931ea8e185fddb11c571d4da28e59859853)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/LandscapeEditor/Private/LandscapeEditorDetailCustomization_NewLandscape.cpp`
+- `Engine/Source/Editor/LandscapeEditor/Private/LandscapeEditorDetailCustomization_NewLandscape.h`
+- `Engine/Source/Editor/LandscapeEditor/Private/LandscapeRegionUtils.cpp`
+- `Engine/Source/Editor/LandscapeEditor/Private/LandscapeRegionUtils.h`
+- `Engine/Source/Editor/LandscapeEditor/Public/LandscapeEditorObject.h`
+
+## `f598b6d9741d` Implement 3D UI viewport transform gizmos, and add touch mode support for buttons and checkboxes.
+
+- 完整 ID：`f598b6d9741d9b4ea905ed2eaeb68e54496e18da`
+- 作者时间：`2026-09-17T17:29:56+08:00`
+- 当前分支提交时间：`2026-10-09T11:48:52+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit dd1e929a4d461e81a18c17fa956d5cb69c715888)
+```
+
+变更文件：
+
+- `Engine/Source/Editor/UMGEditor/Private/Designer/FCanvas3DGizmo.cpp`
+- `Engine/Source/Editor/UMGEditor/Private/Designer/FCanvas3DGizmo.h`
+- `Engine/Source/Editor/UMGEditor/Private/Designer/SDesignerView.cpp`
+- `Engine/Source/Editor/UMGEditor/Public/Designer/SDesignerView.h`
+- `Engine/Source/Runtime/Slate/Private/Widgets/Input/SButton.cpp`
+- `Engine/Source/Runtime/Slate/Private/Widgets/Input/SCheckBox.cpp`
+- `Engine/Source/Runtime/Slate/Private/Widgets/Layout/SConstraintCanvas3D.cpp`
+- `Engine/Source/Runtime/Slate/Public/Widgets/Layout/SConstraintCanvas3D.h`
+- `Engine/Source/Runtime/SlateCore/Private/Input/HittestGrid.cpp`
+- `Engine/Source/Runtime/SlateCore/Private/Widgets/SWidget.cpp`
+- `Engine/Source/Runtime/SlateCore/Public/Input/HittestGrid.h`
+- `Engine/Source/Runtime/SlateCore/Public/Widgets/SWidget.h`
+- `Engine/Source/Runtime/UMG/Public/Components/CanvasPanel3D.h`
+
+## `64ed6397fb0f` FMoverDefaultSyncState插值修改，Teleport时，从Teleport目标位置到当次Tick最终位置之间做插值
+
+- 完整 ID：`64ed6397fb0f5bf839149eca48cc47a5dcd0470d`
+- 作者时间：`2026-09-17T18:14:39+08:00`
+- 当前分支提交时间：`2026-10-10T17:28:00+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit fe8d0690c8e31e5a9816e5c0cd3c9b1ad9b0fbdb)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/DefaultMovementSet/InstantMovementEffects/BasicInstantMovementEffects.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/KinematicActorSimulation.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoverDataModelTypes.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverDataModelTypes.h`
+
+## `478784500255` LayeredMove结束速度处理
+
+- 完整 ID：`4787845002552e6eb3b68fb12b744bc7343f7ba1`
+- 作者时间：`2026-09-21T19:41:30+08:00`
+- 当前分支提交时间：`2026-10-10T17:28:00+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit f47b31ecc638cc5bd0aa87c6cd3287eaf462778f)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/ChaosMover/Source/ChaosMover/Private/ChaosMoverStateMachine.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/LayeredMove.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MovementModeStateMachine.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoverDataModelTypes.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/LayeredMove.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverDataModelTypes.h`
+
+## `0f79d7ef9dbf` [NPP]添加纠错平滑插值
+
+- 完整 ID：`0f79d7ef9dbfaf9a63ae7e8a2d775ecf25efb924`
+- 作者时间：`2026-09-29T11:52:58+08:00`
+- 当前分支提交时间：`2026-10-10T17:36:27+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 446f4e1af773970c77eeec286f85fde2331561ed)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/Backends/MoverNetworkPredictionLiaison.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoverDataModelTypes.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoverTypes.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/Backends/MoverNetworkPredictionLiaison.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverDataModelTypes.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverSimulationTypes.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverTypes.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionDriver.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionSettings.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionWorldManager.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/Services/NetworkPredictionService_Smooth.inl`
+
+## `8b79f5a44ece` NetworkPrediction: 为 NPP 和 Mover 接入 NxLog
+
+- 完整 ID：`8b79f5a44ece07fe04c3a8417da78e91ea0c09d0`
+- 作者时间：`2026-09-29T11:54:19+08:00`
+- 当前分支提交时间：`2026-10-10T17:36:27+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+- 为 Mover 模拟、LayeredMove 生命周期、纠正和 NetworkPrediction 输入接收添加日志。
+- 公共模板通过 NetworkPrediction 导出的日志入口调用，NxLog 保持私有模块依赖。
+- 合并编译修复和日志分类声明整理，去掉临时的 NetworkPredictionLogPrivate.h。
+
+Squashed commits:
+- 4d94e00521924a5ba1b51d2c07333f2da4864b32: NPP和Mover添加NxLog
+- 6834c9622a92fdef67bb17fec7e4a6df1ea4962e: [NPP]修复编译错误
+- 85f30f50bb0ab7bc77bb22b922a40accaa2a38ee: [NPP]公共模板不直接依赖 NxLog
+- 23e12554e452415a4bcc74bb268e2a16e9218f7f: [NPP]公共模板不直接依赖 NxLog
+
+(cherry picked from commit 05ac60bfeb4b9fe1d41c20afd80879a8f1185270)
+(cherry picked from commit 296ad6f6d1224c8819e69594c0d6c097df276c4f)
+(cherry picked from commit 67c27ac94e44e459c2ffb2394263ab3795e2ac84)
+(cherry picked from commit 3069b3b66acc99ab964d80abe979a97ba4103714)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/Mover/Mover.uplugin`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Mover.Build.cs`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/Backends/MoverNetworkPredictionLiaison.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/LayeredMove.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoveLibrary/MovementUtils.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MovementModeStateMachine.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MovementModifier.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoverComponent.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoverDataModelTypes.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoverSimulationTypes.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoverTypes.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/LayeredMove.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverLog.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoverSimulationTypes.h`
+- `Engine/Plugins/Runtime/GameplayAbilities/Source/GameplayAbilities/Public/GameplayAbilitySpecHandle.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/NetworkPrediction.uplugin`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/NetworkPrediction.Build.cs`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Private/NetworkPredictionLog.cpp`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Private/NetworkPredictionSerialization.cpp`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionDriver.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionLog.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/NetworkPredictionSerialization.h`
+- `Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Public/Services/NetworkPredictionService_Input.inl`
+
+## `e95a3c4f3903` [GAS]修复预测的GameplayTags修改被服务器变量同步覆盖的问题
+
+- 完整 ID：`e95a3c4f3903b9e5ffc8ab6d6af931b1dc533524`
+- 作者时间：`2026-09-29T17:16:26+08:00`
+- 当前分支提交时间：`2026-10-10T17:36:27+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit 855a25e066b85ccad61a7ddb5bd66a9a9a5573f4)
+```
+
+变更文件：
+
+- `Engine/Plugins/Runtime/GameplayAbilities/Source/GameplayAbilities/Private/Abilities/GameplayAbility.cpp`
+- `Engine/Plugins/Runtime/GameplayAbilities/Source/GameplayAbilities/Public/Abilities/GameplayAbility.h`
+- `Engine/Plugins/Runtime/GameplayAbilities/Source/GameplayAbilities/Public/Serialization/GameplayTagCountContainerNetSerializer.cpp`
+
+## `12b8739d548f` Mover轨迹线新增底部连线，支持修改记录时长
+
+- 完整 ID：`12b8739d548f3123dee912bd0d50e13973d668ac`
+- 作者时间：`2026-10-10T19:28:11+08:00`
+- 当前分支提交时间：`2026-10-12T15:26:49+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+提交补充说明：
+
+```text
+(cherry picked from commit cc32ed4ceff0d55db76b843488036febc6fcc0ec)
+```
+
+变更文件：
+
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/Debug/MoverDebugComponent.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/Debug/MoverDebugComponent.h`
+
+## `f6232ad11f58` MovementMixer新增仅覆盖竖直方向速度类型
+
+- 完整 ID：`f6232ad11f5873069555b3721493c459d9d00afe`
+- 作者时间：`2026-10-16T10:49:43+08:00`
+- 当前分支提交时间：`2026-10-19T16:01:08+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+变更文件：
+
+- `Engine/Plugins/Experimental/ChaosMover/Source/ChaosMover/Private/ChaosMoverStateMachine.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/LayeredMoveGroup.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoveLibrary/MovementMixer.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MovementModeStateMachine.cpp`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/LayeredMoveGroup.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoveLibrary/MovementMixer.h`
+- `Engine/Plugins/Experimental/Mover/Source/Mover/Public/MoveLibrary/MovementUtilsTypes.h`
+
+## `b06bf9f9a20f` UGameplayCameraComponent导出供项目继承拓展
+
+- 完整 ID：`b06bf9f9a20f9507502bfc3bf15b130c72026366`
+- 作者时间：`2026-10-19T16:12:29+08:00`
+- 当前分支提交时间：`2026-10-19T16:12:29+08:00`
+- 状态：历史提交与文件列表已确认；编译/运行/资产验证未由本索引声明。
+
+变更文件：
+
+- `Engine/Plugins/Cameras/GameplayCameras/Source/GameplayCameras/Public/GameFramework/GameplayCameraComponent.h`
+

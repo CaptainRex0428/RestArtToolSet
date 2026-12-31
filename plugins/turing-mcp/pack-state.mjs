@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {inventory,text} from './installed.mjs'
-import {featurePackages,bundleDirections,directionSkill,skillIds,packSelection,designMethods} from './project-policy.mjs'
+import {featurePackages,bundleDirections,directionSkill,skillIds,packSelection,technicalArtSkills,designMethods} from './project-policy.mjs'
 
 const legacy3D=['turing-three-d','turing-garment','turing-unreal','turing-game-dev','three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check']
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
@@ -19,6 +19,8 @@ export function describeFeatures(dir,id,version,building=false){
     const kept=active.filter(name=>name!=='turing-game-dev')
     return {status:'partial',active:kept,pending:skillIds(id).filter(name=>!kept.includes(name))}
   }
+  // 0.2 did not ship the technical art helpers. Updating the manager alone must not invalidate it.
+  if(id==='turing-three-d'&&/^0\.2\.\d+$/.test(version))pending.push(...technicalArtSkills)
   const directions=[...bundleDirections[id]]
   // Development 0.1.x was published before the engine slot existed.
   if(id==='turing-development'&&/^0\.1\.\d+$/.test(version)&&doc.slots?.length===4){

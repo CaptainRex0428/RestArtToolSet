@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import os from 'node:os'
+import {approvedItems,describeFeatures} from '../plugins/turing-sync/pack-state.mjs'
 import {fileURLToPath} from 'node:url'
 import {inspectGlb} from '../plugins/turing-three-d/skills/three-d-export-check/scripts/check-glb.mjs'
 import {buildIndex,matchRefs} from '../plugins/turing-sync/skill-index.mjs'
@@ -10,6 +12,27 @@ import {packSelection,skillIds} from '../plugins/turing-sync/project-policy.mjs'
 
 const dir = fileURLToPath(new URL('../plugins/turing-three-d/', import.meta.url))
 const script = path.join(dir, 'skills/three-d-export-check/scripts/check-glb.mjs')
+
+test('0.2 keeps its seven helpers and a previous whole-package assignment grants no new TA skill',t=>{
+  const id='turing-three-d',version='0.2.1'
+  const skills=['turing-three-d','turing-garment','turing-unreal','three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check']
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'three-d-old-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true,maxRetries:4}))
+  const write=(file,value)=>{
+    fs.mkdirSync(path.dirname(file),{recursive:true})
+    fs.writeFileSync(file,JSON.stringify(value))
+  }
+  write(path.join(root,'pack.json'),{...JSON.parse(fs.readFileSync(path.join(dir,'pack.json'))),skills,version})
+  write(path.join(root,'.codex-plugin/plugin.json'),{name:id,version,skills:'./skills/'})
+  write(path.join(root,'skill-index.json'),{schema:1,pluginId:id,version,skills:skills.map(skillId=>({skillId}))})
+  for(const key of skills)write(path.join(root,'skills',key,'SKILL.md'),key)
+  const old=describeFeatures(root,id,version)
+  assert.deepEqual(old.active,skills)
+  assert.ok(old.pending.includes('toon-sdf-normal-baker')&&old.pending.includes('turingta-payload'))
+  const project={packages:[id],items:[]}
+  assert.deepEqual(approvedItems(project,id).sort(),[...skills].sort())
+  assert.deepEqual(approvedItems({...project,packages:[],items:['skill:turingta-payload'],approvedSkills:{[id]:['turingta-payload']}},id),['turingta-payload'])
+})
 
 // One indexed triangle. Scene graph contains two occurrences of the same mesh.
 function fixture(edit = () => {}) {
@@ -59,13 +82,13 @@ test('Gamer owns the gameplay method without inheriting a legacy 3D selection', 
   assert.doesNotMatch(entry,/pluginId=turing-three-d/)
 })
 
-test('3D pack provides seven independently selectable skills and only the requested reading path', () => {
+test('3D pack provides twenty-one independently selectable skills and only the requested reading path', () => {
   const pack = JSON.parse(fs.readFileSync(path.join(dir,'pack.json'),'utf8'))
   assert.equal(pack.id,'turing-three-d')
   assert.deepEqual(pack.skills,skillIds(pack.id).filter(id=>!pack.slots.some(s=>s.skillId===id&&s.status==='pending')))
   assert.deepEqual(pack.tools,['f3d','blender','blender-mcp'])
   const index = buildIndex(dir)
-  assert.equal(index.skills.length,7)
+  assert.equal(index.skills.length,21)
   for (const skill of index.skills) {
     assert.ok(skill.files.length >= 3)
     const files = fs.readdirSync(path.join(dir,'skills',skill.skillId),{

@@ -1,0 +1,242 @@
+
+===== skills/ta-rex/references/history/report-2026-10-29.md =====
+# 2026-10-29 全工作区经验同步报告
+
+本轮依据Rex明确授权，读取本工程关联的全部可达本地聊天与工程/Git证据，补齐TA-Rex 1.0中的定向会话采集。结果入口为[全项目经验总览](../experience/project-experience-overview.md)；实际主题、用户纠正、失败与回滚保留在各专题，通用工作流见[同步规范](../synchronization.md)。
+
+## 固定快照与全量覆盖
+
+| 范围 | 冻结语义复核基线 |
+|---|---:|
+| 候选JSONL来源 | 898 |
+| 入选来源 / 唯一线程 | 171 / 167 |
+| 用户 / 子agent / 未声明source | 24 / 141 / 2 |
+| 排除的无关聊天 | 727 |
+| 主来源字节 / 行 | 1,319,054,296 / 98,363 |
+| 可见用户/助手消息 / 工具记录 | 3,183 / 36,799 |
+| 另行完整解析的仓库副本 | 4份，427,077,860字节 |
+| 指定8线程缺失 / 引用闭包缺失 / 解析错误 | 0 / 0 / 0 |
+
+四份副本与主来源字节不同，但可见消息的role+原文SHA序列等价，已证明没有被丢弃的独有可见工程正文。正文按真实cwd、turn_context、项目保存来源、显式线程和引用闭包归属；通用环境注入列出的路径不算工程归属依据。全部原始会话、投影、工具索引和完整Git图只在本地，不进入插件ZIP。
+
+冻结统计保存在[snapshot-2026-10-29.json](snapshot-2026-10-29.json)。后续实际`ta_rex.py sync --full` CLI复验仍为167线程/171来源，活跃任务增长后变成1,323,693,765主字节、99,202行、3,187条可见消息、37,093工具记录，解析/指定缺失仍为0。两套统计各有时间边界；不反复追读当前任务来制造永不完成的同步。扫描器2.3后续补齐缓存、引用副本、worktree与同名来源完整性，仅跑隔离场景，不把2.1真实采集数字伪装成2.3再次全扫。
+
+## 语义审读与主题归属
+
+| 批次 | 线程数 | 正文阅读与输出 |
+|---|---:|---|
+| 早期 | 30 | [Toon、黑AO、回滚、SDK/UBA、原生Hair方案](../experience/workspace-history-early.md) |
+| Eye与工具 | 69 | [Eye算法、资产与构建工具](../experience/workspace-history-eye-tools.md) |
+| 后期 | 50 | [Skin/SSS/高光、Eye/HairCard、法线与自阴影演进](../experience/workspace-history-late.md) |
+| 用户指定核心A | 3 | [Eye、HairCard、Skin](../experience/core-plans-a.md) |
+| 用户指定核心B | 3 | [共享管线、Head法线、构建事故](../experience/core-plans-b.md) |
+| 用户指定角色/元数据 | 2 | [自阴影排除、Translation](../experience/core-character-material.md) |
+| 本轮任务/文档及继承记录 | 10 | 下表分类；与既有自阴影档案、1.0分发证据和本轮维护过程对应 |
+| 合计 | 167 | 每个ID唯一归属，完整表与机器清单一致 |
+
+三个历史批次读取所有真实用户/助手可见工程正文，包括过程更新、用户反例、撤销、回滚和最终答复。完全相同的继承正文按SHA复用阅读；环境、插件推荐目录、角色指南导入、审批镜像作为上下文分类，不当作新需求或成功执行。两条早期请求只有大段导入材料而没有助手结果；一条内部审批镜像不代表独立开发；两条后期线程没有可见正文，均明确列示。
+
+本轮任务类10线程也读完可见正文并复用完全相同的继承内容；其中两个保留早前自阴影文档任务的继承历史，不是新增渲染功能。本轮产生的内部交接摘要属于维护来源，不能覆盖用户原始纠正；例如交接中曾把新Eye问题暂称EYE-006，正式记录已纠正为EYE-007，旧FakeHighlight的EYE-006保留。
+
+机器完整解析不等于模型逐字读过全部工具/图片。关键构建、资产、失败与Git结果按需要回查原记录；未重新查看所有历史图片、所有工具输出、生产资产内存或每个上游源码patch。本轮没有启动Editor、构建UE或运行游戏测试。
+
+## 本轮主要经验修订
+
+1. 当前ToonPayload替代旧sidecar、HairCard 20-byte与完整Direct单次遮蔽；旧scatter-only tooltip保留为已知漂移。
+2. Skin黑AO为那次视觉差异的用户最终根因；多轮Profile/Hair复制/双法线和旧多灯Key/Fill重构已回退。独立TS-001/TS-002源码缺陷不随之关闭。
+3. Eye与Skin保留完整美术合同：UV/坐标/色彩、独立RGB阴影、fake highlight与native specular分工、实际输入/旧preview覆盖事故、内存保存与独立磁盘回读。Eye新的lit压暗与PixelDepth极性漂移单列，不用旧验收覆盖。
+4. Skin白环没有在旧线程确定根因；0.65背光层、四区域摆动和TransmissionPathValue直加均被用户撤销。资产持久化失败必须独立进程回读确认。
+5. 自阴影最终采用材质receiver stencil+Owner身份+外部map，VSM合成后替换；暂存区旧payload和全局关闭dynamic shadow均已退役。独立Actor互投影保留用户确认，Nanite caster与receiver支持分开。
+6. 构建经验补齐SDK/gitdeps精确恢复、cherry-pick前置、BuildId、模块真实依赖，以及0-action/UHT/TU/shader/链接/退出/视觉验收的不同证据。
+7. 后续“同步”自动执行工作区全发现、SHA增量完整读取、Git三套diff及源码复核、经验/状态更新、版本化打包和关联工程基线升级。原始对话保留本地，项目scope不固化进未来项目默认配置。
+
+## Git与当前工程改动
+
+完整范围见[Git同步记录](../experience/git-sync-ledger.md)。引擎598,589条与NextGame1,974条全部refs可达紧凑commit图已采集；近期first-parent文件历史、status、staged/unstaged/HEAD→worktree完整diff与安全未跟踪文本均保留。逐主题源码审阅与这些机器索引分开，不把几十万上游commit视作Rex个人开发。
+
+当前引擎HEAD `6a67ef6880d966f513b937709123d12a1349b829`，UE5.8.3；NextGame HEAD `74006d1b2b002529b8a2736eb30cb567360cda08`。ue5launcher是非Git目录，现时磁盘版本5.8.0，不用历史5.7.3运行日志覆盖。最终引擎diff已完整读取，自阴影29源文件与知识规则改动分别归属；没有stage/reset/commit或修改业务实现。
+
+## 持续维护与分发边界
+
+TA-Rex技能、项目agent、两工程AGENTS与项目scope共同保留以后“同步”的行为。新项目从空scope示例开始；不要求存在本工程8个旧UUID。扫描返回`evidence-collected`只是采集阶段，语义整理、现行状态和包更新仍须继续。
+
+1.1增加扫描投影/副本缓存哈希、重复用户消息保护与旧包基线升级。扫描器2.3还覆盖副本独有引用的递归闭包、引用线程全部副本、已发现worktree的独立diff、同名仓库唯一目录和副本错误上报。隔离验证覆盖篡改/缺失、活动快照边界、完整包安装/重装、用户修改零覆盖、AGENTS保留与分离引擎的二次打包。实际结果以宿主工程`TA-Rex/verification/1.1.0`报告和正式ZIP旁置SHA为准；不把1.0旧结果当1.1当前字节验证。
+
+## 逐线程覆盖清单
+
+`可见`计数含初始化、子agent继承与审批记录，不能等同独立需求数。`源行`为冻结JSONL物理行；精确来源SHA在冻结JSON，工具证据复核范围在主题正文。以下清单由冻结集合生成，并逐ID核对批次覆盖表。
+
+<!-- GENERATED-THREAD-COVERAGE -->
+
+| 线程 | 来源 | 可见 | 源行 | 阅读分类 / 主题归属 |
+|---|---|---:|---:|---|
+| [019f3ba7-578b-7a11-b000-7461deb6f865](codex://threads/019f3ba7-578b-7a11-b000-7461deb6f865) | None | 3 | 14 | [请求已审/导入背景，无执行](../experience/workspace-history-early.md) |
+| [019f3ba9-3a33-7c12-8eb7-3203519b6223](codex://threads/019f3ba9-3a33-7c12-8eb7-3203519b6223) | None | 3 | 12 | [请求已审/导入背景，无执行](../experience/workspace-history-early.md) |
+| [019fefeb-15de-7cd2-830b-fcbe186bc25e](codex://threads/019fefeb-15de-7cd2-830b-fcbe186bc25e) | user | 234 | 1990 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [019ff49d-1ab2-7523-8b21-073ea88914a4](codex://threads/019ff49d-1ab2-7523-8b21-073ea88914a4) | user | 5 | 45 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [019ff9f2-9891-77d3-a39f-f923d569aa1e](codex://threads/019ff9f2-9891-77d3-a39f-f923d569aa1e) | user | 69 | 789 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a01431-8512-7181-9dc7-9f627bfb2a31](codex://threads/01a01431-8512-7181-9dc7-9f627bfb2a31) | user | 226 | 5548 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a01432-dde9-7a80-be9c-5d9108d835d4](codex://threads/01a01432-dde9-7a80-be9c-5d9108d835d4) | subagent | 25 | 83 | [审批镜像分类，无独立开发](../experience/workspace-history-early.md) |
+| [01a01d3d-6e7d-7661-a479-33de92811d51](codex://threads/01a01d3d-6e7d-7661-a479-33de92811d51) | user | 5 | 37 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a0377c-544c-7043-ab80-86ef65158025](codex://threads/01a0377c-544c-7043-ab80-86ef65158025) | user | 77 | 1528 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a03785-e7bc-7571-b41a-90d94167dcc6](codex://threads/01a03785-e7bc-7571-b41a-90d94167dcc6) | subagent | 6 | 153 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a037b3-77e7-7d21-8d98-7d464a59e28f](codex://threads/01a037b3-77e7-7d21-8d98-7d464a59e28f) | subagent | 4 | 94 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a037b4-f0df-7f03-a2d6-77298ea15bc3](codex://threads/01a037b4-f0df-7f03-a2d6-77298ea15bc3) | subagent | 3 | 165 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a037ef-0e00-7803-a354-011891f26360](codex://threads/01a037ef-0e00-7803-a354-011891f26360) | subagent | 6 | 405 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a037ef-2517-78b0-b1c4-946b1b974015](codex://threads/01a037ef-2517-78b0-b1c4-946b1b974015) | subagent | 5 | 46 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a037f4-6302-7b43-bc28-37469a3097fe](codex://threads/01a037f4-6302-7b43-bc28-37469a3097fe) | subagent | 7 | 96 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a037fa-0309-7443-80c8-e09ba5a2a8d5](codex://threads/01a037fa-0309-7443-80c8-e09ba5a2a8d5) | subagent | 7 | 182 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a037fa-20de-7a70-8fb8-7334e4318df6](codex://threads/01a037fa-20de-7a70-8fb8-7334e4318df6) | subagent | 4 | 181 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a03c8b-8c06-7d93-9a5f-b54624230776](codex://threads/01a03c8b-8c06-7d93-9a5f-b54624230776) | user | 14 | 1016 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a03c8c-fc01-7c30-8390-1a57cff13ef2](codex://threads/01a03c8c-fc01-7c30-8390-1a57cff13ef2) | subagent | 6 | 862 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a03c8d-0cf6-76e1-a02f-976dfa1c7427](codex://threads/01a03c8d-0cf6-76e1-a02f-976dfa1c7427) | subagent | 5 | 711 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a03c8d-2304-7c61-a718-298255c52092](codex://threads/01a03c8d-2304-7c61-a718-298255c52092) | subagent | 5 | 632 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a03c8d-a0eb-7450-a3b9-15a6bc711598](codex://threads/01a03c8d-a0eb-7450-a3b9-15a6bc711598) | user | 11 | 471 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a03c8e-6f2c-7111-9c3f-6eddfb2e0443](codex://threads/01a03c8e-6f2c-7111-9c3f-6eddfb2e0443) | subagent | 8 | 137 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a03c8e-7c3b-7de2-9823-9b427ab1337f](codex://threads/01a03c8e-7c3b-7de2-9823-9b427ab1337f) | subagent | 5 | 218 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a03c8e-8821-7302-aa0f-2808fbc930a2](codex://threads/01a03c8e-8821-7302-aa0f-2808fbc930a2) | subagent | 5 | 662 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a03c96-6c15-74b2-8e15-cb0b71e6867c](codex://threads/01a03c96-6c15-74b2-8e15-cb0b71e6867c) | subagent | 5 | 270 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a03c96-d355-7bb3-bb4c-7a1615a4f84c](codex://threads/01a03c96-d355-7bb3-bb4c-7a1615a4f84c) | subagent | 7 | 233 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a03cc4-4084-78b0-b29e-08af810a527b](codex://threads/01a03cc4-4084-78b0-b29e-08af810a527b) | subagent | 7 | 233 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a03cc4-5b26-7a62-b7b2-5fc4d2d6f8fc](codex://threads/01a03cc4-5b26-7a62-b7b2-5fc4d2d6f8fc) | subagent | 5 | 395 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a03cc4-7376-7ef0-86a0-c29677695f4b](codex://threads/01a03cc4-7376-7ef0-86a0-c29677695f4b) | subagent | 5 | 414 | [完整可见工程正文已审/同文复用](../experience/workspace-history-early.md) |
+| [01a05bad-f23d-7c30-9290-ae84664c29f9](codex://threads/01a05bad-f23d-7c30-9290-ae84664c29f9) | user | 446 | 15154 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a05bb0-2c2a-7be0-89b4-e4123fe5b63d](codex://threads/01a05bb0-2c2a-7be0-89b4-e4123fe5b63d) | subagent | 6 | 326 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a05bb0-4803-7982-8b7e-74548847d45b](codex://threads/01a05bb0-4803-7982-8b7e-74548847d45b) | subagent | 9 | 470 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a05bb0-6f67-7822-8e3b-82948d64f4fa](codex://threads/01a05bb0-6f67-7822-8e3b-82948d64f4fa) | subagent | 16 | 894 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a05bdf-26ca-7b03-b9d3-0f7447bc3cfc](codex://threads/01a05bdf-26ca-7b03-b9d3-0f7447bc3cfc) | subagent | 10 | 408 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a05bdf-40f9-7462-bec0-7d5789af3b17](codex://threads/01a05bdf-40f9-7462-bec0-7d5789af3b17) | subagent | 11 | 480 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a05bee-bf85-7da1-8f24-1d50bd79ac36](codex://threads/01a05bee-bf85-7da1-8f24-1d50bd79ac36) | user | 102 | 1279 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a05bef-188b-7b52-a9a4-95bb873fd5c9](codex://threads/01a05bef-188b-7b52-a9a4-95bb873fd5c9) | subagent | 8 | 248 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a05bef-25f0-7050-bf32-8ec64df0c0bb](codex://threads/01a05bef-25f0-7050-bf32-8ec64df0c0bb) | subagent | 8 | 208 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a05bef-3774-7c80-91f9-7923194bea53](codex://threads/01a05bef-3774-7c80-91f9-7923194bea53) | subagent | 9 | 614 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a06152-17aa-70a2-9991-d96ec62cccab](codex://threads/01a06152-17aa-70a2-9991-d96ec62cccab) | subagent | 4 | 179 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a06152-53ae-7300-ac1c-1f79fbc5bea2](codex://threads/01a06152-53ae-7300-ac1c-1f79fbc5bea2) | subagent | 2 | 131 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a06152-972a-7f12-8771-edf4f58f6d50](codex://threads/01a06152-972a-7f12-8771-edf4f58f6d50) | subagent | 3 | 177 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a0616a-cf06-78e1-b237-042c9ca79565](codex://threads/01a0616a-cf06-78e1-b237-042c9ca79565) | subagent | 7 | 193 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a0616a-e3fb-72b1-acc6-811e5af276d2](codex://threads/01a0616a-e3fb-72b1-acc6-811e5af276d2) | subagent | 7 | 153 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a0616a-f522-76d1-b2c9-0c66cd7f6434](codex://threads/01a0616a-f522-76d1-b2c9-0c66cd7f6434) | subagent | 14 | 622 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a06193-d066-7640-8d67-f522da8dc069](codex://threads/01a06193-d066-7640-8d67-f522da8dc069) | subagent | 14 | 604 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a06193-fa14-7432-90c6-174b210ee256](codex://threads/01a06193-fa14-7432-90c6-174b210ee256) | subagent | 10 | 307 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a06661-1e2c-7972-9074-430813b70dec](codex://threads/01a06661-1e2c-7972-9074-430813b70dec) | subagent | 5 | 79 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a06a21-9bad-7c92-a343-20c3449dcb8e](codex://threads/01a06a21-9bad-7c92-a343-20c3449dcb8e) | subagent | 10 | 120 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a06a40-7964-7550-b942-30ae854c1a89](codex://threads/01a06a40-7964-7550-b942-30ae854c1a89) | subagent | 11 | 156 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a06a53-4741-7091-9560-472e5a956ab6](codex://threads/01a06a53-4741-7091-9560-472e5a956ab6) | subagent | 5 | 152 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a06baf-7dd0-7030-8dc8-6f6ecabbfa58](codex://threads/01a06baf-7dd0-7030-8dc8-6f6ecabbfa58) | subagent | 5 | 210 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a06baf-8f01-7790-a1c0-0d9ef3e3e653](codex://threads/01a06baf-8f01-7790-a1c0-0d9ef3e3e653) | subagent | 7 | 276 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07a7b-606f-7022-82fa-9e384be1084c](codex://threads/01a07a7b-606f-7022-82fa-9e384be1084c) | subagent | 7 | 113 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07a84-33e6-7f61-ac80-f0e7f47c3791](codex://threads/01a07a84-33e6-7f61-ac80-f0e7f47c3791) | subagent | 3 | 155 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07a84-4540-7243-9fd7-4a15145b25e6](codex://threads/01a07a84-4540-7243-9fd7-4a15145b25e6) | subagent | 5 | 277 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07a85-52e3-71d2-a569-0f38a469e694](codex://threads/01a07a85-52e3-71d2-a569-0f38a469e694) | subagent | 4 | 97 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07a9a-cebd-74f0-95bb-dc7d73aabe3a](codex://threads/01a07a9a-cebd-74f0-95bb-dc7d73aabe3a) | subagent | 6 | 40 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07ac8-6162-7c83-82ff-9d9589acb02c](codex://threads/01a07ac8-6162-7c83-82ff-9d9589acb02c) | subagent | 7 | 69 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07add-24bd-7d20-9f08-4412ca6d4f5a](codex://threads/01a07add-24bd-7d20-9f08-4412ca6d4f5a) | subagent | 7 | 49 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07ae0-f67e-7600-b943-63f38a475c72](codex://threads/01a07ae0-f67e-7600-b943-63f38a475c72) | subagent | 12 | 81 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07af5-7238-7d53-9612-d180722ffb84](codex://threads/01a07af5-7238-7d53-9612-d180722ffb84) | subagent | 2 | 28 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07b15-2447-7c20-9015-f4bb1a7d9ab9](codex://threads/01a07b15-2447-7c20-9015-f4bb1a7d9ab9) | subagent | 3 | 91 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07b1c-4369-7732-ad96-d72859708397](codex://threads/01a07b1c-4369-7732-ad96-d72859708397) | subagent | 5 | 56 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07b20-a644-7b93-a9c5-cf64a7f7feed](codex://threads/01a07b20-a644-7b93-a9c5-cf64a7f7feed) | subagent | 8 | 83 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07b2b-2b87-7a72-8458-7435ab0f42ed](codex://threads/01a07b2b-2b87-7a72-8458-7435ab0f42ed) | subagent | 10 | 167 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07b49-7e4f-7a33-b794-1e911d756bb8](codex://threads/01a07b49-7e4f-7a33-b794-1e911d756bb8) | subagent | 4 | 145 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07f8b-3344-75a2-8b17-2eb3bc25ffd2](codex://threads/01a07f8b-3344-75a2-8b17-2eb3bc25ffd2) | subagent | 7 | 42 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07f90-2a65-7fa0-a790-e10e140670fe](codex://threads/01a07f90-2a65-7fa0-a790-e10e140670fe) | subagent | 9 | 65 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07f93-2b08-7071-bec8-5a15fd435477](codex://threads/01a07f93-2b08-7071-bec8-5a15fd435477) | subagent | 2 | 22 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07f97-0e59-76c0-adf6-c8e19ef644a2](codex://threads/01a07f97-0e59-76c0-adf6-c8e19ef644a2) | subagent | 13 | 78 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07fa3-ac35-7d92-afd7-8b3cf524457d](codex://threads/01a07fa3-ac35-7d92-afd7-8b3cf524457d) | subagent | 4 | 170 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07ff5-829c-7920-8534-8224326f9c26](codex://threads/01a07ff5-829c-7920-8534-8224326f9c26) | subagent | 11 | 230 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a07ffa-8216-7253-859a-6de76cd508a6](codex://threads/01a07ffa-8216-7253-859a-6de76cd508a6) | subagent | 9 | 167 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08016-a283-7d33-ba11-b0c4cb8bbaf6](codex://threads/01a08016-a283-7d33-ba11-b0c4cb8bbaf6) | subagent | 4 | 193 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08021-2b32-7f02-831d-935ef79cf9c4](codex://threads/01a08021-2b32-7f02-831d-935ef79cf9c4) | subagent | 7 | 230 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08045-ecce-7443-96af-84a67552408a](codex://threads/01a08045-ecce-7443-96af-84a67552408a) | subagent | 7 | 58 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a0804e-3aae-7e11-ba48-996e73038f9f](codex://threads/01a0804e-3aae-7e11-ba48-996e73038f9f) | subagent | 10 | 252 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08064-a5aa-7063-999e-81b7cb7ee187](codex://threads/01a08064-a5aa-7063-999e-81b7cb7ee187) | subagent | 8 | 379 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a0856d-34b4-7673-b10b-a5356f293b8e](codex://threads/01a0856d-34b4-7673-b10b-a5356f293b8e) | subagent | 2 | 140 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08579-f410-7601-8836-6ce58e246485](codex://threads/01a08579-f410-7601-8836-6ce58e246485) | subagent | 3 | 265 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a0857a-205c-70f3-be5b-d87ea4ae223d](codex://threads/01a0857a-205c-70f3-be5b-d87ea4ae223d) | subagent | 5 | 234 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08a28-1304-76e0-9ce0-012352a9a651](codex://threads/01a08a28-1304-76e0-9ce0-012352a9a651) | subagent | 4 | 189 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08a28-6bcb-7cf2-bc23-55c85579fa23](codex://threads/01a08a28-6bcb-7cf2-bc23-55c85579fa23) | subagent | 4 | 115 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08a55-b73b-7c82-bbfc-2a548c145676](codex://threads/01a08a55-b73b-7c82-bbfc-2a548c145676) | subagent | 5 | 167 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08a56-3541-73d3-91f8-60616d99b45e](codex://threads/01a08a56-3541-73d3-91f8-60616d99b45e) | subagent | 5 | 135 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08a6d-d271-7bb1-a16c-4d6faf294105](codex://threads/01a08a6d-d271-7bb1-a16c-4d6faf294105) | subagent | 7 | 248 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08a6e-67ce-7673-9215-61ba9e1dad6c](codex://threads/01a08a6e-67ce-7673-9215-61ba9e1dad6c) | subagent | 7 | 185 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08a6e-8d1d-7791-8b6b-ecde8d702035](codex://threads/01a08a6e-8d1d-7791-8b6b-ecde8d702035) | subagent | 7 | 168 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08a9e-92ea-7523-a6f5-a78eb7e37fb7](codex://threads/01a08a9e-92ea-7523-a6f5-a78eb7e37fb7) | subagent | 8 | 421 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08aa0-1428-7aa2-8e50-b1723493bbd3](codex://threads/01a08aa0-1428-7aa2-8e50-b1723493bbd3) | subagent | 5 | 379 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08aab-b634-7921-8fef-602699416ed6](codex://threads/01a08aab-b634-7921-8fef-602699416ed6) | subagent | 5 | 313 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08e8f-b26c-7853-8e7c-6948b18e3aff](codex://threads/01a08e8f-b26c-7853-8e7c-6948b18e3aff) | subagent | 7 | 178 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08e8f-e31f-72d3-afbd-5cee4f6c44a5](codex://threads/01a08e8f-e31f-72d3-afbd-5cee4f6c44a5) | subagent | 7 | 164 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08e90-3672-7a21-8f7b-7dbdf6b2add5](codex://threads/01a08e90-3672-7a21-8f7b-7dbdf6b2add5) | subagent | 7 | 128 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08e9e-ad35-7ad3-9e3f-0b84e6629f97](codex://threads/01a08e9e-ad35-7ad3-9e3f-0b84e6629f97) | subagent | 4 | 135 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08f7c-ca09-72f1-9bd5-290896df228b](codex://threads/01a08f7c-ca09-72f1-9bd5-290896df228b) | subagent | 10 | 221 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a08f7c-dfae-7be1-9498-3e09b2d8ce6c](codex://threads/01a08f7c-dfae-7be1-9498-3e09b2d8ce6c) | subagent | 10 | 159 | [完整可见工程正文已审/同文复用](../experience/workspace-history-eye-tools.md) |
+| [01a09ed4-feb6-7cd2-83f7-72bc5b48dd2e](codex://threads/01a09ed4-feb6-7cd2-83f7-72bc5b48dd2e) | user | 227 | 7474 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a09ed6-2188-7213-9fb1-c9ebcc876ab6](codex://threads/01a09ed6-2188-7213-9fb1-c9ebcc876ab6) | subagent | 6 | 283 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a09ed6-3eec-7381-9b42-f1ec1adca25d](codex://threads/01a09ed6-3eec-7381-9b42-f1ec1adca25d) | subagent | 11 | 606 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a09ed6-51f6-70c2-851a-da247dc10086](codex://threads/01a09ed6-51f6-70c2-851a-da247dc10086) | subagent | 5 | 288 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a09eef-3a0c-7e02-bfdd-77c2b5d5e089](codex://threads/01a09eef-3a0c-7e02-bfdd-77c2b5d5e089) | subagent | 4 | 753 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a09eef-4fee-7731-ab30-0ac6305f2e51](codex://threads/01a09eef-4fee-7731-ab30-0ac6305f2e51) | subagent | 5 | 582 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a09eef-62c4-7d00-9def-4df350f1cfaf](codex://threads/01a09eef-62c4-7d00-9def-4df350f1cfaf) | subagent | 6 | 594 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a09f0d-da4d-75f1-98e3-64c7558abf0f](codex://threads/01a09f0d-da4d-75f1-98e3-64c7558abf0f) | subagent | 8 | 749 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a09f0e-116f-72a3-a980-390901b12796](codex://threads/01a09f0e-116f-72a3-a980-390901b12796) | subagent | 10 | 546 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a09f0e-cb38-76f0-8f57-435138eb9230](codex://threads/01a09f0e-cb38-76f0-8f57-435138eb9230) | subagent | 8 | 862 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a09f23-20b0-7bf0-843e-3824d0d49216](codex://threads/01a09f23-20b0-7bf0-843e-3824d0d49216) | subagent | 6 | 362 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a09f27-9173-7870-8505-d23303bbfb81](codex://threads/01a09f27-9173-7870-8505-d23303bbfb81) | subagent | 3 | 276 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a09f38-1735-71e3-83e4-801b6b309f5d](codex://threads/01a09f38-1735-71e3-83e4-801b6b309f5d) | subagent | 1 | 386 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a09f45-0dd1-7a70-be65-c1ed1d9c0e34](codex://threads/01a09f45-0dd1-7a70-be65-c1ed1d9c0e34) | subagent | 5 | 170 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a0b38a-aa1a-7111-bddd-92d8428408ca](codex://threads/01a0b38a-aa1a-7111-bddd-92d8428408ca) | user | 43 | 1559 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a0b38c-9e9e-78b3-985b-33839f2151cd](codex://threads/01a0b38c-9e9e-78b3-985b-33839f2151cd) | subagent | 11 | 550 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a0b38d-3165-7630-9dc4-1faa05cbe35d](codex://threads/01a0b38d-3165-7630-9dc4-1faa05cbe35d) | subagent | 13 | 879 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a0c26e-f59b-7a02-8f98-76b9a2790eb1](codex://threads/01a0c26e-f59b-7a02-8f98-76b9a2790eb1) | user | 12 | 322 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a0c270-d66c-79f3-be22-24aa9a08ee23](codex://threads/01a0c270-d66c-79f3-be22-24aa9a08ee23) | subagent | 4 | 227 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a0c270-ec30-72a3-ae62-244476a698d5](codex://threads/01a0c270-ec30-72a3-ae62-244476a698d5) | subagent | 3 | 208 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a0c271-c878-7073-8ee3-f4005958701d](codex://threads/01a0c271-c878-7073-8ee3-f4005958701d) | subagent | 4 | 203 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a0c28d-a8ac-7783-b1bb-29279c6283f3](codex://threads/01a0c28d-a8ac-7783-b1bb-29279c6283f3) | subagent | 8 | 426 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a0c2af-effe-7d62-b5da-a36d37164032](codex://threads/01a0c2af-effe-7d62-b5da-a36d37164032) | subagent | 5 | 86 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a0c2fc-96cc-7270-8446-c22a87121bd0](codex://threads/01a0c2fc-96cc-7270-8446-c22a87121bd0) | user | 17 | 198 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a0c309-cb14-7050-9253-cc746955f37e](codex://threads/01a0c309-cb14-7050-9253-cc746955f37e) | user | 15 | 241 | [完整可见工程正文已审/同文复用](../experience/core-plans-a.md) |
+| [01a0c30a-7930-7870-a52f-716991d6edae](codex://threads/01a0c30a-7930-7870-a52f-716991d6edae) | user | 265 | 5677 | [完整可见工程正文已审/同文复用](../experience/core-plans-a.md) |
+| [01a0c30b-65d7-7580-a70f-6e213c07a237](codex://threads/01a0c30b-65d7-7580-a70f-6e213c07a237) | user | 114 | 2507 | [完整可见工程正文已审/同文复用](../experience/core-plans-a.md) |
+| [01a0c30b-c7cc-7631-adb6-4d4233bc6880](codex://threads/01a0c30b-c7cc-7631-adb6-4d4233bc6880) | user | 14 | 272 | [完整可见工程正文已审/同文复用](../experience/core-plans-b.md) |
+| [01a0c865-8899-7003-bfa0-cf9b89686615](codex://threads/01a0c865-8899-7003-bfa0-cf9b89686615) | user | 8 | 165 | [完整可见工程正文已审/同文复用](../experience/core-plans-b.md) |
+| [01a0c868-4380-71e1-a0dc-acfaafdb234d](codex://threads/01a0c868-4380-71e1-a0dc-acfaafdb234d) | user | 50 | 742 | [完整可见工程正文已审/同文复用](../experience/core-plans-b.md) |
+| [01a0ccd5-9b4f-7223-8ecf-7c448f2001f2](codex://threads/01a0ccd5-9b4f-7223-8ecf-7c448f2001f2) | user | 127 | 2611 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a133f8-ad7a-7ae0-a582-0d9c48a5eb59](codex://threads/01a133f8-ad7a-7ae0-a582-0d9c48a5eb59) | user | 22 | 756 | [完整可见工程正文已审/同文复用](../experience/core-character-material.md) |
+| [01a133fb-d73e-7b02-a642-12a29a0a7c64](codex://threads/01a133fb-d73e-7b02-a642-12a29a0a7c64) | subagent | 3 | 139 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a133fe-7404-71e3-a372-d540d4e5ef57](codex://threads/01a133fe-7404-71e3-a372-d540d4e5ef57) | subagent | 3 | 66 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a13401-3b40-7382-aa86-b1c0330853e8](codex://threads/01a13401-3b40-7382-aa86-b1c0330853e8) | subagent | 4 | 457 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a13438-c8a4-7e42-84cf-c99fe7d65b8b](codex://threads/01a13438-c8a4-7e42-84cf-c99fe7d65b8b) | subagent | 8 | 207 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a13439-4081-7860-bf39-072a7019e827](codex://threads/01a13439-4081-7860-bf39-072a7019e827) | subagent | 7 | 273 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a13439-7b6a-7b23-8cbe-efc81c4b2f1f](codex://threads/01a13439-7b6a-7b23-8cbe-efc81c4b2f1f) | subagent | 5 | 126 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a143c4-aced-7521-bf48-bb872931dd99](codex://threads/01a143c4-aced-7521-bf48-bb872931dd99) | user | 96 | 4765 | [完整可见工程正文已审/同文复用](../experience/core-character-material.md) |
+| [01a143c5-9119-7841-9118-777ddf929b24](codex://threads/01a143c5-9119-7841-9118-777ddf929b24) | subagent | 5 | 687 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a143d0-4cbc-7dc3-ac8c-46bf6286bee5](codex://threads/01a143d0-4cbc-7dc3-ac8c-46bf6286bee5) | subagent | 3 | 320 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a143d2-b2dc-74d2-848e-93bb17274fc5](codex://threads/01a143d2-b2dc-74d2-848e-93bb17274fc5) | subagent | 0 | 224 | [无可见正文](../experience/workspace-history-late.md) |
+| [01a143e3-507d-7373-91e4-ff5f25ab7c67](codex://threads/01a143e3-507d-7373-91e4-ff5f25ab7c67) | subagent | 0 | 181 | [无可见正文](../experience/workspace-history-late.md) |
+| [01a14484-cbb5-7342-b69f-09c23c4009fd](codex://threads/01a14484-cbb5-7342-b69f-09c23c4009fd) | subagent | 6 | 252 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a14493-98dc-7492-891a-60c16c1ea87b](codex://threads/01a14493-98dc-7492-891a-60c16c1ea87b) | subagent | 1 | 639 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a14493-b591-7fb0-aa04-1d4f2a54fcfc](codex://threads/01a14493-b591-7fb0-aa04-1d4f2a54fcfc) | subagent | 2 | 570 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a14493-ca55-7741-b1bc-7024056e018c](codex://threads/01a14493-ca55-7741-b1bc-7024056e018c) | subagent | 2 | 762 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a144ac-04f8-7e60-9b80-f082be73bc8b](codex://threads/01a144ac-04f8-7e60-9b80-f082be73bc8b) | subagent | 3 | 449 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a144ac-0e74-7f02-824b-7d5612d2b614](codex://threads/01a144ac-0e74-7f02-824b-7d5612d2b614) | subagent | 1 | 591 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a1625d-615b-7810-9d36-70414184ce9e](codex://threads/01a1625d-615b-7810-9d36-70414184ce9e) | subagent | 7 | 379 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a1625d-a78f-7400-beb3-b34156526b6a](codex://threads/01a1625d-a78f-7400-beb3-b34156526b6a) | subagent | 8 | 561 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a1625d-cc48-7f60-9c75-ac6c7c7ac6c0](codex://threads/01a1625d-cc48-7f60-9c75-ac6c7c7ac6c0) | subagent | 8 | 652 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a1627a-5054-7550-b1a9-a7afcd62d0f6](codex://threads/01a1627a-5054-7550-b1a9-a7afcd62d0f6) | subagent | 2 | 48 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a1627c-18cd-7a53-8e55-dc603b806e80](codex://threads/01a1627c-18cd-7a53-8e55-dc603b806e80) | subagent | 1 | 142 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a1627c-4ce2-7c22-aa9e-ffdb9b31b2e1](codex://threads/01a1627c-4ce2-7c22-aa9e-ffdb9b31b2e1) | subagent | 1 | 127 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a16799-45c0-7cb2-8fe8-e813e65d02ec](codex://threads/01a16799-45c0-7cb2-8fe8-e813e65d02ec) | subagent | 16 | 698 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a167a2-1c5d-7a20-b7ab-02e346d9b0b1](codex://threads/01a167a2-1c5d-7a20-b7ab-02e346d9b0b1) | subagent | 2 | 248 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a167a7-21d6-79d0-ba06-3725f40b7e9d](codex://threads/01a167a7-21d6-79d0-ba06-3725f40b7e9d) | subagent | 6 | 235 | [完整可见工程正文已审/同文复用](../experience/workspace-history-late.md) |
+| [01a18367-4d50-7202-83b2-11ad5e27bcf0](codex://threads/01a18367-4d50-7202-83b2-11ad5e27bcf0) | user | 16 | 826 | [当前用户任务冻结快照；持续同步授权与1.0交付](report-2026-10-29.md) |
+| [01a18368-64c2-7ce0-858f-5763cd5b7647](codex://threads/01a18368-64c2-7ce0-858f-5763cd5b7647) | subagent | 33 | 488 | [自阴影架构文档；继承角色线程与交叉审阅](report-2026-10-29.md) |
+| [01a18369-0b3d-7840-8772-b5a63a2dc261](codex://threads/01a18369-0b3d-7840-8772-b5a63a2dc261) | subagent | 33 | 513 | [材质/Owner契约文档；继承内容与交叉审阅](report-2026-10-29.md) |
+| [01a1836e-68b5-7141-9057-20e3a81b457f](codex://threads/01a1836e-68b5-7141-9057-20e3a81b457f) | subagent | 7 | 603 | [渲染经验、分发审查及skill试运行](report-2026-10-29.md) |
+| [01a18370-6348-7021-99d0-14e0223f28b0](codex://threads/01a18370-6348-7021-99d0-14e0223f28b0) | subagent | 6 | 466 | [交互/网络/项目实践盘点](report-2026-10-29.md) |
+| [01a18370-f275-7a70-8582-261d2d7cadc7](codex://threads/01a18370-f275-7a70-8582-261d2d7cadc7) | subagent | 6 | 497 | [工具/agents盘点与独立分发审查](report-2026-10-29.md) |
+| [01a18385-6408-7582-bbcd-89742afbe14e](codex://threads/01a18385-6408-7582-bbcd-89742afbe14e) | subagent | 2 | 82 | [自阴影档案与D-029知识同步](report-2026-10-29.md) |
+| [01a183fe-9961-70c1-b5be-93d2aa0827c1](codex://threads/01a183fe-9961-70c1-b5be-93d2aa0827c1) | subagent | 16 | 387 | [本轮scanner任务快照；重复继承正文复用](report-2026-10-29.md) |
+| [01a183fe-dd7a-7901-9a09-ffc903a2c56d](codex://threads/01a183fe-dd7a-7901-9a09-ffc903a2c56d) | subagent | 16 | 412 | [本轮核心A与Eye批次任务快照/交接](report-2026-10-29.md) |
+| [01a183ff-0bbb-71c2-89c2-765356ec1d24](codex://threads/01a183ff-0bbb-71c2-89c2-765356ec1d24) | subagent | 16 | 388 | [本轮核心B与早期批次任务快照/交接](report-2026-10-29.md) |
+
+完整机器覆盖记录：[semantic-coverage-2026-10-29.json](semantic-coverage-2026-10-29.json)。所有167个ID唯一分配，三批文档逐ID存在检查通过；消息数合计3,183，指定8线程均有独立专题。
+

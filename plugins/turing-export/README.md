@@ -1,4 +1,4 @@
-# Turing Export 0.1.1
+# Turing Export 0.1.2
 
 选择已发布的技能和智能体，生成只含一个新插件的本地 Codex 市场 ZIP。只写入当前项目的 `turing-exports`。原始技能、角色和项目配置保持不变。接收方无需安装 Turing 系列插件。
 
@@ -61,3 +61,9 @@ codex plugin list --marketplace mesh-lab-local --json
 | EXPORT_STALE_PREVIEW、STALE_AUTHORIZATION | 重新核对范围后生成新预览。 |
 | EXPORT_EXISTS、EXPORT_UNSAFE_OUTPUT | 改用新版本或检查输出目录中是否有链接或嵌套的其他项目。 |
 | EXPORT_RECIPE_UNAVAILABLE | 确认在生成方案的同一个项目和目录中，并使用完整的旧版本号。 |
+
+## 技术美术资料
+
+Baker 与通用 TA 方法可以独立分享。接收方按自己的项目权限阅读，角色渲染方案只保留编号、资源目录和核对方法。附件需要另外取得。保持只读角色的限制。
+
+材质写入、引擎开发、历史、恢复和角色装配依赖原项目、工程路径或源档案。独立导出清单会在 omissions 里标为 PROJECT_BOUND。它们和对应的装配 Agent 在完整 3D 包中使用。涉及工程的备份与恢复请核对 turingta-recovery 的范围，避免把项目快照放进独立分享包。

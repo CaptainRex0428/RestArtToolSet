@@ -1,0 +1,550 @@
+
+===== skills/toon-development/references/toon-eye-porting.md =====
+# ToonEye A：跨项目迁移、排障和验收
+
+入口：[方案总览](toon-eye-substrate.md)。此页是迁移计划与已知失败经验，不代表已在其他项目验证。
+
+## 1. 先选择迁移范围
+
+| 范围 | 可复用内容 | 必须补齐 |
+|---|---|---|
+| 仅作者层 + 原生 SimpleClearCoat | 纹理/UV/折射/阴影/手绘合成 | 目标素材、空间标定、Custom 接口；没有独立 authored direct 替换 |
+| ToonEye 基本渲染 | 节点、Slab 身份、authored Specular、WS base/detail | 引擎 compiler、存储、预算、direct/env、明确降级 |
+| ToonEye + Profile/GI | 逐资产控制、统一 kind、ToonPayload | CPU/GPU atlas、BasePass payload、各 GI consumer、平台宏 |
+| 自阴影排除/发影 | 另一个可选工程功能 | 材质筛选、Primitive/Owner、RDG、shadow-map 投影和独立预算 |
+
+这几个层级不能通过复制节点名自动获得。用户选择不同技术方案时可只迁移合适部分；不要因为本工程有全套共享管线，就把无关发影系统强制带到新项目。
+
+## 2. 建立目标差异清单
+
+记录 UE 版本/commit、分支、RHI/平台、Substrate adaptive/blendable、compiler Legacy/MIR、材质质量、最大字节/closure 预算、Forward/Deferred/Mobile、Lumen/Card/HWRT、RT/PT、normal space、单位、shader mount、目标资产与 MI。
+
+本文源码档案绑定 UE5.8.4 及当前 fork，补丁是**历史开发提交**，不是从干净上游一键部署的完整 patch series。部分提交引入的旧 feature/shadow 绕过已被后续提交替换。按职责重建或逐 hunk 审查，不能批量 cherry-pick 后宣称等价。
+
+## 3. 建议移植顺序
+
+### P0：冻结原生对照
+
+先保留原生 SimpleClearCoat 和 PBR/NPR 原图；固定机位、曝光、单一白灯、目标 mesh/UV。保持其他角色材质不动，准备回退点。新项目不继承原工程具体 default/override。
+
+### P1：仅迁作者层
+
+1. 注册 shader mount，迁移 EyeNPR 及必要 helper/include。
+2. 标定 UV01↔centered↔折射轴；验证正视偏移零点、侧视方向与左右镜像。
+3. 迁线性 Attr/Mask 和颜色素材，逐层关到中性，按顺序开折射、内光/Glow、IrisShadow、EyeShadow、倒影/表面光。
+4. 对原生 coat 的颜色入口编译和场景验证；明确还没有 independent direct Specular。
+
+### P2：建立独立节点的等价基线
+
+从目标版本 SimpleClearCoat 复制接口/公式的最小分支，保留共用基础设施；增加 Eye 身份、分类/混合/DBuffer/debug/采样/PT 路由。初版在相同数值下应与原生对照一致。历史 mode/PT ID 先查目标是否占用，不能直接插固定数值。
+
+### P3：迁 authored RGB
+
+节点输入 -> MaterialCompiler/translator 与 MIR -> setter -> scratch -> budget -> export -> unpack -> direct 最终赋值覆盖，同步落地；把 max(nonnegative) 与 HDR 编码保留。确认不是额外叠加物理高光，不把 F0 当 authored RGB。
+
+同时说明 fully-simplified/legacy/混合路径丢哪些字段。最初可使用目标项目的显式默认，但若使用本文 per-asset Profile 版本，必须实现图集链，不能保留未绑定读取。
+
+### P4：WS base normal 与 TS detail
+
+新增 pin、名称/类型/材质信息、Legacy/MIR 共享算法；先中性 detail 验证“直接替换”，再上细节验证 tangent handedness。现有 shader shared basis 可复用，不为 pin 盲加另一个 payload。BottomNormal 的双链差异单列，不把此项替换完成当 coat 二法线也完成。
+
+### P5：Profile、payload 与间接消费者
+
+Profile CPU 资产 -> ID -> atlas layout/upload -> shader getter；之后迁 ToonLumenNormal 输出 -> BasePass payload -> pack/unpack/预算 -> Env/Lumen 显式注入。删除旧 sidecar 不只是删文件，也包括资源创建、pass、uniform 绑定、renderer plumbing 与消费端。Medium quality/alternate composite 是独立回归路径。
+
+### P6：可选真实阴影方案
+
+只在目标需要时按 D-029 专题迁移，不恢复旧无条件 Skin/Eye bypass。区分排除同组投影与保留外部阴影，确认 Owner/attachment 身份、Nanite/caster/receiver、VSM 后替换时序、接收材质开关和预算。当前 HairShadowPairContext 主灯例外属于后续在研工作，不自动套给所有 Eye。
+
+### P7：匹配构建、接线、保存、运行
+
+按目标规则正常构建加载反射；真实资产接独立 Specular 与 Base Custom Normal；分别验证 source/preview、磁盘持久化及场景。需要编译/运行时另按目标项目授权，本轮未执行这些步骤。
+
+## 4. 必须保留的失败经验
+
+| 事故 | 错误做法/原因 | 正确处理 |
+|---|---|---|
+| EYE-MIG-001 槽位偷换 | 新增 Custom 输入失败后复用/重命名 ScleraColor | 恢复原色/GUID/连接；独立 EyeShadowColor，逐项核对调用 ABI |
+| EYE-MIG-002 标量吞颜色 | helper/接收变量仍 float | 返回、接收、形参和乘法全链 float3，含退化尺寸分支 |
+| EYE-MIG-003 把 WS 替换误作 TS 叠加 | 外部 Custom 接 Normal 后声称原生功能已完成 | 新原生 Base Custom Normal pin；Normal 专门保留 TS detail |
+| EYE-MIG-004 反射未加载 | TU/UHT 构建过，但 Editor 仍旧 pin | 先保护未存盘内容，正常构建/加载新模块，再接线验收 |
+| EYE-MIG-005 预览掩盖 fallback | 只看预览，LumenCard 生成调用旧 ABI | 查首条错误和生成 HLSL，核对所有 producer，不盲删 DDC |
+| EYE-MIG-006 同名误补丁 | 匹配更早 ClearCoat.Normal 字段 | 按具体类/函数定位，审相邻 BSDF 差异 |
+| EYE-MIG-007 轴/度量错误 | 复制旧 zx/yz、SDF 反向/双倍单位补偿 | 明确数据极性、范围、矩阵约定和实际返回值 |
+| EYE-MIG-008 零支持域 | 纹理 G 全 1 却用于径向窗口，强度再大仍无光 | 拆乘数，查真实通道范围和交集；不是无限增加 intensity |
+| EYE-MIG-009 逐像素剪切 | 外光用每像素视向做非线性 boost/bend | 仅该层改统一视轴并限位；不牵动全部相机偏移 helper |
+| EYE-MIG-010 历史验收误覆盖 | 用 9 月眼球过暗已解决关闭 10 月眼白任务 | 问题/场景/版本分别登记，EYE-007 保持开放 |
+| EYE-MIG-011 改系数替代诊断 | 看见 0.2 就断定是主因 | 它是作者颜色/Specular 分离设计；先测贡献再改方案 |
+| EYE-MIG-012 搬回撤回层 | 恢复整份旧备份顺带复活 SurfaceReflection | 按单层撤销并保用户其他改动，保留现行 SurfaceHighlight |
+
+这些是本项目经历或静态复核，不把历史助手“完成”回执当永久证据。“旧 DLL”曾被过早确认为 ABI 根因；后续时间证据不足，确定的是生成调用与定义失配，模块/缓存来源需另查。
+
+## 5. 迁移验收矩阵
+
+下表为建议待执行验收，不是本轮新增/运行测试。
+
+| 层级 | 输入/对照 | 可观察通过条件 |
+|---|---|---|
+| 节点 | 新 ToonEye 类，旧 ClearCoat 对照 | 10 pin 或目标明确版本合同，普通 ClearCoat 未改变 |
+| compiler | 同图分别 Legacy/MIR | 声明/调用一致，含 LumenCard，不发生 Default Material fallback |
+| normal | base=Nv；明显不同 WS base；neutral/非零 detail | 替换语义成立、镜像 handedness 正确、无重复空间转换 |
+| 存储 | 非灰 HDR RGB、多个 Profile、payload 权重/region | pack/unpack 误差在目标编码预期内、无地址串读 |
+| 预算 | 多 closure、参数混合、低预算强制简化 | 明确降级而非随机字段污染/越界 |
+| direct | 单灯、多灯、Rect/方向/点、暗面与全遮挡 | RGB 按灯累加，最低 NoL 不绕过 shadow/灯可见性 |
+| diffuse/coat | coat=0/1、不同 F0/粗糙度 | 能区分作者层与 throughput，保持原生对照预期 |
+| operator | Eye+Eye 与 Eye+非 Eye，Vertical/Weight/Select | 身份/字段遵守明确混合合同 |
+| Env/GI | ReflectionEnv、AmbientCubemap、Card、SPG/其它 GI | 分别符合其矩阵，不将某路近似当全通路同效 |
+| RT/PT | 开关/单次 hit、PT Sample/Eval/PDF/AOV | 明确缺失字段，PT 数值一致性需专项验证 |
+| 资产 | source、真实 preview、MI override、磁盘重读 | 新参数独立、双向连接和 GUID 保留、只保存目标包 |
+| 平台 | Deferred/Forward/Mobile、质量/RHI | 分别记录支持/降级和实测，不继承桌面单图验收 |
+| 成本 | 相同机位材质/显存/GPU 时间对照 | 测量实际 closure/bytes/pass 代价，不从代码行数估性能 |
+
+## 6. EYE-007：眼白 Lit 压暗隔离计划
+
+状态：**待验证，不是已查明唯一根因**。作者阴影、标准 diffuse、NoL、coat、能量和曝光串联存在是源码事实；是否异常由实际数据确定。Lit 与 Unlit 本来不是相同方程。
+
+### 固定基线 B0
+
+记录 master/MI、所有参数、灯类型/物理单位强度、变换、曝光/色调映射、GI/AO、真实阴影策略、normal 来源及截图。固定同一镜头和曝光，用单个白灯建立可读正面受光。不要规定“强度 1”却不写单位。观察眼白中心、眼白上缘、虹膜中心三个区域，尽可能取线性 HDR 读数而非只测 tone-mapped 截图。
+
+### 从同一 B0 分支，每次只动一项
+
+| 编号 | 仅改变 | 判断范围 |
+|---|---|---|
+| S1 | EyeShadowIntensity=0 | 消除作者整体 RGB 乘色贡献 |
+| S2 | EyeShadowColor=白色 | 核对颜色乘子，与 S1 中性结果对照 |
+| C1 | ClearCoatCoverage=0 | 隔离 coat 路径；不能直接认定全是有色 absorption |
+| N1 | Base Custom Normal=VertexNormalWS，neutral detail | 看基础法线/NoL；不要零向量代替有效方向 |
+| N2 | 保持当前 base，仅 detail=neutral | 拆开 base 与细节贡献 |
+| L1 | 相同白灯逐步转向眼球正面 | 看 NoL 与 Sclera 几何遮罩、曝光保持不变 |
+| V1 | 当前灯的真实阴影可见度做中性对照 | 区分 shadow-map/contact 等来源；记录实际支持路径 |
+| G1 | GI/AO 分别单独关 | 排查间接或遮蔽，而非继续怪 direct |
+| A1 | 作者输出诊断视图/可视化 | 判断色值在哪一层已变暗；不改 ScleraColor 来掩盖 |
+
+必要时在 S1 分支再做 C1/N1，标为 S1+C1 等交互实验，不能同名混用累积与独立结果。coat=0 会改变多项层间响应；M=0 时 `ToonEyeTransmittance=1`，此时不能把恢复亮度直接全归因有色吸收。若参数改变只表明有贡献，不等于已证实该机制不正确。
+
+### 停止猜测的验收标准
+
+取得实际资产读回，至少复现 B0 和一组可逆单变量对照，找到对应源码层的数值变化，并在恢复原值后恢复现象。再决定是参数/接线修复、受光模型变更或作者层改设计。未完成前不关 EYE-007，不改 0.2、不偷改眼白颜色、不重存全项目。
+
+## 7. 分发与新工程启动
+
+TA-Rex 包携带本文、源码定位、专项快照和历史 patch；不携生产 `.uasset`、原始个人聊天、DDC、二进制或凭据。遵守 UE 源码许可及美术素材授权，不把档案声称为可公开分发的独立开源引擎。
+
+新项目先安装知识/agent，核对文档和 source manifest，再按需要迁移引擎功能及素材。安装知识包、引擎补丁应用、Editor 编译、资产接通和画面验收是五个独立状态。所有项目路径由目标参数解析，不保留原开发机绝对路径作为执行默认值。
+
+
+===== skills/toon-development/references/toon-hair-card.md =====
+# ToonHairCard：Hair BSDF 等价起点
+
+2026-11-17后续：最新 [ToonHair方案A专题](toonhair-substrate/README.md) 已按当前源码详细整理。此前“完整Direct乘NormalVisibility”“Env受该权重影响”等仅属于对应历史，当前分量重组、AO和TRT保留以新专题为准；旧阴影插件已退役，原生管线保留。
+
+2026-11-17 更新：当前UE5.8.4；整个 Toon NPR/PBR 系统、源码与迁移边界见 [角色渲染开发档案](toon-npr-pbr/README.md)。以下各日期保留历史状态，最新发影已有实现；本轮只静态复核，不新增渲染验收。
+
+2026-10-29 阴影策略更新：本文 2026-09 的 dynamic shadow 隔离试验及验证边界保留为历史。当前 shadow-map 策略采用 `ExcludeSelfDynamicShadow` 材质接收筛选、Owner 自身分组与外部图替换，详见 [完整档案](../../../project-documents/Docs/Rendering/ExcludeSelfDynamicShadow/README.md) / D-029；不得从旧 forward/mobile 隔离推断新特性跨路径支持，也不得恢复已退休的 Substrate 开关 payload。HairCard 的散射、BacklitRange、WorldNormal 等独立合同不因这条更新而改变。
+
+## 2026-10-29 当前源码边界
+
+UE 5.8.3 / `ue-5.8-dev`，源码确认，无本轮新增编译或运行认证。当前节点继承7个Hair输入，追加 WorldNormal、ShadowIntensity、BacklitRange；topology 使用 Hair type 与 Hair/Toon 组合 feature。`SubstrateGetToonKind` 已将 HairCard 分类为 Hair，不表示它采用 Slab ToonHair 的存储或 Profile 属性。
+
+`f92c6040f6e5` / `8ef20985f757` 新增 closure ToonPayload 并让 Lumen 消费 authored normal/weight/region，删除旧 SmoothNormal sidecar；不要恢复侧车绑定。当前非 blendable HairCard pack/budget/unpack 包括普通 Hair 两个 data uint、normal word、controls word、ToonPayload word，共20 bytes closure数据（不含header/shared basis）。9月16-byte与“未提交原型”属于下面对应日期的历史，不再描述当前HEAD；blendable/RT路径单独核对。
+
+BacklitRange 在 controls word 内的FP16编码与presence bit语义保留，不因新payload混用controls字段。具体源码锚点与最新迁移见 [toon-profile-pipeline.md](toon-profile-pipeline.md)、[Substrate 编译存储](../../ue-substrate/references/compiler-and-storage.md) 和 [TA-Rex 渲染经验](../../ta-rex/references/experience/rendering.md)。
+
+2026-10-29 全线程补审：当前`SubstrateToonHairCardEvaluateDirect`对完整Hair响应乘一次`NormalVisibility`，调用HairShading时`ScatterShadow=1`；早期scatter-only是被后续覆盖的中间方案。头文件ShadowIntensity tooltip仍称“Direct lighting masks scatter only”，是已确认的陈旧描述，不据此改回数学。当前BacklitRange只作用TT的`ViewEdge*BackLight`，并非精确屏幕外轮廓；Env仍用视向派生OutL做摘要遮蔽，角度突变风险与用户暂停的裁切问题并未因此关闭。完整用户纠正和测试链见[核心方案A补审](../../ta-rex/references/experience/core-plans-a.md)。
+
+## 历史开发与验证记录
+
+初始日期：2026-09-21。引擎：当时 UE 5.8.1 fork。下文“当前/原型/16-byte/不增加payload”等描述受各条历史日期限定，已被页首10月载体更新覆盖；历史编译和用户截图仍只证明当时范围。
+
+2026-09-22 提交核对：等价起点已提交为 `85f1d8236604`，本文 WorldNormal 章节仍是未提交原型。共享 Profile/feature 迁移见 [toon-profile-pipeline.md](toon-profile-pipeline.md)；HEAD 不含 HairCard 的 Slab ToonProfile 接入。以下历史编译记录不证明新组合位基线上的原型可编译。
+
+## 2026-09-23：直接光散射遮蔽修正
+
+### 2026-09-30：BacklitRange 已接入节点和实例
+
+用户要求调整视角边缘透光的范围。新增 float1 pin `BacklitRange`，默认 0.5，shader clamp 到 0..1。0 关闭 TT 边缘透光，值越大越向内扩展；0.5 复现上一版固定 0.15/0.5 的过渡，1 时正对镜头的 `AbsNoV=1` 仍为 0。Backlit 继续控制幅度，范围遮罩只影响 TT；平滑头型法线的轮廓近似限制仍然适用。
+
+- `ViewEdge = Range > 0 ? 1-smoothstep(0.3*max(Range,1e-4),max(Range,1e-4),AbsNoV) : 0`，每灯背光方向权重保持不变。
+- 接入节点 `Compile/Build`、`FMaterialCompiler` 与 proxy、Legacy translator 的 promoted/unpromoted 分支、MIR factory 参数以及 Direct consumer。HLSL factory 末尾提供默认 0.5，旧参数形式仍能编译。
+- 运行时 `HAIR_BACKLITRANGE = VGPRs[3].x`；HairCard Data4 控制字 bit0..7 仍为 ShadowIntensity UNORM8，bit8..23 为 BacklitRange FP16，bit24 表示范围字段存在，bit25..31 保留。缺少 presence bit 的旧数据回退 0.5。普通 pack 与 WriteHair 两处同步写入，统一 unpack 读取；仍为普通 Hair 8 bytes、ToonHairCard 16 bytes，不增加 buffer/RT payload，debug VGPR 序列化长度不变。涉及的 shader include 变化触发缓存重编译，不提升全局 shader version。
+- 输入反射实际顺序为 WorldNormal、ShadowIntensity、BacklitRange、BaseColor、Scatter、Specular、Roughness、Backlit、Tangent、EmissiveColor。`GetInputValueType` 改按实际 `FExpressionInput` 地址识别 vector/scalar，避免继承反射顺序与旧硬编码索引错位。
+- `/GameMaterials/Material/Character/M_Player_Hair_PBR` 新增同名 scalar parameter，组 `HairFeature`、默认 0.5、滑条 0..1，连接到新 pin；`/Game/Test/role/hair_mtl` 显式覆盖 0.5。原有引脚、实例参数保持；本轮从用户保存的文件读到 Backlit=0.5（覆盖上一轮 live 0.0176 的当前状态），未代改强度。
+- UHT 与 `NextGameEditor Win64 Development` 完整构建成功。原默认 UnrealEditor 目标因包含大量非项目插件而主动中断，之后项目目标成功完成，共 32 actions / 53.9 秒，复用了已完成的引擎编译产物。
+- 原交互 Editor 已退出后使用命令行 Editor 执行 `apply_range.py`，目标材质编译错误为空，仅保存两个目标资产。第二个只读进程 `verify_range.py` 独立重新加载磁盘包，确认 10 个 pin、连接、master/default/instance=0.5，并分别用 Legacy/MIR 临时原生节点材质编译，错误均为空。两个进程都因既有 `/Script/NextGame.NxItem` AssetManager ensure 返回 1，但 Python 脚本执行成功；不把进程退出码称为通过。
+- 证据与备份：`{WORKSPACE}/Project/dev/Saved/Codex/MaterialJobs/hair-backlit-range-20260930/`，包含修改前后 T3D、磁盘备份、`result.json`、`verification.json` 和完整日志。Deferred 动态范围 sweep 的视觉验收待用户截图；Env/PT 仍沿上一版边界，不宣称全消费者视觉一致。
+
+### 2026-09-30：视角边缘 TT 透光（固定范围历史基线）
+
+用户要求 Backlit 只在观察视角中的头发边缘产生透光，中间不透光。本轮采用 authored WorldNormal 的局部轮廓近似，尚不具备屏幕空间整头发外轮廓识别能力。
+
+- Direct 中 `AbsNoV=saturate(abs(dot(WorldNormal,V)))`，`ViewEdge=1-smoothstep(0.15,0.5,AbsNoV)`；`AbsNoV>=0.5` 时关闭 TT，`<=0.15` 时保留完整边缘权重。`abs` 使双面法线翻转不改变遮罩。
+- 每灯 `BackLight=smoothstep(0,0.5,-dot(V,L))`，合成 `TTVisibility=ViewEdge*BackLight`。正面和侧面灯不产生该 TT 项，背面灯平滑开启；全部方向由现有世界空间 BSDF context 提供。
+- `HairShading` 末尾新增可选 `TTVisibility=1`，只传入 ToonHairCard Direct 计算的遮罩；TT 项乘该权重，权重为零时跳过 TT。原生 Hair 调用维持默认 1，R/TRT/Kajiya 及现有多重散射合成保留。已有 Backlit 仍按原方式调制 TT、R 背光与 TRT，新增边缘限制只作用于 TT。
+- 不更改节点 pin、编译器接口、pack、ABI、PDF/采样近似或材质资产。收尾 live Editor 读回实例 Backlit 已为 0.0176（用户当前调整，保留），ShadowIntensity=0.3，master Backlit 默认仍为 1；检查前后 dirty 集合一致。边缘遮罩独立于 ShadowIntensity。覆盖经过 ToonHairCard Direct wrapper 的实时直接光；Env 沿已有摘要（其 TT Backlit=0），PT 独立 Hair 模型未增加视角边缘效果，不宣称全路径一致。
+- 限制：需要平滑头型/头发包络法线来对应整体轮廓。逐发片法线会让屏幕中间倾斜的发片也被判作边缘，不能保证严格的外轮廓或屏幕中部透光清零；精确轮廓需要额外屏幕遮罩/几何数据。当前固定阈值为初版待调。
+- 状态：源码与 diff 检查通过。`NextGame.log` UTC 07:15:56 确认 `RecompileShaders Changed` 成功完成，耗时 201.43 秒、任务统计 100%；随后材质刷新仅见既有 RemoveUnusedInputs 优化警告，未见材质编译失败，收尾无 ShaderCompileWorker。同机位背光、正面及转动过程的视觉验收待用户反馈。
+
+### 2026-09-30：Backlit 参数修正已保存，待视觉验收
+
+用户在完成 T4-TRT 对照后授权执行修复。本节覆盖下方测试记录中的“当前测试/待截图/仍为 TRT-only”状态；保留历史证据，不将诊断归因升级为 TT 公式错误。
+
+- 移除 Direct 的临时 component mask，恢复 R/TT/TRT/MULTISCATTER 全部基线分支；动态阴影隔离及当前 WorldNormal 遮蔽保持原样。`RecompileShaders Changed` UTC 07:02:38 成功完成。
+- `M_Player_Hair_PBR` 将 Backlit 常量 1 的连接换为 scalar parameter `Backlit`，组 `HairFeature`，默认 1、滑条 0..1。原常量节点保留，其他引脚连接不变；打开的临时预览材质同步相同增量编辑，未丢弃既有图。
+- `/Game/Test/role/hair_mtl` 显式覆盖 `Backlit=0.1`，实际读回 0.10000000149。master 默认保留 1 以限制影响范围；其他实例不会自动获得 0.1。此参数按现有实现同时影响 TT、R 背光与 TRT，不是独立 TT 强度。
+- 使用事务增量编辑，修改前导出 master、预览与 instance 的 live T3D，另备份两个磁盘资产；未回退已有 dirty 内容。仅保存 master 与该 instance，保存结果、Asset Registry、连接与参数读回验证通过；未独立卸载重读磁盘包。
+- `recompile_material` 对 master 和预览返回 `[]`，编译 worker 已结束，日志仍有既有 `RemoveUnusedInputs` 优化警告，未见目标材质编译失败。前后 T3D 差异限于参数/连接/实例覆盖及引擎生成的 GUID、streaming metadata。
+- 证据目录：`{WORKSPACE}/Project/dev/Saved/Codex/MaterialJobs/hair-backlit-isolation-20260930/`，脚本 `fix_backlit.py`、`save_verify.py`，报告 `fix-result.json`。0.1 是已保存的验证起点，尚待用户同机位正面与背光截图，不宣称视觉问题已解决。
+
+### 2026-09-30：背光爆亮隔离测试（当前状态）
+
+- T0：用户截图 `{WORKSPACE}/tmp/codex-clipboard-6ce751d1-0012-4b38-914f-63071dc42ead.png` 显示粉白背光爆亮。
+- T1：仅在 `SubstrateToonHairCardEvaluateDirect` 入口返回 0，重编译后用户确认高光消失、整体明显变暗。截图 `{WORKSPACE}/tmp/codex-clipboard-655b3de1-0a61-4cb9-9dab-9620b178a9cc.png` 与 `{WORKSPACE}/tmp/codex-clipboard-b648ccac-f1d4-4d0e-83bd-431f7f948513.png` 中未见 T0 的背光爆亮。直接光是后续隔离重点；尚不能认定 Kajiya 或某个 R/TT/TRT lobe 是根因。
+- T2：移除 T1 的提前返回，仅在 Direct 的局部 GBuffer 中置 `Metallic=0`。当前 `HairShading` 中该字段仅供 Kajiya 的 Scatter 权重使用；保留 R/TT/TRT、MULTISCATTER 分支及 Env，不修改材质资产。`NextGame.log` UTC 06:28:18 确认全局重编译完成，耗时 145.49 秒；后续材质刷新仍有与 T1 相同的 `RemoveUnusedInputs` 优化警告，未见材质编译失败。待截图验证；这是临时诊断代码，不是正式修复。
+- 早期背光解释属于源码分析，不能替代本轮隔离证据。当前实际 Backlit Pin 值尚待重新核对，不能把查询不存在的同名 scalar parameter 得到的 0 当作 Pin 实值。
+- T2 运行反馈：用户截图 `{WORKSPACE}/tmp/codex-clipboard-63d40cdc-fcb8-49b5-bb92-0d558ab91822.png` 显示关闭直接光 Kajiya 后，粉白背光爆亮重现。Kajiya 不是该现象出现的必要条件；不能据此声称它对基线亮度完全没有贡献。
+- T3 当前测试：替换 T2 的局部 `Metallic=0`，改为 `Transmittance.ScatteringComponent &= ~HAIR_COMPONENT_MULTISCATTER`。同时跳过 `EvaluateHairMultipleScattering` 与 Kajiya，仅保留直接光 R/TT/TRT 及原有遮蔽、灯光合成；Env 不变。UTC 06:33:34 重编译命令成功返回，耗时 145 秒；材质刷新仍有既有未使用输入优化警告，未见材质编译失败，收尾检查已无 ShaderCompileWorker 进程。待同角度截图验证。若仍爆亮，继续逐项隔离 R/TT/TRT，而非把当前测试当正式修复。
+
+- T3 运行反馈：`{WORKSPACE}/tmp/codex-clipboard-9c739d6d-ebae-45be-a0fb-e9e06658786f.png` 和随后更清晰的 `{WORKSPACE}/tmp/codex-clipboard-1719b02b-5800-46d8-bff1-c5a8f6ef9979.png` 均显示粉白背光爆亮。两张均在 T4-R 改动前收到，不能当作 T4-R 结果。MULTISCATTER 分支不是该现象出现的必要条件；尚未定位单个 lobe 或其输入、灯光合成中的根因。
+- T4-R 当前测试：Direct 局部 `Transmittance.ScatteringComponent &= HAIR_COMPONENT_R`，仅保留 R，关闭 TT/TRT/MULTISCATTER；Env、材质参数、其他遮蔽与灯光合成不变。UTC 06:42:51 重编译成功返回，耗时 140.73 秒，任务统计 100%；后续仍有原有未使用输入优化警告，未见材质编译失败，收尾已无 ShaderCompileWorker。待同角度截图。此项替代原计划中的“仅 Kajiya”测试，依据 T2/T3 结果优先隔离 R/TT/TRT。
+
+- T4-R 运行反馈：用户截图 `{WORKSPACE}/tmp/codex-clipboard-ffc46a96-e88f-4469-859f-ae441a428087.png`，反馈“淡了，但是依然有”。图中原先大面积粉色亮斑明显减弱，剩余偏灰白高光。支持继续拆查 TT/TRT 的有色贡献，但截图不足以认定 R 公式有错，也未对曝光、角度与线性亮度做定量对齐。
+- T4-TT 当前测试：Direct 局部改为 `Transmittance.ScatteringComponent &= HAIR_COMPONENT_TT`，只保留 TT，关闭 R/TRT/MULTISCATTER，Env 和材质参数不变。UTC 06:47:23 重编译成功返回，耗时 148.25 秒，任务统计 100%；后续材质刷新仍有既有未使用输入优化警告，未见材质编译失败，收尾已无 ShaderCompileWorker。待截图验证；之后视结果继续 TRT 单项对照。
+
+- T4-TT 运行反馈：用户截图 `{WORKSPACE}/tmp/codex-clipboard-26476ff9-fa7c-49d9-bd01-feddd0b75e91.png` 显示仅保留直接光 TT 后有明显粉色亮斑。结合 T1/T4-R，TT 是已观察到的有色背光贡献源；尚不能认定唯一根因、计算错误或精确贡献比例。后续应核对实际 Backlit Pin、颜色/粗糙度/切线及入射光与曝光，而非预设 TT 公式有错。
+- T4-TRT 当前测试：Direct 局部改为 `Transmittance.ScatteringComponent &= HAIR_COMPONENT_TRT`，只保留 TRT，关闭 R/TT/MULTISCATTER；Env、材质参数、法线遮蔽和灯光合成不变。UTC 06:54:55 重编译成功返回，耗时 160.76 秒，任务统计 100%；后续材质刷新仍有既有未使用输入优化警告，未见材质编译失败，收尾已无 ShaderCompileWorker。待截图补齐单项对照。
+
+- T4-TRT 运行反馈：用户截图 `{WORKSPACE}/tmp/codex-clipboard-5b4b0346-f5ab-44f9-8c8e-01f9b8e12c84.png` 与 `{WORKSPACE}/tmp/codex-clipboard-3fe0b9a2-1e9b-4301-bb20-33fd53203572.png`，确认“现在没有了”。正面保留局部有色高光，背光未见此前的大面积粉白亮斑。结合 T4-R/T4-TT，TT 是该角度粉色背光的明确贡献项，TRT 单独没有重现该现象；未证明 TT 公式错误或任意场景均无 TRT 风险。
+- 同轮 live Editor 只读核对：`M_Player_Hair_PBR` 的 ToonHairCard `Backlit` 输入明确连接 `MaterialExpressionConstant_0.r=1.0`；`hair_mtl` 的 parent 正是该 master。`ShadowIntensity` 对应 `Param=0.3`，实例 Roughness=0.273947、Specular=0.668118、Scatter=0.5。脚本 `{WORKSPACE}/Project/dev/Saved/Codex/MaterialJobs/hair-backlit-isolation-20260930/inspect_backlit.py` 通过真实 pin 名与连接枚举读取。dirty 集合前后一致，master 原已 dirty；没有编译、修改或保存资产。此证据覆盖此前“当前 Backlit=0”与“实际 Pin 值未核对”的说法，不推断历史截图时的输入值。
+- 当前结论与后续建议：TT 含 `Mp*Np*Fp*Tp*Backlit`，当前 Backlit=1 未抑制 TT；法线 mask 在强度 0.3 时为 0.7..1。建议先恢复全部光瓣并使用已有 Backlit 做受控低值对照，保留动态阴影隔离；注意现有 Backlit 同时影响 R 背光与 TRT，若需要保留两者再考虑 TT 独立强度。当前 shader 仍为 T4-TRT 隔离版本，未作正式修复。
+
+历史中间方案：用户在9月23日批准五点修正，当时新增法线遮蔽只影响直接光散射、保留原生高光和阴影、软化方向过渡、保留强度0中性行为、检查材质输入空间；后续9月29日已恢复完整Direct Hair response一次性遮蔽。下列不同日期的方案保留演进原因，不将旧scatter-only误读为当前约束，也不修改旧Slab ToonHair。
+
+- 同日新增背光修正：`ToonHairCard` 的 Direct wrapper 将 `FHairTransmittanceData.bUseBacklit` 显式置为 `true`，使节点的 `Backlit` 输入真正参与 `HairShading` 的 R/TT 背光抑制。此前该结构默认关闭该开关，虽然材质 Pin 为 0，`HairShading` 仍把背光权重按 1 使用；原生 Hair 与旧 ToonHair 不变。TRT 仍是原生背散射项，不因该修正被删除。
+- 2026-09-23 后续源码诊断确认：`bUseBacklit=true` 只覆盖 HairShading 的 R/TT，TRT 在原公式中独立累加，因此 `Backlit=0` 仍可能保留背光亮斑。当前工作树为 ToonHairCard 增加默认中性的 `BacklitTRT` 参数，仅由 ToonHairCard wrapper 传入 `saturate(Backlit) * saturate(GBuffer.CustomData.z)`；普通 Hair 调用保持默认 1，不改变原生行为。该修正已完成源码编辑，尚未完成 live Editor shader 编译与生产场景视觉验收。
+- 2026-09-29：用户要求将 ToonHairCard 从实时 dynamic shadow 接收链路隔离。Direct lighting 在 deferred/forward（含 mobile）入口对 ToonHairCard 将 `SurfaceShadow`、`TransmissionShadow` 和 Hair transmittance 的可见性恢复为静态预计算可见性，避免动态 shadow term 触发 Hair direct evaluation 的 early-out；forward/mobile 的 directional cloud shadow 乘数同步跳过。普通 Hair、ToonHair、ToonSkin 和 ToonEye 不变；头发是否向其他物体投射动态阴影仍由 primitive/mesh 的 shadow 设置控制，本改动不改变投影端。
+- 2026-09-29 回归诊断：背光截图暴露出 ToonHairCard wrapper 仅限制 TRT、R/TT 仍依赖 `HairShading` 内部 `bUseBacklit` 状态的脆弱性。现改为在 wrapper 入口用 authored `GBuffer.CustomData.z` 显式计算 `ToonBacklit`，同时传给 `HairShading` 的 R/TT 与 TRT；`Backlit=0` 不再依赖消费者是否正确保留内部开关。当前仍待重载 Editor 后做同角度运行验证。
+- 2026-09-29 二次回归诊断：仅把法线遮蔽乘到多重散射仍会留下 R/TT/TRT 在卡片背面累加，无法解决截图中的整片背光过曝。Direct wrapper 现将同一 `NormalVisibility` 一次性乘到完整 Hair response，`ScatterShadow` 保持 1，避免法线遮蔽重复影响高光；`ShadowIntensity=0` 仍保持中性。
+- 生产材质只读读回显示 `Backlit` 连接的是 master 常量 0，当前实例使用 `/Game/Test/role/hair_mtl`；该问题不是 Pin 未连接，而是 evaluator 忽略了它。
+- 2026-09-23 live Editor 临时原生 ToonHairCard 材质在 `Backlit=0`、`Backlit=1` 两组下均编译无错误，dirty 集合保持为空。该验证确认编译接入，不等于用户截图角度的视觉验收；Env 仍沿用此前的独立摘要路径。
+
+- `HairShading` 保留默认值为 1 的 `ScatterShadow`，普通 Hair 调用保持原行为；ToonHairCard Direct wrapper 使用 `lerp(1, smoothstep(-0.2, 0.2, dot(WorldNormal,L)), saturate(ShadowIntensity))`，并把结果乘到完整 Hair response。固定羽化宽度，不增 Pin，不改本轮前已有的 16-byte payload。
+- 纠正早期诊断：传入原生 `HairShading` 的 Shadow 用于散射颜色，外层 TransmissionShadow 用于入射可见度，并非应删除的重复乘法。旧 `saturate(NoL)` 是连续函数，不是硬 step；会压黑半球，但截图不能证明它是所有裁切的根因。
+- Env/PDF/importance/PT 本次不改。Env 仍对 Hair 摘要整体应用原方向遮蔽；不能宣称所有环境光或动态裁切问题已修复。
+- Pin 名称保留 `WorldNormal`，连接值跟随材质 `Tangent Space Normal`：开启时输入切线空间，关闭时输入世界空间；Legacy/MIR 在编译边界转换成 WS，未连接默认 VertexNormalWS。它不替换 Hair Tangent。已修正节点提示。
+
+实际资产只读检查：`M_Player_Hair_PBR` source 和同名 transient preview 都开启 Tangent Space Normal；两者的 WorldNormal 均未连接，使用默认顶点法线。图中存在 `VertexNormalWS -> Transform(World to Tangent)`，转换方向正确但输出未接入 Pin；未擅自补线。ShadowIntensity 接 scalar，默认 1。OpacityMask/PDO 仍来自 HairPBR，DitherOpacityMask 开启。没有修改或保存生产资产，dirty 集合始终为空。
+
+本次验证：
+
+- 实际直接运行 MSVC `/Zs /Y-`，`MaterialExpressionSubstrate.cpp`、`MaterialExpressionsToMIR.cpp`、`HLSLMaterialTranslator.cpp`、`SubstrateVisualize.cpp` 均 exit 0。第一次因提示注释增加一行导致旧 UHT 宏行号不匹配而失败；恢复注释行数后通过。没有完整 Editor 链接或重新生成 UHT metadata。
+- 临时 SM6 材质 `Codex_HairCard_ScatterShadow_20260923_v2` 调用当前 factory、原生 Hair、Direct/Env/PDF/importance 包装入口，编译错误为空，VS148/PS349。首个测试图错误地将 Custom 直接接 FrontMaterial，已改为 Custom -> ToonHairCard BaseColor -> FrontMaterial；保留失败记录，不归因于 shader 实现。
+- 三个临时原生节点材质使用 VertexNormalWS -> World-to-Tangent -> WorldNormal，ShadowIntensity 分别为 0/0.5/1，均编译无错误。只验证当前 live translator，不声称 Legacy/MIR 双路径运行通过。
+- 源码不变量与 10,005 组 CPU 数值参考检查通过，覆盖零强度中性、散射分离、范围/单调性/羽化连续性；不是 GPU 像素断言。
+- 证据位于 `{WORKSPACE}/Project/dev/Saved/Codex/MaterialJobs/haircard-scatter-shadow-20260923/`。历史 `Engine/Saved/Codex/ToonHairCard/cpp-syntax-results.json` 日期为 2026-09-22，不作为本轮通过证据；此前把该旧结果写成本轮检查属于证据误用，以本节实际重跑为准。
+
+待验证：Deferred global lighting shader、完整 Editor 链接、生产场景动态同角度 A/B、buffer 往返及 RT/PT/Lumen 消费者。2026-09-29 已在运行中的 Editor 对生产材质发起 `RecompileShaders Material M_Player_Hair_PBR` 和 Python `recompile_material`，ShaderCompilers 日志显示现有任务已完成，但尚未取得同角度视觉截图，因此不能把源码修正写成运行验收。若重新编译加载后仍有真实片面消失，继续隔离 OpacityMask/Dither/PDO，不用本次背光修正替代裁切诊断。
+
+2026-09-29 动态阴影隔离的验证边界：`git diff --check` 通过，当前仅完成源码静态闭环；独立 `UnrealEditor-Cmd` 因已有 Live Editor 会话占用工程启动未形成可用的最新材质编译结果，未保存任何生产资产。重新加载 Editor 后应在同一镜头比较 dynamic shadow 开关，确认 ToonHairCard 不再被动态遮蔽，同时确认静态阴影、云影、普通 Hair 和头发投影行为符合预期。
+
+## 用户确认的范围
+
+新增节点命名为 **ToonHairCard**，旧 ToonHair 不改动。首版复刻原生 Substrate Hair 的输入与渲染行为，以独立入口承接之后的发片调整，共享已有 Hair 数学、存储、拓扑与消费者基础设施。本次只读分析 `M_Player_Hair_PBR`，没有替换或保存生产资产。
+
+## 生产材质的真实输入链
+
+2026-09-21 通过运行中的 NextGame Editor / NxUEAgent 导出 `/GameMaterials/Material/Character/M_Player_Hair_PBR`：共 21 个表达式，无 Material Function 依赖；dirty package 集合前后为空。
+
+`UV0 + Attr + 参数 → Custom HairPBR → BaseColor / Tangent → Substrate Hair BSDF → FrontMaterial`
+
+`HairPBR` 的另外两个输出分别进入根节点 `OpacityMask` 与 `PixelDepthOffset`，不属于 BSDF 输入。材质为 Surface、Masked、TwoSided、DitherOpacityMask，clip=0.3333，切线空间输入开启，PDO 沿 CameraVector，Cast Ray Traced Shadows=false。
+
+| 输入/计算 | 当前行为 |
+|---|---|
+| Attr RGBA | Depth / Strand ID / AO / Opacity，线性 Masks 纹理 |
+| BaseColor | 根梢渐变 × Brightness × ID 明暗变化 × HueShift × AO |
+| AO | 乘入 BaseColor，无独立 BSDF AO 输入 |
+| Tangent | `normalize(lerp(TangentA,TangentB,id)+Tangent)`；默认 `(0,-1,0)`，随后由节点按材质设置转世界空间 |
+| Scatter / Specular / Roughness | 参数默认 `0.1 / 0.1 / 0.25` |
+| Backlit / Emissive | 未接，节点默认 `0 / (0,0,0)` |
+| OpacityMask | 桌面按观察角和 depth² 调整 attr.a；移动端为 attr.a |
+| PDO | 桌面 `(saturate(rootTip+depth-1)+0.5)*offset`；移动端为 0 |
+
+必须保留的基线细节：`HairBasecolorRootTip` 的 noise 实参固定为 1，当前会先把根梢颜色乘 2；项目 `AnimatedDither` 调用已注释，但材质自身的 `DitherOpacityMask` 仍开启。以上均不是本次迁移要修正的行为。发丝 Tangent 是纤维轴，不能当作普通表面 Normal。
+
+证据目录：`{WORKSPACE}/Project/dev/Saved/Codex/MaterialJobs/inspect-hair-pbr-20260921/`，包含 `inspection.json`、`M_Player_Hair_PBR.t3d` 与 `analysis.md`。项目计算来自 `{WORKSPACE}/Project/dev/Plugins/GameMaterials/Shaders/Materials/HairPBR.ush`。
+
+## 节点、数学及存储契约
+
+- `UMaterialExpressionSubstrateToonHairCardBSDF` 继承原生 Hair 的 7 个输入、类型、material info 和 topology。独立 Compile/MIR Build/compiler API 调用 `GetSubstrateToonHairCardBSDF`。
+- 引脚顺序：BaseColor(float3)、Scatter(float)、Specular(float)、Roughness(float)、Backlit(float)、Tangent(float3)、EmissiveColor(float3)。默认值和 clamp 跟随对应原生编译路径。原生旧 HLSL BaseColor 默认 0、MIR 默认 0.18 的现有差异原样保留；生产材质已连接 BaseColor。
+- 首版 lobe、能量、R/TT/TRT/多重散射、area-light 合成均沿用 `HairShading`。ToonHairCard 的实时 dynamic shadow 接收在 direct lighting 入口显式隔离，静态预计算可见性仍保留；不改变普通 Hair 或 ToonEye 的阴影策略。
+- 独立 raster 文件 `SubstrateToonHairCardBSDF.ush` 提供 Direct、PDF、ImportanceSample、Env 入口，首版调用已有 Hair helper。原生 direct PDF=1/(4π)，importance 为 cosine hemisphere 的历史近似保持，不宣称新建一致的物理积分器。
+- Runtime 继续 `SUBSTRATE_BSDF_TYPE_HAIR` 与 `ESubstrateBsdfFeature::Hair`。Hair/Slab 互斥，typed accessor `BSDF_GETISTOONHAIRCARD` 复用旧 ToonHair 的 state 位；旧 Slab consumer 均有 type 限定，旧节点与算法不变。
+- Packed Hair header：低 8 bit common state、8–15 bit AO/irradiance、bit16 ToonHairCard、17–31 保留。两个 uint 的 Hair payload 保持原样。普通 export 与 WriteHair 均写标记，Hair unpack 恢复标记。没有增加 material-buffer 或 RT payload 字节数。
+- Shared basis 的 normal 槽保存世界空间 Hair Tangent。TopLayer、sanitize、公共属性 accessor、classification 与 Hair 一致。
+- Weight、Select 保留身份；组合合法性沿用原生 Hair。Fully simplified 沿 Hair 自有编码，不按 Slab 解码。
+- PT 使用独立 ID 11 与 `PathTracingToonHairCard.ush` Sample/Eval，首版复用原生 Hair payload 和积分算法；同步透射判定、Albedo 及调试识别。
+- Substrate readback 显示 `ToonHairCard (Hair)`。Substrate 与 debug metadata 均更新，debug struct GPU 写入和 CPU 序列化同步。
+
+## 消费者范围
+
+| 路径 | 首版契约 |
+|---|---|
+| Deferred / Forward | Hair 原生行为，独立 Direct 入口 |
+| Env / Lumen Card / GI / sampled material | 继承原生 Hair 摘要近似；普通发片没有额外独立 specular environment lobe |
+| Lumen reflection importance | 独立入口，保留原生 Hair 采样近似 |
+| RT / fully simplified | Hair 编码保留新身份，复用 payload / consumer |
+| PT | 独立 ID / Sample / Eval，当前与原生 Hair 数学相同 |
+| Blendable / legacy GBuffer | 明确投影为原生 Hair，丢失独立身份，首版数学相同 |
+| Mobile | 沿原生 Hair 平台限制；尚无目标设备验证 |
+
+## 验证状态
+
+源码与静态审查通过：compiler 参数/默认值/basis/promotion 对照、继承输入收集、header pack/unpack、旧 flag 消费范围、debug 59 字段序列化顺序、PT 12 个 ID 唯一且适配 4 bit。
+
+UnrealHeaderTool 已通过。常规 UBT 编译在 UHT 后被运行中的 Editor Live Coding 拦截。随后使用 UBT 原参数展开的独立 MSVC `/Zs /Y-` 对 `MaterialExpressionSubstrate.cpp`、`MaterialExpressionsToMIR.cpp`、`HLSLMaterialTranslator.cpp`、`SubstrateVisualize.cpp` 完整 translation unit 进行语法/语义检查，四项均 exit 0，无警告或错误；未生成 obj/pdb/pch、链接或热补丁。日志及参数审计位于 `Engine/Saved/Codex/ToonHairCard/`，汇总为 `cpp-syntax-results.json` 与 `cpp-syntax-audit.json`。
+
+Live Editor 的 `/Engine/Transient.Codex_ToonHairCard_ShaderSmoke_20260921` 完成两轮狭窄 SM6 材质编译：第一轮 Custom 调用新增 factory 与 flag/header 宏；第二轮显式包含新文件并调用 Direct/Env/PDF/ImportanceSample。两轮 compile_errors 均为空，等待完成后统计 VS148/PS196。只使用 `RecompileShaders Material <临时材质名>` 刷新对应材质，不重编全局 shader、不运行 Debug 视图、不保存资产。结果 `shader-smoke-result.json`、`shader-wrapper-smoke-result.json` 与 `shader-smoke-editor.log` 位于上述资产检查证据目录。
+
+2026-09-21：`UnrealEditor Win64 Development` 完整构建成功，输出 `Engine/Binaries/Win64/UnrealEditor.exe`。重建后的 `NextGame` Python Editor 启动确认 `unreal.MaterialExpressionSubstrateToonHairCardBSDF` 已加载。`/Engine/Transient.Codex_ToonHairCard_NativeNodeSmoke_20260921` 使用原生节点创建材质，7 个输入均成功接线，`FrontMaterial` 编译 `compile_errors=[]`，表达式数量为 9，dirty package 前后均为空；结果见 `{WORKSPACE}/Project/dev/Saved/Codex/MaterialJobs/inspect-hair-pbr-20260921/native-node-smoke-result.json`。该测试仍未保存资产，也未替换 `M_Player_Hair_PBR`。
+
+尚未验证：新节点在生产材质中的旧 translator/MIR 读回一致性、GPU buffer 编解码往返、deferred global shader / PT 实际编译与运行、Substrate visualize/debug 身份、同视角原生 Hair 对照和移动端限制。已有 Custom smoke 与原生节点材质编译都不能替代这些验证。项目启动时仍有既存的 `/Script/NextGame.NxItem` AssetManager ensure，但它不阻止本轮 Python 脚本执行；生产资产、旧 ToonHair、项目配置均未修改，dirty 集合前后为空。
+
+下一阶段验收：重新构建并加载 Editor 后，创建原生 Hair / ToonHairCard 对照材质；分别使用旧 translator 与 MIR，验证节点输入、灯型、Lumen、RT、PT、Weight/Select 和 debug 身份。获得基线一致性后再新增风格化功能。
+
+## WorldNormal 第一版原型
+
+2026-09-23 当前状态校正：下段“仍使用已删除 feature、未修复”仅指 2026-09-22 较早的检查时点，已被同日后续修复覆盖。今天重新读取完整 staged diff，确认 topology 和 Hair budget 已使用 Hair + Toon 组合条件；Env 保留 Tangent 积分基底并乘独立 WorldNormal 方向遮蔽。仍未提交，未新增编译/运行验证；最新汇总见 [project-status.md](project-status.md) 与 [toon-profile-pipeline.md](toon-profile-pipeline.md)。
+
+合并风险（2026-09-22 静态确认）：原型在节点 topology 与 Hair byte budget 仍使用已删除的 `ESubstrateBsdfFeature::ToonHair`，与 `2ecad71695eb` 不兼容，见 HC-001。须先重审 feature/codegen/kind/预算契约再重编译；下述旧检查记录不覆盖此冲突。本轮保留原型源码，未修复或运行编译。
+
+日期：2026-09-22。用户确认在 ToonHairCard 节点增加 `WorldNormal` 输入，用于多光源阴影遮蔽；空间约定为世界空间，未连接时由节点编译路径回退到 `VertexNormalWS`。Hair Tangent 继续占用 shared local basis 的 normal 槽，WorldNormal 独立存储在 Hair VGPR 的专用字段中。
+
+源码实现已覆盖：
+
+- 节点、旧 HLSL translator、MIR 和 factory 参数契约；
+- ToonHairCard 专用 Hair data uint，使用 `SubstratePackNormal` / `SubstrateUnpackNormal` 存储八面体法线；
+- `ShadowIntensity` 节点输入，默认值为 `1.0`，在 `0..1` 范围内控制 WorldNormal 遮蔽权重；
+- 编译器 requested byte size、`PackSubstrateOut`、`WriteHair` 和 Hair payload unpack；
+- direct lighting 逐灯计算 `lerp(1, saturate(dot(WorldNormal, L)), ShadowIntensity)`，乘入 Hair direct response；
+- Env Hair 摘要使用同一 WorldNormal 写入 `GBuffer.WorldNormal`，并应用相同的遮蔽权重；
+- ToonHairCard 单 closure 数据从原来的 8 bytes 增至 16 bytes：法线 word + 强度 word，普通 Hair 仍为 8 bytes。
+
+当前验证证据：
+
+- UHT 通过；
+- `MaterialExpressionSubstrate.cpp`、`MaterialExpressionsToMIR.cpp`、`HLSLMaterialTranslator.cpp`、`SubstrateVisualize.cpp` 的独立 `/Zs /Y-` 检查均通过；
+- 临时 shader smoke `/Engine/Transient.Codex_ToonHairCard_WorldNormalSmoke_20260922` 编译无错误，验证 factory、法线 pack/unpack 和 direct wrapper；结果见 `{WORKSPACE}/Project/dev/Saved/Codex/MaterialJobs/inspect-hair-pbr-20260921/shader-worldnormal-smoke-result.json`。
+
+限制与待验证：
+
+- 完整 UnrealEditor 链接仍被运行中的 Live Coding 阻塞；
+- 新增 pin 的真实 Editor 节点反射、deferred global shader、材质 buffer 往返、RT/PT、Lumen Card 和移动端尚未运行验证；
+- 当前遮蔽仍是第一版硬方向项，`ShadowIntensity=0` 为中性遮蔽，暂未加入阈值、软化或 Backlit 例外策略；
+- 本轮新增字段尚未完成全量 shader/material 重编译、真实节点、RT/PT、Lumen 和生产材质验证；旧 WorldNormal smoke 不覆盖新的强度 word。
+
+
+===== skills/toon-development/references/toon-profile-pipeline.md =====
+# Toon 家族与 ToonProfile 当前基线
+
+2026-11-17 更新：当前UE5.8.4；整个 Toon NPR/PBR 系统、源码与迁移边界见 [角色渲染开发档案](toon-npr-pbr/README.md)。以下各日期保留历史状态，最新发影已有实现；本轮只静态复核，不新增渲染验收。
+
+2026-10-29 阴影策略更新：本文 2026-09 快照中的 Skin/Eye/HairCard 无条件实时阴影隔离属于历史策略。当前 `ExcludeSelfDynamicShadow` 使用材质接收筛选、直接 Owner 自身分组与外部阴影图替换，详见 [自阴影排除档案](../../../project-documents/Docs/Rendering/ExcludeSelfDynamicShadow/README.md) 和 D-029。不要恢复旧 payload 标记，也不要把旧 Forward/Mobile 隔离覆盖面当成新特性的支持范围；其他 Profile/feature 迁移约束继续按本文执行。
+
+历史初审：2026-09-22，UE 5.8.1，基线 `519b8a5a44b0`；下文保留日期明确的当时证据。最新源码复核见下一节，历史资产验收不自动升级。
+
+## 2026-10-29 最新源码复核：payload 载体与 kind 扩展
+
+当前 `Build.version` 为 UE 5.8.3，分支 `ue-5.8-dev`，HEAD `6a67ef6880d966f513b937709123d12a1349b829`。此节及当前操作指导为源码确认；没有新增 Editor/Shader 编译、生产资产读回、运行或性能验收。
+
+- `f92c6040f6e5700edeb30ad599e78ab419cfd9bf`（10-16）新增 closure `FSubstrateBSDF::ToonPayload` 并扩展 `SubstrateGetToonKind`。
+- `8ef20985f757d90d9792f175dac3876651d8e3ac`（作者日期 10-16、整合日期 10-19）将 authored normal、weight、region weight 改由 payload 承载，删除 `ToonLumenSmoothNormal.cpp/.h/.usf` 及全部 sidecar 绑定；低频化消费 Skin/Hair/Eye。
+- `BasePassPixelShader.usf` 读取 ToonLumenNormal output，经空间/有限性/非退化检查后打包；`SubstrateExport.ush` 与 `Substrate.ush` 持久化，`SubstrateTranslatorCommon.cpp` 同步预算，`DecodeToonPayload` / `ResolveLumenToonDiffuseNormal` 消费。
+- 当前 payload bit0..7/8..15 为 oct normal XY，16..23 authored weight，24..31 region weight。缺有效 payload 按共享 resolver 降级；不要恢复旧 sidecar pass、texture 或绑定要求。
+- classifier 当前覆盖 None/Generic/Hair/Skin/Eye，Hair-based HairCard 按 typed flag 返回 Hair。kind 不决定存储；Slab ToonHair 与 HairCard 不混用 decoder/Profile 字段。
+- HairCard 当前包含 WorldNormal、ShadowIntensity、BacklitRange 及 controls；9 月“未提交原型/固定16 bytes”属于历史。当前非 blendable closure 数据是 20 bytes，含额外 ToonPayload，不含像素 header/shared basis；其它 permutation 逐分支核对。
+
+`2ecad71695ebe0066d20c07d098a28492c4babab` 的组合 feature、Profile 图集、normal ownership、resolver 和 Medium 双链路原则继续作为设计基线，由上述 10 月提交扩展；不能用“遵循9月基线”恢复已退役载体。详细教训与精确锚点见 [TA-Rex 渲染经验](../../ta-rex/references/experience/rendering.md) 和 [Substrate 编译与存储](../../ue-substrate/references/compiler-and-storage.md)。
+
+## 提交证据
+
+### 关键迁移基线（2026-09-28 复核）
+
+用户指定 `2ecad71695ebe0066d20c07d098a28492c4babab` 为后续渲染开发的重要基线。本轮核对提交 diff 与当前 HEAD `f3d5a2fc8cc011d6c9e8ed579242e9ded63c3984` 的关键符号，git ancestry 确认该提交已包含在 HEAD 中。下方 2026-09-22 节点/原型快照保留其历史日期，不把它当作当前工作树状态；本轮没有全面重审后续 HairCard 演进，也没有新增编译或运行验收。
+
+后续实现与合并须守住以下契约；载体/kind 采用上方 10 月扩展：
+
+- **身份与布局分开**：组合 feature 写入使用按位 OR，识别变体须同时满足 Toon 家族和类型轴，不能把“家族 ∧ 类型”误写成两个不同 bit 的按位 AND。Skin 是通用类型轴；不恢复 ToonHair/ToonEye 专位，也不由组合 feature 直接猜测 runtime storage。
+- **参数链路闭合**：节点资产 -> Legacy/MIR ID -> Generic 或 Slab 专属持久化 -> GBuffer/RT 导出 -> 像素图集读取。Slab Profile 额外一个 uint（4 字节）须与实际写入条件、预算和解码一致，不解释为全屏固定额外成本。ToonEye 逐资产参数接入的后续扩展归于 `519b8a5a44b0`，不要全部归因于本提交。
+- **唯一参数消费源**：GI 的 12 项与 normal 设置走已合并的图集行；未开启 GI override 时 CPU 继承 slot 0。normal 设置仍为 global-only。禁止恢复被移除的 Toon 光照参数 UB/uniform 直传，但保留必要的 Profile ID 参数、图集资源绑定和构建 pass 参数。
+- **Medium 接入包含两部分**：低频 setup 正确读取降采样 GI；不经过 ScreenProbeGather 的 gather 也读取同一套逐像素 Profile 法线。只修其中之一不算完整接入，详见下文检查项。
+- **命名与组织**：共享系统使用 Toon 而非 ToonFace，Env/GI 控制使用 `r.Toon.Env.*` / `r.Toon.GI.*`。不恢复 `r.Lumen.DiffuseIndirect.ToonComposite.*`、旧 ToonFaceComposite 名称、`r.Toon.Normal*`、`r.Toon.GBufferNormalBlend` 或 Default Toon Profile 项目设置；旧配置不能假设有兼容别名。领域含义确为面部的 FaceRegion 等字段不属于机械改名范围。
+
+源码定位：`SubstrateMaterialShared.h`（feature/type）；`ToonProfile.cpp::GetAtlasTexture`（CPU 合并）；`Substrate.ush` / `SubstrateExport.ush`（持久化与导出）；`ToonLumenLowFrequency.usf` / `LumenIrradianceFieldGather.cpp`（Medium）；`ToonLumenSettings.cpp`（CVar 与 slot 0）。以下章节维护详细契约，不另建重复 skill。
+
+### 历史提交索引
+
+| 提交 | 变化 |
+|---|---|
+| `519b8a5a44b0` | ToonEye 接入逐资产 Profile、Eye 高光参数与 Env/Lumen 读取；删除 SubsurfaceProfile 中三个旧眼睛参数。 |
+| `2ecad71695eb` | Toon 家族组合 feature；逐像素 Profile 图集消费；共享法线解算；Lumen Medium 接入与模块拆分、CVar 迁移。 |
+| `1d270b71d684` | Eye 高光 NoL 下限改为 0.15，后续由 Profile 默认值保持。 |
+| `85f1d8236604` | ToonHairCard 原生 Hair 等价起点，独立节点、dispatch、PT 与 debug。 |
+| `dba9e34679bf`、`6dbe28cf9872` | Eye 追加 authored RGB Specular、直接光覆盖与暗面响应。 |
+| `bc63c4e7ef6c` | Skin Specular Region、存储、逐灯求值与视角偏移 helper。 |
+| `6fee634ecf07`、`2fcbe6879bbd` | Eye 独立节点基础；Skin 从 CustomShadow 转为 Base Custom Normal。 |
+
+提交日期与历史开发/验证日期可不同，查提交关系使用 git ancestry，不按作者日期排序。
+
+## 四类节点不可混称
+
+| 节点 | 提交基线的身份与输入 | 消费者边界 |
+|---|---|---|
+| ToonHairCard | 原生 Hair type，继承 7 个 Hair 输入，当前追加 `WorldNormal`、`ShadowIntensity`、`BacklitRange`；typed `ISTOONHAIRCARD` 复用 ToonHair state 位 | 独立 Direct/Env/importance/PT 入口，首版复用 Hair 数学；不继承 Slab ToonProfile 属性/字段，当前可由 kind classifier 识别为 Hair。 |
+| ToonHair | Slab type，`ISTOONHAIR`，Toon 与 Hair 组合 feature；8 输入加 `ToonProfile` 属性 | 保留旧 direct 算法；Env/Lumen 增加 Profile/法线处理，不代表双高光原生积分。 |
+| ToonSkin | Slab type，`ISTOONSKIN`，Toon 与 Skin 组合 feature；9 原输入末尾追加 Specular Region，加 `ToonProfile` 属性 | Region 控制直接高光，Slab 摘要保留；共享 Profile/法线处理不修复旧 F0 问题。 |
+| ToonEye | Slab type，`ISTOONEYE`，Toon 与 Eye 组合 feature；8 个 ClearCoat 基础输入末尾追加 RGB Specular，加 `ToonProfile` 属性 | Raster authored 高光已不同于 ClearCoat；Env/采样/PT 仍为 coated-Slab 物理近似，PT 有独立入口。 |
+
+`ToonProfile` 是节点资产属性，不是额外图输入。ToonHairCard 当前是 Hair type + Hair/Toon 组合 feature，已参与 Hair kind 分类；这不等于继承 Slab Toon 的 Profile 存储。9 月普通 Hair topology/无 kind 分类描述只适用于当时基线。
+
+## Feature、存储与分类
+
+- `ESubstrateBsdfFeature`：Eye=`1<<8`、Hair=`1<<11`、Toon=`1<<12`、Skin=`1<<13`。旧 `ToonHair` / `ToonEye` 专位已删除，判断变体要同时检查家族与类型轴。
+- Hair feature 不再等同于原生 Hair 数据布局。使用实际 BSDF type 和现有 `SubstrateHasPlainHairBsdf` 语义区分，不能把 Slab ToonHair 编译成 Hair decoder。
+- ToonHair/Skin/Eye 使用 SlabToon complex storage。`SLABTOON_PROFILEID` 是独立 `FSubstrateBSDF::ToonProfileId`，pack/unpack 对应额外一个 uint；预算必须匹配写入条件。
+- Skin Region 另占一个 float32 word；Eye authored RGB 另占一个 R11G11B10F word。Profile word 不覆盖这些字段，也不是所有像素固定增加的总 GBuffer 成本。
+- 10 月 `ToonPayload` 是独立附加载体，normal/weight/region 不挤占上述 Profile/Region/RGB。budget 与每种 BSDF/format 的 store/load 条件一同核对。
+- Generic Toon 保留自己的 `TOON_PROFILEID(VGPRs[0].w)` 编码，不用 Slab 字段。
+- `SubstrateGetToonKind` 当前返回 None/Generic/Hair/Skin/Eye，Hair-type ToonHairCard 返回 Hair；仍不把它当 Slab ToonHair。旧“Eye 不返回/kind 来自 sidecar”的9月限制已由 `f92c6040f6e5` superseded；部分源码注释仍滞后，以函数实现为准。
+- Profile 读取按真实 storage flag 分支，不能拿 kind 代替 storage。检查 `LumenMaterial.ush`、`SubstrateExport.ush`、`SubstrateMaterialSampling.usf` 与低频 setup，而不只修改主合成。
+- 参数混合不能视为 Profile 的自动继承。当前 Slab 混合函数仍需逐条审计 identity、Region/authored RGB 与 `ToonProfileId`；材质级 OR feature 不证明最终 closure 保留它们。
+
+## Profile 参数所有权
+
+链路：节点 `UToonProfile` -> Legacy scalar parameter / MIR named primitive uniform 解析 ID -> factory -> packed storage -> 每像素图集读取。废弃的是旧的全局 Toon 光照参数直传通道，不是禁止解析 Profile ID 所需的参数，也不是删除 View 中图集资源或图集构建 pass 参数。
+
+- Slot 0 是共享基座：未指定 Profile 使用它；CVar 所有的字段从 `r.Toon.Env.*` / `r.Toon.GI.*` 填充，其余字段保留内置默认值。
+- GI composite 的 12 项参数按 `bOverrideGIComposite` 决定使用资产值还是 CPU 侧继承基座；shader 只读已合并的图集行。
+- **全部法线风格化设置仍是 global-only**：Mode、Strength、四类 KindStrength、Material AO weighting 是非 UPROPERTY 成员，CPU 构建图集时无条件复制基座。逐材质例外用 Toon Lumen Normal output 的 Weight，不添加竞争性的 Profile override。
+- Eye 分组 `EyeSpecularMin=0.15`、`EyeSpecularScale=1.0` 可逐资产编辑；图集列 `TOON_PROFILE_EYE_PARAMS_X`，读取 `GetToonProfileEyeSettings`。它们不受 GI override 开关控制。
+- 旧 Default Toon Profile 项目设置已移除。Env/GI 控制使用新命名；`r.Substrate.ToonProfile.*` 等独立基础设施 CVar 不在此次重命名范围。
+
+证据：`Engine/Source/Runtime/Engine/Classes/Engine/ToonProfile.h`、`Engine/Source/Runtime/Engine/Private/Rendering/ToonProfile.cpp`、`ToonProfile.usf`、`ToonProfileCommon.ush`、`ToonProfileDefinitions.h`。
+
+## 直接光与法线
+
+- Eye direct RGB 为非负 authored Specular 乘静态表面阴影、`max(saturate(NoL), Profile.Min)`、非负 Falloff/Scale 和 FalloffColor；Rect 与 sphere-horizon 入射项仍分别求值。默认 Min 是 0.15，不是旧记录的 0.2。
+- Skin Region 未连接以 -1 回退 GGX，连接后 saturate 到 0..1；暗面最低响应仍由 Skin 的 0.15 宏控制，不是 Eye Profile 参数。Region 是 base-pass 预计算结果，不是逐灯重算贴图区域。
+- 历史阴影快照：当时 Skin/Eye 不接收实时表面阴影，保留预计算静态 SurfaceShadow、原始 TransmissionShadow、动态灯照与投射阴影能力；ToonHairCard 也在 direct lighting 入口隔离实时 dynamic shadow，普通 Hair 保持原生动态阴影接收。该无条件隔离现已被 D-029 的材质选择与自身分组方案取代，当前行为见页首档案。
+- Lumen 与 IBL 共用 `ResolveToonNormal`：0 保持原法线；1 朝相机；2 authored，缺失回退 0；3 authored，缺失尝试 1。没有有效相机方向时仍回原法线。
+- `bToonCameraFacingAvailable` 默认 false；ReflectionEnvironment / AmbientCubemap 显式开启。不能把任意 RT 或采样 V 当作相机方向。Env 的 AO weighting 为中性值，不能推断与 Lumen 完全一致。
+- authored ToonPayload normal、Skin shared basis 与 Hair Tangent 是不同数据契约；间接光法线风格化不替代直接光的材质法线。旧 authored sidecar 载体已退役。
+
+## Lumen 结构与回归门槛
+
+- HLSL 共用入口：`Lumen/ToonLumenCommon.ush`；低频 setup：`ToonLumenLowFrequency.usf`；合成：`ToonLumenComposite.ush`。
+- C++ 对应 `Lumen/ToonLumenLowFrequency.h`、`ToonLumenComposite.h/.cpp` 与 `ToonLumenSettings.*`。主 IndirectLightRendering / DiffuseIndirectComposite 保留集成点，不重新堆入完整 Toon 实现。
+- Medium / Irradiance Field Gather 的 diffuse indirect 输入可能降采样。setup 按 DownsampleFactor 和 `GetStochasticBilinearOffsetForUpsample` 映射坐标，不能直接用 scene pixel 坐标采样 GI。
+- `USE_TOON_LUMEN_NORMAL` 覆盖多个 gather/reflection/AO pass，不能只改 ScreenProbeGather。源码接入不等于 Medium/High、HWRT 或目标设备运行已验证。
+- 降采样 permutation 使用 `TOON_SETUP_UPSCALE_LUMEN_GI`，旧 `TOON_FACE_SETUP_UPSCALE_LUMEN_GI` 已废弃。检查 scene pixel -> stochastic offset -> GI 坐标 -> view/integrate 范围 clamp；`DownsampleFactor == 1` 与降采样路径共用 composite。Medium/Low 指实际启用该 gather 的配置，不承诺任意 Scalability Low 都启用 Lumen。
+- 法线接入检查覆盖 Irradiance Field Gather、Radiance Cache、ReSTIR、Reflections（含 HWRT）、ShortRangeAO、ScreenProbeGather 及 importance sampling。除 `USE_TOON_LUMEN_NORMAL` 外，还须核对实际 closure `ToonPayload` 读取/有效性/缺失回退、Profile 与共享 resolver；不重新绑定已删除的 `ToonLumenSmoothNormalTexture`，不向 `LumenScreenProbeCommon` 添加旧 `LumenToonNormal*` uniforms 或 ScreenProbe 专属控制通道。
+- 最小回归：无 Profile、两个不同 Profile、GI override off/on、Eye Min/Scale sweep；法线 Mode 0..3 与缺有效 payload/相机方向；Lumen Medium/High、Card/GI/reflections/HWRT；inline/deferred、RT fully-simplified、PT；单/多 closure 与允许的参数混合。
+
+## 历史工作树与验证边界（2026-09；已由后续源码扩展）
+
+以下“未提交原型/当前/16-byte”都指对应9月执行时点，不再描述10月 HEAD；历史编译结果仅覆盖当时内容，当前状态与数据大小见页首最新复核。
+
+2026-09-23 最新验证：直接调用 MSVC 完成四个 C++ translation unit 的 `/Zs /Y-` 检查；live Editor 临时材质完成 Direct/Env 包装入口及真实节点法线接线、强度 0/0.5/1 的 SM6 编译。生产资产只读导出，未修改或保存；未完整链接 Editor、编译 Deferred global lighting shader 或运行生产场景 A/B。此前把日期为 2026-09-22 的旧 `cpp-syntax-results.json` 当成本轮证据，现以实际重跑结果校正。详见 [toon-hair-card.md](toon-hair-card.md)。
+
+未提交 ToonHairCard WorldNormal/ShadowIntensity 原型见 [toon-hair-card.md](toon-hair-card.md)：追加 normal、独立 packed normal 与强度 word，direct/Env 使用可调权重的方向遮蔽。它不属于上述提交基线。
+
+本历史阶段的原型使用 `ESubstrateBsdfFeature::Hair | ESubstrateBsdfFeature::Toon`，Hair payload budget 当时按组合条件追加 WorldNormal 与 ShadowIntensity 两个 word；Direct 当时采用固定0.2羽化的scatter-only遮蔽，source/preview的法线Pin读回未连接。后续9月29/30日与`500f69b69499`恢复对完整Direct Hair response一次性乘NormalVisibility，并增加TT专用边缘范围；10月ToonPayload扩展为当前20-byte布局。不能将此处scatter-only、16-byte或旧资产读回当成当前状态。Env保留Hair tangent积分与WorldNormal摘要遮蔽；开启Tangent Space Normal时连接值须为切线空间的契约继续有效。
+
+旧 TS-001（重复 F0 转换）、TS-002（非 inline Specular/Metallic 回退）、TH-001（TransmissionColor 未持久化）仍有源码证据；FACE-001 已有 Region 源码及历史资产接线证据，改为运行验收待完成。
+
+
+===== skills/toon-development/SKILL.md =====
+---
+name: toon-development
+description: "Explain and maintain this UE fork's ToonSkin, ToonHair, ToonHairCard, ToonEye and shared ToonProfile/Lumen pipeline: node contracts, assets, design boundaries, bugs and verification status. Use for Toon pipeline queries, planning, reviews, asset impact or debugging; not for generic Unreal/Substrate questions without this project context."
+---
+
+# Character Toon Rendering Development
+
+排查脸部逆光比身体暗、正面补光被过滤、斜逆光 SDF 被填平或迁移 `TOONSKIN_FACE_FORWARD` 时，先读 [ToonSkin 逆光补光、SDF 分界与关键 HLSL](references/toonskin-substrate/08-face-backlight.md)。区分分界、Wrap 受光权重和暗面合成。
+
+2026-12-08 当前骨骼网格配置、方向光 Inset 与脸部主光分工见[角色阴影迁移与验收](references/toon-npr-pbr/13-section-shadow-face-mask.md)。
+
+作为当前 UE 5.8 fork 中角色 Toon 渲染的专属总入口，维护 ToonSkin、保留的独立 ToonHair、Hair-based ToonHairCard、ClearCoat-based ToonEye 与共享 ToonProfile/Lumen 管线。原生 Hair/ClearCoat 资产是独立对照，不从引擎提交推断生产资产已迁移。参考文档不替代当前源码、Editor 检查、编译结果或运行截图。
+
+跨领域分析与专家调度由 [TA-Rex](../ta-rex/SKILL.md) 统一协调；Toon 设计/资产/状态仍在本技能维护，通用 Substrate 机制归 `ue-substrate`，跨领域 debug 与移植经验归 TA-Rex。
+
+## 当前专题与历史恢复
+
+涉及整角色补光、Toon Main Light、Toon Character Light 或镜头偏移投影时，先确认目标分支采用的灯光入口，再分别核对受光身份、补光贡献和逐灯阴影。配置、源码符号与对照实验见[整角色补光与动态投影](references/toon-npr-pbr/12-character-fill-light.md)。
+
+2026-11-17：新增 [ToonHair方案A完整专题](references/toonhair-substrate/README.md)，作为可选 Hair-based Substrate 设计，详细记录材质空间、分量散射/TRT保留、Backlit、AO、双编译器与存储/消费者、原生发影、失败过程和迁移；旧ToonHairShadow插件已移除，ToonCameraLight保留。正常构建与加载通过，视觉/性能矩阵单独标识。
+
+2026-11-17：[ToonEye 方案 A](references/toon-eye-substrate.md) 详细维护手绘作者层、RGB EyeShadowColor、世界空间 Base Custom Normal、Legacy/MIR、Slab存储、Profile/ToonPayload、各光照消费者、Editor持久化、失败经验与迁移验收。它是可选设计，源码存在、资产接通与运行通过分别记录；私有包另存有限范围源码档案。
+
+2026-11-17：整个角色系统的当前开发经验与迁移标准见 [Toon NPR/PBR 混合开发档案](references/toon-npr-pbr/README.md)。覆盖四类材质、共享编译/ABI、Profile/ToonPayload、Direct/Env/Lumen/RT/PT、阴影与CameraLight。实际引擎为UE5.8.4；新轮廓发影已有源码、正常构建和Role001双视角历史运行记录；多角色、性能及后续字节变化仍待验收。旧11/13“未实现”只属于当时快照。
+
+2026-11-13：先核对 [Eye/Skin恢复](references/recovery-2026-11-13-eye-skin-memory.md) 与 [Hair/Translation恢复](references/recovery-2026-11-13-hair-translation-memory.md)。当时历史阴影修复不在HEAD、NPR发影尚未实现；不得据10月备份宣布11月任务已完成。
+
+## 进入任务
+
+需要恢复、设计或跨项目迁移本项目的 Substrate 皮肤时，先读 [ToonSkin 方案 A 专题](references/toonskin-substrate/README.md)。其中分别维护法线、direct/作者高光、SSS、Legacy/MIR与存储ABI、Profile/ToonPayload、消费者、失败回滚和迁移验收；9月历史与2026-11-17当前源码分开，不把它视为唯一ToonSkin标准或全路径已验收。
+
+涉及四类节点当前接口、近期提交、ToonProfile、feature/kind、Env/GI 参数或规范更新时，先读 [toon-profile-pipeline.md](references/toon-profile-pipeline.md) 的 2026-10-29 最新复核。2026-10-29 UE 5.8.3 快照：10 月 `ToonPayload` 已替代 SmoothNormal sidecar，Eye/HairCard 已进入 closure kind 分类；9 月 HairCard 未提交/16-byte 描述属于当时快照。源码确认不代表本轮运行验收，跨特性经验见 [TA-Rex 渲染经验](../ta-rex/references/experience/rendering.md)。
+
+`2ecad71695ebe0066d20c07d098a28492c4babab` 是用户于 2026-09-28 再次明确的共享渲染开发基线，不只是历史重构记录。新增 Toon 功能沿用组合 feature、Profile 图集消费、共享 normal resolver 与 ToonLumen 模块边界；具体迁移约束及 Medium 双链路检查见上述参考的“关键迁移基线”。不因旧分支代码恢复已删除的专位、参数直传或 CVar。
+
+该基线由 `f92c6040f6e5` / `8ef20985f757` 扩展：按当前 payload 传输、预算/pack/unpack 与 consumer 闭环实施，不恢复已删除的 `ToonLumenSmoothNormal.*` pass/绑定。
+
+1. 询问“各角色管线基于什么、打开了哪些 UE 原生能力、各自有什么特性或限制”时，读 [pipeline-spec.md](references/pipeline-spec.md)。
+2. 询问“已经开发什么、下一步做什么、当前支持到哪一层”时，读 [project-status.md](references/project-status.md)。
+3. 询问项目 Material、Material Instance、Material Function、纹理或测试资产时，读 [asset-inventory.md](references/asset-inventory.md)。
+4. 询问已知问题、历史事故、待修 Bug 或回归重点时，读 [bug-registry.md](references/bug-registry.md)。
+5. 涉及接口、算法或路线选择时，读 [design-decisions.md](references/design-decisions.md)。已锁定决策只有在用户明确改变方向时才能修改。
+6. 修改 renderer、Substrate、HLSL 或 MIR 时，同时使用 `ue-substrate` skill，并按任务读取其 compiler/storage、consumer、new-BSDF 与 coding-conventions 参考。
+7. 修改或验证具体 UE 资产时使用 `ue-material-agent`；不要从文件名、二进制字符串或源码状态推断材质图已经正确连接。
+8. 涉及 `ExcludeSelfDynamicShadow`、角色自身/外部投影识别、VSM 场景开关无效或该特性迁移时，读 [自阴影排除档案](../../project-documents/Docs/Rendering/ExcludeSelfDynamicShadow/README.md)。该档案是本特性的设计、材质与身份契约、渲染架构、开发经验、迁移标准及证据入口；旧的无条件动态阴影隔离与 Substrate payload 开关方案不能覆盖当前实现。
+
+## 状态纪律
+
+始终区分以下状态，不用含糊的“已经完成”跨越层级：
+
+- **设计确认**：接口或行为已经由用户确定。
+- **源码实现**：相关 C++/HLSL/MIR 路径已存在并通过静态检查。
+- **编译通过**：目标 Editor、Shader 或 Material 已实际编译成功。
+- **运行验证**：指定场景和验证矩阵有可复现结果。
+- **原生支持 / 摘要近似 / 显式降级 / 未支持**：用于描述不同渲染消费者。
+
+开始工作前检查 `Engine/Build/Build.version`、`git status --short` 和相关符号。若源码与状态快照冲突，以源码为准，并在交付时更新状态文档。用户截图或对话结论可以记录资产和视觉问题，但不能替代源码证据。
+
+## 工作方式
+
+- 状态查询：按“已实现、已验证、待验证、待开发、风险”汇报，并指出最近证据。
+- 特性查询：先区分 ToonSkin、独立 ToonHair、ToonHairCard、ToonEye 与原生 Hair/ClearCoat 对照，再给各自消费者边界；不要把 Profile 图集读取误称为全部参数可逐资产编辑。
+- 资产影响：列 master、instance、function、texture、test map 与 mount point；区分已由 Editor/日志确认、仅磁盘存在和截图观察三种证据。
+- Bug 管理：使用稳定 ID，记录状态、影响路径、证据、验收条件和关联资产；不要用一次视觉截图直接关闭跨消费者问题。
+- 开发规划：从 `project-status.md` 的优先级和验证门槛选下一项；先定义可观测验收条件，再列文件改动。
+- 源码实现：沿 `MaterialExpression -> HLSL/MIR -> topology/pack -> direct/env/Lumen/RT/PT consumer` 确定实际覆盖面，不把某个视口能亮视为整条管线完成。
+- 问题诊断：先隔离材质输入、光源、直接光、环境光、Lumen、RT/PT 和后处理；使用中性输入建立基线，避免把资产连接错误归因于 BSDF。
+- 交付与交接：更新状态、验证证据、遗留风险和下一步；没有运行验证时明确写“仅源码实现”。
+
+## 更新项目记忆
+
+只有出现以下变化时更新 references：
+
+- 功能跨越了一个状态层级；
+- 用户确认或撤销了设计决策；
+- 新证据改变了问题根因或消费者支持级别；
+- 新增了明确的待开发项、验收矩阵或阻塞条件。
+
+更新时记录日期和证据，不记录没有验证的推测，也不把一次临时实验升级为长期规则。
+可复用的 Substrate 架构、编写规范或消费者知识应记录到 `ue-substrate/references/learning-ledger.md`，稳定后提升到对应主题文档；这里仅保留 Toon 项目状态、决策和验收结果。
+
+角色光平衡Profile、PP混合、屏幕/距离参与度、半透明覆盖及debug见[光平衡配置](references/toon-npr-pbr/09-lighting-configuration.md)；它与材质ToonProfile和CameraLight是三条独立合同。
+

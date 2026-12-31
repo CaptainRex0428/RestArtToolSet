@@ -1,0 +1,341 @@
+# 头发 · 参数操作表
+
+以下为 Role002 灰棚单项示例。每次只动一个参数。使用同一个灯角和镜头，A、B 均为演示输入。撤销覆盖会继承父级；若原本有覆盖，请先恢复记录值。颜色是线性 RGBA。完整输入见 [参数数据](data/parameters.json)。
+
+## H01 · 发根底色 · `RootColor`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发色与渐变
+
+保留梢色，换发根颜色，看帽檐下方和两侧长发上段。 先定根色，再调发梢。
+
+**风险与回调**　帽下发根和黑色帽带连成一片时，稍微提亮根色。
+
+保持固定　TipColor = 1.29 · 0.56 · 0.62 · 1，RootTipGradientPosition = 0.32
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.52 · 0.28 · 0.92 · 1 | [局部图](evidence/cards/h01/near-0.webp) | [全图](evidence/cards/h01/look-0.webp) |
+| B | 1.25 · 0.282 · 0.398 · 1 | [局部图](evidence/cards/h01/near-1.webp) | [全图](evidence/cards/h01/look-1.webp) |
+
+[GIF](evidence/cards/h01/move.gif) · [MP4](evidence/cards/h01/move.mp4)
+
+## H02 · 发梢染色 · `TipColor`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发色与渐变
+
+固定根色，换发梢颜色，看眼前的刘海尖和耳侧翘发。 发梢与发根先拉开一点色差。
+
+**风险与回调**　发尖颜色太跳时，先把梢色向根色靠近，再看整张脸。
+
+保持固定　RootColor = 0.765 · 0.26 · 0.43 · 1，RootTipGradientPosition = 0.49
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.495 · 0.66 · 1.45 · 1 | [局部图](evidence/cards/h02/near-0.webp) | [全图](evidence/cards/h02/look-0.webp) |
+| B | 1.32 · 0.62 · 0.44 · 1 | [局部图](evidence/cards/h02/near-1.webp) | [全图](evidence/cards/h02/look-1.webp) |
+
+[GIF](evidence/cards/h02/move.gif) · [MP4](evidence/cards/h02/move.mp4)
+
+## H03 · 渐变位置 · `RootTipGradientPosition`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发色与渐变
+
+数值越大，发根色占得越多，梢色向发尾收拢。 根色与梢色不同才看得出分界。
+
+**风险与回调**　梢色只剩一线时，减小位置值，让它向上延伸。
+
+保持固定　RootColor = 0.365 · 0.183 · 0.625 · 1，TipColor = 1.4 · 0.55 · 0.67 · 1，Brightness = 1.42，RootTipGradientWidth = 0.35
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.22 | [局部图](evidence/cards/h03/near-0.webp) | [全图](evidence/cards/h03/look-0.webp) |
+| B | 0.69 | [局部图](evidence/cards/h03/near-1.webp) | [全图](evidence/cards/h03/look-1.webp) |
+
+[GIF](evidence/cards/h03/move.gif) · [MP4](evidence/cards/h03/move.mp4)
+
+## H04 · 渐变宽度 · `RootTipGradientWidth`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发色与渐变
+
+调大后两色过渡更长，调小后分界更清楚。看耳侧弯曲的发束。 先用渐变位置定分界。
+
+**风险与回调**　刘海像被横切出一道色带时，逐渐加宽过渡，保留两端原色。
+
+保持固定　RootColor = 0.365 · 0.183 · 0.625 · 1，TipColor = 1.4 · 0.55 · 0.67 · 1，Brightness = 1.42，RootTipGradientPosition = 0.46
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.13 | [局部图](evidence/cards/h04/near-0.webp) | [全图](evidence/cards/h04/look-0.webp) |
+| B | 0.88 | [局部图](evidence/cards/h04/near-1.webp) | [全图](evidence/cards/h04/look-1.webp) |
+
+[GIF](evidence/cards/h04/move.gif) · [MP4](evidence/cards/h04/move.mp4)
+
+## H05 · 发束明暗差 · `Variation`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发色与渐变
+
+调大后相邻发丝的深浅差更明显，看帽下刘海和两侧垂发。 
+
+**风险与回调**　远看长发满是黑白竖纹时，调小到大束轮廓重新清楚。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.01 | [局部图](evidence/cards/h05/near-0.webp) | [全图](evidence/cards/h05/look-0.webp) |
+| B | 0.72 | [局部图](evidence/cards/h05/near-1.webp) | [全图](evidence/cards/h05/look-1.webp) |
+
+[GIF](evidence/cards/h05/move.gif) · [MP4](evidence/cards/h05/move.mp4)
+
+## H06 · 发丝色差 · `VariationRandom`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发色与渐变
+
+调大后相邻发丝的色相差异更大，看头顶和刘海的细纹。 
+
+**风险与回调**　发丝出现红绿相间的彩条时，调小到整体发色重新统一。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.012 | [局部图](evidence/cards/h06/near-0.webp) | [全图](evidence/cards/h06/look-0.webp) |
+| B | 0.185 | [局部图](evidence/cards/h06/near-1.webp) | [全图](evidence/cards/h06/look-1.webp) |
+
+[GIF](evidence/cards/h06/move.gif) · [MP4](evidence/cards/h06/move.mp4)
+
+## H07 · 发色亮度 · `Brightness`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发色与渐变
+
+固定灯光和曝光，调大提亮发色，调小压暗。对照刘海和长发。 
+
+**风险与回调**　浅色发束亮成一片时，调低到亮面还能分出发丝。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.86 | [局部图](evidence/cards/h07/near-0.webp) | [全图](evidence/cards/h07/look-0.webp) |
+| B | 1.5 | [局部图](evidence/cards/h07/near-1.webp) | [全图](evidence/cards/h07/look-1.webp) |
+
+[GIF](evidence/cards/h07/move.gif) · [MP4](evidence/cards/h07/move.mp4)
+
+## H08 · 绿通道暗区发丝方向 · `TangentA`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发丝走向
+
+微调方向，在侧光下看 Attr 绿通道较暗的发丝上，亮纹往哪边移。 保留侧光和一条可见的高光带。
+
+**风险与回调**　亮纹斜穿刘海时，先恢复原方向，再每次只微调一个分量。
+
+保持固定　Specular = 0.55，Roughness = 0.23
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.2 · -2.12 · -0.26 · 0 | [局部图](evidence/cards/h08/near-0.webp) | [全图](evidence/cards/h08/look-0.webp) |
+| B | 1.7 · -1.53 · 0.51 · 0 | [局部图](evidence/cards/h08/near-1.webp) | [全图](evidence/cards/h08/look-1.webp) |
+
+[GIF](evidence/cards/h08/move.gif) · [MP4](evidence/cards/h08/move.mp4)
+
+## H09 · 绿通道亮区发丝方向 · `TangentB`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发丝走向
+
+微调方向，再转动侧光，看 Attr 绿通道较亮的发丝在哪里先亮起。 保留侧光和一条可见的高光带。
+
+**风险与回调**　相邻发丝的反光错开太远时，把这个方向稍微调向 TangentA。
+
+保持固定　Specular = 0.55，Roughness = 0.23
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -1.19 · -10.68 · 0.53 · 0 | [局部图](evidence/cards/h09/near-0.webp) | [全图](evidence/cards/h09/look-0.webp) |
+| B | -2.1 · -2.36 · -2.15 · 0 | [局部图](evidence/cards/h09/near-1.webp) | [全图](evidence/cards/h09/look-1.webp) |
+
+[GIF](evidence/cards/h09/move.gif) · [MP4](evidence/cards/h09/move.mp4)
+
+## H10 · 整体发丝方向 · `Tangent`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发丝走向
+
+小幅改变方向，转动侧光，看刘海和垂发上的亮纹如何一起移动。 保留侧光和一条可见的高光带。
+
+**风险与回调**　整片高光歪向一侧时，先恢复原方向，再顺着发束走向微调。
+
+保持固定　Specular = 0.55，Roughness = 0.23
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0 · -1 · 0 · 0 | [局部图](evidence/cards/h10/near-0.webp) | [全图](evidence/cards/h10/look-0.webp) |
+| B | 1.56 · -0.68 · 1 · 0 | [局部图](evidence/cards/h10/near-1.webp) | [全图](evidence/cards/h10/look-1.webp) |
+
+[GIF](evidence/cards/h10/move.gif) · [MP4](evidence/cards/h10/move.mp4)
+
+## H11 · 发片属性图 · `Attr`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发片轮廓
+
+看刘海的疏密和暗纹。压暗蓝通道会加深发丝间的遮蔽。 
+
+**风险与回调**　出现破洞时，先换回配套的属性图，再检查透明通道。
+
+保持固定　AOIntensity(UV0) = 0.75
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_Role002_hair01_Attr | [局部图](evidence/cards/h11/near-0.webp) | [全图](evidence/cards/h11/look-0.webp) |
+| B | {"gain": [1.0, 1.0, 0.62, 1.0]} | [局部图](evidence/cards/h11/near-1.webp) | [全图](evidence/cards/h11/look-1.webp) |
+
+[GIF](evidence/cards/h11/move.gif) · [MP4](evidence/cards/h11/move.mp4)
+
+## H12 · 局部遮蔽图 · `Feature`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发片轮廓
+
+压暗交叠处的遮蔽图，让发根和耳侧的层次更清楚。 
+
+**风险与回调**　暗纹压在凸起的发束上时，换回与第二套 UV 对齐的遮蔽图。
+
+保持固定　AOIntensity(UV1) = 0.86
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_Role002_hair01_Ao | [局部图](evidence/cards/h12/near-0.webp) | [全图](evidence/cards/h12/look-0.webp) |
+| B | {"gain": [0.74, 0.74, 0.74, 1.0]} | [局部图](evidence/cards/h12/near-1.webp) | [全图](evidence/cards/h12/look-1.webp) |
+
+[GIF](evidence/cards/h12/move.gif) · [MP4](evidence/cards/h12/move.mp4)
+
+## H13 · 侧边淡出 · `EdgeMaskDecrease`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发片轮廓
+
+从侧面看眉梢旁的碎发。调大后，斜对视线的发片边缘更容易淡出。 
+
+**风险与回调**　转头时发梢突然缺一截，先调小，再从正面转到侧面看轮廓。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.05 | [局部图](evidence/cards/h13/near-0.webp) | [全图](evidence/cards/h13/look-0.webp) |
+| B | 0.92 | [局部图](evidence/cards/h13/near-1.webp) | [全图](evidence/cards/h13/look-1.webp) |
+
+[GIF](evidence/cards/h13/move.gif) · [MP4](evidence/cards/h13/move.mp4)
+
+## H14 · 发片深度偏移 · `PixelDepthOffset`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发片轮廓
+
+贴近眉尾看刘海与额头的交界，调大后贴得很近的发丝可能被遮住。 
+
+**风险与回调**　额头从刘海中间露出来时，调小偏移，转头确认发丝仍然连贯。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.015 | [局部图](evidence/cards/h14/near-0.webp) | [全图](evidence/cards/h14/look-0.webp) |
+| B | 0.27 | [局部图](evidence/cards/h14/near-1.webp) | [全图](evidence/cards/h14/look-1.webp) |
+
+[GIF](evidence/cards/h14/move.gif) · [MP4](evidence/cards/h14/move.mp4)
+
+## H15 · 高光宽度 · `Roughness`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 光泽与透光
+
+先用 Specular 调出侧光亮带。增大粗糙度让亮带变宽，减小让亮带集中。 先把 Specular 调到可见。
+
+**风险与回调**　亮带糊成一大片时，适当调小，若缩成刺眼的细线就略微调回。
+
+保持固定　Specular = 0.52
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.16 | [局部图](evidence/cards/h15/near-0.webp) | [全图](evidence/cards/h15/look-0.webp) |
+| B | 0.54 | [局部图](evidence/cards/h15/near-1.webp) | [全图](evidence/cards/h15/look-1.webp) |
+
+[GIF](evidence/cards/h15/move.gif) · [MP4](evidence/cards/h15/move.mp4)
+
+## H16 · 高光强度 · `Specular`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 光泽与透光
+
+调大后发丝的反光更亮，调小后更柔和。看侧光下的刘海和鬓发。 
+
+**风险与回调**　亮带白到盖住发色时，先减弱高光，保留暗侧原有的层次。
+
+保持固定　Roughness = 0.285
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.07 | [局部图](evidence/cards/h16/near-0.webp) | [全图](evidence/cards/h16/look-0.webp) |
+| B | 0.61 | [局部图](evidence/cards/h16/near-1.webp) | [全图](evidence/cards/h16/look-1.webp) |
+
+[GIF](evidence/cards/h16/move.gif) · [MP4](evidence/cards/h16/move.mp4)
+
+## H17 · 散射亮度 · `Scatter`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 158° · 光泽与透光
+
+逆光下看帽檐和两鬓。数值越大，前侧补光越容易提亮发丝。 看帽檐下和耳侧。
+
+**风险与回调**　发束泛白时先降低散射。正面发灰时小幅调回。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.68 | [局部图](evidence/cards/h17/near-0.webp) | [全图](evidence/cards/h17/look-0.webp) |
+| B | 1.07 | [局部图](evidence/cards/h17/near-1.webp) | [全图](evidence/cards/h17/look-1.webp) |
+
+[GIF](evidence/cards/h17/move.gif) · [MP4](evidence/cards/h17/move.mp4)
+
+## H18 · 逆光透亮感 · `Backlit`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 158° · 光泽与透光
+
+从 0.60 起调。让灯从侧后方照来，观察发梢的透亮感。 看朝向光源的发尖。
+
+**风险与回调**　若整片刘海都亮，先看 Scatter 和补灯。只在边缘发白时降低 Backlit。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.22 | [局部图](evidence/cards/h18/near-0.webp) | [全图](evidence/cards/h18/look-0.webp) |
+| B | 0.97 | [局部图](evidence/cards/h18/near-1.webp) | [全图](evidence/cards/h18/look-1.webp) |
+
+[GIF](evidence/cards/h18/move.gif) · [MP4](evidence/cards/h18/move.mp4)
+
+## H19 · 发丝细纹遮蔽 · `AOIntensity(UV0)`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发束层次
+
+调大后，发片属性图里的细暗纹会加深。看顶光下的发根和长发。 
+
+**风险与回调**　亮面出现过重的深色细线时，调小这项，保留发束之间的暗部。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.05 | [局部图](evidence/cards/h19/near-0.webp) | [全图](evidence/cards/h19/look-0.webp) |
+| B | 0.9 | [局部图](evidence/cards/h19/near-1.webp) | [全图](evidence/cards/h19/look-1.webp) |
+
+[GIF](evidence/cards/h19/move.gif) · [MP4](evidence/cards/h19/move.mp4)
+
+## H20 · 发束交叠遮蔽 · `AOIntensity(UV1)`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 58° · 发束层次
+
+调大后，遮蔽图标出的发束缝隙更暗。看头顶和刘海交叠处。 
+
+**风险与回调**　交叠处黑成一块时，先减弱这层遮蔽，再看发根细纹是否过深。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.085 | [局部图](evidence/cards/h20/near-0.webp) | [全图](evidence/cards/h20/look-0.webp) |
+| B | 0.81 | [局部图](evidence/cards/h20/near-1.webp) | [全图](evidence/cards/h20/look-1.webp) |
+
+[GIF](evidence/cards/h20/move.gif) · [MP4](evidence/cards/h20/move.mp4)
+
+## H21 · 发片明暗对比 · `ShadowIntensity`
+
+MI_Role002_hair01 · 槽 6 · 主光偏航 158° · 发束层次
+
+从 0.55 起调。调大会加强背向当前灯的发片明暗变化。 在侧光下看鬓发。
+
+**风险与回调**　转折生硬时减小。脸上的刘海影请到网格的投射和接收设置中调。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.04 | [局部图](evidence/cards/h21/near-0.webp) | [全图](evidence/cards/h21/look-0.webp) |
+| B | 0.87 | [局部图](evidence/cards/h21/near-1.webp) | [全图](evidence/cards/h21/look-1.webp) |
+
+[GIF](evidence/cards/h21/move.gif) · [MP4](evidence/cards/h21/move.mp4)
+

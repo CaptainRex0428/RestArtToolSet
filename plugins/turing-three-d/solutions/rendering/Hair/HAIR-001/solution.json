@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "id": "HAIR-001",
+  "version": 1,
+  "domain": "rendering",
+  "object": "Hair",
+  "skillId": "turingta-payload",
+  "title": "发片分层反射与透射",
+  "goal": "保留顺着发束的高光和逆光透光感，控制发片内部泛白与暗纹，让刘海在脸上只产生预期的投影。",
+  "features": [
+    "R / TT / TRT 分量与独立透射粗糙度",
+    "双 UV 遮蔽与局部补光散射",
+    "按灯和 Section 处理刘海投影"
+  ],
+  "requirements": [
+    "Hair Card 发片与纤维切线",
+    "UV0 / UV1 遮蔽数据",
+    "ToonHairCard 与逐段投影"
+  ],
+  "tradeoffs": [
+    "适用于发片。帽檐亮边仍需带帽复测，发束偏移属于实验。",
+    "依赖对应的 UE 材质图、资产和编译路径，单个着色器片段不能独立编译。"
+  ],
+  "origin": "SeaSun-SDC-Game · 定制 UE 5.8.4 · 44b3202566ef · TuringTA 0.9.0 · rendering.hair.card-r-tt-trt",
+  "license": "项目原始实现与自有扩展，适用于有对应引擎与资产使用权限的工程。保留文件内的授权说明。",
+  "verification": "原包校验及 reference.py 合成测试。历史右侧发束采样区的 8 位亮度由 127.44 到 148.69。该读数只描述局部显示变化，不作为跨项目亮度目标。",
+  "resources": [
+    "reference.py",
+    "technical.txt",
+    "parameters.txt",
+    "assets.txt",
+    "source.txt",
+    "replay.txt",
+    "node-01.hlsl",
+    "HairPBR.ush",
+    "SubstrateToonHairCardBSDF.ush",
+    "HairBsdf.ush",
+    "PathTracingToonHairCard.ush",
+    "shadow.txt",
+    "backlight.txt",
+    "profile.txt",
+    "roles.txt",
+    "versions.txt"
+  ]
+}

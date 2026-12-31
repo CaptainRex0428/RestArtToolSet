@@ -1,0 +1,88 @@
+# 眼睛｜转头时保持虹膜、亮点与眼白稳定
+
+**SDC-EYE · UE 5.8.4 角色技术与美术联合说明**　适用于有眼球几何、UV0、蒙皮前局部坐标的 ToonEye。目标是让画在眼球内的纹理随眼睛运动，让表面亮点仍受场景光和遮挡。先用灰棚确定造型，再用转头和遮挡动作验收。
+
+![眼睛管线](flow.svg)
+
+## 美术从哪里开始
+
+Role001 读槽 4，Role002 读槽 5。母材质为 `M_Player_Eye_BSDF`。`M_Player_Eye_PBR` 是历史比较对象。先选择同一角色的眼睛实例，记下覆盖状态。先调虹膜深度，再调眼白，再加画出的亮点、环境倒影和表面弧光。改完回正面、侧面、转身逐帧检查两眼。
+
+|资源或参数|实际用途|观察与回调|
+|---|---|---|
+|Basecolor、Attr|UV0 采样 Attr.R 估计深度，折射后重采底色和 Attr|虹膜边界游走先看采样 UV，禁止直接加深底色来掩盖|
+|IrisIOR、IrisDepthScale、IrisDepthCurveExponent|折射率、归一化深度幅度、径向幂次|正式判断偏移贡献用深度置零。IOR 为 1 仍可能发生视差|
+|Attr.B、Attr.A|折射后的蓝通道引导内高光，Alpha 参与远距衰减|先把距离范围置零，再确认近中远处是否仍丢纹理|
+|Hightlight、HighlightTrack 等|原始拼写保留。手绘亮点用统一的相机前向控制|先固定强度再调位移，别把弧光和假高光一起移|
+|SurfaceHighlightMaskTex、ReflectionTex|Ref01 控制弧光，反射纹理控制倒影|不要按后缀猜通道，实拍逐实例绑定见资源表|
+|CustomNormal(Tangent)|切线转世界，单位化，翻转到顶点法线同半球|零向量回退顶点法线，两眼法线接缝先排镜像和切线|
+
+具体实例值和同名参数的实际键见 [逐项表](parameters.md)。美术对照拍摄在 12 月 22 日，早于 12 月 29 日的几何坐标修复。用它认参数，不用它证明转头修复。
+
+## 为什么转身后容易露出眼白
+
+早期实现以固定参考方向解释眼球，用固定平面求交。头骨动画改变了眼球方向，射线接近平行时深度除以很小的量，UV 可能跨过采样边界。单独调红色、IOR 或把眼球设为静止，都会掩盖问题。12 月 28 日只读排查没有复现动画，后续证据来自单独的姿态对照、保存重载和动作序列。不要把静态对照等同于所有镜头验收。
+
+### 参考帧与世界帧
+
+材质内用 Local Position 的 INSTANCE_PRE_SKINNING 经过 Vertex Interpolator 接 `EyeReferencePosition`，像素阶段同时读当前 TranslatedWorldPosition。分别计算 Dx、Dy 屏幕导数，在同一像素构造两个正交基。预蒙皮帧应与当前帧一一对应。世界平移在局部导数里消去。下面按 HLSL 行向量基的排布书写。
+
+~~~text
+n = Dx × Dy
+若 |n|² ≤ max(1e−30, 1e−8 (|Dx|² + |Dy|²)²)，返回零矩阵
+N = normalize(n)    T = normalize(Dx + Dy × N)
+F = rows(T, N × T, N)
+WorldToEye = transpose(F_reference) × F_world
+Veye = WorldToEye × CameraVector
+Neye = WorldToEye × normalize(TangentToWorld[2])
+~~~
+
+逐像素 Veye 用于折射及内光。独立的 RigidViewEye 取变换后的负相机前向，抑制同一亮点在球面上被逐像素视线拉长。导数退化返回零基，实际边缘像素须检查停滞、分支发散和时域抖动。移动、光追及非像素阶段不自动获得相同导数。
+
+### 有界折射与距离
+
+~~~text
+ray = refract(−Veye, Neye, 1 / max(IOR, 1e−4))
+d = (1 − saturate(radius)^max(power,1e−4)) × scale
+q = −ray.y
+t = d × smoothstep(0,0.25,q) / max(0.25,q)
+Δ = 0.5 × t × (ray.x,−ray.z)
+room_i = Δ_i ≥ 0 ? 1−uv_i : uv_i
+k = saturate(min_i(0.999 × room_i / max(|Δ_i|,1e−8)))
+uv′ = uv + kΔ
+~~~
+
+当 q≤0 时停止偏移。两个分量共用一个 k，靠边时缩短整条射线，保持偏移方向。要求输入 UV 在单个有效岛的约定范围；该限制只防跨 0/1，不能阻止跨图集内部的岛。深度取像素深度厘米乘 0.01 转米。距离权重用 Mid ± Range/2 的平滑过渡，Range 小于 0.0001 关闭，Alpha 权重从 1 过渡到 saturate(Attr.A)。
+
+### 两个输出与最后合成
+
+令 B 为混过眼白的 Albedo × IrisShadowVisibility，H 为内高光引导 × AlbedoBrightness + FakeHighlight + FakeLight，S 为弧光 RGBA，D 为倒影 RGB × alpha，V 为 EyeShadowVisibility。均按颜色逐通道计算。
+
+~~~text
+C = lerp(B, S.rgb, S.a) + H
+默认输出 = lerp(B, max(D,C), 0.2) × V
+输出 1 Specular = (H + S.rgb × S.a + max(D−C,0)) × V
+直接镜面 = max(Specular,0) × saturate(SurfaceShadow)
+         × max(saturate(NoL), SpecularNoLMin) × max(Falloff,0)
+         × max(SpecularScale,0) × FalloffColor
+~~~
+
+Custom 默认输出连 Diffuse Albedo，额外 Float3 输出索引 1 连 Specular，ToonEye 接 Front Material。两路有意共享部分风格化信号，不能再把整张高光图叠到 Emissive。复杂路径从 ToonProfile 读取 SpecularNoLMin 和 SpecularScale。矩形灯重求辐照，球形灯修正地平线余弦，外层仍处理灯色和强度。遮挡为零时此直接瓣必须为零，底色内的作者贡献要分开检查。旧注释中“Profile 不影响直接光”对这里的两个镜面参数不成立。
+
+## 回归场景与复原
+
+1. 保持相机相对眼球方向和机位不变，先转角色和相机，再单转骨骼。看 Veye、RefractUV、ScleraMask 与双眼。异常先发生在哪里，就从该层往上游排查。
+2. 逐项关闭深度、假高光、弧光、倒影，恢复后再做下一项。对 Diffuse 和 Specular 输出分别用黑、白、纯色验证。比较正常光和完全遮挡。
+3. 历史姿态样本的 Role001 正面与 91° 画面在眼区的 8 位平均绝对误差从 41.4512 到 0.0230。旧正面与新正面为 0.0096。Role002 新版正面与 91° 为 0.0225，缺配对的旧版侧面数值。参见 [姿态记录](data/comparison.json)。这是特定同构机位的稳定性指标，不是自然转头应无变化。
+4. 动作序列用 1920×1080、EV 10.6、FOV 25°。Role001 自驱，Role002 使用 Role001 姿态。100、760、854、910、1025 毫秒各有前后图，精确变换见 [动作记录](data/capture.json)。重点观察眼白边缘与高光相对虹膜的跳动。
+5. 若新坐标不可用，将母材质和 EyeNPR 同时恢复到既有配套版。旧签名和新增插值器不能混用。重新编译，重开后再读额外输出和接线。
+
+![Role001 动作](evidence/action/Role001-Sequence.png)
+
+![Role002 动作](evidence/action/Role002-Sequence.png)
+
+## 版本辨认
+
+r15216 的 Shader 为 3524762e…，母材质为 adcb5c88…，按交接记录中的文件摘要选取。动作证据使用 51b5437d… 与 f0cb7b10…，放在独立的 captured 目录，正式目录保持最终配对。本次对比去掉行注释及首尾空白的两个 Shader 内容相等。母材质重新保存后字节已变，不能宣称用最终文件重新抓过图。`data/eye-check.json` 对应抓图版的 59 个输入及图连接保留记录。每像素增加两组导数基构造，顶点插值多传三分量。实际 GPU 毫秒、非均匀蒙皮与所有动画覆盖仍待测。
+
+[渲染目标、特性与验收](profile.md) · [方案编号](solution.json)

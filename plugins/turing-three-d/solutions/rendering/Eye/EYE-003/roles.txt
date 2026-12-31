@@ -1,0 +1,138 @@
+# 双角色拍摄读回 · 眼睛
+
+2026-12-22 的对照基线。实例读回、参数试验和之后的源码为三组数据，目标工程优先读当前生效值。材质包含某个名称也不保证当前 Shader 消费它。下表保持原拼写。详细机位、灯与开关见 [studio.json](data/studio.json)。
+
+## MI_Role001_eye01
+
+| 类型 | 键名 | 拍摄值 |
+|---|---|---|
+| scalar | ExteriorF0 | 0.0 |
+| scalar | ExteriorBaseRoughness | 1.27994 |
+| scalar | ExteriorClearCoat | 1.0 |
+| scalar | ExteriorClearcoatRoughness | 0.01 |
+| scalar | ScleraSquish | 0.9932 |
+| scalar | ScleraFalloff | 0.2 |
+| scalar | HighlightDirectionBendDegrees | 0.0 |
+| scalar | HighlightViewRefractionStrength | 1.0 |
+| scalar | SurfaceHighlightOpacity | 0.2528 |
+| scalar | SurfaceHighlightIntensity | 0.92 |
+| scalar | ReflectionTrack | -0.0976 |
+| scalar | ReflectionOpacity | 0.4024 |
+| scalar | ReflectionBrightness | 1.06 |
+| scalar | EyeShadowBlend | 0.1544 |
+| scalar | EyeShadowSize | 0.85592 |
+| scalar | IrisShadowContrastMultiplier | 0.3 |
+| scalar | IrisShadowContrastExponent | 3.0 |
+| scalar | IrisIOR | 1.6 |
+| scalar | IrisDepthCurveExponent | 0.82 |
+| scalar | IrisDepthScale | 0.45 |
+| scalar | HighlightTrack | -0.2 |
+| scalar | HighlightScale | 0.8 |
+| scalar | HighlightIntensity | 1.0 |
+| scalar | IrisLightIntensity | 2.0 |
+| scalar | IrisLightAngleMid | 0.5 |
+| scalar | IrisLightDistanceLength | 0.32 |
+| scalar | IrisLightAngleDistance | 0.5 |
+| scalar | IrisGlowIntensity | 1.0 |
+| scalar | IrisGlowScale | 0.4353 |
+| scalar | IrisGlowFalloff | 1.2 |
+| scalar | IrisLightDistanceMid | 0.794 |
+| scalar | IrisDistanceMid | 0.3056 |
+| scalar | IrisLightViewRotation | -0.184 |
+| scalar | IrisShadowIntensity | 1.0 |
+| scalar | IrisShadowOffsetX | 0.0 |
+| scalar | IrisShadowOffsetY | 0.1 |
+| scalar | EyeShadowIntensity | 1.0 |
+| scalar | EyeShadowOffsetX | 0.0 |
+| scalar | EyeShadowOffsetY | 0.5248 |
+| scalar | EyeShadowSquish | 1.1072 |
+| scalar | ReflectionOffsetX | -0.0416 |
+| scalar | ReflectionOffsetY | 0.0 |
+| scalar | ReflectionScale | 0.54074 |
+| scalar | ReflectionRotationDegrees | 0.0 |
+| scalar | SurfaceHighlightOffsetX | 0.0 |
+| scalar | SurfaceHighlightOffsetY | 0.0 |
+| scalar | SurfaceHighlightScaleX | 1.0 |
+| scalar | SurfaceHighlightScaleY | 1.0 |
+| scalar | SurfaceHighlightRotationDegrees | -10.0 |
+| scalar | SurfaceHighlightViewStrength | 0.1 |
+| scalar | IrisDistanceRange | 0.5 |
+| scalar | ScleraPos | 0.45776 |
+| vector | ReflectionTint | 0.39117 · 0.5553 · 1.0 · 1.0 |
+| vector | SurfaceHighlightColor | 0.39157 · 0.55834 · 1.0 · 1.0 |
+| vector | ScleraColor | 1.0 · 0.41146 · 0.41146 · 0.0 |
+| vector | EyeShadowColor | 0.44271 · 0.34587 · 0.35069 · 1.0 |
+| texture | ReflectionTex | T_Role001_eye01_ref02 |
+| texture | SurfaceHighlightMaskTex | T_Role001_eye01_Ref01 |
+| texture | Attr | T_Role001_eye01_attr |
+| texture | Basecolor | T_Role001_eye01_BaseColor |
+| texture | Hightlight | T_Role001_eye01_highlight |
+| texture | CustomNormal(Tangent) | T_Role001_eye01_Normal |
+
+## MI_Role002_eye01
+
+| 类型 | 键名 | 拍摄值 |
+|---|---|---|
+| scalar | ExteriorF0 | 0.0 |
+| scalar | ExteriorBaseRoughness | 0.01 |
+| scalar | ExteriorClearCoat | 1.0 |
+| scalar | ExteriorClearcoatRoughness | 0.01 |
+| scalar | ScleraSquish | 0.5 |
+| scalar | ScleraFalloff | 0.2 |
+| scalar | HighlightDirectionBendDegrees | 0.0 |
+| scalar | HighlightViewRefractionStrength | 1.0 |
+| scalar | SurfaceHighlightOpacity | 0.6 |
+| scalar | SurfaceHighlightIntensity | 1.5 |
+| scalar | ReflectionTrack | -0.6 |
+| scalar | ReflectionOpacity | 0.0 |
+| scalar | ReflectionBrightness | 2.6 |
+| scalar | EyeShadowBlend | 0.1712 |
+| scalar | EyeShadowSize | 0.85384 |
+| scalar | IrisShadowContrastMultiplier | 1.5968 |
+| scalar | IrisShadowContrastExponent | 3.0 |
+| scalar | IrisIOR | 1.5 |
+| scalar | IrisDepthCurveExponent | 2.9 |
+| scalar | IrisDepthScale | 0.472 |
+| scalar | HighlightTrack | -0.2 |
+| scalar | HighlightScale | 0.87744 |
+| scalar | HighlightIntensity | 2.0 |
+| scalar | IrisLightIntensity | 1.25786 |
+| scalar | IrisLightAngleMid | 2.5 |
+| scalar | IrisLightDistanceLength | 0.60148 |
+| scalar | IrisLightAngleDistance | 0.29496 |
+| scalar | IrisGlowIntensity | 0.17866 |
+| scalar | IrisGlowScale | 1.00318 |
+| scalar | IrisGlowFalloff | 2.40456 |
+| scalar | IrisLightDistanceMid | 0.25 |
+| scalar | IrisDistanceMid | 0.3056 |
+| scalar | IrisLightViewRotation | 0.0 |
+| scalar | IrisShadowIntensity | 0.24 |
+| scalar | IrisShadowOffsetX | 0.0 |
+| scalar | IrisShadowOffsetY | 0.1 |
+| scalar | EyeShadowIntensity | 0.85 |
+| scalar | EyeShadowOffsetX | 0.0 |
+| scalar | EyeShadowOffsetY | 0.6 |
+| scalar | EyeShadowSquish | 1.24144 |
+| scalar | ReflectionOffsetX | 0.08 |
+| scalar | ReflectionOffsetY | 0.0 |
+| scalar | ReflectionScale | 1.0 |
+| scalar | ReflectionRotationDegrees | 0.0 |
+| scalar | SurfaceHighlightOffsetX | 0.0 |
+| scalar | SurfaceHighlightOffsetY | 0.0 |
+| scalar | SurfaceHighlightScaleX | 1.0 |
+| scalar | SurfaceHighlightScaleY | 1.0 |
+| scalar | SurfaceHighlightRotationDegrees | 0.0 |
+| scalar | SurfaceHighlightViewStrength | 0.1 |
+| scalar | IrisDistanceRange | 0.5 |
+| scalar | ScleraPos | 0.42384 |
+| vector | ReflectionTint | 1.0 · 1.0 · 1.0 · 1.0 |
+| vector | SurfaceHighlightColor | 0.08226 · 0.10565 · 0.26042 · 1.0 |
+| vector | ScleraColor | 1.0 · 0.01065 · 0.0 · 1.0 |
+| vector | EyeShadowColor | 0.0 · 0.0 · 0.0 · 1.0 |
+| texture | ReflectionTex | T_ToonEye_ReflectionPBR |
+| texture | SurfaceHighlightMaskTex | T_Role002_eye01_Ref01 |
+| texture | Attr | T_Role002_eye01_Attr |
+| texture | Basecolor | T_Role002_eye01_BaseColor |
+| texture | Hightlight | T_Role002_eye01_Highlight |
+| texture | CustomNormal(Tangent) | T_Role001_eye01_Normal |
+

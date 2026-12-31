@@ -1,0 +1,134 @@
+
+===== docs/memories/recovery-2026-11-13.md =====
+# 误删恢复与独立发行（2026-11-13）
+
+用户要求从最新 TA-Rex 导出恢复 skills、agents、memories，并补齐 Eye、Hair、Skin、Translation 四个指定聊天，将知识发行到独立 Git 仓库并每周按实际更新发布。当前源工作区仍为关联引擎 `.agents`；独立仓库是经过筛选的公开发行面，不把公开版精简范围反向同步成源工作区删除。
+
+## 已验证恢复
+
+最新完整本地包为 1.1.0，ZIP SHA-256 `c875890103460114527d773ecd2956ff31d68a20e5aee22374b1d8b89c3a6654`。逐项校验 1001 文件、13 个 skill、80,697,716 字节。从独立恢复目录运行原安装器：引擎写入385个缺失文件、跳过3个相同文件；游戏工程388个文件全部相同、没有重写。原 agent 和项目规则保持原状；没有改引擎业务代码或生产资产。文件恢复不等于当前聊天的技能目录自动重新加载，新聊天需确认发现结果。
+
+这些 memories 指可读、可迁移的领域经验文档；未修改 Codex 内部 SQLite memory 数据库，不把缺少公开写入 API 的内部记忆状态宣称已恢复。
+
+## 对话和源码复核
+
+扫描器发现1018个候选来源，选中187个来源、183个唯一线程，排除831个无关来源；完整机器解析110402主来源行、3836条可见消息，4份不同本地副本另行解析。指定线程与引用闭包缺失0、解析错误0。原文/工具投影/Git图保存在本地 `TA-Rex/sync/recovery-2026-11-13`，不进入公开仓库。机器扫描不等于本轮重新深读全部183线程；旧167线程经验从已验证1.1.0恢复，本轮重点补全指定四线程和当前阴影任务。
+
+指定 Eye 108条、Skin 13条正文重新完整审读；源hash与原1.1.0记录相同。Hair旧241条工程正文通过原5677行前缀hash和逐条文本匹配复用已完成语义审读，新增185条分块完整审读；快照截止8534行，共432条可见消息（包含6条旧环境/规则包装）。Translation22条可见消息完整审读。活跃线程后续增长留到下一次增量，不追逐无限增长。
+
+最新权威增量位于 Toon skill 的 [Eye/Skin恢复](../../skills/toon-development/references/recovery-2026-11-13-eye-skin-memory.md) 和 [Hair/Translation恢复](../../skills/toon-development/references/recovery-2026-11-13-hair-translation-memory.md)。这些记录覆盖锁定设计、失败回退、源码状态、验证缺口与迁移约束。
+
+恢复时当前引擎 HEAD `87932c07cdedc67583a9cc827b3e21868b89f15a`，UE5.8.4。历史 `[ToonShadow]` 修复与 revert 可在其他 refs 查到，但均非本轮 HEAD 祖先；当前 `ComputeTransitionSize` 没有 external world-width分支，opaque PCF仍使用NoL接收调制。不能复用11月6日“修复已加载”的状态当作今日源码。Hair相关既有dirty修改保持原状。Translation当前显示为 `Name - Translation`，历史括号格式已经过期。
+
+最新Hair阴影方向需求：相机空间轮廓遮罩＋方向光二维偏移方案已获讨论批准，但快照未有实现或运行验收；最新执行顺序是等待本恢复/发布任务结束，再整理shadow map并讨论优化。11月6日减小皮肤散射改善外泛的结论不代表解决后续Role001投影方向。
+
+## 防止再次丢失
+
+- 保留已验证原ZIP和hash；每次新完整备份用新版本目录，禁止原地替换历史包。
+- 安装先全量预检，缺失才写，相同跳过；不同内容保留并进行差异合并。不能用删除目录再重建的方式“恢复”。
+- 每周维护只在语义变化且校验通过后发布；必需skill消失、文档大幅缩水、来源不可读或验证失败时停止，不传播删除。
+- 完整本地恢复版保留13skills和项目集成；公开版只发布4个核心领域skills、agent、提炼经验和独立发行工具。原始会话、认证、UE源码快照和项目资产保留本地。
+- 公开库的版本控制和不可变Release提供第二恢复来源；本机计划需要机器在线、用户登录、Codex及GitHub认证有效。GitHub Actions不能自行读取本机聊天。
+
+发布地址：https://github.com/CaptainRex0428/CodexPlugin-TA-Rex 。实际push、Release和定时任务状态以交付时的远端及计划任务读回为准，本文不提前声称完成。
+
+
+===== docs/memories/report-2026-11-17-tooneye.md =====
+# 2026-11-17 ToonEye 方案 A 整理与覆盖报告
+
+> 公开知识版：算法、接口和历史证据说明随本仓库分发；文中源码快照、补丁或“包携带源码”指私有证据包，公开版不附这些原文。
+
+用户要求完整整理眼睛Substrate开发过程、算法、源码与Editor工作方式，作为可迁移的设计之一。权威技术资料为 [ToonEye方案A](../../skills/toon-development/references/toon-eye-substrate.md) 六篇文档；TA-Rex只维护跨领域索引、证据边界和分发。
+
+## 采集与语义范围
+
+独立采集目录 `TA-Rex/sync/toon-eye-2026-11-17`，manifest时间 `2026-11-17T12:03:56Z`。扫描1058候选来源、204选中来源文件、200唯一线程、854排除来源；主快照1,843,262,073字节、119237行、4196条可见消息、44952工具记录。4份不同本地副本另解析，含副本总解析2,270,339,933字节、143746行；解析错误0、指定线程缺失0、未解析引用线程0。增长中的活动线程记录为growing，不追逐采集后消息。
+
+这是完整机器采集，不等于200线程逐条语义复审。本轮重新阅读Eye主聊天的可见正文、关键历史工具证据及当前源码；早期作者层与工具工作方式复用已整理并复查的Eye/工具经验、决策、恢复记录。主聊天为 `01a0c30b-65d7-7580-a70f-6e213c07a237`，关键原始行锚见 [历史证据](../../skills/toon-development/references/toon-eye-evidence.md)。不读取隐藏推理，不把助手摘要置于用户纠正之上。
+
+Git采集包含引擎与dev的HEAD、分支/refs/worktrees、可达提交图、文件历史、staged/unstaged与HEAD工作树diff。ue5launcher非Git事实由采集器单列。原始聊天、Git图及完整diff只本地存放；包不携原始会话或认证。本轮重点是Eye，不声称已深审全部上游历史或所有新聊天。
+
+## 技术复核与交付
+
+UE5.8.4，HEAD `a6de8fd99abe94557f96ab06600d9bddb466dde0`；dev HEAD `2f53ccff2c43de978af29e83666062b5dde26794`。保留用户staged/unstaged阴影开发。两路只读审计分别覆盖producer/storage/feature/blending/提交包含关系与direct/env/Lumen/RT/PT消费者。
+
+新增六篇专题明确：
+
+- 手绘作者层全部阶段、实际RGB合成公式、EyeShadowColor独立槽、float3全链、当前PixelDepth A门控与历史极性漂移。
+- WS Base Custom Normal替换与TS detail重建、双编译实现、MIR BottomNormal缺口及资产pin未实时验收。
+- Slab身份、组合feature、复杂路径、三个独立word与条件预算、混合后Profile回零风险。
+- 逐灯作者RGB替换的具体算法、coat/能量机制、Profile/payload各自职责和逐消费者降级。
+- Editor外部shader映射、Custom ABI、参数/纹理协议、可重复构建与保存读回门槛。
+- 12类失败经验、分层迁移依赖、EYE-007独立基线测试计划与PT静态疑点。
+
+[源码档案](../private-evidence-boundary.md) 包含45个引擎文件和5个游戏文件原始字节快照、7份当前祖先历史补丁、4份选定路径工作树diff及SHA-256清单。完整文件不是完整依赖闭包，补丁也不是可在任意上游顺序apply的安装系列。旧历史hash与当前提交的关系逐项核对，功能对应和patch-id等价分别记录。
+
+源码证据仅供有相应许可的内部项目复核；不含生产uasset、未保存Editor图、DDC或聊天，不能宣称是独立开源引擎。领域文档单一维护，项目档案仅存代码/清单与链接。
+
+## 验证与分发边界
+
+本轮没有修改渲染业务代码或生产资产，没有运行引擎/Shader/Material编译、Editor图读回、场景截图或性能验收。EYE-007尚未查明唯一原因；PT Sample/Eval、深度A门控、normal退化和生产接线仍按明确的待验证状态保存。
+
+知识版本1.4.0，基于已验证的1.3.0核心知识包叠加Eye专题、索引与有限源码档案。共享工作区其他聊天的未完成角色/阴影专题不被打包为本轮成果，也不回退其文件。隔离打包源、scope-manifest、ZIP、独立安装及关联工程同步的实际结果保存在本机 `TA-Rex/verification/tooneye-1.4.0` 和 `TA-Rex/releases/1.4.0-tooneye`，最终验证以其receipt为准。
+
+
+===== docs/memories/report-2026-11-17-toonhair.md =====
+# 2026-11-17 ToonHair 方案 A：详细归档与旧插件退役
+
+> 公开知识版：算法、接口和历史证据说明随本仓库分发；文中源码快照、补丁或“包携带源码”指私有证据包，公开版不附这些原文。
+
+范围：Hair-based Substrate ToonHairCard / M_Player_Hair_PBR 的开发过程、算法、编译与存储、光照消费者、阴影、失败排障和跨项目迁移。它是可选 ToonHair 路线之一，不替代独立 Slab ToonHair。权威算法见 [专题](../../skills/toon-development/references/toonhair-substrate/README.md)，完整有限源码及补丁见 [证据归档](../rendering/ToonHair/README.md)。
+
+## 采集与语义边界
+
+- 工作区：引擎、关联 dev、ue5launcher；宿主无聊天读取工具，使用既有 TA-Rex 本地 session 流式采集。
+- 候选来源 1,067，入选来源 209，排除 858，唯一线程 205；4,327 可见消息、46,075 工具记录，主快照 122,320 行，4 份不同副本另解析。解析错误 0；8 指定聊天与引用闭包无缺失。
+- 原始证据仅在本地 `TA-Rex/sync/toonhair-2026-11-17`，不分发私人聊天、认证或数据库。活动主线与子 agent 继续增长，固定快照后的清理工作有独立日志补证，不无限追扫。
+- Git 采集两仓 HEAD、branch、refs、worktrees、全部 refs 可达紧凑 commit 图、2026 年以来 first-parent 文件变化、staged/unstaged/HEAD→worktree diff、未跟踪安全文本；launcher 非 Git 如实登记。全图采集不等于逐提交语义审查。
+- 语义工作聚焦 Hair 主线（固定快照 593 可见消息）、相关角色开发、既有恢复/经验和关键实验、当前源码。并行划分为材质/散射/ABI、历史/排障，主执行者核对阴影/清理/迁移/交付；不宣称重新深读所有 205 线程全部正文或所有图片。
+
+## 当前实现与重要纠正
+
+1. 区分独立 Slab ToonHair、Hair-based ToonHairCard 和原生 Hair；共享 kind 不代表相同存储。
+2. WorldNormal 命名不绕过材质 normal 空间设置；独立作者 normal 与 Hair Tangent 各有职责。断开输入不等于关闭法线遮蔽。
+3. 记录单次 Hair 分量求值及重新加权，保留 TRT 边缘响应；AO/法线权重不能重复乘完整结果。
+4. BacklitRange 是 authored-normal 轮廓近似并限制 TT，不是精确屏幕外轮廓；与投脸 shadow silhouette 分开。
+5. AO strength/floor 形成有效作者遮蔽；Floor 不保证最终屏幕亮度、不生成光、不抵消真实投影。Direct、Env、GI 消费分别记录。
+6. 10 月 ToonPayload 替代旧 SmoothNormal sidecar；双编译器、预算、pack/unpack、consumer 和 summary 路径成套迁移。
+7. NPR 投脸影直接由原生组件 Role / SceneProxy 和主光驱动，深度只做来源/接收可见性；外物投影回归的世界 texel/深度范围过渡修正独立保存。
+8. 旧兼容插件已按用户授权退役，ToonCameraLight、ToonCharacter、主光和原生轮廓管线保留。旧归档标注清理前快照，不重写其冻结证据。
+
+## 本次真实变更与验证
+
+源码删除 10 个旧插件受版本管理文件，以及 Engine 旧 ViewData.h/.cpp。删除前 Asset Registry 查询 73,488 资产，旧 script package refs=0；Engine 正对照 1,032。首次脚本 None 返回值未兼容导致失败，修正后重新执行成功，没有将失败运行计为通过。
+
+ToonCameraLight 与原生头发阴影等 18 文件清理前后 SHA 一致；未保存/改动生产资产，未修改已有 Git index，未提交。删除后正常构建 NextGameEditor Win64 Development，9 actions，Succeeded，37.38 秒；当前偏移限制实现也已链接入正常 Renderer DLL。随后独立 NullRHI Python commandlet 成功加载指定地图、267 Actor、Role/CVar 读回，CameraLight 仍挂载。
+
+清理未改变绘制算法，本次没有新像素截图、性能采样、游戏自动测试或跨平台构建。原有 Role001 双视角、遮挡板/Strength/Enable/CustomDepth 对照作为历史运行证据引用；错误 Rotator 导致的天空图不作成功证据。后置 Wwise shutdown 报错及既有 warning 如实保留，Python/退出码/成功标记单独核对。
+
+## 迁移交付
+
+知识版本提升到 1.6.0。详细档案不设篇幅上限，入口保留精简；有限源码主档93文件、补充上下文17文件及退役插件10文件（合计120条）记录 Engine/Game HEAD/index/worktree、删除项、符号锚与SHA，另有三套工作树diff、7份历史patch及清理资料。源码 ZIP 与内层所有成员回读校验通过，构建与运行边界不由文件校验替代。
+
+最终包、隔离安装和关联 dev 按旧包基线升级的实际结果写入 [验证记录](../../skills/ta-rex/references/validation.md)。如果目标文件偏离已验证旧基线，安装应报冲突，先合并，不静默覆盖。未向公开源发布 UE 源码。
+
+完整含UI工具的包尝试因既有未携带UPDATE文档、Figma源文件及UI skill跨目录链接而被工具拒绝；没有改UI工具、伪造缺失资源或忽略校验。本次明确使用 `--core-only` 交付渲染知识/源码档案包，保留关联工程已有UI工具和技能快照；它不宣称更新了完整UI工具套件。
+
+复审补充：首次仅从index枚举遗漏已暂存删除的10个插件文件，已通过独立退役补档补齐HEAD/缺失层/删除前备份与12项删除diff，原冻结档不覆盖。当前所选index→worktree为空；index推进属于共享状态变化，本次删除脚本本身未改index。另确认材质ShaderMap缺失时轮廓Face/external fallback资格可能不一致，作为静态待验项写入05/07，不宣称所有失败均已有原影回退，不在文档任务中擅改算法。
+
+
+===== docs/memories/toon-npr-pbr-2026-11-17.md =====
+# Toon NPR/PBR整体经验归档与分发
+
+2026-11-17 / TA-Rex 1.5.0。入口：[整体档案](../../skills/toon-development/references/toon-npr-pbr/README.md)。
+
+九章覆盖共享Substrate身份/ABI/编译/存储、Skin/Eye作者层、Hair/HairCard、Env/Lumen/RT/PT、低频平面拟合与角色光平衡、Actor阴影隔离、原生轮廓发影、CameraLight、失败历史和迁移矩阵；另带Skin深挖七篇。算法与关键源码定位属于知识层，完整UE源文件与补丁仍在私有档案。
+
+200线程是机器采集范围，不能理解为本轮逐字重新深读200线程。历史深读、新专题复核、源码静态审查、历史运行与待验证分别记录在08章。历史Role001运行成功不等于本轮重跑或全部多角色/平台/性能通过。
+
+公开版相对链接检查通过；现有14项分发测试运行结果为13通过、1跳过。公开包执行白名单、凭据模式、清单、逐文件哈希校验；发布包安装与重复安装结果随本地交付报告保留。
+
+私有完整1.5.0保留13个技能与NextGame UI集成；知识来自11/17维护源，项目工具源码采用已验证1.1.0恢复快照，未冒充最新游戏工具。完整包已验证1136个文件（1135条manifest记录，加manifest自身）、隔离首次安装523文件、重复安装0写入。关联游戏依已验证1.4.1基线升级，未强制覆盖定制文件；不安装项目工具，不改业务源码或资产。
+
+本次没有UE编译或Editor操作。源码归档不是可直接放进UE Plugins的实现包，迁移必须按目标版本审计producer/consumer/资产/编译及验收边界。
+

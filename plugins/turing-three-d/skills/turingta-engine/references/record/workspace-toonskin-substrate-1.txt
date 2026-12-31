@@ -1,0 +1,115 @@
+
+===== skills/toon-development/references/toonskin-substrate/README.md =====
+# ToonSkin 方案 A：Slab 基础上的面部法线、Toon 直接光与手绘高光
+
+2026-12-11 增补：[物体等效灯位与逐像素光色](07-equivalent-light.md)。独立 Unlit 材质已做 D3D12 回归，正式皮肤接入待设计。
+
+范围补充：用户随后明确要求整理**整个Toon NPR/PBR混合开发经验**，总入口为 [完整角色渲染档案](../toon-npr-pbr/README.md)。本目录保留皮肤定向深挖资料；新增跨部位接口、消费者和迁移状态统一回写总专题，避免两套规格漂移。
+
+记录日期：2026-11-17。状态：**历史开发过程已整理，当前源码静态复核；本轮未编译或运行 UE，也未读取实时生产材质图。** 本方案是项目可选择的一条 ToonSkin 设计路线，不是所有 NPR 皮肤的唯一标准。
+
+历史目标为 `/GameMaterials/Material/Character/M_Player_Skin_BSDF`，关联工程 `NextGame`。当前复核为 UE **5.8.4**、`ue-5.8-dev`、HEAD `a6de8fd99abe94557f96ab06600d9bddb466dde0`；工作树已有头发阴影等未提交修改，未将其当作本方案已验收部分。9 月开发记录使用 UE5.8.1；10 月 ToonPayload、Profile 和后续阴影改造是另一个时间层。
+
+## 阅读顺序
+
+| 内容 | 文档 | 可回答的问题 |
+|---|---|---|
+| 设计与完整演进 | [01-design-and-history.md](01-design-and-history.md) | 为何这样设计；哪些试验失败、回滚；用户最后保留什么 |
+| 基础法线与材质图 | [02-normals-and-material.md](02-normals-and-material.md) | WS base、TS detail、重建 TBN、安全混合、资产空间与接线 |
+| 直接光、高光与 SSS 算法 | [03-direct-specular-sss.md](03-direct-specular-sss.md) | Ramp、GGX/Region、暗面响应、UV 微动、散射尺度与白块 |
+| 引擎源码接入 | [04-engine-integration.md](04-engine-integration.md) | 节点、两条编译器、factory、feature、预算、pack/unpack、ABI |
+| Profile 与消费者 | [05-profile-consumers.md](05-profile-consumers.md) | ToonPayload、IBL、Lumen、RT/PT 的数据来源与支持边界 |
+| 跨项目迁移与验收 | [06-migration-validation.md](06-migration-validation.md) | 应移植什么、顺序、依赖、回退、回归矩阵及尚未解决的风险 |
+
+## 方案的核心契约
+
+1. 使用 **Slab 存储与原生 Substrate 基础**，通过 ToonSkin identity 路由专用 raster direct evaluator；不等于新增一个完全独立的通用 path-traced BSDF。
+2. 世界空间 `Base Custom Normal` 替换基础法线，切线空间 `Normal` 在重建基底上增加 detail；下游使用一个 FinalNormal shared basis。
+3. 直接漫反射为 Burley × ToonRamp 与真实 visibility 的较暗项；未连接 Region 时使用 GGX，连接后由预计算标量替换直接高光形状。
+4. `Specular Region=-1` 为未连接/物理高光回退，`0` 为作者高光关闭，正值为作者高光强度。它与物理 `Specular`、ToonPayload 的 `RegionWeight` 是三个不同契约。
+5. 视角微动在**纹理采样前**改变 UV；evaluator 收到最终 Region 标量后，不能再把区域移到别处。
+6. 保留原生 MFP/屏幕空间 SSS、环境与 GI 的基础；专用 direct 风格不自动被 IBL、Lumen summary、RT/PT sampling 复现。
+
+## 必须先知道的限制
+
+- TS-001：factory 中 Specular 的重复 F0 换算仍是当前源码风险。
+- TS-002：非 inline 直接光缺少原始 Specular/Metallic 的完整持久化；连接作者 Region 不等于修复此问题。
+- 鼻子偏移 CHAR-FACE-003 / FACE-003 已于 2026-09-23 用户确认解决；**最终采用的局部权重算法未记录**。不要补写为 NoseMask 已实施，也不要为补档重新打开该需求。
+- 9 月“无条件忽略动态表面阴影”已退役；后续排自身阴影方案和 11 月头发合成仍要按当前源码分开审查。
+- Horizontal/Add/Vertical 参数混合不保证保留 ToonSkin 专属信息；Weight/Select 的当前代码有保留行为，不能笼统说所有 operator 都相同。
+
+## 知识归属与证据
+
+本专题保留 ToonSkin 的定向深挖技术资料，TA-Rex 负责索引与跨项目迁移调度，不另存一套相同规格。共享机制继续以 [Profile 管线](../toon-profile-pipeline.md)、[Substrate 编译与存储](../../../ue-substrate/references/compiler-and-storage.md) 为归属；任务和 Bug 仍见 [project-status.md](../project-status.md)、[bug-registry.md](../bug-registry.md)。
+
+历史来源含 Skin 主线 `01a09ed4-feb6-7cd2-83f7-72bc5b48dd2e`、续作 `01a0c309-cb14-7050-9253-cc746955f37e`、早期法线/AO 对照及共享 Profile 迁移。文内 `线程:L行` 指原 JSONL 物理行，不是源码行。2026-11-17 较早皮肤定向任务快照采集全项目 192 线程（随后整个角色任务的新快照为200线程），机器解析与本专题语义审阅分开记录，见 TA-Rex 本次报告。
+
+当前源码文件和符号在第 04/05 篇列出；本机另留带 SHA-256 的源码证据归档 `TA-Rex/source-archives/toonskin-2026-11-17/`。该归档不自动应用，不代表完整独立引擎补丁，不进入公开知识发行面。旧 `CodexContext/README.md` 当前已不存在，恢复依据使用现有 TA-Rex 归档和本次聊天投影，不能声称重新读到了缺失文件。
+
+
+===== skills/toon-development/references/toonskin-substrate/07-equivalent-light.md =====
+# ToonSkin 多光源试验：按物体合成灯位，按像素求光色
+
+2026-12-11，UE 5.8.4、桌面延迟渲染、D3D12。Rex 将此路线保留为开发中的一种方法。已保存的验证入口是测试材质 `/GameMaterials/Material/Character/NewMaterial`。正式脸部仍有自己的 SDF 切线法线、主光分界与手绘高光。测试通过后，皮肤母材质沿用了同一个 Custom，并通过 ToonSkin 的两个引脚把数据送到延迟阶段。正式皮肤如何使用等效光留待后续设计。
+
+## 从取灯到等效灯位
+
+| 步骤 | 当时看到什么 | 做法与保留条件 |
+|---|---|---|
+| 1. 确认输入 | 延迟渲染的材质阶段和后续逐灯光照分属不同阶段 | 在桌面 Base Pass 的 Custom 中包含 `/GameShaders/Materials/BasePassForwardLightGrid.ush`。取引擎已为该视图上传的前向主灯和局部灯数据。它只提供求近似直接光所需的输入，不含延迟阶段最终的阴影、遮挡和合成结果。 |
+| 2. 单独建测试材质 | 直接显示 HDR RGB 太亮，靠颜色难以辨认光向 | 将试验移到独立材质。强度和 RGB 先按 EV 缩放再压缩显示；有方向时显示世界方向的 `0.5 + 0.5 L`，无方向时显示黑。旋转白色平行光不会改变其累计 RGB。把有正负号的方向送进原 HDR 显示会截去负分量并受曝光压暗，表现为黑。 |
+| 3. 建立 Unlit 基线 | 要判断的是明暗落在哪一侧 | 将 `dot(NormalWS, LightDirectionWS) > 0` 显示为白，否则为黑。分别转动方向光、改变局部灯颜色、让测试球进出聚光锥；二分分支独立于光色显示。 |
+| 4. 明确物体级输入 | 最初各像素连方向也自行合成。后来统一使用球心方向，整个球得到平行光，失去了局部灯的位置感 | 用户确定每个渲染物体共享一个**位置**，同一物体的各像素朝向该位置。多盏灯连续加权；不逐帧选一盏最强灯。颜色、亮度、累计 RGB 仍按像素取灯。 |
+| 5. 修复随相机跳变 | 在旧实现里，物体中心投影出的网格单元会随相机剔除切换。方向色和黑白边界一起跳 | 物体中心改读当前视图的紧凑可见灯表，按物体中心算贡献。像素路径继续读自身 cell 的间接索引。方向修正无需软化二分阈值。 |
+| 6. 修复节点预览崩溃 | 场景能画，打开节点缩略图却触发静态 uniform buffer 断言 | 将灯总数读取移到 USH 的 `GM_GetBasePassVisibleLightCount()`，在 `ForwardLightStruct` 宏有效的位置读取当前 Pass 的局部灯数与方向灯数。保留透明 Canvas 与不透明场景两条回归。 |
+| 7. 抑制近灯缩圈 | 相机和灯稳定后，多灯仍会让球面白区收缩。方向抵消可能把虚拟灯拉近球心 | 保留球心处合成的朝向，将灯距下限设为物体包围球半径的 5 倍。只改像素指向灯位的几何关系。5 是本次固定试验值，单盏近灯也受限。 |
+
+## 三个求值位置和四个输出
+
+**在像素 P 取光色。** 取当前像素 cell 的有效索引，按物体 lighting channels 筛选。主方向光贡献为颜色乘漫反射倍率。局部灯按像素距离、衰减半径、自定义衰减指数或平方反比模式、聚光锥和矩形灯朝向求贡献。若以 `q = distance² / radius²` 表示归一距离平方，半径外跳过；平方反比试验项为 `(1−q²)²/(1+distance²)`，自定义衰减为 `(1−q)^exponent`。聚光再乘锥内衰减的平方；矩形灯只保留方向余弦近似。累计颜色为各灯线性 RGB 之和，强度取其亮度，光色取 RGB 除以亮度并保护零值。显示曝光只作用于调试输出。
+
+**在物体中心 C 求灯位。** 对同一份主灯和视图中符合通道的各局部灯，重新在 C 算衰减。令单位向量 Lᵢ 由中心指向灯，wᵢ 为该灯在中心的 RGB 贡献亮度，rᵢ 为局部灯到中心的距离。主方向光只参与方向和。用下面两个量表示有限或无穷远的虚拟灯位：
+
+```text
+A = Σ wᵢ Lᵢ                   // 包括主方向光
+B = Σlocal wᵢ / rᵢ
+D = |A| / B                   // B > 0 时的原始灯距
+R = Primitive.ObjectRadius
+B5 = min(B, |A| / max(5R, 0.0001))
+```
+
+**回到像素 P 求方向。** 节点用 `A + (C−P) B5` 归一化得到世界光向。这样不需要显式构造超远世界坐标。单独方向光时 B 为零，所有像素共享平行光。单独局部灯且距离超过 5R 时还原原灯位。两侧等强反向灯若完全抵消，合成方向没有定义；当前小量保护输出零。临近抵消时只能保证距下限，方向仍可能敏感。C 和 P 在同一 translated-world 空间中计算。
+
+对几何球和零阈值，灯距 D 大于球半径时，亮区占**整个球面**的比例为 `(1−R/D)/2`。若渲染包围球半径等于几何球半径，5R 对应 40%。摄像机看到的白区像素数还取决于视角和投影；换成头部网格、自定义法线或 SDF 分界后也不能沿用这个面积保证。
+
+## 取灯与材质边界
+
+- 当前验证配置为 `r.Forward.LightBuffer.Mode=1`。渲染器紧凑上传可见的局部灯和方向灯；物体路径遍历两者的总槽数，跳过其中的方向灯条目，单独计入前向主方向光一次。直接用局部灯数当作原始槽上限会漏灯。稳定索引模式 2 可能含空槽；迁移前需要有效索引表或等价机制。不要用 GPU 缓冲分配容量推断有效槽数。
+- 在材质节点中，`return` 为累计 RGB，另有 `LightDirectionWS`、`LightIntensity`、`LightColor`。当前测试里 `DebugView=0` 保留原显示开关，二分测试时使用 Unlit 黑白输出；1 为方向编码，2 为按最大色道归一的色相，3 为强度，4 为累计 RGB。比较 3/4 要使用同一曝光。
+- 实现定位：项目插件的 `Shaders/Materials/BasePassForwardLightGrid.ush`，以及材质中描述为 `BasePassForwardLightGrid` 的 Custom。引擎侧核对 `LightGridCommon.ush` 的原始槽和 cell 索引、`LightGridInjection.cpp` 的上传布局、`LightGridInjection.usf` 的视图剔除、`BasePassCommon.ush` 的缓冲选择。节点预览的 `FMatExpressionPreview::GetBlendMode()` 返回透明。
+- 稳定版实现对每个像素执行物体中心的视图灯循环。物体内共享同一个数学结果，本次没有实现每物体只计算一次的缓存。已上传的视图灯表也有可见性边界；灯只照到脸的一部分、球心在锥外时，像素可能有光色而中心合成方向没有这盏灯的权重。
+
+## 已有回归证据
+
+| 实验 | 可复现的观察 |
+|---|---|
+| 两盏聚光固定，只把相机从 60° 转到 62° | 旧球心 cell 从 0 盏切到 2 盏，方向跳 43.54°。源码存在 HZB 清空网格分支，现场证据确认了候选灯数切换；未单独开关 HZB 锁定唯一成因。 |
+| 同样的近、中、远环绕轨迹，逐步转动 2° | 改用视图紧凑灯表后三组均持续计入两盏聚光，最大方向变化低于 1°。原跳变位置黑白翻转像素从 9,536 降到 367；球面上采样点随相机移动，仍会有正常变化。 |
+| 编辑器打开 Custom 缩略图 | 原日志标出 `FMatExpressionPreview → DrawTileMesh`，实际绑定透明 Base Pass，shader 却要求 `OpaqueBasePass`。修正后在 D3D12 重新打开材质，透明 Canvas 探针成功读回 RGB 各 0.25，不透明场景也通过。 |
+| 两球、两盏异色局部灯、相机固定；对比有无 5R | 由球面多个像素的位置与方向拟合灯位。两球灯距由 70.62、72.00 cm 变为 194.88、195.08 cm；修正后射线拟合 RMS 约 0.05、0.04 cm。256×256 读回中，两球白像素分别从 2,384 到 3,772、从 2,369 到 3,715。 |
+| 同帧属性回归 | 5R 前后逐像素色相、强度和累计 RGB 三个显示视图最大绝对差均为 0；无灯时方向显示黑。这次归档复核的是已有输出。 |
+
+## 从皮肤母材质读回等效光
+
+在 `M_Player_Skin_BSDF` 中，`BasePassForwardLightGrid` 的 `LightDirectionWS` 输出连接 ToonSkin 的 `Equivalent Light Direction WS`，主输出连接 `Equivalent Light RGB`。前者是从当前像素指向物体共享等效灯位的世界空间单位向量，后者是工作色域的逐像素线性 HDR 累计值。两项默认零。强度沿用 `Luminance(RGB)`，归一化光色可沿用测试节点的零值保护。
+
+桌面 Substrate Material Buffer 路径中，连接任一引脚时编译器为该闭包额外预留 8 字节。Base Pass 将方向编码为 Oct24 加一，零保留给无方向，RGB 使用 RGB998E6。任一编码非零时，ToonSkin profile 字的高四位使用 `0xA`，后接方向字、颜色字，再接原有 ToonPayload。两项均为零时沿用原 profile 布局。移植时需同时更新节点、两条编译路径、拓扑预算，以及 `SubstrateExport.ush` 的写入和 `Substrate.ush` 的解包。
+
+延迟 pass 对像素调用 `UnpackSubstrateBSDFIn` 后，可用 `SubstrateGetToonSkinEquivalentLightDirectionWS(BSDF)` 与 `SubstrateGetToonSkinEquivalentLightRGB(BSDF)` 读取。D3D12 测试在母材质球上切换左右异色灯，并用临时副本输入方向 (0,0,-1)、HDR RGB (16,4,1) 和脸部 Mask -0.75，同时检查新数据和旧 Mask。后处理探针应声明 SceneTexture 依赖并等待 Shader 就绪，颜色断言应与项目的 Rec.2020 工作色域一致。
+
+## 迁移与下一次开发
+
+先在目标分支确认灯表布局、通道和 Pass 绑定；用零灯、单方向灯、单局部近灯/远灯、两盏相向灯分别检查方向与像素光色。固定灯转相机能单独暴露视图裁剪；固定相机移动灯能检查灯距与二分线；最后展开 Custom 缩略图验证编辑器路径。
+
+进入正式皮肤前，仍要约定等效灯位如何与 SDF 主光、逐灯附加光和真实投影分工，并验证多组件角色、动画包围球、接近抵消的灯组、实际灯数下的 GPU 耗时及目标平台。此阶段的 Unlit 二分只用来观察输入；5R 是可选的艺术控制。恢复原灯距可直接在像素方向式中使用原 B，保留候选灯与 Pass 绑定修复。
+

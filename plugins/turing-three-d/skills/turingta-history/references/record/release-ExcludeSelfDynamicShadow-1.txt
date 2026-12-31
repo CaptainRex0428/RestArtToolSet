@@ -1,0 +1,1734 @@
+
+===== docs/rendering/ExcludeSelfDynamicShadow/README.md =====
+# ExcludeSelfDynamicShadow：设计、实现与迁移档案
+
+2026-11-17最新优先入口：[NPR主光/角色/阴影完整方案](../ToonNPRShadow/README.md)及[原生配置](native-hair-shadow-configuration.md)。下文5.8.3及旧插件/CustomDepth实现按原日期作为历史，不覆盖5.8.4原生角色管线。
+
+文档版本：2026-10-29。适用实现：本仓库 UE 5.8.3 fork 的最终工作树。
+
+## 1. 这是什么功能
+
+材质开启 `ExcludeSelfDynamicShadow` 后，在已接入的桌面 Deferred 动态阴影图路径中，不接收同一自身分组的投影，继续接收其他分组与环境物体的投影。它不取消对象向其他对象投影的能力，也不关闭动态灯照。
+
+实现为 **按接收者分组筛选投影物、生成外部阴影图、在选中材质区域替换动态阴影遮罩**。
+
+这里的“外部阴影图”是只绘制分组外投影物的传统深度图。在开启 VSM 的场景中，VSM 仍负责原来的场景阴影；角色所选材质区域在 VSM 投射之后使用外部阴影图替换结果。这不是修改 VSM page 内的数据布局，也不是在 VSM 查询中直接恢复遮挡物的 Actor ID。
+
+## 2. 本次归档的状态
+
+| 层级 | 已有证据 | 不应从中推导的结论 |
+|---|---|---|
+| 需求 | 用户要求排除自身，其他 Actor 即使共享材质或标签也仍算外部 | 不能自动把所有 Toon 物体合并为一个身份 |
+| 身份语义 | 用户明确确认 head 与 hair_fapian 是独立 Actor、彼此投影保留没有问题 | 不能按模型名称或附件关系擅自合并它们 |
+| 用户反馈 | 2026-10-29 用户反馈“暂时解决了这个特性” | 不能把这个反馈扩展为所有灯型、平台和消费者已通过完整矩阵 |
+| 源码 | 2026-10-29 重新核对最终工作树并归档源码差异与指纹 | 本日没有重新编译或运行 UE |
+| C++ 编译 | 2026-10-23 NextGameEditor 3261 项构建成功，1904.33 秒 | 不能把历史构建当成未来任意修改后的构建证明 |
+| Editor / Shader 启动 | 历史两个 D3D12 只读 commandlet 以 0 退出，启动所需 Shader 编译未报告错误 | 不是全部 Shader permutation 或真实帧渲染的覆盖证明 |
+| 资产读取 | 原关卡实际材质引用、父链、有效开关、混合模式与配置已读取 | 序列化场景不代表 PIE 动态生成对象或未加载的 external actors |
+| 画面与性能 | 用户当前反馈暂时解决 | 档案没有独立保存完整 A/B 截图、GPU capture、性能量化矩阵 |
+
+本轮只整理文档与证据，不修改引擎实现、项目设置和材质资产，不运行自动测试，不提交版本控制。
+
+## 3. 阅读路径
+
+| 文档 | 适合谁 | 内容 |
+|---|---|---|
+| [如何对外解释](explanation.md) | 功能负责人、TA、评审汇报 | 30 秒版、两分钟版、技术版和常见追问 |
+| [渲染架构](architecture.md) | Renderer / Graphics 工程师 | 阴影集合、深度范围、Atlas、Stencil、VSM、Nanite、通道和执行时序 |
+| [材质与身份契约](material-and-identity-contract.md) | Material / Engine / Gameplay 工程师 | Material、MI、MID、UI、缓存、Proxy、Owner 分组及边界 |
+| [开发经验与排障](development-lessons.md) | 开发与排障人员 | 本次问题如何拆解、失败方案为什么不成立、可复用诊断顺序 |
+| [迁移与开发标准](migration-and-standards.md) | 移植负责人、代码评审人员 | 不变量、迁移顺序、版本升级审查、验收矩阵、性能与交付要求 |
+| 证据说明（原工程来源定位：`evidence/README.md`；不随公开知识包分发） | 接手人员、复盘人员 | 基线、最终差异、完整源码快照、历史报告和完整性校验方法 |
+
+建议先读本页和解释稿，再根据职责阅读架构或材质契约；真正迁移时逐项执行迁移标准，而不是直接复制一个 shader。
+
+## 4. 必须长期保留的语义
+
+1. 开关控制接收端，身份判断依赖场景对象实例；材质资产本身不是 Actor 身份。
+2. 共享 Material、MI、StaticMesh、Skeleton 资源不能使不同 Actor 自动变成同一个自身分组。
+3. 不要求美术手工分配 Actor ID，不把“0 表示自己、1 表示其他”作为全局持久标签。
+4. 当前通过组件所属 Actor 的运行时 ID 自动建立对应关系；它不需要跨帧持久化为资产数据、网络 ID 或存档 ID。
+5. 同 Owner 的分组成员有资格条件：skinned、Toon 标记、或包含开启开关的材质。并非同 Actor 下所有组件都一律排除。
+6. 同 Owner 下未标记、非 skinned、未开启该功能的普通道具仍可作为外部投影物。不要把“武器永远外部”写成保证；skinned 或显式加入分组的武器会落入当前成员规则。
+7. `ToonCameraLight` 保持原本独立语义。
+8. 阴影图质量和数量受预算限制；预算不足会降分辨率或保留原阴影，不能承诺无限角色、无限灯同时精确排除。
+9. 其他独立遮挡来源有自己的支持状态；AO、接触阴影、RT、第一人称自阴影等不能仅凭这个开关已存在就声称全部被排除。
+
+## 5. 实际项目锚点
+
+历史复现项目：`<GameRoot>/NextGame.uproject`。
+
+历史复现关卡：`/Game/Test/OldLibrary/Maps/OldLibraryTest_SunLGK`。
+
+| 对象 | 实际材质 | 有效开关 | 有效混合模式 |
+|---|---|---|---|
+| `head` | `/GameMaterials/Material/Character/M_Player_Skin_BSDF` | true | Opaque |
+| `hair_fapian` | `/Game/Test/role/hair_mtl`，父级为 `/GameMaterials/Material/Character/M_Player_Hair_PBR` | true | Masked |
+
+两者都是未启用 Nanite 的 StaticMeshActor。`hair_fapian` 挂接到 `head` 的组件，但组件直接所属 Actor 不同。用户确认这种情况下相互投影应保留。模型附件关系不等于自身身份；也不能根据名称中带有 hair、skin、role 就推断分组。
+
+历史读取配置：VSM=1，Forward=0，RT shadows=0，MegaLights=0；读取到的灯光 ContactShadowLength 都为 0。以上值是 2026-10-23 的证据，不是永远固定的项目要求。未来复现应重新读取。
+
+## 6. 支持边界速查
+
+| 路径 / 对象 | 当前记录 |
+|---|---|
+| 桌面 Deferred，传统 shadow maps | 有源码接入 |
+| 桌面 Deferred，场景使用 VSM | 有混合替换接入，接收区域使用传统外部深度图质量与预算 |
+| Opaque / Masked 的非 Nanite 接收 mesh | 有材质级 Stencil 过滤 |
+| Nanite 外部投影物 | 有显式 instance 白名单深度绘制 |
+| Nanite 接收 mesh | 当前创建阶段跳过，不应宣称已覆盖 |
+| 普通 skinned / static mesh | 都可成为接收者，是否分组按身份契约 |
+| Forward / Mobile | 当前不创建该特性的外部图 |
+| RT shadows / MegaLights | 当前光源创建条件排除 |
+| HairStrands subpixel 接收路径 | 不使用该外部图接收替换；不要与 Masked 发片混称 |
+| Contact shadows / 独立 FirstPersonSelfShadow | 不在当前排除闭环内，可能重新引入自身遮挡 |
+| AO / Lumen / Path Tracer / 材质内部阴影图案 | 不由本特性自动过滤 |
+| ToonCameraLight | 明确跳过本特性的创建，保留原路径 |
+
+“有源码接入”不自动等价于每个组合都已运行验收。完整验证要求见迁移标准。
+
+## 7. 归档与迁移特别提醒
+
+归档基线：`6a67ef6880d966f513b937709123d12a1349b829`，分支 `ue-5.8-dev`，版本 5.8.3。
+
+本特性在归档时尚未形成一个已提交的独立功能 commit。暂存区和工作树不同：暂存区仍有旧 payload 方案，最终工作树已删除它。因此：
+
+- final-worktree.patch（原工程来源定位：`evidence/final-worktree.patch`；不随公开知识包分发） 是选定 Engine 文件的 **HEAD 到最终工作树** 差异。
+- 不要用单独的 `git diff --cached` 代替这个档案。
+- source-snapshot.zip（原工程来源定位：`evidence/source-snapshot.zip`；不随公开知识包分发） 同时保存基线与最终文件，供算法和接口复核；不能把整文件覆盖当成跨版本迁移策略。
+- manifest.json（原工程来源定位：`evidence/manifest.json`；不随公开知识包分发） 保存文件列表、SHA-256、基线、历史证据路径与归档范围。
+- 文档使用仓库相对链接；换盘符后仍能定位源文件。历史绝对路径只说明证据原本来自哪里。
+
+未来若实现变更，必须同步修改支持边界、身份契约和证据版本，不能只追加一句“已经修复”。
+
+
+===== docs/rendering/ExcludeSelfDynamicShadow/architecture.md =====
+# ExcludeSelfDynamicShadow：架构与实现契约
+
+本文记录桌面 Deferred 动态阴影图的自身遮挡排除机制。阅读对象是需要维护、移植或评审该特性的引擎开发者。
+
+- 文档核对日期：2026-10-29。
+- 源码版本：UE 5.8.3，`Engine/Build/Build.version`；HEAD 为 `6a67ef6880d966f513b937709123d12a1349b829`，特性仍包含未提交工作树修改。
+- 对照对象：磁盘上的最终工作树，不是 Git 暂存区。当前部分文件同时存在 staged / unstaged 修改，暂存区仍可能包含已放弃的 GBuffer 标记实现。
+- 已知历史证据：2026-10-23 的 NextGameEditor 全量构建成功，以及 UE 只读资产检查成功。本文核对源码，不宣称 2026-10-29 重新执行了构建、Shader 编译或完整渲染矩阵。
+- 用户在 2026-10-29 表示该特性“暂时解决”；这是当前使用反馈，不等价于本文所有扩展场景均已验收。
+
+## 1. 特性的精确定义
+
+`ExcludeSelfDynamicShadow` 是材质的基础属性，可由 Material Instance 的基础属性覆盖。它决定该材质所在的可见、不透明或 Masked 接收区域，是否使用排除了自身组 caster 的动态阴影图结果。
+
+它不关闭物体向外界投影，也不把材质变成“不接收任何阴影”。开启后，其他角色、道具和环境仍可产生动态阴影。普通动态阴影图原来包含的自身 caster，在额外图中被排除；这张图计算出的可见度替换该接收区域原有的动态阴影图结果。
+
+本实现的关键关系是三个不同的集合：
+
+| 集合 | 决定依据 | 用途 |
+|---|---|---|
+| 接收集合 | primitive 至少使用一个开启开关的 Opaque/Masked 材质，并满足可见性、光影响和非 Nanite 条件 | 决定是否申请一张外部阴影图，构造接收 bounds |
+| 自身成员集合 | `IsSkinnedMesh() || IsToonCharacter() || HasSelfShadowExclusion()`，并属于同一组根 | 从该接收组的 caster 中排除 |
+| 实际接收材质区域 | 每个 mesh batch 的真实 `FMaterial::ShouldExcludeSelfDynamicShadow()` 与 Opaque/Masked 检查 | 通过 projection stencil 精确限制屏幕替换位置 |
+
+因此，“一个 Actor 中任意材质开启”不会让这个 Actor 的所有材质表面都开启接收排除。primitive 级标记只负责发现候选，mesh batch 级过滤才决定写入 stencil 的材质区域。
+
+同样，“同 Owner”也不表示该 Owner 下所有组件无条件都不投影：当前自身成员判定只包含 skinned、ToonCharacter 或显式开启开关的 primitive。未标记、非 skinned 的同 Owner 道具仍可成为外部 caster。
+
+## 2. 为什么不能只在最终材质光照中判断“自己是 0，别人是 1”
+
+在概念上，每个接收者都可以将自身组定义为 0，将其他物体定义为 1。但已经合成的 shadow attenuation 只保存可见度或透射相关结果，通常不再保留“哪个 caster 造成了这个结果”。
+
+假设某像素最终得到 `S=0`，它可能来自鼻子、自己的发片、另一角色、墙壁，或多个遮挡物叠加。只靠 `S` 无法逆推出来源。将该值直接置为 1 会一起删除外部遮挡；把它与另一个可见度相乘，也不能让已经为 0 的自阴影恢复变亮。
+
+本实现把“自身 / 外部”关系放在生成额外深度图前处理：先过滤 caster，再计算阴影。这使原本不可逆的事后识别问题变成可控制的输入集合问题。
+
+设：
+
+- `g` 为接收组；
+- `l` 为光源；
+- `C(l)` 为满足该光源投影条件的 caster；
+- `Self(g)` 为当前分组规则识别的自身成员；
+- `R(g,p)` 为像素 `p` 是否属于该组开启开关的可见材质区域。
+
+目标 caster 集合是：
+
+```text
+C_external(l,g) = C(l) \ Self(g)
+S_external(l,g,p) = ShadowLookup(DepthMap(C_external(l,g)), p)
+S_selected(l,p) = R(g,p) ? S_external(l,g,p) : S_original(l,p)
+```
+
+最后一式是语义表达，不是 HLSL 中单个 shadow scalar 的实际赋值。实际实现必须遵守 UE attenuation 的多通道编码、方向光/局部光差异、静态阴影与后续光照消费者，详见第 9 节。
+
+## 3. 全局数据流
+
+```mermaid
+flowchart TD
+    A[UMaterial / Material Instance 基础属性] --> B[ShouldExcludeSelfDynamicShadow]
+    B --> C[PrimitiveSceneProxy 聚合候选标记]
+    C --> D[读取直接 Owner 的运行期身份]
+    D --> E[每灯构造可见接收组]
+    E --> F[筛选外部 caster]
+    F --> G[传统 mesh shadow depth]
+    F --> H[Nanite instance 白名单 shadow depth]
+    G --> I[标准 Shadow Atlas 中的 external map]
+    H --> I
+    B --> J[按 mesh batch 过滤 receiver stencil]
+    K[普通阴影 / VSM / Capsule / Hair Mask 合成] --> L[external projection 替换接收区域]
+    I --> L
+    J --> L
+    L --> M[Deferred 光照读取 attenuation]
+    M --> N[后续独立遮挡路径仍按其原有契约执行]
+```
+
+这条链路不要求新增 Substrate BSDF，不依赖把材质开关塞进 Slab Profile、Hair header 或 Eye 虹膜数据，也不要求项目切换到某个 adaptive GBuffer 格式。
+
+不过，“不需要新的 GBuffer 标记”不等于完全没有 shader 变化：投影 shader 增加 `bCharacterExternalDirectionalShadow` 参数，负责方向光 attenuation 通道布局；材质属性本身仍接入基础属性覆盖、hash、shader material parameters 和编译环境。
+
+## 4. 材质属性与 primitive 候选标记
+
+### 4.1 材质侧职责
+
+入口是 `UMaterial::bExcludeSelfDynamicShadow`，对外通过 `ShouldExcludeSelfDynamicShadow()` 获取。
+
+Material Instance 提供两个独立状态：
+
+- `bOverride_bExcludeSelfDynamicShadow`：是否由实例覆盖父级；
+- `bExcludeSelfDynamicShadow`：覆盖值。
+
+只看实例中保存的值、而不看 override 是否开启，无法判定最终有效状态。读取资产时必须沿实际父链解析覆盖规则。MID 的本项基础属性沿父级继承，不是一个可任意逐帧写入的 scalar parameter。
+
+源码入口：
+
+- `Engine/Source/Runtime/Engine/Public/Materials/Material.h`：公开属性与虚接口。
+- `Engine/Source/Runtime/Engine/Public/Materials/MaterialInstanceBasePropertyOverrides.h`：实例覆盖字段。
+- `Engine/Source/Runtime/Engine/Private/Materials/MaterialInstance.cpp`：有效属性继承、override hash、差异判断。
+- `Engine/Source/Runtime/Engine/Private/Materials/MaterialShared.cpp`：`FMaterialResource::ShouldExcludeSelfDynamicShadow`、编译定义与 shader parameter 描述。
+- `Engine/Source/Editor/MaterialEditor/Private/MaterialEditorInstanceDetailCustomization.cpp`：实例面板接入。
+
+迁移时不能仅复制 UI 属性。必须一并检查默认值、实例继承、预览材质、MID、基础属性 equality/hash、FMaterialResource 以及修改后组件渲染状态更新是否闭环。
+
+### 4.2 primitive 侧职责
+
+`Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxy.cpp` 的构造过程会：
+
+1. 从 `InProxyDesc.Owner` 获取直接所属 Actor 的 `GetUniqueID()`，存入 `SelfShadowOwnerId`；没有 Owner 则为 0。
+2. 遍历 `GetUsedMaterials()`。
+3. 只要任一材质为 Opaque/Masked 且有效开关为 true，便设置 `bHasSelfShadowExclusion`。
+
+`Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxy.h` 暴露 `HasSelfShadowExclusion()` 与 `GetSelfShadowOwnerId()`。
+
+这里的 ID 是引擎内部运行期对象身份，不是需要用户手工填写的 Actor ID，不是稳定资产 GUID，不是跨运行、跨网络或跨存档的身份。移植时可以替换内部表示，但必须保留“同一个直接 Owner 相等，不同 Owner 不因材质或标签相同而相等”的语义。
+
+标准材质编辑、实例静态属性更新和组件 `SetMaterial` 路径会触发相应渲染状态更新。绕过正式更新接口直接改 C++ bit，不属于已核对的即时刷新保证。
+
+## 5. 身份与分组
+
+主实现位于 `Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp` 的 `FSceneRenderer::CreateCharacterExternalShadows()`。
+
+### 5.1 建立 Owner 根映射
+
+先遍历 `Scene->Primitives`，对符合自身成员规则的 primitive，为每个非 0 `SelfShadowOwnerId` 选择一个 canonical root。选择依据是当前 primitive 遍历顺序；这里不承诺资产名、骨架资源或某个固定组件一定是根。
+
+组根只是本帧分组的代表，用于把成员收集到同一组和关联 shadow info。不能把它当成“这个组件的 bounds、可见性、casts-shadow 标志可以代表全部接收者”。接收 bounds 与可见性必须来自真正的 receiver。
+
+### 5.2 `GetGroupRoot` 的优先级
+
+```text
+存在直接 Owner 映射
+    -> 使用该 Owner 的 canonical root
+否则存在有效 LightingAttachmentRoot，且父 primitive LightAttachmentsAsGroup
+    -> 使用 attachment group 的 ParentSceneInfo
+否则
+    -> 使用 primitive 自身
+```
+
+直接 Owner 优先，因此不同 Actor 仅仅挂接在一起，不会覆盖其直接 Owner 分组。两个 Actor 复用同一材质、同一 mesh asset、同一 skeleton asset 或同一标签，也不会因此合并。
+
+无 Owner 的 0 不作为一个公共 map key 收集所有 primitive；fallback 是 attachment 语义或 primitive 自身，避免把无 Owner 物体全部误认成同一角色。
+
+### 5.3 当前场景的具体含义
+
+2026-10-23 只读检查中，`head` 和 `hair_fapian` 是两个独立 StaticMeshActor。hair 虽然挂接在 head 的组件下，但直接 Owner 不同；二者互相投影仍被保留。用户已经确认该结果正确。
+
+同 Actor 下的 skinned 身体、头发和衣物属于当前自身成员规则；同 Actor 下未标记的非 skinned 道具不自动加入自身集合。这是当前实现的分类规则，不是通用的“骨骼相同即相同身份”算法。
+
+## 6. 每灯准入、receiver 与 caster
+
+### 6.1 功能入口限制
+
+下列条件不满足时，整个 external shadow 创建直接跳过：
+
+- FeatureLevel 至少 SM5；
+- 不是 Forward Shading；
+- `GetShadowQuality()` 不为 0；
+- `r.Shadow.PerObject` 开启。
+
+对每个光源，还要求：
+
+- 光源投射动态阴影；
+- 至少一个当前 View 需要渲染该光源；
+- `GetLightOcclusionType(...)=ELightOcclusionType::Shadowmap`；
+- 该光源不是任何当前 View 的 ToonCameraLight host。
+
+普通 VSM 光源属于这里的 shadowmap 路径，允许进入。Raytraced、MegaLights 与 MegaLightsVSM 等 occlusion 类型被过滤。因此该实现不是把所有光源强行转成传统路径，也不能宣称支持 MegaLights。
+
+### 6.2 receiver 准入
+
+primitive 必须同时满足：
+
+- `HasSelfShadowExclusion()` 为 true；
+- 不是 Nanite mesh；
+- 光源 `AffectsBounds()` 成立；
+- lighting channel 有交集；
+- 至少一个 View 的 `PrimitiveVisibilityMap` 中可见。
+
+接收 bounds 是同一组已接受、可见 receiver bounds 的并集。
+
+receiver 不使用完整 `FLightSceneInfoCompact::AffectsPrimitive()`，因为那个函数还携带 cinematic caster 的筛选语义。接收者是否受光与投影者能否投影是两类条件，迁移时不能为了少写几行代码把它们混为一谈。
+
+### 6.3 caster 准入
+
+对于当前组，先排除 `IsCharacterMember(Caster) && GetGroupRoot(Caster)==Group.Root` 的 caster。其他候选必须：
+
+- `CastsDynamicShadow()`；
+- 不为 `CastsSelfShadowOnly()`；
+- `ShouldRenderInDepthPass()`；
+- `LightSceneInfoCompact.AffectsPrimitive()` 成立；
+- 在建立投影后与 `CasterOuterFrustum` 相交。
+
+其中 `AffectsPrimitive` 保留光源 bounds、lighting channel、cinematic caster 等约束；普通 mesh 最终还走 `AddSubjectPrimitive`，继续采用引擎的 view relevance、HLOD、hidden/show-only 和 mesh 选择规则。
+
+Nanite caster 单独放入 `CharacterShadowNaniteCasters`；普通 caster 走 `AddSubjectPrimitive`。二者不是可以互相替代的列表。
+
+### 6.4 特殊 flag 的隔离
+
+external map 使用 `bPerObjectOpaqueShadow=true` 与 `bCharacterExternalShadow=true`，但不将它标记为真正的 preshadow。投影 setup 后强制 `bCapsuleShadow=false`、`bSelfShadowOnly=false`，避免继承组代表的组件配置而进入错误的阴影路径。
+
+`CacheMode` 保持 `SDCM_Uncached`。该过滤图不是一个已实现跨帧缓存的独立系统。
+
+## 7. 投影空间、map 大小与标准 atlas 位置
+
+### 7.1 map 的位置不是自定义固定世界坐标
+
+external map 复用光源的 `GetPerObjectProjectedShadowInitializer(Group.Bounds, ...)`，以及 `SetupPerObjectProjection()` 的主体框投影和长宽比规则。
+
+光空间投影由接收 bounds 和光源决定；纹理中的位置由 `AllocateAtlasedShadowDepthTargets()` 分配。它不在 Content 中生成一张需要手工维护的阴影纹理资产，也不使用一个固定世界坐标下的额外 SceneCapture。
+
+两个空间必须明确区分：
+
+| 空间 | 对应内容 | 迁移时保持的契约 |
+|---|---|---|
+| 世界/光空间 | `PreShadowTranslation`、`WorldToLight`、View/Clip matrices、caster/receiver frustum | 只过滤投影来源，不把上游遮挡物裁掉 |
+| atlas texel 空间 | `X/Y`、`ResolutionX/Y`、`BorderSize`、Inner/Outer ViewRect | 写入、采样、Nanite Emit 使用同一标准 rect 与 bias |
+
+### 7.2 为什么普通 per-object 深度范围不够
+
+普通 per-object shadow 主要关注主体自身向外投影。外部图反过来关注“其他物体向当前接收者投影”；caster 可能在 receiver 前方，超出仅围绕 receiver 设置的深度范围。
+
+external 分支使用类似 preshadow 的深度覆盖，但不借用 preshadow 的调度、缓存与 receiver 语义：
+
+```text
+MinReceiverZ = 原有 receiver 的 MinSubjectZ
+MinSubjectZ  = Initializer.MinLightW
+depth projection range = [MinSubjectZ, MaxSubjectZ]
+receiver projection range = [MinReceiverZ, MaxSubjectZ]
+MaxSubjectDepth = directional ? 1 : MinSubjectZ
+InvMaxSubjectDepth = 1 / MaxSubjectDepth
+```
+
+`CreateCharacterExternalShadows` 先用候选 caster 的光空间位置和 sphere radius 估计最小上游深度，再受 initializer 原有 `MinLightW` 下界约束。最终 `CasterOuterFrustum` 再执行 bounds 相交过滤。
+
+这里的近面估计仍会受到较宽候选集合影响，不是已经完成最优紧致裁剪的实现。很远但不真正影响 receiver 的候选可能扩大深度范围；未来优化应有精度和性能证据，不能只用目测把近面重新收缩到 receiver 本身。
+
+方向光与透视光的深度归一化不同。迁移时应一起核对 `FShadowProjectionMatrix`、shadow depth 写入、`InvMaxSubjectDepth`、receiver reconstruction、bias 和 Nanite Emit，不能孤立修改矩阵。
+
+### 7.3 分辨率选择
+
+最大可用内部尺寸扣除双边 border：
+
+```text
+MaxX = min(Scalability.MaxShadowResolution, ShadowBufferResolution.X) - 2 * Border
+MaxY = min(Scalability.MaxShadowResolution, ShadowBufferResolution.Y) - 2 * Border
+Border = SHADOW_BORDER = 4
+```
+
+每个 View 根据接收球半径与到相机距离估算屏幕尺寸：
+
+```text
+Distance = max(length(Group.Bounds.Origin - ViewOrigin), 1)
+ScreenRadius = ShadowViewScreenScale * Group.Bounds.SphereRadius / Distance
+UnclampedResolution = ScreenRadius * r.Shadow.TexelsPerPixel
+```
+
+然后通过 `ClampShadowRolution` 应用光源 `ShadowResolutionScale` 和最大分辨率：scale 大于 1 时先放大再 clamp；scale 不大于 1 时先 clamp 再缩小。多 View 取最大需求，保留每 View 的 fade alpha。
+
+当前 external 路径统一使用 `r.Shadow.TexelsPerPixel`，不要因为光源类型不同就误写成使用 Pointlight/Spotlight/Rectlight 专用的 TexelsPerPixel CVar。
+
+`SizeX` 沿相邻原生 per-object 规则量化，再限制到最小/最大尺寸。`ResolutionY` 由 `SetupPerObjectProjection` 按投影长宽比与 Y 上限计算。当前分支 `r.Shadow.PerObjectShadowUse1x1AspectRatio` 默认 0；开启时采用受 Y 上限约束的方形尺寸规则。移植时仍应核对目标分支的 CVar 与长宽比实现。
+
+### 7.4 预算与失败语义
+
+| CVar | 默认值 | 单位与作用域 |
+|---|---:|---|
+| `r.Shadow.CharacterExternal.MaxGroups` | 8 | 每个动态光源最多创建的 external groups/maps；0 表示本限制不设上限 |
+| `r.Shadow.CharacterExternal.MaxTexels` | 2,097,152 | 每光源所有 external 图的 texel 面积和；0 表示本限制不设上限 |
+| `r.Shadow.CharacterExternal.Debug` | 0 | 非 0 时打印准入与分配统计 |
+| `r.Shadow.PerObject` | 1 | external 路径依赖的原生总开关 |
+| `r.Shadow.TexelsPerPixel` | 1.27324 | 当前分支的 per-object 分辨率比例默认值 |
+| `r.Shadow.MinResolution` | 32 | 最小尺寸相关下限 |
+| `r.Shadow.FadeResolution` | 64 | 原生小尺寸淡出相关阈值 |
+
+面积必须包含边框：
+
+```text
+MapTexels = (ResolutionX + 2 * Border) * (ResolutionY + 2 * Border)
+fits = unlimited || MapTexels <= MaxTexels - ScheduledTexels
+```
+
+如果不满足预算，则缩减 X 和 Y limit，重新运行投影 setup，直到放得下或达到下限。不能只缩小 RT 而保留旧的投影/采样参数。
+
+例如内部 2048×2048 的图，即使忽略边框也超过 2M texels。若仅做“超过预算便跳过”，近景最需要该功能时反而可能不生成图。本实现先降分辨率，再在无法继续缩减时跳过。
+
+必须对外说明：
+
+- 预算耗尽、太小而淡出、准入失败时，该组继续保留原来的阴影结果。材质开关不是无限资源下的绝对保证。
+- 每灯 2M 不是整个场景全局 2M，也不是整个渲染特性的 GPU 显存硬上限。
+- texel 和不包含 atlas packing 空隙、资源对齐、Nanite 临时 raster buffer、RDG 中间资源等全部开销。
+- 当前组处理顺序不是距离/重要性优先调度，也没有已实现的公平分配策略。
+- 0 不等于忽略原生纹理尺寸、可见性或硬件限制。
+
+## 8. 深度绘制与 Nanite
+
+### 8.1 普通 mesh
+
+普通 caster 保持原生 mesh shadow depth 绘制。`ShouldDrawStaticMeshes()` 对 external shadow 禁止复用常规 cached CSM mesh draw command 分支，因为 VSM 开启时该缓存可能已经排除了 GPUScene mesh；直接复用会让外部图漏掉本来应有的遮挡物。
+
+这里的“不复用 cached CSM commands”与“不缓存任何 mesh 资源”不同。它只是选择正确的 mesh command 构建路径。
+
+### 8.2 Nanite caster 白名单
+
+`Engine/Source/Runtime/Renderer/Private/ShadowDepthRendering.cpp` 的 `RenderShadowDepthAtlasNanite()` 将 external maps 单列为 `CharacterExternalShadowsToEmit`。
+
+每张 map 的过滤后 Nanite caster 被展开为：
+
+```text
+FInstanceDraw {
+    InstanceId = Caster.GetInstanceSceneDataOffset() + InstanceIndex,
+    ViewId = 该 map 在本次 PackedViews 中的下标
+}
+```
+
+`NaniteRenderer->DrawGeometry(..., PackedViews, InstanceDraws)` 使用这个显式列表。不能只设置 `bNaniteGeometry=true` 然后让 Nanite 走全场景绘制，否则会把自身 caster 重新放回图中。
+
+最终用 `Nanite::EmitShadowMap()` 写回标准 shadow atlas，继续使用该 map 的 OuterViewRect、rect 起点、ViewToClip、depth bias 和方向光标记。普通与 Nanite 深度必须进入相同投影定义下的同一目标。
+
+### 8.3 为什么禁用旧 HZB
+
+普通 atlas 的历史 HZB 包含未过滤的遮挡集合。若借它剔除 external caster，自身遮挡物可能通过历史 HZB 间接把真正的外部 caster 剔掉。
+
+external 批次因此：
+
+- 不读取普通 `PrevPersistentShadows` 状态；
+- 不调用普通路径的 `UpdateCurrentFrameHZB`；
+- `PrevAtlasHZB=nullptr`；
+- `bTwoPassOcclusion=false`；
+- 不更新或覆盖普通批次的 atlas HZB。
+
+这是一项明确的正确性与性能取舍。未来引入缓存时，cache key 和失效条件必须包含 caster 过滤集合、receiver 组身份、变换及 relevant material 状态，不能仅按 light/atlas rect 命中。
+
+### 8.4 Nanite 接收者不在当前支持范围
+
+支持 Nanite 作为外部 caster，不等于支持 Nanite 作为开启开关的 receiver。当前创建阶段显式跳过 Nanite receiver；receiver stencil 使用传统 mesh batch 绘制。
+
+这是迁移说明必须保留的区别。需要扩展 Nanite receiver 时，应单独设计如何按实际材质区域生成接收 mask，不能简单删除 `IsNaniteMesh()` 判断就宣称完成。
+
+## 9. receiver stencil 与 attenuation 替换
+
+### 9.1 不依赖 GBuffer 材质位
+
+`SetupMeshDrawCommandsForProjectionStenciling()` 中的 `AcceptsReceiverMaterial` 从 mesh batch 的 `MaterialRenderProxy` 获取当前 feature level 下的真实 `FMaterial`，只接受有效开关开启的 Opaque/Masked 材质。
+
+静态 batch 与动态 batch 都必须经过相同检查。这样可覆盖普通材质、Toon 材质和相关 Substrate 材质，而不要求分别修改各个 BSDF 的 packed layout。
+
+如果 shader resource 尚不可用，`GetMaterialNoFallback()` 可能无法提供实际材质；当前检查不会用一个不相关 fallback 材质猜测开关状态。这类编译期间的短暂状态不能误报为永久属性失效。
+
+### 9.2 stencil 生命周期
+
+当前 `ShadowRendering::ShadowStencilMask=0x07`。写入引用值为 1，深度测试使用 `CF_DepthNearOrEqual`，不写颜色、不改场景深度；投影时只允许对应 stencil 区域通过。
+
+每张 external map 的顺序是：
+
+```text
+masked clear ShadowStencilMask
+-> 绘制本组开启开关的 receiver batches
+-> stencil == 1 时执行 external projection
+-> masked clear ShadowStencilMask
+```
+
+前后清理由 `ClearCharacterExternalShadowStencil()` 执行，不能依赖原生 stencil optimization 恰好把上一组清掉。否则 A 组遗留的 mask 可能接受 B 组结果。
+
+清理只修改 shadow mask 指定的位，不能用全 stencil clear 去破坏 Substrate 分类等共享信息。ToonCameraLight 的 stencil 生命周期仍由它自己的分支维护；两个 mask 的数值有重叠，所以执行顺序和清理契约尤其不能省略。
+
+### 9.3 替换而不是继续叠乘
+
+普通 shadow compositing 以压暗为主；去掉已有自阴影却需要让某些像素重新变亮。因此 external projection 使用 `BF_One / BF_Zero` 覆盖目标通道。
+
+| 光类型 | 写入通道 | external 输出语义 |
+|---|---|---|
+| Directional | RGBA 全部覆盖 | 编码后的 `(1, 1, S, T)` |
+| Local light | 只覆盖 BA | 编码后的外部表面可见度 `S` 与透射相关量 `T` |
+
+其中 `S` 已包含原生采样、软阴影/PCF 等处理与本图 fade；`T` 指当前 permutation 的 SSS transmittance 或 optical-depth 表示，不应一律口头描述为“另一个普通阴影灰度值”。
+
+shader 输出还经过 `EncodeLightAttenuation()`。迁移时应以解码后的语义理解 `(1,1,S,T)`，不能不顾目标分支编码直接写原始 RGBA 字节。
+
+### 9.4 方向光为什么必须写 RG=1
+
+`Engine/Shaders/Private/DeferredLightingCommon.ush` 的方向光表面阴影消费者可以概括为：
+
+```text
+SurfaceShadow = lerp(Attenuation.R, StaticShadowing, DynamicShadowFraction)
+SurfaceShadow *= Attenuation.B
+```
+
+若把 `S` 同时写到 R 和 B，近处 `DynamicShadowFraction≈0` 时会得到 `S²`，外部阴影被重复调制。最终投影 shader 因此通过 `bCharacterExternalDirectionalShadow` 把 RG 设成中性值，BA 承载 external 结果。
+
+这仍保留消费者原有的静态阴影混合逻辑。静态 baked visibility 并不全在这个动态 attenuation RT 里，不能把替换 RT 说成“删除所有烘焙自身遮挡”。
+
+### 9.5 空 external map 必须有效
+
+没有外部 caster 的正确结果是 `S_external=1`，不是“不执行替换”。如果直接跳过空图，原来的自阴影会继续留在 attenuation 中。
+
+因此：
+
+- 创建阶段不因 caster 列表为空跳过 shadow；
+- `FilterDynamicShadows()` 对 external 豁免 uncached empty-subject 剔除；
+- 图仍由标准 atlas 分配并 clear 到未遮挡深度；
+- receiver stencil 和 projection 仍执行，替换为全亮结果。
+
+Nanite instance 列表为空时只跳过该 Nanite 绘制批次，不能顺带撤销整张普通 external map 的清图与投影。
+
+## 10. VSM 集成是合成层兼容，不是 VSM page 内部改写
+
+VSM 仍正常为场景生成、缓存并投射阴影。这个特性额外生成传统 per-object external depth map，并只替换开启开关的接收区域。
+
+在 `Engine/Source/Runtime/Renderer/Private/ShadowRendering.cpp` 的 `RenderDeferredShadowProjections()` 中，GBuffer 路径顺序是：
+
+```text
+普通投影
+-> VSM projection
+-> CapsuleDirectShadows
+-> 必要的 HairStrands shadow mask
+-> CharacterExternalShadows 最后替换
+```
+
+external 从前面的普通 projection 列表中分离。仅删除旧版“遇到 VSM 就 skip”的判断是不够的：如果 external 先执行，VSM 随后会把自身遮挡再乘回去。
+
+这里的“最后”只针对这个函数里的这些 shadow-map/mask pass，不表示全帧最后一次遮挡计算。FirstPersonSelfShadow、屏幕 contact shadows 等独立路径仍可能在后面产生自身遮挡。
+
+### 10.1 防止绕过 screen shadow mask
+
+`Engine/Source/Runtime/Renderer/Private/LightRendering.cpp` 的 `GatherAndSortLights()` 检测 `AllProjectedShadows` 是否包含 external shadow，将对应灯排除在 clustered/tiled 的兼容批量路径外，使其进入可消费额外 screen mask 的 Deferred 路径。
+
+这里读取 `AllProjectedShadows`，不能提前读取尚未完成过滤/分配的 `ShadowsToProject` 或 `bAllocated` 来做初始灯分类。
+
+后续 `FVisibleLightInfo::ContainsOnlyVirtualShadowMaps()` 会发现已经分配的 external 非 VSM shadow，从而避免“只有 VSM 时直接消费 packed shadow bits”的 screen-mask 省略路径。
+
+因此迁移时至少要同时核对：创建、投影顺序、灯分类、mask elision 四处。只迁移图生成函数，即使深度图正确，也可能根本没有消费者。
+
+## 11. 可见性、遮挡查询与跨帧状态
+
+external 的接收对象与普通“这个主体向外投影”shadow 不同，不能直接沿用组代表的 shadow relevance 或普通 per-object occlusion query。
+
+`InitProjectedShadowVisibility()` 遍历实际 `CharacterShadowReceivers`，基于 View primitive visibility、main pass 和 Opaque/Masked relevance 决定本 View 是否投射该图。
+
+`Engine/Source/Runtime/Renderer/Private/SceneOcclusion.cpp` 的 query 提交路径跳过 `bCharacterExternalShadow`。这与上面的独立可见性读取构成闭环：既不提交会与普通 per-object key 冲突的查询，也不读取那类历史结果。
+
+重要迁移约束：不要只改“读取可见性”而遗漏“提交 query”，也不要因为 external 使用了某个组 root 就假设其 query key 与普通 per-object shadow 可以共享。
+
+## 12. 覆盖范围与已知边界
+
+| 项目 | 当前机制/状态 |
+|---|---|
+| 桌面 Deferred、普通动态 shadow map | 已有源码实现 |
+| 桌面 Deferred、VSM 场景 | 通过传统 external map 替换选中接收区；不是 VSM 内部原生排除 |
+| 非 Nanite Opaque/Masked receiver | 当前接收路径 |
+| 普通 mesh / Nanite 外部 caster | 分别走 mesh draw 与 Nanite instance 白名单 |
+| 同 Actor 的多个符合成员规则的组件 | 可共同作为自身组；每材质接收状态仍分别判断 |
+| 不同 Actor 共享材质、mesh、标签 | 不因此合并；相互投影保留 |
+| ToonCameraLight | 明确跳过，维持原管线 |
+| Forward / Mobile | 当前入口不提供该过滤能力 |
+| Raytraced / MegaLights | 创建阶段拒绝对应 occlusion 类型 |
+| Nanite receiver | 当前显式跳过 |
+| HairStrands subpixel receiver | external projection 明确跳过；发片 Masked mesh 与 HairStrands 不是同一条路径 |
+| Translucent receiver | 不属于当前 Opaque/Masked stencil 契约 |
+| Contact shadows | 后续独立计算，不按本特性的 caster 组过滤 |
+| FirstPersonSelfShadow | 独立后续 pass，不按本特性的组过滤 |
+| Lumen GI / AO / 材质自带明暗纹理 | 不属于本项直接光 shadow-map 自投影过滤 |
+| 烘焙阴影 | 保留消费者原契约，不能据此自动去掉 baked self-shadow |
+| RT / Path Tracer 物理可见性 | 没有因这个 raster 改动自动获得等价功能 |
+
+原生 Eye 的 contact shadow 路径还存在固定 0.5 世界单位的近距长度设定。即使灯的 ContactShadowLength 为 0，也不能把 Eye 的所有近距暗部都归因于 external map 无效。
+
+局部光进入 receiver bounds 的情况沿用原生 per-object initializer 的投影点调整。这是需要实际画面核验的边界，不能仅凭方向光成功就宣称所有近距 Point/Spot/Rect 行为一致。
+
+## 13. 诊断统计与解释方式
+
+设置 `r.Shadow.CharacterExternal.Debug=1` 后，当前函数打印：
+
+```text
+lights
+skippedCamera
+skippedUnsupported
+candidatePrimitives
+groups
+maps
+casters
+downscaledMaps
+budgetSkippedMaps
+maxTexelsPerLight
+```
+
+读数时注意：
+
+- 这是该函数本次调用的累计统计，candidate/caster 可能跨光源重复计算，不是场景中唯一对象数量。
+- `groups` 包含在可见性过滤之前建立的候选组，不能简单认为每一个 group 都必须分配 map。
+- `budgetSkippedMaps` 主要记录 texel 预算缩到下限仍失败的路径；达到 MaxGroups 后的 break 不会完整列出全部被跳过组。
+- `maps>0` 只能证明 CPU 创建了图，不能单独证明 stencil 非空、shader 使用正确、图已投影到目标像素或最终画面已经通过。
+- 默认 debug 为 0，开启会产生持续日志；它是排查入口，不是已完成的 GPU 性能分析工具。
+
+建议按 producer → draw → consumer 顺序定位问题：材质有效值、proxy 候选、Owner 关系、灯类型、可见性、budget、caster 集合、深度范围、atlas 内容、receiver stencil、合成顺序、最终 light shader。不要只盯材质复选框或只看一张 RenderDoc depth 图。
+
+## 14. 迁移时必须保持的架构不变量
+
+1. **身份与材质用途分开。** 共享材质不能变成共享角色身份；开关控制接收区域，Owner/member 规则控制 caster 排除。
+2. **先过滤 caster，再计算可见度。** 已聚合的 shadow attenuation 不包含足以反推所有 caster 的信息。
+3. **生成与消费必须闭环。** 有正确 external depth 不代表最终光照使用了它；检查所有快速路径和合成顺序。
+4. **替换需要可变亮的 blend。** 继续乘或 min 不能移除已经形成的自身遮挡。
+5. **同一逻辑跨越多个通道。** 方向光 RG/BA 与局部光 BA 的契约必须和消费者共同迁移。
+6. **空输入有明确结果。** 零外部 caster 应得到全亮替换，不能退回原自阴影。
+7. **共享 stencil 要有生命周期。** 每组前后清理指定 mask，保护其他共享位。
+8. **Nanite 需要独立输入过滤。** CPU 普通 mesh caster 列表不会自动限制 Nanite 全场景绘制。
+9. **过滤集合影响缓存有效性。** 普通 shadow HZB/query 不能未经身份与集合审计就复用。
+10. **位置、分辨率和 budget 一起变。** atlas rect、border、投影矩阵、采样范围、bias、Nanite Emit 必须匹配。
+11. **接口能力要明确降级。** VSM 场景兼容、Nanite caster 支持，不应被缩写成“所有 VSM/Nanite 路径原生支持”。
+12. **编译证据绑定版本。** 2026-10-23 的构建与资产读取证据不能自动升级为后续 HEAD 或不同平台的完整验证。
+
+## 15. 实现导航
+
+以下以符号为主要定位方式，避免版本迁移后行号变化造成误导。
+
+| 层 | 文件 | 首要符号 |
+|---|---|---|
+| 材质与资源 | `Engine/Source/Runtime/Engine/Private/Materials/MaterialShared.cpp` | `FMaterialResource::ShouldExcludeSelfDynamicShadow` |
+| primitive 身份 | `Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxy.cpp` | `SelfShadowOwnerId`、`bHasSelfShadowExclusion` |
+| 数据声明 | `Engine/Source/Runtime/Renderer/Private/ShadowRendering.h` | `bCharacterExternalShadow`、`CharacterShadowReceivers`、`CharacterShadowNaniteCasters` |
+| 创建与调度 | `Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp` | `CreateCharacterExternalShadows`、`CreateDynamicShadows` |
+| 深度范围 | `Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp` | `SetupPerObjectProjection` 的 external 分支 |
+| mesh 绘制与接收 stencil | `Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp` | `ShouldDrawStaticMeshes`、`SetupMeshDrawCommandsForProjectionStenciling` |
+| 可见性与空图 | `Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp` | `InitProjectedShadowVisibility`、`FilterDynamicShadows`、`AllocateAtlasedShadowDepthTargets` |
+| 遮挡查询 | `Engine/Source/Runtime/Renderer/Private/SceneOcclusion.cpp` | `bCharacterExternalShadow` query skip |
+| Nanite 绘制 | `Engine/Source/Runtime/Renderer/Private/ShadowDepthRendering.cpp` | `RenderShadowDepthAtlasNanite` |
+| stencil 与 blend | `Engine/Source/Runtime/Renderer/Private/ShadowRendering.cpp` | `ClearCharacterExternalShadowStencil`、`GetBlendStateForProjection`、`RenderProjectionInternal` |
+| VSM 后合成 | `Engine/Source/Runtime/Renderer/Private/ShadowRendering.cpp` | `RenderDeferredShadowProjections` |
+| 灯快速路径 | `Engine/Source/Runtime/Renderer/Private/LightRendering.cpp` | `GatherAndSortLights` |
+| mask 省略判定 | `Engine/Source/Runtime/Renderer/Private/SceneRendering.cpp` | `ContainsOnlyVirtualShadowMaps` |
+| shader 输出 | `Engine/Shaders/Private/ShadowProjectionPixelShader.usf` | `bCharacterExternalDirectionalShadow`、`Main` |
+| shader 消费 | `Engine/Shaders/Private/DeferredLightingCommon.ush` | `GetShadowTermsBase`、`ApplyContactShadowWithShadowTerms` |
+
+完整迁移应从最终工作树导出该特性相关变化，再与目标分支的 shadow scheduling、Nanite API、Substrate stencil 和 lighting mask 契约逐层合并。不要把尚未提交的 HEAD SHA 当成包含该功能的独立可 cherry-pick 提交。
+
+
+===== docs/rendering/ExcludeSelfDynamicShadow/development-lessons.md =====
+# 开发经验、失败原因与排障方法
+
+日期：2026-10-29。对象：UE 5.8.3 fork 中的 `ExcludeSelfDynamicShadow`。
+
+本文将历史尝试、最终实现和未来建议分开。历史方案保留是为了说明为何改变设计，不代表仍应迁移这些代码。当前实现细节见[架构](architecture.md)。
+
+## 1. 开发过程真正解决了哪些不同的问题
+
+这个任务至少包含六类不同问题：
+
+| 问题 | 要回答的内容 | 正确证据 |
+|---|---|---|
+| 意图 | 什么算自己，哪些阴影必须保留 | 用户确认的场景语义 |
+| 资产 | 实际绑定哪个材质，开关是否继承或覆盖 | Editor API 读取实际 slot 与父链 |
+| 身份 | 接收者与投影物是否属于同组 | 组件 Owner、Scene Proxy、成员规则 |
+| 生成 | 外部投影物是否进入了正确深度范围的图 | caster 列表、深度 pass、atlas 分配 |
+| 合成 | 新结果是否覆盖了目标区域，后续是否再写回旧结果 | Stencil、blend、通道与 pass 顺序 |
+| 生效 | 当前运行的二进制、Shader、配置是否包含修复 | 构建日志、启动日志、实际帧与画面对照 |
+
+任一层缺失，都可能表现为“开关没有区别”。因此不能仅看见 UI 复选框就证明渲染实现正确，也不能看见阴影变黑就断言材质值没有传进去。
+
+## 2. 开发阶段的演进记录
+
+### 2.1 先做材质参数不等于完成自身过滤
+
+早期已有材质静态属性、MI override、shader 编译定义等接口探索。历史文档还保留过 `bExcludeToonCharacterSelfShadow` 名称。
+
+但是一个“是否排除自身”的布尔值只表达策略，不表达遮挡物来源。即使它完整到达 shader，把所有动态阴影替换为静态可见性，也会同时丢掉其他角色和环境的动态投影。
+
+最终方案保留材质开关，增加场景身份和外部投影集合，并撤去“不区分来源地屏蔽动态阴影”的旧处理。
+
+**经验：接口贯通是必要条件，不是算法完成的证明。**
+
+### 2.2 从标签转向自动场景身份
+
+用户不希望共享标签的角色被合并，也不希望手工维护 ID。当前用组件直接所属 Actor 的运行时 ID 建立分组。
+
+这不是删除身份判断，而是把身份配置工作交给引擎已有对象关系。`IsToonCharacter` 仍出现在成员资格判断中，但已经不是必须填写的全局角色标识，也不是不同 Actor 之间的合并键。
+
+**经验：区分“身份来源”和“是否参与某项功能”，不要让分类标签兼任唯一身份。**
+
+### 2.3 从修改最终阴影值转向筛选投影物
+
+普通深度图只保存某条光线上的最近深度。假设自己位于前面、另一个物体位于后面，仅仅从最终结果去掉自己，无法恢复后面的遮挡层。
+
+当前选择重新绘制外部集合，直接得到没有自身参与时的外部可见性。
+
+**经验：在仍保有物体来源信息的阶段作决定；不要要求一个已经压缩的结果恢复未被记录的信息。**
+
+### 2.4 放弃依赖 GBuffer 标记的接收判断
+
+早期尝试将开关存入 Toon Slab Profile word 或 Hair header，后来还尝试覆盖原生 Eye。问题包括：
+
+- 不同 BSDF 的布局不同，不能把某类可用位推广到另一类。
+- 默认 / adaptive GBuffer 和不同 closure 路径不一定都保存同一字段。
+- 原生 Eye 的相关字节已有虹膜数据；“看起来空闲”的位置并不空闲。
+- 增加 decoder 或额外标记会扩大 Shader ABI 与消费者覆盖工作。
+
+最终发现这里的接收决策本来就可以在 mesh draw 提交时读取真实 `FMaterial` 属性。因此改用材质过滤的接收 Stencil，删除此前的 payload 编码。
+
+当前仍存在材质 shader 编译定义和参数结构中的开关数据，不能因此声称最终接收判断仍由 GBuffer decoder 完成。实际 consumer 是 CPU 侧 projection stencil 的材质筛选。
+
+**经验：先寻找现有阶段已经拥有的信息，再决定是否扩展持久化布局。**
+
+### 2.5 发现真正的运行路径是 VSM
+
+早期排查曾使用 Demo58 / RenderTest 的历史日志，随后用户明确实际项目是 NextGame。NextGame 配置与启动日志都显示 VSM 开启，而旧 external 创建直接跳过 VSM。
+
+这条证据足以解释：材质值为 true，渲染功能仍不执行。
+
+后续不再通过修改无关项目配置推断结果，而是针对 NextGame 接入 VSM 后的替换路径。此前误改的两个其他项目渲染值已在开发期间恢复。
+
+**经验：确认项目、关卡、引擎二进制和运行配置，应当先于算法猜测。旧日志只能证明旧运行。**
+
+### 2.6 VSM 接入不是只删除一个 continue
+
+删除 VSM skip 只会允许创建图，并不保证最终使用：
+
+- VSM 若在 external 之后合成，会重新引入自阴影。
+- clustered / packed-mask 快速路径可能直接读取 VSM 结果，绕过屏幕遮罩。
+- VSM 开启时，传统 cached CSM mesh commands 可能不包含某些 GPUScene mesh。
+- 普通 Nanite 全场景绘制无法自动继承 CPU caster 过滤。
+
+因此最终同步处理合成顺序、light 路由、cached commands 和显式 Nanite instance 列表。
+
+**经验：路径兼容必须查 producer、调度、资源生成、consumer 和 fast path 的完整闭环。**
+
+## 3. 关键故障的原因—修复—标准
+
+| 故障 | 为什么会发生 | 当前处理 | 可复用标准 |
+|---|---|---|---|
+| 开关存在但无效果 | VSM 路径绕过创建 | 在目标 Deferred/VSM 路径生成并最终投射 external | 对真实启用的渲染路径验证调用链 |
+| 所有动态投影都消失 | 用静态可见性替代全部动态结果 | 重新生成只排除自身的外部图 | 过滤来源，不粗暴抹掉整个结果 |
+| 不同角色互相无投影 | 共用材质或标签被当成身份 | 直接 Owner 实例归属 | 资源相同不代表实例相同 |
+| 上游物体没投影 | 沿用接收者局部深度范围 | 扩展 caster 深度范围并保留 receiver 范围 | 用“谁投影到谁”重新推导矩阵 |
+| 没有外物时自身阴影仍在 | 空 caster 图被当成无工作跳过 | 空图仍分配、清为全亮并参与替换 | 替换型 pass 中空集合也有有效语义 |
+| A 的替换影响 B | Stencil 内容跨投射残留 | 每次投射前后按 mask 清理 | 临时 mask 明确所有权和生命周期 |
+| 外部阴影过黑 | directional RG 与 BA 同时写 S 后被乘两次 | external 输出 `(1,1,S,T)` | 数据通道必须追到最终消费者公式 |
+| 普通遮挡物缺失 | VSM 时重用缺少 GPUScene 项的 cached CSM commands | external 不重用该缓存 | cache key / 内容必须包含全部语义条件 |
+| Nanite 环境投影丢失 | 传统 caster 提交不负责 Nanite | 按过滤结果生成 Nanite instance 白名单 | CPU 和 GPU 几何路径必须对称过滤 |
+| Nanite 自身重新进入 | 把 external 放到普通全场景 Nanite draw | 独立过滤批次 | 不可用全场景绘制代替白名单 |
+| Temporal HZB 错误剔除 | 把未过滤历史深度用在过滤集合上 | external 不复用普通历史 HZB | 缓存集合语义不同就不能盲目复用 |
+| Occlusion query 冲突 | external 和原生 per-object shadow 共用查询身份 | external 不提交、不读取普通历史 query | 新类型审计 key 和历史状态读写双方 |
+| 近景开关突然无效 | 一张高分辨率图已超过默认总预算 | 含 border 计算面积，先降分辨率 | 预算失败要有明确降级和可诊断计数 |
+| capsule / self-only 路由错误 | 继承 receiver parent 原生投影标志 | external setup 后清除对应标志 | 复用对象时审查所有继承的模式位 |
+| 未投影 receiver 不产生替换 | 用接收对象的 caster relevance 判可见性 | 根据实际 receiver 可见性判定 | 接收资格和投影资格分开 |
+
+## 4. 身份问题的完整理解
+
+### 4.1 Actor、Component、Mesh asset、Skeleton、Material 是不同层
+
+| 概念 | 本功能中的作用 |
+|---|---|
+| Actor 实例 | 主要的自动分组归属来源 |
+| Primitive / Mesh Component | 场景中实际提交的几何及归属载体 |
+| StaticMesh / SkeletalMesh 资源 | 可被多个对象复用的几何资源，不是唯一角色身份 |
+| Skeleton 资源 | 骨骼兼容关系，当前不作为跨 Actor 合并键 |
+| Material / MI 资源 | 决定是否启用接收策略，不是归属键 |
+| Attachment | 场景组织关系；有有效直接 Owner 时不取代它 |
+
+### 4.2 成员规则不是语义识别 AI
+
+引擎不会因为对象叫“武器”就自动把它视为外部，也不会因为名字叫“头发”就认定它属于另一个对象。当前成员判断是具体代码条件，不是对美术名称的推理。
+
+因此迁移时必须保留或明确重新设计：同 Owner 下 skinned / Toon / opted primitive 被视为成员，其他普通组件可能仍是外部 caster。若项目未来要支持更复杂的角色装配，应新增明确的分组契约，而不是偷偷换成 attachment root 或 Skeleton 指针。
+
+## 5. 对“已验证”的纪律
+
+本项目保留五类证据，不能互相替代：
+
+1. 源码事实：字段、调用链、过滤条件、pass 顺序存在。
+2. 编译事实：指定 target / platform / configuration / source revision 的构建成功。
+3. 资产事实：通过 Editor API 读取真实 slot、父链、有效值及配置。
+4. 运行事实：指定场景实际执行的图、pass、shader permutation 和画面结果。
+5. 用户反馈：用户认为当前需求暂时解决或认可某个行为。
+
+2026-10-23 的记录提供构建与资产证据；2026-10-29 的用户反馈提供当前阶段的接受信息。两者结合仍不能制造一份不存在的完整性能或跨平台回归报告。
+
+## 6. 实用排障顺序
+
+### 6.1 第一步：确认正在看的是什么
+
+记录项目、关卡、引擎二进制路径、版本、视图模式和灯型。确认画面来自 Editor viewport、PIE 还是其他运行实例。
+
+不要仅从 `.uproject` 的旧 EngineAssociation GUID 推断二进制；本次开发就出现过 GUID 与实际日志路径不一致。真实启动日志、进程命令行和已构建二进制应互相印证。
+
+### 6.2 第二步：查实际材质，而不是相似名字
+
+从 Actor → Mesh Component → material slot → Material / MI → parent chain 读取。
+
+本次实际头发是 `hair_mtl → M_Player_Hair_PBR`，而磁盘候选 `M_Player_Hair_ToonHair_Inst` 的开关为 false。后者不是当前关卡头发的实际证据。如果只根据名称选资产，就会错误得出“用户没有打开选项”。
+
+同时读取混合模式、MI override、MID 父级、Nanite 设置和组件归属。只读取磁盘名字或二进制字符串不能证明材质图和实际绑定关系。
+
+### 6.3 第三步：确认接入条件
+
+检查桌面 Deferred、阴影质量、per-object shadows、光源 occlusion mode、receiver 非 Nanite、Opaque/Masked，以及该灯不是 ToonCameraLight。
+
+检查预算：是否超过 MaxGroups / MaxTexels，是否发生降分辨率或跳过。不要把 `MaxTexels=0` 当成禁用；当前语义是无限制。
+
+### 6.4 第四步：查生成与投射
+
+用 `r.Shadow.CharacterExternal.Debug=1` 获取当前代码提供的计数，再通过图形调试或引擎日志定位：
+
+- 是否存在 candidate receiver 和 group。
+- 是否创建并分配 map。
+- 是否有外部 caster；空集合是否仍生成全亮替换。
+- 是否按标准 atlas 位置渲染。
+- receiver stencil 是否正确覆盖目标材质区域。
+- external pass 是否位于 VSM 之后。
+- 正在使用的光源是否绕过屏幕阴影遮罩。
+
+该 CVar 的日志是聚合计数，不是逐像素真值，也不是性能分析。`maps > 0` 不证明所有目标像素均正确。
+
+### 6.5 第五步：确认剩余变暗的来源
+
+若地图路径正确但仍有局部暗影，区分：
+
+- 当前定义下的其他 Actor 投影。
+- Contact shadows、FirstPersonSelfShadow 等后续 pass。
+- AO、Lumen 间接遮挡和材质自带的阴影图案。
+- 材质模型、法线、Backlit、Transmission、Ramp 本身的响应。
+- 灯光数量、曝光与环境影响。
+
+不能为了“变亮了”就把所有光照项关闭，然后把结果当成精确自身过滤的证明。
+
+## 7. 本轮归档新增的工具边界
+
+材质主链中的 override 更新、哈希和 equality 已接入，不代表引擎所有材质工具都完成了同一扩展。源码复核发现 `UMaterialInstance::IsRedundant()` 的显式 override 清单尚未包含该新开关。该问题属于未来材质清理/冗余判定工具的迁移审查项，本轮文档工作不修改它。
+
+标准应是：新增材质基础属性时，除主渲染链外还搜索显式属性清单、冗余判定、复制、对比、清理、导出和缓存描述逻辑。不要只搜索属性声明和 shader define。
+
+## 8. 留给后续开发者的经验总结
+
+1. 用用户可观察的接收/投影语义定义特性。
+2. 先核实真实项目、实际材质和实际渲染路径。
+3. 把身份、策略、生成和合成拆开，每层给出可检查的输入输出。
+4. 对已丢失的信息，回到信息仍存在的阶段设计，而不是用额外布尔值掩盖缺失。
+5. 复用引擎 pass 时，审计模式位、缓存、mask、通道、可见性和 fast path。
+6. 新增独立渲染结果时，空结果、资源预算和降级同样属于功能语义。
+7. 先核对 ABI，再考虑占位；能够不改持久化布局就不必硬塞字段。
+8. 迁移保存最终工作树、基线与证据；暂存区可能保留尚未清理的旧方案。
+9. 用分层证据描述完成度，不扩大某个截图、一次构建或用户一次反馈。
+10. 文档必须列出当前不覆盖的消费者，给未来扩展留下清晰边界。
+
+
+===== docs/rendering/ExcludeSelfDynamicShadow/explanation.md =====
+# 如何解释这个特性是怎样开发的
+
+日期：2026-10-29。详细事实以[架构](architecture.md)、[材质契约](material-and-identity-contract.md)和证据（原工程来源定位：`evidence/README.md`；不随公开知识包分发）为准。
+
+## 1. 30 秒说明
+
+> 我们做的是一个材质控制的自阴影排除功能。材质开启后，引擎根据 Mesh 所属的 Actor 自动识别自身分组，给这个分组生成一张只包含外部投影物的阴影图，再把它覆盖到开启功能的材质区域。这样自身不再把自己压暗，其他角色和环境的投影还在。不同 Actor 即使共用同一个材质，也不会被误认为是同一个角色。
+
+如果对方关心 VSM，再补一句：
+
+> 场景仍然使用 VSM；我们的外部阴影图在 VSM 投射之后替换指定接收区域，所以这是一种与 VSM 配合的实现，不是把 VSM 的内部结构重写了。
+
+## 2. 两分钟说明
+
+> 最初看起来只是材质上加一个开关，但真正的问题是：普通阴影图通常只记录离灯最近的深度，最后得到的阴影值已经不包含“是谁挡住了光”的完整信息。到材质着色阶段，再把一个黑暗值解释成自己的阴影或别人的阴影，通常已经太晚。
+>
+> 所以我们把识别放到阴影生成阶段。首先用材质决定哪些表面需要这个功能，再从 Mesh 的组件归属自动确定自身分组。对每盏受支持的灯，绘制外部阴影图时跳过这个分组，保留其他物体。这个结果表示“如果自身不参与遮挡，外部世界还会怎样遮挡我”。
+>
+> 随后我们用接收 Mesh 的材质绘制 Stencil，只标记开启功能的可见表面。最后用外部图的结果替换这些表面的动态阴影遮罩。这里必须是替换，单纯相乘没法把已经被自身遮挡压暗的像素恢复回来。
+>
+> 开发中真正遇到的问题是管线连接：NextGame 使用 VSM，而早期代码直接跳过了 VSM；即便生成外部图，如果 VSM 在后面再写一次，自阴影也会回来。因此我们把替换安排到正确顺序，并补上 Nanite 外部投影物、空图、Stencil 清理、深度范围以及每灯阴影图 texel 预算处理。
+>
+> 当前特性已经完成源码实现和历史 Editor 全量构建，实际材质开关也读取确认过，用户反馈目前暂时解决。不同渲染路径仍按支持范围管理，未来移植时需要重新做目标平台和画面对照。
+
+## 3. 技术评审用的核心逻辑
+
+设 A 是当前接收分组，C 是受当前灯影响且允许投影的物体集合：
+
+```text
+普通阴影图的投影集合：C
+A 的外部阴影图集合：C - SelfMembers(A)
+A 的接收区域：可见的、材质开启开关的 Opaque / Masked mesh 表面
+```
+
+遮罩合成的概念表达：
+
+```text
+pixel 属于 A 的开启区域：动态阴影 = A 的外部阴影结果
+其他 pixel：保留原本动态阴影结果
+```
+
+这只是语义表达。实际实现还需要分别处理 directional / local attenuation 通道、静态可见性、Stencil、滤波、裁剪、预算和后续消费者，不能直接把一个 shadow scalar 写到所有通道。
+
+## 4. “自己是 0，别人是 1”应怎样解释
+
+这个说法可以表达**相对于某个接收者的二分类**，但不能作为全场景共用的一套固定身份值。
+
+| 正在生成谁的外部图 | A | B | 环境 |
+|---|---|---|---|
+| A 的图 | 自身，排除 | 外部，保留 | 外部，保留 |
+| B 的图 | 外部，保留 | 自身，排除 | 外部，保留 |
+
+所以我们保留的正是这个判断含义，但用引擎从组件归属自动得到的关系执行它。开发者不需要逐个手填 ID，材质资产也不需要携带一个全局“我是谁”的标签。
+
+不要说“完全不用身份信息”。准确说法是“**不用人工配置身份，身份来自场景对象关系**”。
+
+## 5. 为什么不只在已有阴影图里保存一个 Actor ID
+
+可以设计另一套带身份的阴影系统，但仅给最前层深度配一个 ID 并不足以解决全部问题：最前面的遮挡物如果是自己，丢掉它后，还需要知道它后面有没有别人的遮挡物。单层深度/单个 ID 没有记录完整层次。继续做就会涉及多层深度、额外采样、分页、缓存和内存预算等设计。
+
+当前选择是为接收分组重新生成经过投影物筛选的外部图。优点是集合语义清楚、复用现有 shadow atlas；代价是增加绘制与显存开销，并需要预算限制。不要把这个方案说成唯一可能的算法，它是本项目当前选择的工程实现。
+
+## 6. 为什么材质能复用，但不能决定角色身份
+
+材质描述表面如何着色，同一个材质可能被几十个 Actor 使用。把材质资源当身份，A 和 B 就会互相排除，违背外部阴影要求。
+
+当前分工是：
+
+- 材质：这个表面是否启用自阴影排除。
+- Scene Proxy / 组件归属：这个场景对象属于哪个自身分组。
+- 阴影生成：哪些物体应进入此分组的外部图。
+- 接收 Stencil：外部图结果可以覆盖哪些屏幕像素。
+
+## 7. 为什么之前开关没有区别
+
+可以明确回答：
+
+> 我们读取了原关卡里实际绑定的材质，皮肤和头发的有效开关都是 true，问题不是没勾选。早期渲染实现遇到 VSM 会直接跳过外部阴影图，管线没有真正执行对应功能。后续还检查并修复了图生成、投射顺序、接收区域和预算问题。
+
+不要把所有可能的视觉问题都归为这一处。接触阴影、AO、错误材质实例和预算不足可能产生相似现象，排障时仍要分层确认。
+
+## 8. head 和 hair_fapian 怎么解释
+
+当前关卡中的头和发片是两个 StaticMeshActor，虽然有挂接关系，但直接所属 Actor 不同。用户已经明确确认：两者之间的投影应保留。
+
+因此预期是：
+
+- 头部自身的几何不再给开启功能的头部表面投影。
+- 发片自身的几何不再给开启功能的发片表面投影。
+- 发片投到头部，以及头部投到发片，仍是外部投影。
+
+这不是分组失效，也不需要为了让阴影全部消失而把它们合并。
+
+## 9. 别人问“性能代价是什么”
+
+> 每个受支持灯光与接收分组可能需要额外的深度绘制、接收区域标记和遮罩投射。我们复用了标准 shadow atlas，用分辨率、分组数和总 texel 预算控制成本，超预算先降分辨率，再必要时保留原阴影。默认每灯 8 组、2,097,152 texels，面积计入图的边框。它不是免费功能，也不能用 texel 数直接等同完整 GPU 毫秒开销。
+
+档案没有本特性的独立 GPU 时间测量，不应编造“只多几微秒”或“完全没有性能影响”。
+
+## 10. 别人问“未来怎么迁移”
+
+> 我们把材质开关、对象归属、投影物筛选、深度图生成、接收遮罩和最终合成拆成了明确契约，并保存当前源码快照和验证证据。换 UE 版本时按这几个契约重新寻找接口，重点核对 VSM 的执行顺序、Nanite 的实例过滤、阴影通道和缓存，而不是按旧行号复制粘贴。迁移完成还要重新编译和验证代表场景。
+
+## 11. 不能对外承诺的表述
+
+| 容易说错的话 | 准确表达 |
+|---|---|
+| “关闭角色投影就解决了” | 保留对外投影，只替换特定表面的接收结果 |
+| “材质 shader 自己知道哪个 Actor 是自己” | CPU 场景归属建立分组，材质控制是否参与 |
+| “共享 Skeleton 就会自动认成同一个人” | 当前不按 Skeleton 资源指针认身份，不同 Actor 仍分开 |
+| “原生 VSM 自阴影过滤已经做完” | VSM 场景中采用外部传统深度图替换 |
+| “Nanite 已全面支持” | 已接入 Nanite 外部投影物，Nanite 接收者仍未覆盖 |
+| “开关能去掉所有变暗” | 当前作用于指定动态阴影图路径，其他遮挡来源独立 |
+| “所有平台都完成” | 当前主要是桌面 Deferred；其他消费者按支持表说明 |
+| “用户说暂时解决，所以全部回归通过” | 用户当前反馈暂时解决，完整跨路径矩阵仍需独立证据 |
+
+## 12. 可以直接用于项目总结的一段话
+
+> 本次实现了材质可控的动态自阴影排除。设计上将材质接收策略与场景身份解耦，通过组件所属 Actor 自动建立自身分组，在外部阴影图生成阶段过滤自身投影物，并在 Deferred 阴影遮罩中仅替换开启功能的表面。实现兼容当前 VSM 场景，同时补充了 Nanite 外部投影物绘制、Stencil 隔离、空图语义、投影深度范围及图集预算。开发过程确认，问题重点是阴影生成与合成链路，而非材质复选框本身。我们保留了完整的接口契约、失败经验、源码快照与验证记录，以便未来按语义迁移到新版本。
+
+
+===== docs/rendering/ExcludeSelfDynamicShadow/material-and-identity-contract.md =====
+# 材质接口、自动归属与数据契约
+
+本文核对日期为 2026-10-29，针对当前 UE 5.8.3 fork 的**工作树最终内容**。该特性仍存在 staged / unstaged 差异，迁移时不能只提取 Git index，也不能把 HEAD 中尚未包含的实现当成已提交功能。本文没有修改渲染代码，也没有在 2026-10-29 重跑编译或自动测试。
+
+用户已于 2026-10-29 表示该特性“暂时解决”，并明确接受 `head` 与 `hair_fapian` 两个独立 Actor 之间继续互相投影。这属于当前使用场景的用户反馈，不自动升级为所有平台、材质和阴影类型均已完成验收。
+
+## 1. 本接口到底表达什么
+
+`ExcludeSelfDynamicShadow` 是材质的基础属性。它回答的问题是：
+
+> 这个 Mesh Batch 使用的材质，是否要求在受支持的动态阴影图路径中，接收“排除自身组 caster 后重新计算”的阴影结果？
+
+它不是以下任何一种数据：
+
+- Actor 标签。
+- 用户填写的角色编号。
+- 逐像素的全局“自己=0、别人=1”编号。
+- Blueprint `SetScalarParameterValue` 能直接设置的普通 Scalar Parameter。
+- 一种新的 Substrate BSDF 类型或 closure feature。
+- 从已合成的阴影深度中反推 caster 身份的算法。
+- “这个物体不投影”或“这个物体不接收任何动态阴影”的总开关。
+
+真正的职责拆分是：
+
+| 数据 / 步骤 | 回答的问题 | 主要持有者 |
+|---|---|---|
+| 材质基础属性 | 哪些材质区域需要过滤后的阴影结果？ | `UMaterial` / `UMaterialInstance` / `FMaterialResource` |
+| Primitive 级汇总 | 这个 Primitive 是否存在至少一个需要过滤的 Opaque / Masked 材质？ | `FPrimitiveSceneProxy::bHasSelfShadowExclusion` |
+| 自动归属 | 哪些参与者被视为同一个自身组？ | `SelfShadowOwnerId`、`OwnerRoots`、`GetGroupRoot` |
+| Caster 筛选 | 当前接收组的阴影图允许画入谁？ | `CreateCharacterExternalShadows` |
+| Receiver stencil | 屏幕上究竟哪些可见材质片元接受替换？ | `SetupMeshDrawCommandsForProjectionStenciling` |
+| 阴影投射合成 | 怎样把外部 caster 的阴影结果写回接收区域？ | Shadow projection shader / blend state |
+
+材质属性与自身身份必须保持独立。两名角色共用同一个材质，表示它们都要求这种接收行为；这不表示它们是同一个角色。
+
+## 2. 公共材质接口闭环
+
+### 2.1 基础材质
+
+`Engine/Source/Runtime/Engine/Public/Materials/Material.h` 声明：
+
+```cpp
+UPROPERTY(EditAnywhere, Category = Material, meta = (DisplayName = "ExcludeSelfDynamicShadow"))
+uint8 bExcludeSelfDynamicShadow : 1;
+```
+
+`Engine/Source/Runtime/Engine/Private/Materials/Material.cpp` 的 `UMaterial::SetInitialValues` 将默认值设为 `false`，`UMaterial::ShouldExcludeSelfDynamicShadow` 返回该基础属性。
+
+公共查询接口是 `Engine/Source/Runtime/Engine/Public/Materials/MaterialInterface.h` 中的：
+
+```cpp
+virtual bool ShouldExcludeSelfDynamicShadow() const;
+```
+
+`Engine/Source/Runtime/Engine/Private/Materials/MaterialInterface.cpp` 提供基础实现。调用者应通过查询函数读取有效语义，而不是强制转换为 `UMaterial` 后直接读裸字段；后者会绕过实例继承。
+
+### 2.2 材质实例的两层布尔值
+
+`Engine/Source/Runtime/Engine/Public/Materials/MaterialInstanceBasePropertyOverrides.h` 有两个不同字段：
+
+```cpp
+bOverride_bExcludeSelfDynamicShadow
+bExcludeSelfDynamicShadow
+```
+
+第一个表示“本实例是否自己定义这个属性”，第二个表示“本实例定义的值”。不能只读取第二个就认定实例的最终效果。
+
+有效值的逻辑可以写成：
+
+```text
+Effective(Material) = Material.bExcludeSelfDynamicShadow
+
+Effective(MaterialInstance) =
+    OverrideEnabled
+        ? OverrideValue
+        : Effective(Parent)
+
+Effective(MID) = Parent 存在 ? Effective(Parent) : false
+```
+
+其中有效值还受实际材质资源、混合模式和渲染路径是否支持影响；`true` 只是请求，不保证每个消费者都实施过滤。
+
+| 父级有效值 | 实例 override | 实例保存值 | 实例有效值 |
+|---:|---:|---:|---:|
+| false | false | 任意 | false |
+| true | false | 任意 | true |
+| false | true | true | true |
+| true | true | false | false |
+| true | true | true | true |
+
+`Engine/Source/Runtime/Engine/Private/Materials/MaterialInstance.cpp` 的 `UpdateOverridableBaseProperties` 更新缓存字段：有 override 时使用实例值；无 override 时使用父级有效值，并同步 `BasePropertyOverrides` 中用于 UI 展示的值。父级无效的初始化分支使用 `false`。
+
+`Engine/Source/Runtime/Engine/Public/Materials/MaterialInstance.h` 中另有运行时缓存 bit：
+
+```cpp
+uint8 bExcludeSelfDynamicShadow : 1;
+```
+
+`UMaterialInstance::ShouldExcludeSelfDynamicShadow` 返回此有效值缓存。它不是第二个独立的用户开关。
+
+### 2.3 MID 的边界
+
+`Engine/Source/Runtime/Engine/Public/Materials/MaterialInstanceDynamic.h` 声明了查询 override；实现在 `MaterialInstance.cpp`，直接转发父材质。
+
+因此当前 MID 语义为：**继承父级基础属性**。当前没有为它实现“每帧通过普通 Scalar Parameter 修改自身阴影排除”的接口。迁移时不能因为 MID 存在同名查询函数，就对外宣称支持运行时动态切换。
+
+若未来需要运行时切换，必须重新定义以下成本与合同：
+
+1. 修改哪个对象，是否创建不同基础属性的资源。
+2. 如何刷新 Primitive 级 `bHasSelfShadowExclusion` 汇总。
+3. 如何同步 Render Thread。
+4. 是否引发 Shader / render state 重建。
+5. 是否允许同一材质实例被多个角色共享且一起变化。
+
+这些工作不属于当前已实现接口。
+
+### 2.4 渲染资源接口
+
+`Engine/Source/Runtime/Engine/Public/MaterialShared.h` 中 `FMaterial` 有默认返回 `false` 的虚函数，`FMaterialResource` 覆写该函数。
+
+`Engine/Source/Runtime/Engine/Private/Materials/MaterialShared.cpp` 的实际选择是：
+
+```cpp
+return MaterialInstance
+    ? MaterialInstance->ShouldExcludeSelfDynamicShadow()
+    : Material->ShouldExcludeSelfDynamicShadow();
+```
+
+这一层很重要：最终绘制 stencil 时拿到的是 Mesh Batch 的 `FMaterialRenderProxy` / `FMaterial`，不是最初编辑面板里的 UObject 名字。
+
+## 3. UI、Preview、缓存与资源差异
+
+### 3.1 Material Instance 面板
+
+`Engine/Source/Editor/MaterialEditor/Private/MaterialEditorInstanceDetailCustomization.h` 声明 override 成员函数。
+
+`Engine/Source/Editor/MaterialEditor/Private/MaterialEditorInstanceDetailCustomization.cpp` 通过以下宏接入基础属性区域：
+
+```cpp
+CREATE_BASE_OVERRIDE_ROW_BOOL(ExcludeSelfDynamicShadow, ShouldExcludeSelfDynamicShadow);
+IMPLEMENT_OVERRIDE_MEMBER_FUNCS_BOOL(ExcludeSelfDynamicShadow, true)
+```
+
+UI 的 override 勾选与属性值是两件事。实例未 override、但父材质值为 true，是合法且已经在目标场景中出现的用法。
+
+`Engine/Source/Editor/UnrealEd/Private/PreviewMaterial.cpp` 在实例未 override 时，从 `SourceInstance->ShouldExcludeSelfDynamicShadow()` 同步预览数据。迁移时漏掉这一层，可能造成预览面板显示与实际资源不同，而不是核心阴影算法错误。
+
+### 3.2 差异比较必须覆盖所有入口
+
+以下接入都已经存在：
+
+| 位置 | 用途 |
+|---|---|
+| `FMaterialInstanceBasePropertyOverrides` 构造 | 两个字段默认 false |
+| `FMaterialInstanceBasePropertyOverrides::operator==` | 比较 override 开关和值，供变更检测使用 |
+| `UMaterialInstance::GetBasePropertyOverridesHash` | 将与基础材质不同的有效值纳入 hash |
+| `UMaterialInstance::HasOverridenBaseProperties` | 与直接父级不同的有效值要求实例静态 permutation 资源 |
+| `UMaterialInstance::GetBasePropertyOverrideString` | 在编辑器诊断字符串中报告差异 |
+| `FMaterialShaderParametersBase` | 持有该特性的材质参数 bit |
+| `DescribeShaderParameterDifferences` | 报告该 bit 的变化 |
+
+这里的两个比较基准不同，不应机械统一：
+
+- `GetBasePropertyOverridesHash` 当前与 `GetMaterial()` 得到的基础材质比较。
+- `HasOverridenBaseProperties` 当前与直接 `Parent` 比较。
+
+这是当前材质系统的既有组织方式，迁移时应在目标分支核对同层其他基础属性的实现。
+
+### 3.3 当前 Shader define 不等于最终像素判断
+
+当前仍保留：
+
+- `FMaterial::SetupMaterialEnvironment` 设置 `MATERIAL_EXCLUDE_SELF_DYNAMIC_SHADOW`。
+- `Engine/Source/Runtime/RenderCore/Public/ShaderMaterial.h` 中的同名 compile bool。
+- `Engine/Source/Runtime/Engine/Private/ShaderCompiler/ShaderGenerationUtil.cpp` 中的 `FETCH_COMPILE_BOOL`。
+- `FMaterialShaderParametersBase::bExcludeSelfDynamicShadow`。
+
+但 2026-10-29 对 `Engine/Shaders` 的源码搜索没有发现使用该材质宏或 BSDF 同名字段执行排除的 HLSL consumer。当前真正决定接收区域的地方，是 Renderer 在 CPU 侧构建 stencil Mesh Draw Commands 时读取 `FMaterial::ShouldExcludeSelfDynamicShadow()`。
+
+所以正确的描述是：
+
+> 材质属性已进入公共接口、继承、资源差异和编译定义；最终选择哪些材质区域接受外部阴影图，由 projection stencil 的材质筛选实施。
+
+不要描述成：
+
+> 像素 Shader 读到材质宏以后，就知道阴影是谁投出来的。
+
+若未来清理未被 HLSL 消费的 define / shader parameter bit，应单独评估缓存与材质资源合同。它们不是当前身份判定的依据，也不应在文档中被误当成必须新增 GBuffer bit 的理由。
+
+## 4. 编辑刷新合同
+
+Primitive 级汇总是在 proxy 构造时计算的，因此“修改面板中的值”和“屏幕结果变了”之间，需要完整的资源与 render state 更新。
+
+### 4.1 基础材质正常编辑
+
+`UMaterial::PostEditChangePropertyInternal` 会按既有流程更新 Shader 资源；适用的非预览材质变化通过 `FGlobalComponentRecreateRenderStateContext` 重建依赖组件 render state。重建后的 proxy 会重新读取组件实际使用的材质。
+
+### 4.2 Material Instance 正常编辑
+
+`UMaterialInstance::UpdateStaticPermutation` 的关键顺序为：
+
+1. 比较旧、新 `BasePropertyOverrides`。
+2. 写入新的 override 结构。
+3. 执行 `UpdateOverridableBaseProperties`，更新有效值缓存。
+4. 结合 `HasOverridenBaseProperties` 决定是否需要静态 permutation 资源。
+5. 按需刷新 Shader、uniform expression 等缓存。
+6. 属性变化或资源变化时加入 `FMaterialUpdateContext`；本地创建的 context 使用 `RecreateRenderStates`。
+
+不能漏掉第 6 步。否则材质 UObject 已经是 true，Primitive 仍可能持有 false 的旧候选汇总。
+
+### 4.3 组件切换材质
+
+`Engine/Source/Runtime/Engine/Private/Components/MeshComponent.cpp` 的正常 `SetMaterial` 流程调用 `MarkRenderStateDirty`，因此重新生成 proxy 时会重新汇总当前材质。
+
+### 4.4 不在合同内的写法
+
+直接用 C++ 修改原始 bit，但不调用适当的更新 API、编辑通知或 render state 重建，不能假定该功能会自动同步。对内存布局、UPROPERTY 或虚函数表的迁移，也不能用 Live Coding 的一次成功代替完整的关闭 Editor 后重编译。
+
+## 5. Primitive 级候选汇总
+
+`Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxy.cpp` 在构造时执行两个独立动作：
+
+```text
+SelfShadowOwnerId = Owner 存在 ? Owner.GetUniqueID() : 0
+
+bHasSelfShadowExclusion =
+    UsedMaterials 中存在一个非空材质
+    且 BlendMode 为 Opaque 或 Masked
+    且 ShouldExcludeSelfDynamicShadow() 为 true
+```
+
+声明与 getter 位于 `Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxy.h`：
+
+```cpp
+HasSelfShadowExclusion()
+GetSelfShadowOwnerId()
+bHasSelfShadowExclusion
+SelfShadowOwnerId
+```
+
+`SelfShadowOwnerId` 来自 `Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxyDesc.cpp` 的 `InComponent->GetOwner()`。这是**组件直接所属的 Actor**；不是沿 `AActor::GetOwner()` 递归找到的最上层所有者，也不是网络 Owner 或关卡文件路径。
+
+这里使用内部运行时 ID 是为了让 Render Thread 安全、便捷地比较归属。它不要求用户输入 ID，也不是跨进程、跨存档、跨机器稳定的资产身份。迁移到另一引擎或 ECS 时可以换成等价的对象归属 key，但必须保留语义。
+
+不要复用 proxy 现有 `Owners` 数组来假定所有 primitive 都有可用归属。该数组服务于其他 owner visibility 逻辑，不能替代本特性显式、完整的采集合同。
+
+这个候选 bit 只说明“有至少一个 opted 材质”。它不表示整个 primitive 的每个材质槽都应收到替换结果。精确选择还要经过第 7 节的 Mesh Batch 材质过滤。
+
+## 6. 自动自身组的确切规则
+
+规则位于 `Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp` 的 `FSceneRenderer::CreateCharacterExternalShadows`。
+
+### 6.1 哪些 primitive 是可能的自身成员
+
+```text
+IsCharacterMember(P) =
+    P.IsSkinnedMesh()
+    OR P.IsToonCharacter()
+    OR P.HasSelfShadowExclusion()
+```
+
+这意味着 `IsToonCharacter` 不是启用特性的必需标签；普通 StaticMesh 只要实际材质开启选项，也可成为成员。
+
+同时，这不是“同 Actor 的所有 primitive 一律属于自身”。同 Actor 的未标记、非 skinned、没有 opted 材质的道具，可以仍作为外部 caster。反过来，同 Actor 的 skinned 武器会符合成员条件；当前代码不会进一步根据“武器”语义或 Skeleton 资产自动细分它。要变更这项语义，应先更新设计合同。
+
+### 6.2 组根选择
+
+第一遍遍历 scene primitive，为满足成员条件且 `OwnerId != 0` 的 primitive 建立 `OwnerRoots`。同一 Owner 选一个 canonical primitive 作为 map 中的代表。
+
+`GetGroupRoot(P)` 的优先顺序是：
+
+1. 如果 `OwnerRoots` 存在 P 的直接 Owner，返回该代表。
+2. 否则检查有效 `LightingAttachmentRoot` 对应的 attachment group；仅当父 scene info 存在且 `LightAttachmentsAsGroup()` 为 true 时，使用该父 primitive。
+3. 否则返回 P 本身。
+
+正常 Actor 组件使用第 1 条。Attachment fallback 不能写成“所有挂接到一起的 Actor 都自动合并”。直接 Owner 优先正是为防止两个独立 Actor 因挂接关系或共享标签而合并身份。
+
+Owner ID 为 0 的 primitive 不会以 0 为共同 key 加入 `OwnerRoots`，因此不会把全部无 Owner 对象错误合并。它们仍可能依照显式 lighting attachment 组处理，否则各自为组。
+
+### 6.3 Caster 排除谓词
+
+当前组 G 对 caster C 的自身判断是：
+
+```text
+bSameCharacterGroup = IsCharacterMember(C) && GetGroupRoot(C) == G.Root
+```
+
+成员判断与组根相等必须同时满足。之后才继续进行投影开关、`CastsSelfShadowOnly`、深度 pass、光源范围 / lighting channel、frustum 等常规 caster 筛选。
+
+接收组内没有开启开关的 skinned 部件，也能作为自身 caster 被剔除；但该部件自身的接收像素不会因此自动获得排除效果。**Caster 身份与 receiver opt-in 是两个不同集合。**
+
+### 6.4 常见场景的解释
+
+| 场景 | 当前语义 |
+|---|---|
+| A 与 B 是不同 Actor，使用同一 Material / MI | 不合并。A 的过滤图仍可画 B；B 的过滤图仍可画 A。 |
+| A 的身体、头发是同一 Actor 的两个 skinned 组件 | 作为同一自身组候选；仅开启选项的材质区域接受替换。 |
+| 同一个 StaticMeshActor 上不同材质槽 | 由同一 primitive 归属排除自身；只有 opted 且 Opaque / Masked 的槽画接收 stencil。 |
+| 两个独立 StaticMeshActor 共用同一 StaticMesh 资产 | 仍为两个身份；共享 mesh 资产不会合并。 |
+| 两个独立 SkeletalMeshActor 共用同一 Skeleton 资产 | 仍为两个身份；Skeleton 相同不表示角色实例相同。 |
+| 同 Actor 的普通、未标记、未 opted 静态道具 | 不满足成员谓词，仍可能作为外部 caster。 |
+| 同 Actor 的 skinned 道具 | 满足成员谓词，当前会作为同组自身排除；不能概括为“所有武器永远算外部”。 |
+| `head` 与 `hair_fapian` 是两个直接 Owner 不同的 Actor，hair 挂在 head 下 | 正常 Owner 分组仍分开；双方内部自阴影可排除，彼此投影保留。用户已确认这是所需行为。 |
+
+“自己是 0、别人是 1”可以用作**相对于某个接收组的概念性分类**。不能把它实现成整个场景共享的固定 0/1 标签：对 A 而言 B 是外部，对 B 而言 B 是自身，分类必须依赖当前 receiver group。
+
+## 7. 精确到材质区域的最终 consumer
+
+`FProjectedShadowInfo::SetupMeshDrawCommandsForProjectionStenciling` 中的 `AcceptsReceiverMaterial` 对 external shadow 执行：
+
+```cpp
+const FMaterial* Material = Mesh.MaterialRenderProxy
+    ? Mesh.MaterialRenderProxy->GetMaterialNoFallback(Renderer.FeatureLevel)
+    : nullptr;
+
+return Material
+    && Material->ShouldExcludeSelfDynamicShadow()
+    && IsOpaqueOrMaskedBlendMode(Material->GetBlendMode());
+```
+
+这一判断应用于可见 static mesh batches 和 dynamic mesh batches。未开启属性、透明混合模式、没有有效实际材质资源的 batch 不被加入该 external 接收 stencil。
+
+关键意义：
+
+- 一个 primitive 上有一个 opted 材质，不会让其他材质槽一并被改写。
+- Masked 材质按正常 depth mesh 绘制路径保留其几何 / 遮罩行为，不是对整个屏幕矩形无条件清影。
+- 不通过 GBuffer 解码猜测“这个像素是不是 ToonSkin / Eye / HairCard”。
+- 不依赖某个 Substrate GBuffer format 才能找到排除标记。
+- `GetMaterialNoFallback` 无法提供实际资源时，不假定默认替代材质具备原始 opted 属性。
+
+当前创建入口还排除 Nanite receiver；不能因为 Nanite **caster** 已有独立过滤绘制，就宣称 Nanite **receiver** 也被此 batch stencil 路径覆盖。
+
+## 8. Substrate 旧 payload 路线已经退休
+
+2026-10-29 当前工作树的 `Engine/Shaders/Private/Substrate/Substrate.ush` 与 `Engine/Shaders/Private/Substrate/SubstrateExport.ush` 对 HEAD 没有本特性的最终差异。
+
+已退休的实验概念包括：
+
+- `FSubstrateBSDF::bExcludeSelfDynamicShadow` 持久字段。
+- Toon Profile word 中借一位保存 exclusion。
+- Hair header 中保存 exclusion。
+- Eye header 中保存 exclusion。
+- `SubstratePackToonSlabProfileData` / `SubstrateUnpackToonSlabProfileData`。
+- 在 shadow projection 中读取 Substrate payload 后 discard 的方案。
+
+迁移应保持原本的 Profile / Hair / Eye 编解码合同，不把旧 index 中的中间状态重新合入。
+
+选择 CPU 材质筛选的理由不是“CPU 能知道最终阴影来源”；它只是让 renderer 准确选择 receiver。来源识别由创建 filtered caster 集合解决。这两件事不能合并解释。
+
+此外，本轮最终 Shader 差异还移除了 ToonSkin / ToonEye / ToonHairCard 在共享 lighting 中无条件以静态可见性覆盖动态表面阴影的旧处理，并恢复了对应 cloud shadow 输入。否则外部动态投影也会被一起取消。
+
+这些修改存在于：
+
+- `Engine/Shaders/Private/Substrate/SubstrateDeferredLighting.ush`
+- `Engine/Shaders/Private/Substrate/SubstrateLightingCommon.ush`
+- `Engine/Shaders/Private/Substrate/SubstrateForwardLighting.ush`
+- `Engine/Shaders/Private/Substrate/SubstrateMobileForwardLighting.ush`
+
+但移除旧的无条件动态阴影隔离，不等于已经为 Forward / Mobile 实现了 receiver-filtered external map。当前 external 创建入口限制桌面 Deferred；移植时要分别记录“恢复正常阴影接收”和“支持选择性自身排除”。
+
+## 9. 迁移时的材质 / 身份检查清单
+
+### 必须保留的行为
+
+1. 未显式开启时默认 false。
+2. Material、MI、多级 MI、MID 的查询语义明确且一致。
+3. override flag 与 override value 分开处理。
+4. UI 展示、重置、预览继承与最终值一致。
+5. equals / hash / 静态资源差异 / 调试字符串覆盖新基础属性。
+6. 修改属性后刷新相关材质资源与组件 proxy。
+7. proxy 获取的是组件直接 Owner，不能意外替换为网络 Owner 或 attachment 最上层 Actor。
+8. 内部 ID 不持久化为资产，不要求用户手填，也不被用作跨进程稳定 ID。
+9. 身份不由材质、mesh 资产、Skeleton 资产或标签是否相同决定。
+10. Primitive 候选汇总不能代替材质槽级接收过滤。
+11. 同组 caster 集合与 opted receiver 集合分开维护。
+12. 不恢复已退休的 Substrate exclusion payload。
+
+### 需要在目标版本重新审查的接口
+
+| 目标版本变化 | 必须重新确认 |
+|---|---|
+| 材质基础属性结构变化 | UPROPERTY、默认值、override 容器及初始化顺序 |
+| 编译环境 / ShaderParameters 改版 | define 与缓存 bit 是否仍需保留，是否被 consumer 真正使用 |
+| Material editor details 重构 | override 编辑、reset、preview 数据复制是否仍进入标准更新链 |
+| SceneProxy descriptor 改版 | 获取直接 Owner 的时机、生命周期和 render-thread 可比较 key |
+| Static / dynamic mesh command 缓存改变 | receiver stencil 是否拿到真实材质资源及正确可见 batch |
+| GPU Driven / Nanite receiver 扩大 | 当前 CPU batch receiver 筛选是否仍覆盖目标几何 |
+| 实例 / HLOD / packed level 工具改版 | 是否有材质去重、父级折叠、复制流程遗漏新属性 |
+| 支持运行时频繁切换 | 是否需要独立设计资源更新与同步，而不是直接写 bool |
+
+### 当前已知工具边界：`IsRedundant`
+
+2026-10-29 源码核对发现，`UMaterialInstance::IsRedundant()` 的显式 override 清单没有包含 `bOverride_bExcludeSelfDynamicShadow`。该函数中的 `HasStaticParameters()` 检查的是 static parameter set，并不等价于 `HasOverridenBaseProperties()`。
+
+`ISMComponentDescriptor.cpp` 与 `SplineMeshComponentDescriptor.cpp` 存在对非资产材质实例调用 `IsRedundant()`、并可能替换为 Parent 的逻辑。因此不能声称材质清理 / 合并 / HLOD 相关辅助工具已经全部支持这个新属性。对“仅此基础属性有差异的非资产 MI”，应在迁移或扩展该工具链时专门核查父级折叠行为。
+
+本次文档整理没有修改这个辅助函数，也没有运行相应场景，不能把上述源码缺口描述成已经发生在用户当前关卡的故障。当前目标场景实际使用的是已保存的 master / MI；用户对当前效果的确认与该工具边界需要分别记录。
+
+## 10. 最小源码清单
+
+| 文件 | 迁移时查找的符号 / 工作 |
+|---|---|
+| `Engine/Public/Materials/Material.h`、`Engine/Private/Materials/Material.cpp` | 基础 UPROPERTY、默认值、`ShouldExcludeSelfDynamicShadow` |
+| `Engine/Public/Materials/MaterialInterface.h`、`Engine/Private/Materials/MaterialInterface.cpp` | 通用查询接口 |
+| `Engine/Public/Materials/MaterialInstanceBasePropertyOverrides.h` | override flag 与值 |
+| `Engine/Public/Materials/MaterialInstance.h`、`Engine/Private/Materials/MaterialInstance.cpp` | 有效值缓存、继承、更新、hash、差异判断 |
+| `Engine/Public/Materials/MaterialInstanceDynamic.h` | MID 查询声明，当前转发父级 |
+| `Engine/Public/MaterialShared.h`、`Engine/Private/Materials/MaterialShared.cpp` | `FMaterial` / `FMaterialResource` 查询、override 构造/比较、shader parameter bit |
+| `RenderCore/Public/ShaderMaterial.h` | 当前 compile bool 定义 |
+| `Engine/Private/ShaderCompiler/ShaderGenerationUtil.cpp` | 当前 compile bool 导入 |
+| `MaterialEditor/Private/MaterialEditorInstanceDetailCustomization.h/.cpp` | 基础属性 UI override 行 |
+| `UnrealEd/Private/PreviewMaterial.cpp` | 未 override 时的预览继承同步 |
+| `Engine/Private/PrimitiveSceneProxyDesc.cpp` | 确认直接 Owner 来源；通常是迁移核对点而非本轮新增文件 |
+| `Engine/Public/PrimitiveSceneProxy.h`、`Engine/Private/PrimitiveSceneProxy.cpp` | 候选 bit 与内部 Owner key |
+| `Renderer/Private/ShadowSetup.cpp` | 自身组构建与 Mesh Batch receiver 材质筛选 |
+
+表中 `Engine`、`Renderer`、`RenderCore` 指 `Engine/Source/Runtime` 下对应模块；`MaterialEditor`、`UnrealEd` 指 `Engine/Source/Editor` 下对应模块。应按符号重新定位目标版本文件，不能依赖本地行号不变。
+
+## 11. 对外解释这部分设计
+
+可以直接这样说明：
+
+> 我们把“需要排除自身阴影”做成材质基础属性，实例可以继承或覆盖。渲染器从实际使用的材质判断哪些表面需要这种效果，再从组件所属的 Actor 自动区分自身与外部物体。对每个接收组，只把外部 caster 画进替代阴影图，最后仅在开启选项的材质区域替换原阴影结果。因此共用材质不会串角色，也不用人工分配 Actor ID。这里的开关只负责选择接收行为，身份来自场景归属，来源过滤发生在阴影图生成之前。
+
+如果对方追问“为什么不是把自身设为 0、其他设为 1”，可以回答：
+
+> 0/1 可以表达相对于当前接收对象的分类，但场景里每个对象都有不同的“自身”。我们把这个相对判断放在每个接收组生成阴影图时做，而不是给所有角色写一个共享的固定标签。
+
+如果对方追问“为什么不塞进 GBuffer”，可以回答：
+
+> 接收材质在构建 draw commands 时已经可知，不需要为它改动每种 BSDF 的持久数据布局。GBuffer 里有个开关也无法恢复被遮挡的外部 caster 深度，所以真正需要的是正确的 caster 筛选和接收区域选择。
+
+
+===== docs/rendering/ExcludeSelfDynamicShadow/migration-and-standards.md =====
+# 迁移手册与开发标准
+
+日期：2026-10-29。范围：`ExcludeSelfDynamicShadow` 的后续维护、UE 升级和项目移植。
+
+本文中的“必须”是本特性的工程合同；“建议”是可按目标项目调整的实践。验证矩阵是未来验收要求，不代表本轮已执行，也不自动授权执行测试。NextGame 的项目规范要求运行或新增自动测试前获得用户明确要求，构建验证与只读资产检查分别管理。
+
+## 1. 可迁移意味着什么
+
+可迁移不意味着补丁能无冲突应用到任意 UE 版本。它意味着接手者能够回答：
+
+- 特性应产生什么可观察行为。
+- 输入信息来自哪里，在哪个阶段仍然可信。
+- 各模块承担什么责任，哪些接口必须同步。
+- 哪些实现属于 UE 5.8.3 fork 的具体布局与时序。
+- 哪些历史做法已经放弃，为什么不能带回去。
+- 在新版本中如何证明行为未被破坏。
+
+因此迁移交付至少包含语义合同、模块对应、资源与缓存合同、支持矩阵、最终代码快照、基线和证据。不能只有一份 shader 文件。
+
+## 2. 必须保留的不变量
+
+| ID | 不变量 | 若违反会出现什么 |
+|---|---|---|
+| INV-01 | 材质启用策略与对象身份分离 | 共享材质的角色互相被错误排除 |
+| INV-02 | 默认身份自动来自场景实例，不要求人工 ID | 工作流退化为手工维护标签/编号 |
+| INV-03 | 有直接 Owner 时优先用直接 Owner，不按共享资源或附件名字合并 | head/hair 这类已确认独立对象语义改变 |
+| INV-04 | 自身成员资格与 receiver 资格分别定义 | 未开启材质的自身几何仍产生不期望自投影，或道具被错误过滤 |
+| INV-05 | 当前接收区域由实际 mesh batch 的有效材质决定 | 一个 section 开启后整个 primitive 的所有材质都被误替换 |
+| INV-06 | 外部图使用经过身份和光源规则过滤的 caster 集合 | 外部阴影丢失或自身重新混入 |
+| INV-07 | 普通几何与 Nanite 路径采用一致的集合意图 | 两种几何得到不同阴影语义 |
+| INV-08 | caster 深度范围覆盖上游遮挡物，receiver 范围覆盖目标表面 | 有图但投影物被 near plane 裁掉 |
+| INV-09 | 零 caster 也是一个全亮替换结果 | 最简单的“只有自己”场景无法消除自阴影 |
+| INV-10 | Stencil 的分配、写入、读取和清理成对 | 跨角色串区域，或破坏 Substrate/其他系统标记 |
+| INV-11 | 替换发生在目标普通动态阴影结果之后 | VSM 或其他旧结果将自身阴影乘回 |
+| INV-12 | 通道布局按最终 consumer 公式定义 | 阴影重复相乘、错误覆盖静态或其他光源结果 |
+| INV-13 | fast path 不能绕开有 external 替换需求的灯 | 生成了图但最终完全不消费 |
+| INV-14 | 历史缓存和 query 的语义包含过滤集合，或明确不复用 | 使用错误的 HZB、query、深度与 key |
+| INV-15 | 图集位置、border、分辨率、预算与实际分配一致 | 越界、串图、开销失控或大图被无声跳过 |
+| INV-16 | ToonCameraLight 保持其独立合同 | 其他已确认功能被同一开关无意改写 |
+| INV-17 | 不支持路径必须有明确边界，不伪造成功 | 用户无法分辨“无效”与“未接入” |
+| INV-18 | 历史证据不能自动证明新代码、新平台或新版本 | 文档看似完成而目标版本未经验证 |
+
+## 3. 迁移前准备
+
+### 3.1 明确源与目标
+
+填写：
+
+| 项 | 应记录内容 |
+|---|---|
+| 来源版本 | UE 5.8.3 fork，本档案 baseline SHA 与工作树 snapshot SHA |
+| 目标版本 | 引擎版本、分支、commit、平台、Shader 平台 |
+| 目标项目 | `.uproject`、插件 mount points、实际 engine binary |
+| 渲染路径 | Deferred / Forward、VSM / 传统图 / RT / MegaLights |
+| 接收对象 | Static / Skeletal / Nanite、Opaque / Masked / Translucent |
+| 身份规则 | 当前直接 Owner 与成员资格是否继续保持 |
+| 预算 | 预计灯数、角色数、分辨率、总 texels、CPU/GPU 时间目标 |
+| 验证范围 | 哪些组合必须完成，哪些明确延期 |
+
+### 3.2 检查基线依赖
+
+本 fork 已有 ToonProfile、ToonCameraLight、Nanite 与 Substrate 扩展。来源基线不是干净上游 UE。
+
+目标版本可能没有 `IsToonCharacter()`、ToonCameraLight 的结构字段或现有 stencil 约定。不能为了让补丁编译而临时伪造一个永远返回 false 的接口，然后声称全部语义等价。应逐项决定：目标不需要该独立功能、移植该依赖，或以目标项目已有接口替换，并记录差异。
+
+用户曾指定的 Toon 共享架构基线 `2ecad71695ebe0066d20c07d098a28492c4babab` 仍是该项目背景约束；本功能归档 baseline SHA 与它不是同一概念。前者是设计依赖，后者是本次最终差异的比较起点。
+
+### 3.3 检查 snapshot 和 index
+
+本次有两层不同状态：
+
+- HEAD → index：包含早期尝试。
+- HEAD → 最终工作树：本档案描述的实际代码。
+
+迁移输入采用后者。不要把 `git diff --cached` 当成最终实现，尤其不要恢复旧 Slab/Hair/Eye exclusion payload。
+
+补丁完整性核对示例：
+
+```powershell
+Get-FileHash -Algorithm SHA256 ./Docs/Rendering/ExcludeSelfDynamicShadow/evidence/final-worktree.patch
+```
+
+在目标隔离分支中可先执行只读兼容性检查：
+
+```powershell
+git apply --check ./Docs/Rendering/ExcludeSelfDynamicShadow/evidence/final-worktree.patch
+```
+
+检查通过只说明上下文可匹配，不证明语义、ABI、调度时序或性能正确。真正应用前仍需完成文件级审阅。跨大版本通常应按模块重新实现。
+
+## 4. 推荐迁移顺序
+
+### 阶段 A：材质公共合同
+
+迁移 UMaterial 属性、MaterialInterface 默认实现、MI 缓存与 override、MID 父级继承、PreviewMaterial 转发、FMaterialResource 查询和编辑器 UI。
+
+同时迁移或重新核对：
+
+- override 构造默认值与 equality。
+- 基础属性 hash、差异描述与资源重新编译 / render state 刷新路径。
+- shader parameter metadata 与编译环境的旧 HLSL/MIR 路径。
+- 显式比较列表、复制、冗余判定、清理和非资产实例处理工具。
+
+当前 `UMaterialInstance::IsRedundant()` 未纳入新 override，是已记录审查项。迁移时不得以主链完成为由跳过工具链。若目标必须依赖该工具流程，应补齐并验证后再宣称覆盖。
+
+验收重点：master 开关、MI 开/关覆盖、MI 多层继承、MID 跟随父级、材质重新赋值、编辑器勾选后重建 proxy。原始 C++ 直接写位而不触发标准更新流程不属于当前即时刷新保证。
+
+### 阶段 B：对象归属与成员资格
+
+迁移 `SelfShadowOwnerId` 和 `bHasSelfShadowExclusion` 或目标版本的等价 proxy 数据。
+
+必须说明：
+
+- 数据在何处采集，是否符合该版本 Game Thread / Render Thread 生命周期。
+- ID 的有效范围与无 Owner 情况。
+- primitive 销毁、材质切换、组件移动和 render state 重建时如何更新。
+- 同 Actor 下哪些组件属于自身成员。
+- 直接 Owner 与 attachment fallback 的优先级。
+
+不要将 UObject 地址、Skeleton 资源地址或美术字符串临时充当跨对象稳定身份。当前 `GetUniqueID()` 只作为运行时分组键；若未来缓存跨场景或持久化，必须重新设计生命周期，不能照搬。
+
+### 阶段 C：外部图创建与深度范围
+
+定位目标版本的 shadow setup / projected shadow 初始化 / visibility / atlas allocation 阶段。
+
+新增 shadow 类型标志和 receiver / Nanite caster 列表。分别实现：
+
+- 光源资格和 receiver 可见性。
+- receiver bounds 合并。
+- 外部 caster 集合、光照通道和投影资格。
+- external 专用 caster 深度范围与 receiver projection。
+- 强制规避错误 capsule / self-only 模式。
+- 空 map 不被优化裁掉。
+- 预算、降分辨率与最终分配。
+
+不能只从普通 per-object setup 复制矩阵。普通 per-object 图常用于“这个对象向外投影”，本功能需要“外部物体向这个对象投影”，两者的范围角色不同。
+
+### 阶段 D：几何提交与 Nanite
+
+传统 mesh 路径需要检查 cached commands 在 VSM 配置下是否完整。若缓存内容不满足 external 集合，禁用该复用或扩展正确的缓存 key。
+
+Nanite 路径要核对目标版本 `FInstanceDraw`、instance offset/count、packed views、显式列表接口与 RDG 上传生命周期。
+
+必须保存每张图自己的 view / caster 对应关系。不能只设置 `bNaniteGeometry=true` 就使用全场景绘制，也不能在外部集合变化后使用未区分集合的历史 HZB。
+
+实例数据上传若延迟到 RDG 执行时才读取，临时栈数组不能直接传入。本版本调用链会复制数据；新版本必须重新核对，不得只依据本文推断。
+
+### 阶段 E：接收材质 Stencil
+
+定位目标版本能够按 mesh material 提交 depth/stencil draw 的阶段。
+
+必须同时覆盖 static 与 dynamic mesh batches，使用有效材质的 `ShouldExcludeSelfDynamicShadow()`，并限制为当前支持的 Opaque / Masked 接收面。
+
+原先的 primitive 级 `HasSelfShadowExclusion()` 只是候选汇总，不能直接替代 section / batch 级筛选。
+
+核对：mask 位段、ref、depth compare、masked clip / WPO 等原生 depth pass 行为、清理 scissor、绘制前后清理、与 Substrate classification 或其他 Stencil 使用者的冲突。
+
+### 阶段 F：最终合成与 light 路由
+
+画出目标版本实际 pass 顺序。确认 external 替换在要排除的普通阴影贡献之后，且后续是否还会有第一人称、接触或其他自阴影写入。
+
+检查 directional/local attenuation 每个通道的最终消费公式。当前 directional external 写 `(1,1,S,T)`；不能未经确认将这个向量复制到另一版布局。
+
+检查 clustered、one-pass、packed-mask、MegaLights 和 RT 路由。当前实现选择只支持标准 Shadowmap 类型的灯，并将存在 external 的灯从相应快速路径移出；这不是通用地把所有灯强制改成普通投影。
+
+### 阶段 G：缓存、查询与生命周期
+
+逐一审查：
+
+- ordinary per-object occlusion query 是否与新类型共用 key。
+- query 提交和历史读取是否都避开了错误复用。
+- Nanite persistent shadow state / HZB 是否混用过滤集合。
+- receiver stencil 与 frame allocator 的生命周期。
+- GraphBuilder 异步 setup task 捕获对象是否持续有效。
+- 多 view、多光源、图集复用、分辨率变化和角色增删是否改变 key 语义。
+
+### 阶段 H：编译与验证
+
+先完成目标项目要求的 Editor 构建，再验证 Shader 和资产，最后验证实际帧与性能。类布局、反射或构造逻辑变化不得依赖 Live Coding。
+
+在 NextGame 中，历史使用命令为：
+
+```powershell
+& <EngineRoot>/Engine/Build/BatchFiles/Build.bat NextGameEditor Win64 Development -Project=<ProjectRoot>/NextGame.uproject -NoHotReload -NoUBTMakefiles
+```
+
+其他项目应使用其匹配的 Editor target。不要把本地绝对盘符和旧 EngineAssociation GUID 复制成团队要求。
+
+## 5. 文件迁移分组
+
+| 分组 | 主要文件 / 符号 | 审核目的 |
+|---|---|---|
+| 材质 API | Material、MaterialInterface、MaterialInstance、MaterialInstanceDynamic、MaterialShared | 值、继承、override、资源查询 |
+| Editor / Preview | MaterialEditorInstanceDetailCustomization、PreviewMaterial | UI、编辑应用、预览语义 |
+| 编译身份 | ShaderMaterial、ShaderGenerationUtil、MaterialShared | 编译参数、资源哈希、版本兼容 |
+| 场景归属 | PrimitiveSceneProxy.h/.cpp | 自动 Owner 与材质汇总 |
+| 创建调度 | SceneRendering.h、ShadowSetup.cpp、ShadowRendering.h | shadow 类型、分组、范围、预算、可见性、过滤 |
+| 深度绘制 | ShadowDepthRendering.cpp | 普通 / Nanite 集合与标准 atlas |
+| 投射 | ShadowRendering.cpp、ShadowProjectionPixelShader.usf | 接收 Stencil、最终替换和通道 |
+| 光源路径 | LightRendering.cpp、SceneRendering.cpp 的相关查询 | 防止 fast path 绕过结果 |
+| 历史查询 | SceneOcclusion.cpp | query key 与生命周期 |
+| 旧语义移除 | SubstrateDeferredLighting、SubstrateLightingCommon、Forward / MobileForward 中相关旧分支 | 不再无条件消除全部动态投影或外部云阴影 |
+
+精确文件列表和指纹见 manifest.json（原工程来源定位：`evidence/manifest.json`；不随公开知识包分发）。其中标为 `context` 的文件是解释依赖，不代表该文件存在本特性的差异。
+
+## 6. 资源与性能标准
+
+### 6.1 必须说明预算单位
+
+当前 `MaxGroups` 和 `MaxTexels` 均按每灯统计，不是全场景总上限。`MaxTexels` 统计图的宽高并计入双边 border，不等于 texture 字节数，也不包含所有临时资源和绘制成本。
+
+默认：8 组 / 灯，2,097,152 texels / 灯；0 表示无限。边框当前为每侧 4 texels。未来修改数值须同时更新文档、debug 输出说明与验证记录。
+
+例如 2048×2048 的图面积已经超过默认每灯 2M texels；实际代码还需考虑有效分辨率与 border。不能因为“默认最大分辨率允许 2048”就假设每盏灯预算一定装得下一张该尺寸图。
+
+### 6.2 必须保留可观察的降级
+
+当前先尝试减小分辨率，仍不满足预算则不安排该图；未被替换区域保留普通阴影，可能保留自阴影。这是当前有界预算下的行为，不是严格全场景排除保证。
+
+当前没有完善的按屏幕重要性排序、预算预留、跨帧稳定调度或滞后控制。不应声称已经解决角色数超过预算时的公平性或时间稳定性。
+
+### 6.3 性能测量应包含
+
+- 每灯 / 每组 CPU 创建与 caster 筛选耗时。
+- 普通几何和 Nanite 的额外 depth draw 成本。
+- receiver stencil 与 projection 成本。
+- 受影响灯失去 clustered / packed-mask 快速路径的代价。
+- 图集实际分配、峰值内存、分辨率变化和角色增加时的成本。
+- 禁用历史 HZB 带来的差异。
+- Masked 发片过度绘制、点灯与近景场景。
+
+当前源码大体会为候选灯和组扫描场景 primitive。只能做复杂度层面的分析，不能把它当作实测毫秒数。优化时应保持身份与集合合同，不能为了减少 draw 重新把自身放回去。
+
+## 7. 未来验收矩阵
+
+下表是**验收计划**。本轮没有新增或执行自动测试；未来自动化需遵循目标项目授权与规范。
+
+| ID | 场景 | 应观察的结果 | 需要的证据 |
+|---|---|---|---|
+| V-01 | 一个物体，无外部 caster，开关 off/on | on 时只有自身造成的地图遮挡被移除 | 同视角截图、空图仍投射的 frame capture |
+| V-02 | A/B 两 Actor，共享同一材质 | A 不自投影，B 仍能投到 A；反向同理 | 两个接收方向对照 |
+| V-03 | 同 Owner 的 body/hair/eye 组件 | 成员之间按规则作为自身，未启用的接收 section 保持原样 | 组件归属、材质槽和像素区域 |
+| V-04 | 同 Owner 普通非 skinned 未标记道具 | 道具仍作为外部 caster | 道具投影与身份日志 |
+| V-05 | 同 Owner skinned 或显式参与的道具 | 依当前成员规则算自身 | 规则与画面一致，不按名字判断 |
+| V-06 | head/hair_fapian 独立 Actor 且挂接 | 各自排除自身，彼此投影保留 | 原关卡对照 |
+| V-07 | primitive 多材质槽，仅一个开启 | 只替换开启槽的可见表面 | Stencil 可视化与截图 |
+| V-08 | MI override、多层继承、MID | 正常编辑刷新后有效值与结果一致 | Editor 属性、render state、画面 |
+| V-09 | Masked 发片与 WPO | clip / deformation 后接收区域正确 | 静止和运动帧 |
+| V-10 | 普通与 Nanite 外部遮挡物 | 两条路径均保留正确外部投影 | depth capture、材质/几何属性 |
+| V-11 | Directional / Point / Spot / 其他目标灯型 | 无裁剪缺失、重复乘影或通道错误 | 每灯单独对照 |
+| V-12 | 多灯、Lighting Channels | 当前灯结果只作用于应受影响的区域 | 分灯 capture |
+| V-13 | 近景、远景、上游外部遮挡物 | 深度范围、分辨率、fade 合理 | frustum 与深度图 |
+| V-14 | 达到 / 超过 MaxGroups 与 MaxTexels | 按记录降分辨率或保留原阴影，无越界 | debug 计数、内存和画面 |
+| V-15 | 角色进出视野、增删、切材质 | 无 query 冲突、无 Stencil 残留 | 多帧观察与日志 |
+| V-16 | ToonCameraLight 同时开启 | 原功能保持不被 external 接管 | 分灯对照 |
+| V-17 | VSM / 传统阴影图 | 目标路径都实际消费 external，fast path 不绕过 | pass 顺序和 shader resource capture |
+| V-18 | Contact / FirstPersonSelfShadow / AO | 按边界识别其独立贡献 | 分项开关观察，不能误判主图失败 |
+| V-19 | Nanite receiver / Translucent / Forward / RT / MegaLights | 符合当前未支持或明确跳过行为 | 无 silent 假成功的支持说明 |
+| V-20 | 目标平台 Shader 编译、Cook、Editor 与运行包 | 所需 permutation / 元数据 / 模块均匹配 | 对应平台构建与运行证据 |
+
+没有实际执行的项应标记“未运行”，不能写默认通过。某项不适用时写明目标项目没有该路径，不要删除条目让范围看似完整。
+
+## 8. 将来扩展时的边界
+
+| 扩展 | 开始前必须回答 |
+|---|---|
+| Nanite receiver | 如何按实际材质区域形成接收 mask，如何保持深度与 Stencil 合同 |
+| Contact shadow | 屏幕追踪如何区分 hit 所属分组；不允许简单关闭所有接触阴影冒充精确过滤 |
+| First-person | 独立后续 pass 如何尊重同一接收策略与身份 |
+| RT / Path Tracer | ray instance / hit 过滤与 material policy 怎样传递，外部遮挡是否继续有效 |
+| MegaLights | 采样和 visibility 路径如何接入，不能只强制光源绕回普通路径就声称兼容 |
+| Forward | 通道分配、capsule 顺序与无 channel 光源如何处理；禁止默认写 RED 的未经证明 fallback |
+| Mobile | 特征级别、深度/Stencil 格式、带宽、tile renderer 和预算是否适用 |
+| 持久化缓存 | cache key 是否包含 group membership、光源、姿态、分辨率、caster 集合与场景生命周期 |
+
+这些是设计任务，不是本轮已经实施的功能。
+
+## 9. 代码评审标准
+
+评审者至少确认：
+
+1. 一句话行为说明与 head/hair 独立 Actor 的例子没有被改变。
+2. 数据结构字段与初始化、MI 默认值、override equality 成对。
+3. normal editor update 路径可以刷新 proxy，MID 没有被误当动态 scalar 开关。
+4. Shader define、材质 hash 和最终 consumer 的角色被准确说明。
+5. 没有恢复旧 payload，也没有用 bool 标签替代身份。
+6. 深度图有清晰的 receiver/caster 范围、标准 atlas 地址与 border。
+7. 外部普通/Nanite caster 集合一致，缓存假设仍成立。
+8. 空图、预算失败、无候选、无 owner、部分材质启用都有定义。
+9. Stencil 清理、query 与异步数据生命周期完整。
+10. 通道值和 blend 与当前引擎 consumer 公式相匹配。
+11. 目标路径没有通过 fast path 绕开结果。
+12. 实际验证证据与声称的覆盖范围一致。
+
+## 10. 交付与维护标准
+
+每次功能变更或迁移交付应更新：
+
+- 需求和身份合同是否变化。
+- 源码 baseline / final revision，文件与 patch 指纹。
+- 支持路径、未支持路径、显式降级。
+- 构建命令、版本、配置、结果与日志。
+- 资产检查方式、对象路径、有效值、是否保存资产。
+- 已运行的验证矩阵与未运行项。
+- 性能数据及采集场景；缺失时直接写未测。
+- 已知问题、工具链缺口和未来工作。
+
+本档案目录应随功能进入版本控制；当前归档不主动提交或调整暂存区。团队将来发布补丁或 PR 时，应整理最终工作树差异并重新审阅，而不是提交历史 index 中的旧方案。
+
+建议同一功能 effort 的提交使用统一单级前缀，例如 `Character Shadows: ...`；具体采用团队选定的前缀。大型提交在 body 中写明材质、身份、图生成、合成和验证变化。
+
+## 11. 迁移完成记录模板
+
+```text
+来源：引擎版本 / baseline / snapshot SHA
+目标：引擎版本 / branch / commit / project / platform
+身份语义：保持 / 修改（列出用户确认）
+材质 API：Material / MI / MID / UI / Preview / 工具链
+图生成：传统 / Nanite / 深度范围 / 空图 / atlas
+合成：顺序 / 通道 / stencil / fast path
+历史状态：query / HZB / key / 生命周期
+预算：每灯上限 / 分辨率 / 降级 / 性能
+构建：命令 / 日期 / 结果 / 日志
+资产：实际 slot / parent / effective value / 保存范围
+运行：矩阵中已运行项与证据
+未支持：明确列表
+风险与后续：明确列表
+文档与归档：新 baseline / 新 manifest / 旧记录保留位置
+```
+

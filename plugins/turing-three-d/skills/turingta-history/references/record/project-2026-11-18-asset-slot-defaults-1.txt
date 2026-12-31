@@ -1,0 +1,16 @@
+
+===== docs/rendering/ToonHair/evidence/2026-11-18-asset-slot-defaults/README.md =====
+# 资产槽默认角色与组件自动覆盖：2026-11-18证据
+
+权威算法与配置见[详细专题](../../../../../../skills/toon-development/references/toonhair-substrate/11-asset-slot-defaults-20261118.md)。UE5.8.4，HEAD1486bb47e85b加最终工作树；不代表已提交或可独立安装的渲染插件。
+
+- source.zip/source-manifest.json：31个相关最终源码，包含前轮已暂存的Section角色管线以及本轮资产/组件/编辑器/导入扩展；逐文件SHA-256与zip哈希。
+- from-head.patch：HEAD到最终源码补丁，包含两个新增版本文件。没有修改Git暂存区，不把旧暂存补丁当成最终完整实现。
+- build-editor.log：首轮3,599计划actions，2,681完成后因FindUniqueSlot lambda的INDEX_NONE/int32自动推导错误退出，2,029.26s。不能把此日志称为成功。
+- build-editor-corrected.log：显式int32返回类型及同步事务修正后，920 actions正常构建成功，102.81s。含Engine/Renderer/Editor与项目模块链接。
+- inspect_asset_slots.json/.py：新Editor，Role001旧配置只读迁移与瞬态组件29项接口观察匹配。未调用缺失的duplicate_object；实际回退只读原网格。私有槽名缓存没有Python编辑接口，不作为公开接口失败。
+- inspect_slot_metadata.json/.py：5组非None默认、唯一名重排、增加/缩减槽数和重复新名的瞬态元数据观察匹配。没有几何、没有注册组件；不能代替渲染、资产保存重载或导入验收。
+- manifest.json：本轮随包证据文件哈希与验收边界。
+
+两个诊断前后map/content dirty均空，正式Role001配置未改变，未保存生产资产、未创建关卡Actor、未重载关卡。未新增或运行游戏自动化测试。新Asset来源的视觉对比、资产保存重载、FBX/Interchange导入、Undo/Redo、Cook、多LOD、多角色与性能仍待专项验收。
+

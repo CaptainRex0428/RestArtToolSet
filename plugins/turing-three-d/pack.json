@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "turing-three-d",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "index": "skill-index.json",
   "skills": [
     "turing-three-d",
@@ -10,7 +10,21 @@
     "three-d-blender-bridge",
     "three-d-model-review",
     "three-d-material-review",
-    "three-d-export-check"
+    "three-d-export-check",
+    "toon-sdf-normal-baker",
+    "turingta-route",
+    "turingta-material",
+    "turingta-payload",
+    "turingta-lookdev",
+    "turingta-shadow",
+    "turingta-transfer",
+    "turingta-trace",
+    "turingta-ui",
+    "turingta-vfx",
+    "turingta-author",
+    "turingta-engine",
+    "turingta-history",
+    "turingta-recovery"
   ],
   "extends": [],
   "tools": [

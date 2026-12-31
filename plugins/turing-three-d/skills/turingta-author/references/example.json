@@ -1,0 +1,24 @@
+{
+  "kind": "M",
+  "action": "create",
+  "package": "/Game/Isolated/Starter/M_TA",
+  "params": [
+    {
+      "name": "Tint",
+      "type": "vector",
+      "pin": "BaseColor",
+      "value": [
+        0.17,
+        0.33,
+        0.48,
+        1
+      ]
+    },
+    {
+      "name": "Gloss",
+      "type": "scalar",
+      "pin": "Roughness",
+      "value": 0.53
+    }
+  ]
+}

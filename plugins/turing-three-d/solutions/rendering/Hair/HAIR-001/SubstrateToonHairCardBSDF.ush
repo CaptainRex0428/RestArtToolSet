@@ -1,0 +1,64 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+void SubstrateToonHairCardDisableDynamicShadow(inout FShadowTerms ShadowTerms, float StaticVisibility)
+{
+	ShadowTerms.SurfaceShadow = StaticVisibility;
+	ShadowTerms.TransmissionShadow = StaticVisibility;
+	ShadowTerms.TransmittanceOrOpticalThickness = 1.0f;
+	ShadowTerms.HairTransmittance.OpaqueVisibility = StaticVisibility;
+	ShadowTerms.HairTransmittance.LocalScattering = 0.0f;
+	ShadowTerms.HairTransmittance.GlobalScattering = 1.0f;
+}
+
+float3 SubstrateToonHairCardEvaluateDirect(FGBufferData GBuffer, float3 L, float3 V, float3 Tangent, float3 WorldNormal, float ShadowIntensity, float Shadow, FHairTransmittanceData Transmittance, float Backlit, float Area, uint2 Random, float BacklitRange = 0.5f, float AmbientOcclusion = 1.0f, float BacklitRoughness = 0.0f)
+{
+	Transmittance.bUseBacklit = true;
+
+	const float ShadowFeather = 0.2f;
+	const float NoL = dot(WorldNormal, L);
+	const float NormalShadow = smoothstep(-ShadowFeather, ShadowFeather, NoL);
+	const float NormalVisibility = lerp(1.0f, NormalShadow, saturate(ShadowIntensity));
+	// Fiber scattering wraps past the card terminator, but still vanishes on the deep back side.
+	const float ScatterNormalShadow = smoothstep(-0.6f, ShadowFeather, NoL);
+	const float ScatterNormalVisibility = lerp(1.0f, ScatterNormalShadow, saturate(ShadowIntensity));
+	const float ToonBacklit = min(saturate(Backlit), saturate(GBuffer.CustomData.z));
+	// Use the authored surface normal, not the fiber tangent; abs keeps two-sided cards symmetric.
+	const float AbsNoV = saturate(abs(dot(WorldNormal, V)));
+	const float EdgeWidth = saturate(BacklitRange);
+	const float SafeEdgeWidth = max(EdgeWidth, 1e-4f);
+	const float ViewEdge = EdgeWidth > 0.0f ? 1.0f - smoothstep(0.3f * SafeEdgeWidth, SafeEdgeWidth, AbsNoV) : 0.0f;
+	const float BackLight = smoothstep(0.0f, 0.5f, -dot(V, L));
+	const float TTVisibility = ViewEdge * BackLight;
+
+	const float AOVisibility = saturate(AmbientOcclusion);
+	const float CombinedVisibility = min(NormalVisibility, AOVisibility);
+	const float ScatterVisibility = min(ScatterNormalVisibility, AOVisibility);
+
+	float3 TRT;
+	float3 Scatter;
+	const float3 HairLighting = HairShadingWithComponents(GBuffer, L, V, Tangent, Shadow, Transmittance, ToonBacklit, Area, Random, TRT, Scatter, 1.0f, ToonBacklit, TTVisibility, BacklitRoughness);
+	// Restore each component only up to its own visibility; AO and actual light shadows remain intact.
+	return HairLighting * CombinedVisibility + TRT * (AOVisibility - CombinedVisibility) + Scatter * (ScatterVisibility - CombinedVisibility);
+}
+
+float SubstrateToonHairCardEvaluatePDF()
+{
+	// Preserve the native Hair direct-light approximation, including its PDF convention.
+	return 1.0f / (4.0f * PI);
+}
+
+float4 SubstrateToonHairCardImportanceSample(float2 E)
+{
+	return CosineSampleHemisphere(E);
+}
+
+float3 SubstrateToonHairCardEvaluateEnv(FGBufferData GBuffer, float3 V, float3 Tangent, float3 WorldNormal, inout float3 OutL, float AmbientOcclusion = 1.0f)
+{
+	OutL = WorldNormal;
+	// Low-frequency lighting uses authored albedo; fiber highlights belong to direct lighting.
+	const float3 EnvLighting = saturate(GBuffer.BaseColor) * saturate(GBuffer.Metallic);
+	// A separate normal mask would hide AO contrast in shadowed regions.
+	return EnvLighting * saturate(AmbientOcclusion);
+}

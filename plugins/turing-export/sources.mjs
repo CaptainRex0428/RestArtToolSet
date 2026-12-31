@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto'
 import {text,fold} from './installed.mjs'
 import {approvedItems,featureInventory} from './pack-state.mjs'
 import {projectScope,readRegistry,projectEnabled,featurePackages,packSelection} from './project-policy.mjs'
-import {dependencyIds} from './portable.mjs'
+import {dependencyIds,needsProject} from './portable.mjs'
 import {checkContent} from './archive.mjs'
 
 export const hash=value=>createHash('sha256').update(value).digest('hex')
@@ -74,6 +74,10 @@ export function catalog({packs,omissions}){
       const skill=index.skills.find(s=>s.skillId===skillId)
       release(skill?.entry==='SKILL.md'&&Array.isArray(skill.files)&&skill.files.length<=128&&
         skill.fingerprint===hash(JSON.stringify(skill.files))&&new Set(skill.files.map(f=>f.path)).size===skill.files.length)
+      if(needsProject(pluginId,skillId)){
+        omissions.push({pluginId,skillId,reason:'PROJECT_BOUND'})
+        continue
+      }
       const key=pluginId+'/'+skillId
       const members=skill.files.filter(f=>!f.template)
       const paths=new Set(members.map(f=>f.path)),linked=new Set(['SKILL.md'])

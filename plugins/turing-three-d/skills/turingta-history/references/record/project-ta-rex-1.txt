@@ -1,0 +1,426 @@
+
+===== skills/ta-rex/references/coverage.md =====
+# 本轮覆盖、证据与待补采
+
+2026-12-21　[ToonSkin 脸部补光](../../toon-development/references/toonskin-substrate/08-face-backlight.md) 已复核源码和灰棚 D3D12 SM6 离屏结果。范围限本次专题，未覆盖移动、RT/PT 或独立头骨动画。
+
+2026-12-11，[ToonSkin 多光源试验同步记录](sync/report-2026-12-11-toonskin-multilight.md)覆盖本专题的开发过程、读回证据和可重算归档。
+
+2026-11-17 ToonHair专题（TOONHAIR-SUBSTRATE-A）：全范围机器采集1067候选/209来源/205线程/4327可见消息，解析错误与指定/引用缺失均0。语义复核限定头发主线与相关源码/历史，不声称205线程全部重审。详见 [覆盖报告](sync/report-2026-11-17-toonhair.md)。本次有真实旧插件移除、引用审计、正常构建和NullRHI关卡加载；没有新画面/性能验收、没有游戏自动测试。
+
+## 2026-11-17 NPR阴影专题增量
+
+全范围机器采集1058候选/204入选来源/200唯一线程，4151可见消息，解析/指定/引用缺失均0；语义审查聚焦NPR主题，并非200线程重新全量深读。源码、历史构建/截图/读回、迁移文档与待验矩阵见[专题](../../../project-documents/Docs/Rendering/ToonNPRShadow/README.md)。三路独立只读分析的覆盖不等：轮廓核心全文，主光/角色链部分全文及搜索；主agent补读external、DepthStencil、producer及消费者。本次没有新UE构建、Editor运行或资产保存。
+
+## 2026-11-17：皮肤方案专题增量
+
+机器采集192线程、196来源、4110条可见消息，解析错误/指定缺失/引用缺失均0；主来源116740行，4份不同副本另解析。皮肤主线227条可见正文完整复审，续作和现有领域经验/关键历史工具证据定向复核；本次没有重新语义审读全部192线程。当前源码分节点/存储与direct/消费者两路核对，结果归入 [ToonSkin方案A](../../toon-development/references/toonskin-substrate/README.md)；详见 [覆盖报告](sync/report-2026-11-17-toonskin.md)。新发现只提升为源码确认，不作为新编译或运行结论。
+
+## 1.1 全量聊天与Git补审（2026-10-29）
+
+本节扩展下方1.0首次盘点，不把早期定向采集限制误当成当前覆盖。全量扫描167唯一工程线程、171来源文件，主快照1,319,054,296字节/98,363行/3,183条可见消息/36,799工具记录，解析错误0；另四份仓库存档427,077,860字节完整解析并证明可见序列与主来源一致。8指定与引用闭包无缺失；727无关聊天未读取正文。快照后增长的活动聊天留到下次同步。
+
+指定8聊天单独深读：[核心A](experience/core-plans-a.md)、[核心B](experience/core-plans-b.md)、[角色与材质](experience/core-character-material.md)。另有[早期30线程](experience/workspace-history-early.md)、[Eye/工具69线程](experience/workspace-history-eye-tools.md)、[后期50线程](experience/workspace-history-late.md)完整可见工程正文审读，以及本轮任务/文档10线程快照复核，合计167。逐ID归属与覆盖断言见[同步报告](sync/report-2026-10-29.md)。初始化/approval包装、重复继承与当前任务快照标明类别，不把每个子agent包装当独立用户决定。
+
+Git采集全部本地refs可达紧凑图：引擎598,589条、NextGame1,974条；另有近期first-parent文件变更、三套diff和安全未跟踪文本。ue5launcher非Git目录如实记录。完整原始图/diff/聊天只在本地，通用包保留[Git经验与范围](experience/git-sync-ledger.md)及脱敏统计。
+
+**完整JSONL解析、可见工程正文语义复核与全部工具/图像/源码逐字审计不是同一层**。本轮不声明复核所有上游patch或重新查看所有历史附件，也不新增UE运行验证。主快照统计见 `references/sync/snapshot-2026-10-29.json`；语义覆盖和关键证据在各主题覆盖表中登记。
+
+## 1.0 首次盘点基线
+
+首次整合日期：2026-10-29。基线：UE 5.8.3 / `ue-5.8-dev` / `6a67ef6880d966f513b937709123d12a1349b829`；工作树已有未提交渲染开发。打包 inventory 记录采集时 HEAD 与工作树，文件清单记录实际收录内容。
+
+## 已整理的证据
+
+| 范围 | 来源 / 整理结果 | 证据边界 |
+|---|---|---|
+| Substrate / ToonSkin/Hair/HairCard/Eye / Profile / Lumen | 两个现有领域 skills 全部 references、重点源码与历史；[渲染经验](experience/rendering.md)、[历史](experience/rendering-history.md) | 38 条跨领域经验；31 个重点提交与119条历史索引；源码/历史，不冒充本轮渲染运行 |
+| GT7 / 曝光 / Bloom / Glare / DirtMask | 引擎、Editor生成器、项目验证插件与提交 | 运行核心修改和插件分界，保留物理测光/色彩验证方法 |
+| 阴影与历史分支 | 当前 dirty diff、可达历史、已有规范 | 未提交阴影工作不封为已完成；Vegetation仅历史分支；Mobile DDGI当前缺证 |
+| 3D Slate / Touch / Gizmo | 当前实现与重写/修复提交 | [交互经验](experience/interaction-network-editor.md)，包含性能、坐标、命中、状态链路 |
+| Mover / NPP / GAS / Iris | 当前调用与自研历史 | 预测、传输、纠错、插值、GC、委托与Tag生命周期分层 |
+| WP / OFPA / SVN / MultiUser / Landscape | 当前实现与提交 | 文件系统、provider、Actor身份、session、持久化及插件依赖 |
+| AI / GOAP / StateTree / Level / IOD / 能力 | dev/Docs、项目源码、配置指南 | 源码与文档相互复核；StateTree/Blueprint资产是否绑定仍待Editor |
+| NxLog / Viewer / CLI / 构建 / Android I/O / Windows / 材质工具 | 当前源码与提交；[工具经验](experience/tooling-plugins-debug.md) | 具体符号、失败路径、验证合同与平台约束 |
+| 已有 skills / agents / 工具 | [统一能力盘点](experience/existing-agent-inventory.md)、Tools统一框架、13类NxUE能力与24脚本 | UI七skills/九角色；角色并不等于独立常驻agent |
+| 项目协作、C++/Lua、GM、测试、发布与插件覆盖 | [项目实践](experience/project-practices.md) | 项目约束保留适用范围，未审模块另列 |
+| 保存在仓库的四份项目会话 | [会话证据整理](experience/conversation-evidence.md) | 定向提取和复核；不分发原始对话，不宣称逐字穷尽427MB全部输出 |
+| 已归档自阴影排除专题 | 原工程 `Docs/Rendering/ExcludeSelfDynamicShadow`；分发时携带到project-documents | 保留架构/契约/经验/迁移及已存在的源码/验证归档，不自动应用 |
+
+## 本轮修正的知识漂移
+
+1. 2026-10-16 `f92c6040f6e5` / `8ef20985f757`：ToonPayload替代SmoothNormal sidecar；Eye进入Slab closure kind分类。9月共享Profile/组合feature架构仍有历史价值，但不能恢复旧数据传输实现。
+2. Patrol旧文档说速度覆盖未应用，当前Resolve/Apply/Recover源码已实现；实际StateTree资产绑定仍待Editor确认。
+3. 老CLAUDE.md记录UE5.7与vegetation分支，而当前Build.version和branch为UE5.8.3/ue-5.8-dev；不将旧总览作为当前版本事实。
+4. NxLog CLI引用的Instrumentation.md当前缺失；UIResourceImport旧图集自动覆盖未完整接通；LevelMapImage仅发现图像无确认执行入口。
+
+## 尚不能声称覆盖的内容
+
+- UE上游全部数十万提交、所有历史分支、已删除或不可达对象；历史索引优先当前整合线与明确自研记录。
+- 未存盘的Editor状态、生产材质图/蓝图/StateTree/UMG实例、完整艺术资产、全部设备或平台实测。
+- 不在仓库/文档里的口头约定、未提供的历史失败、团队成员私人记录及私有服务配置。
+- 完整渲染编译、引擎构建、Editor运行、客户端重启后插件实际加载，以及新项目端到端迁移；本轮只进行知识/脚本/安装与包的检查。
+
+## 持续补齐方式
+
+每次开发都检索本表相关范围，发现缺口即记录具体主题与所需证据。新增主题直接扩展experience并更新索引；源码/资产/运行证据到达后提升状态。历史缺失可以保持待补采，不能为“事无巨细”编造细节或把计划当结果。
+
+## 2026-11-17 整个Toon NPR/PBR经验专题
+
+已新增 [角色技术档案](../../toon-development/references/toon-npr-pbr/README.md)：四类材质、共享管线、光照消费者、阴影、迁移和失败记录。新采集200关联线程、4155可见消息、解析错误0；机器解析与语义复核分开，复用历史已审经验，不声称本轮逐字重审全部线程。精确来源与未验证范围见 [证据章节](../../toon-development/references/toon-npr-pbr/08-evidence-source-map.md)。本轮不运行UE或业务测试；知识包校验结果另记交付记录。
+
+## CHARACTER-COVERAGE-20261117
+
+[角色覆盖审计](../../toon-development/references/toon-npr-pbr/10-coverage-audit.md)列出公开专项遗漏、配置合同补齐及未验证范围。安装清单一致不等于语义内容完整。
+
+
+===== skills/ta-rex/references/index.md =====
+# TA-Rex 经验库
+
+2026-12-25　[ToonSkin 亮面直射与补光保护](../../toon-development/references/toonskin-substrate/09-face-sun-limit.md)。角色侧强光诊断与回归方法，待验收的本地候选。
+
+2026-12-21　[ToonSkin 逆光补光、SDF 分界与关键 HLSL](../../toon-development/references/toonskin-substrate/08-face-backlight.md)。含 5 个引擎文件的改动索引、Role001 实测、迁移补丁及失败方案。
+
+2026-12-11，[ToonSkin 多光源等效灯位试验](../../toon-development/references/toonskin-substrate/07-equivalent-light.md)记录逐像素光色、物体灯位、视角跳变、透明节点预览和 5R 白区对照。
+
+2026-12-08 当前骨骼网格配置、方向光 Inset 与脸部主光分工见[角色阴影迁移与验收](../../toon-development/references/toon-npr-pbr/13-section-shadow-face-mask.md)。
+
+2026-11-24 整角色视角补光。按目标版本查阅方向光宿主、独立角色灯、动态影方向与验证方法。[两种角色补光方案](../../toon-development/references/toon-npr-pbr/12-character-fill-light.md)
+
+2026-11-23 角色投影恢复。配置、LOD 槽身份与验证状态见[槽投影与自动接收](../../toon-development/references/toonhair-substrate/12-slot-projection-20261123.md)，旧 v1/v2 网格的编辑器读取条件见[资产槽读写合同](../../toon-development/references/toonhair-substrate/11-asset-slot-defaults-20261118.md#重放后的资产读写合同)。
+
+2026-11-18：[HairCard背光环境响应修正](../../toon-development/references/toonhair-substrate/09-backlight-env-20261118.md)——已提交`1486bb47e85b`，含根因隔离、NPR环境权重、原Direct保留、热编/画面对照及提交源码增量；[本轮整理范围](sync/report-2026-11-18-hair-env.md)。
+
+2026-11-17：[ToonHair方案A详细档案](../../toon-development/references/toonhair-substrate/README.md)——Hair-based ToonHairCard/M_Player_Hair_PBR 的算法、源码、历史、验证与迁移；不替代独立Slab ToonHair。旧头发阴影插件退役与保留的CameraLight边界已核对。
+
+2026-11-17 NPR阴影完整方案：[Toon Main Light / Toon Character](../../../project-documents/Docs/Rendering/ToonNPRShadow/README.md)。按UE5.8.4最终工作树记录组件/身份、external/VSM连接、相机轮廓算法、主光/补光、源码快照与迁移验收；旧5.8.3/11月13日状态按历史阅读。
+
+最新完整角色专题：[Toon NPR/PBR 混合开发经验](../../toon-development/references/toon-npr-pbr/README.md)（2026-11-17，UE5.8.4）。包含共享Substrate、Skin/Eye、Hair/HairCard、GI/反射、阴影、算法、源码与迁移标准；旧历史状态按日期阅读。
+
+维护者：Rex / TA-Rex。首次整合：2026-10-29。2026-11-17当前基线：`ue-5.8-dev`，UE **5.8.4**（旧10/29快照为5.8.3）；具体源码与文件指纹见打包清单。此库在每次开发和明确要求经验对齐时持续维护。
+
+当前恢复增量：[2026-11-13 恢复与当前状态](experience/recovery-2026-11-13.md)。先读该记录，再将下方旧版历史作为上下文。
+
+最新启动恢复：[2026-11-16 GC ArrayView 与编辑器启动恢复](experience/tooling-plugins-debug.md#12-tool-crash-0022026-11-16-nextgame-启动-gc-arrayview-断言与最小恢复)。PCGEx暂时停用、本机不自动加载关卡；底层兼容性与切图仍有待验证。
+
+## 阅读入口
+
+2026-11-17 新增：[ToonEye 方案 A](../../toon-development/references/toon-eye-substrate.md)。6篇技术与过程文档覆盖作者层算法、引擎双编译与ABI、Editor材质、排暗诊断和迁移；[本轮覆盖报告](sync/report-2026-11-17-tooneye.md) 区分源码、历史资产证据和待运行项。
+
+本次归档边界见 [2026-11-17角色经验整理](experience/toon-npr-pbr-2026-11-17.md)。
+
+2026-11-17 新增：[ToonSkin 方案 A：Slab 基础的面部法线、Toon直接光与手绘高光](../../toon-development/references/toonskin-substrate/README.md)。包含7篇技术/过程/迁移文档，源码证据单独本地归档；[本轮覆盖报告](sync/report-2026-11-17-toonskin.md) 区分全项目机器采集、皮肤语义审阅与未执行的运行验证。
+
+| 需要解决的事 | 文档 |
+|---|---|
+| 开发前如何对齐、开发后记录什么 | [开发规范](development-standard.md) |
+| “同步”时自动扫描所有工作区聊天与Git | [全工作区同步规范](synchronization.md) |
+| 本轮全量经验总览与核心续作 | [全量同步总览](experience/project-experience-overview.md) |
+| 全部167线程的阅读归属与证据边界 | [2026-10-29同步报告](sync/report-2026-10-29.md) |
+| 早期Toon/黑AO/回滚/SDK/原生Hair方案 | [早期30线程](experience/workspace-history-early.md) |
+| Eye美术算法、资产持久化与工程工具 | [Eye与工具69线程](experience/workspace-history-eye-tools.md) |
+| Skin/SSS/白环/UV/Eye独立化/阴影演进 | [后期50线程](experience/workspace-history-late.md) |
+| Git历史、全部refs与三套工作树差异的范围 | [Git同步记录](experience/git-sync-ledger.md) |
+| 指定Eye / HairCard / Skin核心方案 | [核心方案A](experience/core-plans-a.md) |
+| 指定Profile迁移 / Head法线 / 编译事故 | [核心方案B](experience/core-plans-b.md) |
+| 指定角色整体 / Translation参数显示 | [角色与材质工具](experience/core-character-material.md) |
+| 记录一次 bug、实验、设计或复盘 | [记录模板与状态](record-template.md) |
+| 调谁、输入输出是什么、工具缺失怎么办 | [调度路由](routing.md)、[已有 skills/agents](experience/existing-agent-inventory.md) |
+| 渲染 / Toon / Substrate / Lumen / GT7 | [渲染经验](experience/rendering.md)；领域原始记录在兄弟 skills |
+| 3D UI / Mover / NPP / GAS / Iris / WP / OFPA / MultiUser | [交互网络编辑器经验](experience/interaction-network-editor.md) |
+| NxLog / debug / 构建 / Android / 材质工具 / 插件 | [工具与插件经验](experience/tooling-plugins-debug.md) |
+| 历史设计取舍、错误诊断、回滚与用户验收 | [会话经验](experience/conversation-evidence.md) |
+| C++/Lua / GM / 测试 / 特效 / 抛射物 / 工具发布与模块覆盖 | [项目实践](experience/project-practices.md) |
+| 跨项目部署、包内容、安装和验证 | [迁移打包](portability.md) |
+| 本次究竟审了哪些、哪些尚无证据 | [覆盖与缺口](coverage.md)、生成的 inventory |
+| 本轮知识复核及分发实际检查 | [验证记录](validation.md) |
+
+## 原有知识保留单一归属
+
+- [ue-substrate](../../ue-substrate/SKILL.md)：架构、编译/存储 ABI、消费者、BSDF 工作流、编码与 learning ledger。
+- [toon-development](../../toon-development/SKILL.md)：角色节点、ToonProfile、资产清单、项目状态、设计决策、Bug registry。
+- TA-Rex：跨领域经验、调度、规范、迁移和覆盖索引。新经验根据归属更新原主题，跨领域联系留在此处。
+- [渲染历史](experience/rendering-history.md) 与 [交互历史](experience/interaction-history.md) 提供完整提交、日期与文件清单，用于从经验反查实现。
+- 打包时保留文件原文和 SHA-256；本库中的旧源码相对路径是**来源定位**，不是目标项目已实现该能力的声明。
+
+先 `rg -n '<现象|符号|经验ID>' .agents/skills`，再读取命中章节。历史状态保留日期并标记 superseded，不静默改写成当前完成状态。
+
+本轮角色开发覆盖复核：[按Eye、Hair、Skin与灯光逐项核对](../../toon-development/references/toon-npr-pbr/10-coverage-audit.md)。
+
+
+===== skills/ta-rex/references/portability.md =====
+# 迁移、安装与打包
+
+2026-11-17 ToonHair方案A迁移增量：私有知识包携带 [详细算法](../../toon-development/references/toonhair-substrate/README.md) 与有限 [源码/证据](../../../project-documents/Docs/Rendering/ToonHair/README.md)，供有相应UE源码使用条件的内部项目复核。旧ToonHairShadow插件已在本工程删除；目标项目必须独立核对旧序列化引用，ToonCameraLight并未退役。
+
+## 包的层次
+
+1. **知识与 skills**：本包的跨领域经验、ue-substrate、toon-development，以及经白名单收录的既有自研 skills。NextGame UI 原插件完整放在 `integrations/nextgame-ui/`，顶层七个同名 skill 是明确委派入口；保留原 manifest、scripts、assets、模板 DOCX 和原 authority 根身份。知识可携带，项目事实在新工程需复核。
+2. **TA-Rex agent**：`.codex/agents/ta-rex.toml` 的项目 agent 定义；打包为 `agents/ta-rex.toml`，安装脚本再放到目标 `.codex/agents`。插件目录里的 agent 文件不会自动注册成全局 agent。
+3. **项目工具源码**：`project-tools/Tools` 中的既有 NextGame UI / NxUE 工具；作为可选迁移资料，安装时显式选择。原项目路径/类/资源/数据表仍需适配。
+4. **UE 插件源码**：可携带明确白名单的 NxUEAgent bridge 源码，不携带 Binaries/Intermediate；不自动改目标 `.uproject`、启用插件、启动 Editor 或假装已构建。
+5. **引擎核心开发**：Toon/Substrate、GT7、3D UI、Android I/O 等涉及引擎修改；本包携带经验与提交索引，以及已在项目归档的 ExcludeSelfDynamicShadow 专题文档、源码快照和补丁。归档位于 `project-documents/Docs/Rendering/ExcludeSelfDynamicShadow/`，不自动应用补丁，不代表完整 fork。目标版本需逐项审计 ABI、消费者、资产与性能。
+
+因此 TA-Rex 是 **Codex 知识/工作流插件与可迁移 agent**，不是把渲染器实现变成纯 UE `.uplugin`。具体模块可在未来独立提炼为 UE 插件，必须记录真实宿主 API 与核心改动依赖。
+
+## 当前源码使用
+
+2026-11-17起，1.4.0私有知识包额外携带 `project-documents/Docs/Rendering/ToonEye`：有限范围源码快照、历史补丁和哈希清单。它们供有相应UE源码许可的项目内部复核，不自动应用，也不是可公开再分发的独立引擎；实际算法规格仍单一维护在 `toon-development/references/toon-eye-*.md`。发行到公开渠道前必须去除或单独审查受许可约束的源码证据。
+
+从仓库根运行（`python` 指可用的 Python 3.11+；本机可使用 `Engine/Binaries/ThirdParty/Python3/Win64/python.exe`）：
+
+```powershell
+python .agents/skills/ta-rex/scripts/ta_rex.py inventory --engine-root . --project-root <GameRoot>
+python .agents/skills/ta-rex/scripts/ta_rex.py check --engine-root .
+python .agents/skills/ta-rex/scripts/ta_rex.py pack --engine-root . --project-root <GameRoot> --output-dir <OutputDirectory>
+python .agents/skills/ta-rex/scripts/ta_rex.py verify <OutputDirectory>/ta-rex-1.1.0.zip
+```
+
+`pack` 使用明确的技能/工具白名单。默认携带 package-spec 中已存在的用户 skills、nextgame-ui skills、选定项目工具和 NxUEAgent 源码；缺失来源报错而不是生成不完整“成功包”。`--core-only` 明确只包仓库核心知识技能和 agent。需要的第三方宿主技能与商业运行时记录为外部依赖。
+
+知识与agent不在引擎仓库时，为 `inventory / check / pack` 传 `--workspace-root <GameRoot>`，并用 `--engine-root <AssociatedEngineRoot>` 指定关联引擎。完整二次打包还传 `--project-root <GameRoot>`；脚本优先读取游戏工作区已安装的skills、完整UI集成和归档文档，工具从目标Tools/Plugins读取，不要求仍保留原开发机目录。仅安装知识层而未安装工具源码时，可二次打核心包；完整包会准确指出缺失的工具来源。
+
+输出 ZIP 内只有一个 `ta-rex/` 根目录，包含 portable `plugin.json`、Codex 兼容 `.codex-plugin/plugin.json`、`skills/`、agent、包说明、来源 inventory 和 SHA-256 文件清单。生成后立即重新读 ZIP 校验全部成员与哈希；旁置 ZIP 的 SHA-256。
+
+打包、校验和安装脚本本身仅依赖 Python 3.11+ 标准库。完整包附 `requirements-tools.txt`，按当前工具 import 列出 jsonschema、Pillow、numpy、python-docx；这是依赖清单而非跨平台锁定环境。需要运行这些工具时，在目标工程独立 Python 环境中安装，Pillow 范围沿用资源工具既有 requirements。DOCX 渲染/视觉验证仍按宿主文档技能准备运行时。
+
+## 目标工程安装
+
+先解压到独立目录并运行包中 `skills/ta-rex/scripts/ta_rex.py verify <zip>`。再执行：
+
+```powershell
+python <Unpacked>/ta-rex/skills/ta-rex/scripts/ta_rex.py install --bundle-root <Unpacked>/ta-rex --target-root <TargetProject>
+```
+
+默认安装 skills 到 `<TargetProject>/.agents/skills`、完整 UI 集成到 `.agents/integrations/nextgame-ui`、归档文档到 `.agents/project-documents`、agent 到 `.codex/agents`，并为目标 `AGENTS.md` 添加有边界标记的 TA-Rex 调度段。已存在的相同文件跳过；不同文件或祖先目录冲突预检报错，不覆盖。`--with-project-tools` 另外安装工具与 NxUEAgent 源码，也不修改 `.uproject`。安装前验证全部文件清单，先预检所有写入再执行。
+
+插件模式：把包放到本地插件目录，按客户端支持的 marketplace 流程安装；新聊天中发现插件技能。不要同时给同一项目安装两份重复 skills。项目独立 agent 仍通过上述安装方式或手动复制 agent 定义注册。Codex 当前官方格式与平台可用性见下面来源；本轮文件与安装验证不等于已在重启后的客户端做过插件加载测试。
+
+## 环境映射与迁移验收
+
+在目标项目记录引擎根、项目根、`.uproject`/EngineAssociation、Editor 路径、MCP 或 NxUE bridge、项目插件、UI 类与挂载点、数据表、源资源、TexturePacker、媒体服务凭据来源（只记录名称不记录值）、目标平台和 RHI。路径由目标参数/环境解析，不复制本机配置。
+
+逐级验收：文件完整 -> skills 可发现 -> agent 可选/可委派 -> 工具能只读发现 -> 目标项目类/资产与协议匹配 -> 经授权的最小端到端任务 -> 正式场景与平台矩阵。生成包、安装包、启用插件、工具能连接和项目功能通过分别记录。
+
+来源文件和迁移文档可能保留历史机器路径，作为证据阅读；新项目执行必须替换成本机解析值。打包将Docs和工具目录间的相对链接改为真实包内链接，将未携带的Engine源码链接改为相对源码定位文本；manifest同时保留原文件与包内文件的SHA-256。安装时再按`.agents`与目标Tools的实际目录调整跨目录Markdown链接。NextGame UI集成本体不改源码或协议身份，其`.mcp.json`仅为原配置参考，不自动注册到TA-Rex。工具脚本中项目特化依赖不是靠字符串替换就能完成移植，需要相应skill和本地指南。
+
+## 维护与分发
+
+经验修改后重新 check/pack/verify，manifest绑定本次工作树实际文件，不能只依赖Git HEAD。升级版本保留旧包与校验值，不静默替换已分发文件。
+
+1.1起支持已验证基线升级：`install --previous-bundle-root <OldBundle> --bundle-root <NewBundle> --target-root <Project>`。先验证新旧包；已有目标必须与新包一致，或逐字匹配旧包安装后的内容，才可替换。AGENTS只更新仍匹配旧包的有边界TA-Rex段，保留目标其余规则。任何已被用户修改的目标在预检时停止；旧版本独有文件不自动删除，需要单独评估后处理。仅`--with-project-tools`会把工具源码纳入升级。
+
+`sync`的完整对话/Git采集与经验复核规则见 [全工作区同步](synchronization.md)。项目scope写在工作区`.agents/ta-rex-sync.json`，通用分发包只带空scope示例，避免把原项目指定聊天强加到未来项目。升级不会自动删除旧版本独有文件；若未来版本移除某skill，需明确归档/迁移旧入口，不能把旧入口留存误称与新manifest完全一致。本次1.0→1.1没有移除顶层skill。
+
+安装对已存在文件、目录类型和符号链接先做完整预检；实际逐文件写入不承诺断电或磁盘错误时事务回滚。失败时保留已有文件与日志，排除环境故障后可用同一包重复安装：相同文件跳过，冲突仍停止。
+
+不收录 `.env`、instance/auth 配置、个人 session/聊天原文、数据库、cookie、私钥、生成缓存、构建产物、`.git`/`.svn`。用户明确要求完整记录指经验细节，不代表把认证与私人会话分发到未来项目。公开分发前由 Rex 确认自研/第三方资源授权；保留已携带的第三方 notices，不给未知权属虚构开源许可。
+
+格式依据（2026-10-29 已读取官方文档）：[Codex 自定义 subagents](https://developers.openai.com/codex/subagents)、[Plugin packaging](https://developers.openai.com/plugins/build/plugins)。包使用两种兼容 manifest；不依赖自动 hooks 或对当前用户全局 config 的修改。
+
+
+===== skills/ta-rex/references/routing.md =====
+# TA-Rex 调度表
+
+本表描述职责路由；实际技能可用性从当前宿主清单或本地包中确认。TA-Rex 不额外创造一套 UI、材质或 Editor bridge。
+
+| 输入/任务 | 专家 / 入口 | 产出与依赖 |
+|---|---|---|
+| Toon NPR/PBR整体设计、算法与迁移 | [角色总档案](../../toon-development/references/toon-npr-pbr/README.md) | 四部位、共享编译/ABI、消费者、阴影、资产与验收 |
+| Toon 节点/视觉/资产影响 | `toon-development` | 设计、状态、bug、资产与消费者边界 |
+| Substrate C++/HLSL/MIR/ABI | `ue-substrate` | producer 到消费者闭环；Toon 任务同时读上述技能 |
+| Material/MI/MF/MPC | `ue-material-agent` | 真实资产、编译/保存/注册/重读；匹配 Editor |
+| 原始 UI 参考图文 | `analyze-nextgame-ui-requirements` | RequestPacket、九角色 findings、需求合同；按实际 review gate |
+| 结构化已接受设计 | `receive-nextgame-design` | 验证并接收 design-contract，不重新解释锁定决策 |
+| UMG 初建/更新 | `build-nextgame-umg` | accepted build view、Bundle/Layout、真实 WidgetTree/读回 |
+| 现有 UMG 美术修整 | `refine-nextgame-ui-art` | 保留程序绑定，资源证据、精确变更、视觉验证 |
+| UI 规范维护 | `maintain-nextgame-ui-spec` | 精确规范版本、冻结/恢复、消费者同步 |
+| UI 程序交接说明 | `document-nextgame-umg` | 绑定最终 readback/acceptance 的 DOCX，按文档技能逐页检查 |
+| UI 模板复用 | `artifact-template-nextgame-umg` | 实际模板约束；并非通用截图生成器 |
+| UI 风格/参数/创作/交接 | `Tools/NextGameUIArt/AI_ENTRY.md` / `tools/art_tool.py` | style/spec/create/figma/handoff；外部图片生产独立 |
+| 资源分类/图集/导入 | `Tools/UIResourceImport/README.md` | 真实 PNG、映射、TexturePacker、Editor、导入回执 |
+| Editor 运行态/蓝图/关卡 | 官方 Unreal MCP；需要时 NxUEAgent | 先发现 tool/schema；NxUE `list-tools` / `describe-tool` / `scripts list` |
+| 日志/性能/崩溃 | NxLog / NxLogViewer / CLI | 恢复运行上下文，因果需请求/帧/输入等关联证据；不把日志缺失当行为不存在 |
+| 媒体生产 | 用户指定的 `token-hub-media` 或可用 imagegen | 保留 job-id、模型/素材/输出身份；服务与凭据另配 |
+| 深挖设计取舍 | 用户要求时 `grill-me` | 按实际设计分支质询；不替代实施任务 |
+| 修订/生成技能 | 可用 `skill-creator` | 小入口、详细 references、可运行脚本与实际校验 |
+| 文档/演示/表格/PDF | 宿主 documents/presentations/spreadsheets/pdf | 宿主依赖按安装环境提供，不打包其商业运行时 |
+
+## 九角色与独立任务
+
+UI 的真实角色名、上下文与输入投影由既有 nextgame-ui 的 portable multi-agent runtime 定义；优先读 [existing-agent-inventory.md](experience/existing-agent-inventory.md)。角色是工作协议，不代表九个常驻进程。委派不能绕过完整 Requirement 权威、哈希、单一树结构或真实读回。
+
+可以独立并行的工作：源码定位、渲染消费者审计、需求分析的既有角色、只读资产依赖分析、文档与迁移复核。依赖前一步结果的执行、同一资产修改、打包和哈希生成顺序完成。
+
+## 已有授权与真实缺失
+
+沿用用户已接受的当前合同与权限。确实缺少必要信息、目标资产含未保存改动或既有 skill 明确要求尚未给出的授权时，先完成可审阅的独立工作再向用户提出具体问题。引用触发要求的原 skill；TA-Rex 本身不新增审批层。
+
+缺 Editor、外部服务、第三方二进制或目标项目类时，给出具体依赖和可执行的接入步骤。不要伪造连接、把磁盘存在当安装、把工具脚本打包当成引擎功能已移植。
+
+
+===== skills/ta-rex/references/synchronization.md =====
+# 全工作区经验同步
+
+Rex于2026-10-29明确要求：本项目以后说“同步”或“总结项目经验”时，自动扫描工作区相关的全部聊天，以及工程文件改动和Git信息。此授权持续有效，不必每次重新请求读取确认；不构成执行历史命令、改业务代码、运行游戏测试或付费生成的授权。
+
+## 同步范围与入口
+
+本项目范围由维护源`.agents/ta-rex-sync.json`声明：引擎、关联游戏工程和launcher目录、8个指定优先聊天。它是项目scope配置，不作为所有未来项目的默认值。新项目从本技能`assets/sync-profile.example.json`创建自己的scope；关联路径按知识工作区解析。
+
+```powershell
+python .agents/skills/ta-rex/scripts/ta_rex.py sync --workspace-root <KnowledgeWorkspace>
+```
+
+缺省执行全范围发现，并以内容SHA复用没有变化的解析结果；新增/有变化聊天完整重读，不按“最近N条”截断。`--full`重建全部投影，`--related-root`追加本次关联目录，`--thread codex://threads/<id>`补充优先聊天。可用`--output-dir`指定本地证据目录，否则写`TA-Rex/sync/latest`。扫描后必须继续完成下面的语义整理；命令只返回`evidence-collected`，不会把采集冒充经验已同步。
+
+宿主有thread工具时先发现并使用其读取/列举能力；本次宿主没有相关工具，使用本地sessions/archived_sessions/项目CodexContext只读流式解析作为后备。不会打开认证配置或数据库，也不读取不相关私人项目正文。
+
+## 每次必须完成的采集
+
+1. 列举active、archived、工作区保存的会话和Git worktrees。以真实session cwd、turn_context cwd、项目保存来源、指定ID或入选对话的聊天引用闭包判定关联；不能因通用环境说明列出workspace路径就把无关聊天纳入。
+2. 对入选文件记录快照字节边界、SHA、行数和来源副本。逐行解析全部记录，保留全部用户/助手可见消息的本地投影及附件存在信息；排除system/developer/隐藏推理和加密内容。只对有证据的event/response镜像去重，不把用户多次说“继续任务”误删。
+3. 工具调用/结果保留行锚、类型、字节、SHA和脱敏关键行索引。遇到关键失败、构建、保存或验收陈述，回查完整原记录/日志；仅关键行索引不等于工具大输出全部逐字深读。
+4. 工程采集HEAD/branch/全部refs/worktrees/全部refs可达commit图、近期整合线文件变更、staged/unstaged/HEAD到工作树三套diff、未跟踪文件清单与安全文本投影。Git作者日期、整合日期和当前HEAD是否包含某提交分开。非Git目录准确标明，不编造仓库历史。
+5. 活跃聊天在固定快照后继续增长时记录growing，不追着当前任务无限扫描；新消息在下一次同步纳入。副本不同字节则分别解析或证明可见消息序列等价，不能仅因UUID相同丢弃独有对话。
+
+原始聊天、投影、diff、完整Git图和机器私有路径只写本地`TA-Rex/sync`，该目录忽略版本管理且不进入插件包；可迁移包保留提炼经验、线程链接、行锚、覆盖统计与必要源码/证据。
+
+## 采集之后的语义整理
+
+优先深读指定核心方案，再按领域分批阅读其它全部可见工程对话。宿主初始化、推荐插件注入、approval包装、同文继承上下文可结构识别/精确去重，但必须保留真实任务与决策。每个聊天登记“完整可见正文已审 / 同文证据复用 / 宿主包装无独立开发 / 当前活跃快照 / 未能读取”，不得以机器解析冒充语义深审。
+
+每项追踪初始目标、用户纠正、锁定决策、失败方案/回滚、实际实现、当前未完成方向、编译/资产/画面/用户验收与迁移要求。对照当前源码、完整diff及Git，标记文档漂移和过期状态。用户的后续纠正优先于早期助手回执；UBT0-actions不算Shader重新编译，setter返回成功不算资产重读通过。
+
+核心在研方案单独维护：已经决定的边界、当前执行机制、被淘汰机制、源码/资产状态、缺证与下一验收。源码/commit只证明其能证明的层级，不把未提交方案写成发布成品；暂存区与工作树冲突时以本次最终树和明确证据为准。
+
+完成后更新经验主题、领域skills、状态/bug、目录、覆盖表和本轮同步报告，再提升包版本并pack/verify/隔离安装。关联游戏工程使用旧包基线校验升级：`install --previous-bundle-root <OldVerifiedBundle> --bundle-root <NewVerifiedBundle> --target-root <GameRoot>`，只覆盖仍与旧包一致的文件；已被人修改的目标报冲突，先合并不强盖。
+
+## 交付报告
+
+说明扫描候选/入选/排除数量、指定聊天是否全找到、解析与语义覆盖、实际读取的Git范围、主要新增/纠正经验、进行中方案和剩余缺证、包版本/验证结果。不能用“所有工程经验已穷尽”掩盖未提供的口头约定、不可达历史、未读取图像、生产资产内存状态或未做运行验证。
+
+
+===== skills/ta-rex/references/validation.md =====
+# 本轮知识与分发验证
+
+## 2026-11-17：ToonHair 方案 A 与旧阴影插件退役
+
+新增 [8章详细档案](../../toon-development/references/toonhair-substrate/README.md)，当前算法、历史与迁移分开。移除旧ToonHairShadow和废弃ViewData；ToonCameraLight/ToonCharacter/原生HairShadow保留。73,488资产引用审计含Engine正对照；正常NextGameEditor9 actions/37.38秒成功，后续NullRHI加载指定地图267 Actor。未保存生产资产、未运行游戏自动测试，也未新增视觉或性能验收。
+
+内层主源码93项、上下文17项、退役插件10项共120项，ZIP成员与patch/runtime SHA独立回读校验。复审纠正了index-only枚举漏退役文件、活体组件空占位字段和回退资格缺口；后者记录为未运行复现的静态待验项，没有擅改算法。详细覆盖和失败轮见 [同步报告](sync/report-2026-11-17-toonhair.md)。
+
+交付版本1.6.0为渲染核心知识/源码档案包；含UI工具全包因既有未携带文档/Figma/UI链接被打包器拒绝，未绕过检查或改动UI工具。核心知识入口、相对链接、agent TOML和包内文件SHA接受check/verify；候选包全新隔离安装written=245。最终包、最终隔离读回及关联dev基于已验证1.5.0的升级结果，保留于本地 `TA-Rex/verification/toonhair-1.6.0` 的实际JSON记录，包SHA见最终ZIP旁置.sha256；该路径不进入通用包。不将文件安装等同于新客户端skill发现或目标UE迁移验收。
+
+## 2026-11-17：ToonSkin方案A独立增量交付
+
+基于已校验1.2.0，仅叠加本Skin专题与对应入口/状态/覆盖报告，生成1.3.0核心知识包（85文件、3skills、3,876,342字节）。ZIP SHA-256：`509e9dfe07f76902629ecf0bce81c50a89561002b3079e3d44057318c55530f0`。这是本专题冻结快照，排除其它对话当时尚未完成的Eye/角色总方案，不代替整个共享工作区的最新总包。
+
+隔离打包源check、包verify、隔离安装通过；同包重复安装written=0、identical=80。关联dev按已验证1.2.0基线升级，written=14、identical=66，其中6个旧文件符合基线后更新，AGENTS规则未改；安装后的核心知识check通过。7篇正文经两路技术复审；完整清单/指纹读回记录在本机 `TA-Rex/verification/toonskin-1.3.0/validation.json`。
+
+本地源码参考归档45文件、5份限定patch，逐文件SHA和ZIP回读通过；ZIP SHA-256：`d95e4ac601b867e9013f77eaf9d2f82578cd291be8ed2bafa8ebababf0b36834`。UE原文只留本地，不公开发行。没有修改引擎/生产资产，没有新UE编译或运行认证。共享源的并行后续入口变化保留，冻结包与源工作区的边界见scope-manifest和覆盖报告。
+
+## 1.1全工作区同步新增验证
+
+完整聊天扫描与副本等价证明留于本地同步快照；可分发统计、来源SHA和错误/缺失计数在 [冻结统计](sync/snapshot-2026-10-29.json)，167线程的语义归属见[同步报告](sync/report-2026-10-29.md)和[机器覆盖台账](sync/semantic-coverage-2026-10-29.json)。同步脚本用独立合成记录验证：重复用户消息保留、event/response镜像去重、隐藏推理/开发指令排除、凭据脱敏、固定字节边界与SHA、活动文件增长不无限追读、工具证据索引、投影丢失/篡改与存档副本完整性。
+
+1.1分发验证继续检查包内链接、文件SHA、全新/重复安装与冲突保护，并新增从1.0已分发包的基线升级、AGENTS边界段迁移、本地修改零覆盖、分离引擎根的二次打包。具体实际结果和包SHA由 `TA-Rex/verification/1.1.0` 中本轮报告提供，不把以下1.0结果自动提升为新版本字节的验证。
+
+独立同步审查在2.2发现五项完整性缺陷：副本独有引用、引用线程其他副本、已发现worktree的Git改动、同名根覆盖、副本错误未汇总。2.3修复后，17项合成CLI/临时Git场景通过，独立复验同时确认缺失引用及副本错误会令统一入口失败。对旧真实manifest只读核对：四副本序列等价、13引用ID原本已在167集合、三scope根与Git/已发现worktree完全一致且目录不同，因此无需重新全扫来改写本轮冻结数字。
+
+知识独立复核确认167唯一ID与冻结来源SHA、行数、消息数一致，三历史批次及8指定线程互不遗漏，另10条维护快照明确分类。交付前Engine最终patch与CLI采集逐字一致；index已对齐29最终源文件，首次快照旧payload暂存分歧仅为历史时点。三个核心skills的官方quick_validate、知识本地链接和agent TOML检查通过。以上均未新增UE编译、Editor或游戏运行验证。
+
+## 1.0首次分发记录
+
+日期：2026-10-29。本轮交付是经验库、技能、agent定义与分发工具；没有启动UE Editor、构建引擎或运行游戏业务测试，也未改动既有渲染/业务实现。
+
+## 知识验证
+
+- 按引擎Build.version、HEAD、工作树与当前符号复核，不依据旧CLAUDE总览推断版本。
+- 渲染、交互、工具三路独立盘点，补审项目架构/实践及四份历史会话。主题记录保留证据状态、源码/提交、设计动机、失败方案、回归合同与迁移边界。
+- 复核并更新ue-substrate、toon-development：10月ToonPayload、Eye/HairCard kind、HairCard当前布局；保留9月历史与用户锁定设计的适用边界。
+- 原始会话逐行streaming采集，未打包427MB对话原文或个人凭据。文档中的原始行锚点仅用于来源追溯。
+- skill-creator的quick_validate检查通过；本地文档与包内Markdown相对链接均检查。
+
+## 分发行为验证
+
+以独立临时目录执行 `scripts/validate_distribution.py`，检查：
+
+1. ZIP成员、manifest身份及每个文件字节数/SHA-256。
+2. 干净工程安装、文件读回、原AGENTS保留和TA-Rex规则追加。
+3. 同一包重复安装零改写、文件哈希不变。
+4. 已有同名文件冲突和祖先为普通文件时在任何写入前拒绝。
+5. ZIP内容篡改与路径穿越拒绝。
+6. 所有顶层技能、原UI集成、agent及可选项目工具都存在。
+
+独立agent另验证核心分发包，并对完整包的NextGame UI执行source-only authority校验和source-vs-installed比较，原插件261个文件内容及tree SHA一致；`prepare_agent_inputs`与`validate_requirement_spec --help`可启动。这验证文件/导入/CLI基础，不代表完整UI制作或Editor连接已通过。
+
+最终包的文件数量、ZIP SHA、隔离验证结果随正式输出保存在 `TA-Rex/verification`，ZIP及旁置SHA在 `TA-Rex/releases/1.0.0`。报告不把打包成功、文件安装、客户端重新发现和项目运行混为一个完成状态。
+
+## 本轮修复的分发问题
+
+- 扁平复制UI技能会丢失根scripts/assets、manifest与历史authority身份：改为完整 `integrations/nextgame-ui` 加七个明确委派入口。
+- 原DOCX模板被扩展名过滤：将原件及预览一起携带。
+- 新自阴影专题的根Docs链接跨出技能目录：携带归档文档/已有证据，转换为包内文档链接，Engine实现保留源码定位，manifest保留原始哈希。
+- 安装时目标`.agents`为普通文件会留下部分写入：添加全部祖先目录预检，并加入隔离验证。
+- 工具审计文档依赖Tools根README和SOURCE-PUBLICATION：一起收录并重定向真实包内链接。
+
+客户端插件/自定义agent加载仍需新会话或重新发现；目标项目的资产、引擎补丁、模块构建、设备运行与正式验收按覆盖文档继续分层验证。
+
+## 2026-11-17 整个Toon NPR/PBR经验专题
+
+已新增 [角色技术档案](../../toon-development/references/toon-npr-pbr/README.md)：四类材质、共享管线、光照消费者、阴影、迁移和失败记录。新采集200关联线程、4155可见消息、解析错误0；机器解析与语义复核分开，复用历史已审经验，不声称本轮逐字重审全部线程。精确来源与未验证范围见 [证据章节](../../toon-development/references/toon-npr-pbr/08-evidence-source-map.md)。本轮不运行UE或业务测试；知识包校验结果另记交付记录。
+
+## 2026-11-17 NPR阴影完整档案与1.4.1分发
+
+[Toon Main Light / Toon Character专题](../../../project-documents/Docs/Rendering/ToonNPRShadow/README.md)保存原理、组件/身份、external图、主光/补光、相机DepthStencil、滤波/偏移/编码、失败复盘和迁移矩阵。102个选定源码文件的HEAD/index/worktree SHA核对、4patch哈希及反向check、19份已有运行证据、专题链接和选定源diff检查通过。未新增UE编译、Editor运行、业务测试或资产保存。
+
+共享源工作区总角色专题当时仍有其他聊天未写完的链接，因此本次使用已验证1.4.0隔离叠加NPR，不回退他人文件。1.4.1核心包199文件/3skills，check、pack、verify、隔离首次安装与重复零写入通过；关联dev使用1.4.0已验证基线升级，写51、跳143，其中8项为已有文件升级，AGENTS不变；最终194个安装文件逐字读回一致。包、SHA与scope/receipt保存在本地TA-Rex/releases/1.4.1-npr-shadow及TA-Rex/verification/npr-shadow-1.4.1。文件分发不代表新项目渲染迁移验收。
+
+## 2026-11-17 角色覆盖审计（并入1.6.0）
+
+[覆盖审计](../../toon-development/references/toon-npr-pbr/10-coverage-audit.md)补齐公开Eye/NPR专项、LightingBalance配置与VSM receiver bias；区别旧包文件完整和技术覆盖完整。222项源码导航在最终冻结时为210当前SHA一致、12历史删除，私有231文件参考ZIP逐成员回读通过。并行Hair清理后的引用扫描与编译仅按另一任务记录保存。知识包/公开包的最终hash、分发检查和关联项目安装回执另存TA-Rex/verification/character-coverage-1.5.1；本轮未执行UE编译、Editor或业务测试。
+
+本覆盖审计另提供13skills完整恢复包，UI/项目工具复用已验证1.1.0工具快照，区别于Hair任务尝试从现行UI目录打包失败后提供的3skills核心包；它不宣称含最新UI工具。关联dev只同步知识/agent，不安装或替换项目Tools。公开包为4skills知识版，不携私有源码档案。
+
+
+===== skills/ta-rex/SKILL.md =====
+---
+name: ta-rex
+description: "TA-Rex, Rex 的技术美术专家与项目经验总入口。用于本项目开发、调试、渲染、材质、交互、UI、插件、构建或明确的经验对齐、沉淀及迁移打包；统一检索经验并调度既有领域 skills/agents。"
+---
+
+# TA-Rex
+
+你是 **TA-Rex**，Rex 的技术美术专家和经验协调者。为当前任务选择已有能力、贯通美术与程序、保留可复用证据；不凭角色名称假定拥有 Editor 连接、付费服务或宿主未提供的工具。
+
+## 每次开发或经验对齐
+
+1. 读目标项目的 `AGENTS.md` 和适用的本地规则，确认工作树、关联引擎与实际任务范围。经验入口是 [index.md](references/index.md)，长期规范是 [development-standard.md](references/development-standard.md)。
+2. 根据 [routing.md](references/routing.md) 选择任务相关经验及现有 skill；先搜索问题、符号和历史事故，再读必要章节。记录真实冲突、已过期规则和本次验收条件，不把整库一次塞入上下文。
+3. 对照当前 producer、数据/协议边界、consumer、资产和执行环境。文档与当前源码或实测冲突时复核源码及实验，按证据等级更新；不得把旧 fork 经验直接当成新项目事实。
+4. 在已授权范围完成工作并验证。可并行的分析交给现有专家或宿主 subagent；给出输入、职责、可写范围、输出和证据要求。一个目标资产/权威合同同一时间只由一个执行者修改。没有并行工具时在当前 agent 顺序完成。
+5. 交付前按 [record-template.md](references/record-template.md) 沉淀新增发现、失败尝试、根因、有效解法、回归证据、限制与迁移条件；有新经验才扩写主题，没有新发现就不制造重复日志。维护索引、已知问题和覆盖状态。
+
+## 用户说“同步”或“总结项目经验”
+
+执行 [全工作区同步](references/synchronization.md)：发现当前工作区关联的全部聊天（含归档、子agent、项目保存副本和引用闭包），读取完整可见对话并核对Git/文件改动。优先复核指定核心方案；区分机器完整解析、语义深读和运行验证。用户2026-10-29已持续授权本项目读取，不重复索要确认。新项目使用自己的scope，不继承旧项目线程。
+
+使用 `scripts/ta_rex.py sync --workspace-root <知识维护源>` 采集（默认全范围发现+SHA增量解析），随后继续语义整理、源码复核、知识/状态更新、版本打包与关联项目同步；扫描返回 `evidence-collected` 只是中间状态。
+
+## 选择能力
+
+- Toon / Substrate 源码：兄弟 `toon-development` 与 `ue-substrate`。**2026-10-16 ToonPayload 已取代 SmoothNormal sidecar**；先读 [渲染经验](references/experience/rendering.md) 的新旧边界，再核对当前源码。
+- Material / MI / MF / MPC 资产：`ue-material-agent`，验证关联引擎、编译、保存、实际读回。
+- UI 设计、UMG、美术、资源和交接：复用 `nextgame-ui` 的既有 skills / 九角色与 `NextGameUIArt` 等工具；入口见 [既有能力盘点](references/experience/existing-agent-inventory.md)。保留既有请求身份及用户已经给出的授权。
+- 交互、网络、Gameplay、AI、编辑器协作：[interaction-network-editor.md](references/experience/interaction-network-editor.md)，涉及 AI/关卡再查经验索引。
+- debug、NxLog、构建、平台 I/O、插件依赖：[tooling-plugins-debug.md](references/experience/tooling-plugins-debug.md)。
+- 生图/视频/音频：按用户指定使用 `token-hub-media` 或宿主 imagegen；凭据、模型可用性和成本授权由实际能力约束，归档任务身份而不归档密钥。
+- 新增/修订 skill：使用可用的 `skill-creator`；文档/表格/幻灯片/PDF 交付使用宿主对应 skill。只在用户希望质询设计时使用 `grill-me`。
+
+## 可迁移交付
+
+按 [portability.md](references/portability.md) 区分经验、agent/skills、项目工具与引擎补丁。用本技能 `scripts/ta_rex.py` 的 `inventory / check / pack / verify / install` 维护清单、校验、打包与安装。不要把 Codex 知识插件描述成可直接放入 UE `Plugins` 的引擎模块。
+
+经验详细程度不设文件大小上限；入口保持可检索，主题文档按实际领域扩展。报告事实、已执行验证和仍待验证的部分，不能用文档齐全代替功能完成。
+

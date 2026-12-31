@@ -1,0 +1,48 @@
+# 源码索引 · 眼睛
+
+基线 Git `44b3202566efd0fcc8d1168c4ed6a8292034fefd`。engine 保留 HEAD 字节，project 为本地资产的配对快照，例外和历史版本见技术页。行号取本包首批匹配，关键表达式见 [符号表](private/symbols.json)。[源文件完整哈希](private/UE/source.json) · [历史提交](private/history/commits.txt)。
+
+| 文件 | 总行数 | 定位行 | SHA-256 前缀 |
+|---|---|---|---|
+| [Build.version](private/UE/engine/Engine/Build/Build.version) | 11 | 依赖 | 7543aa3fa85a |
+| [BasePassPixelShader.usf](private/UE/engine/Engine/Shaders/Private/BasePassPixelShader.usf) | 2904 | 1094, 2094, 2095, 2097, 2099, 2101, 2102, 2103, 2105, 2107 | 7377dea4e07d |
+| [DeferredLightingCommon.ush](private/UE/engine/Engine/Shaders/Private/DeferredLightingCommon.ush) | 781 | 111 | f72187fc7f0f |
+| [ToonLumenCommon.ush](private/UE/engine/Engine/Shaders/Private/Lumen/ToonLumenCommon.ush) | 152 | 5, 49, 120, 130 | 9e8ff65e5f5d |
+| [ToonLumenComposite.ush](private/UE/engine/Engine/Shaders/Private/Lumen/ToonLumenComposite.ush) | 556 | 14, 15, 388, 389, 410 | 648ca5797e94 |
+| [ToonLumenLowFrequency.usf](private/UE/engine/Engine/Shaders/Private/Lumen/ToonLumenLowFrequency.usf) | 606 | 62 | dd3255d4dc44 |
+| [PathTracingSubstrateToonEye.ush](private/UE/engine/Engine/Shaders/Private/PathTracing/Material/PathTracingSubstrateToonEye.ush) | 309 | 12, 14, 17, 32, 83, 106, 112, 176, 211, 235 | d063c55c3fa3 |
+| [ShadingModels.ush](private/UE/engine/Engine/Shaders/Private/ShadingModels.ush) | 1424 | 1257, 1258, 1267 | 8364af040be8 |
+| [Substrate.ush](private/UE/engine/Engine/Shaders/Private/Substrate/Substrate.ush) | 5679 | 298, 299, 429, 569, 589, 590, 682, 683, 723, 724 | 316a989fc76e |
+| [SubstrateDeferredLighting.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateDeferredLighting.ush) | 328 | 依赖 | 0428a79371f3 |
+| [SubstrateEvaluation.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush) | 2451 | 35, 38, 614, 624, 625, 627, 803, 826, 827, 835 | 097e872caf0a |
+| [SubstrateExport.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateExport.ush) | 1402 | 5, 112, 212, 255, 424, 850, 852, 889, 896, 936 | bd7da533638d |
+| [SubstrateForwardLighting.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateForwardLighting.ush) | 704 | 依赖 | 2e9491aed8ed |
+| [SubstrateLightingCommon.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateLightingCommon.ush) | 347 | 依赖 | b24fd114073d |
+| [SubstrateMobileForwardLighting.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateMobileForwardLighting.ush) | 369 | 依赖 | 97dec1a52efa |
+| [SubstrateRead.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateRead.ush) | 256 | 122, 123, 126 | e06ffed2831f |
+| [SubstrateToonEyeBSDF.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateToonEyeBSDF.ush) | 64 | 5, 10, 14, 24, 28, 29, 37, 43 | ffcaab3d54a5 |
+| [SubstrateTree.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateTree.ush) | 482 | 依赖 | de37b2ee5b71 |
+| [ToonCharacterLightingBalance.usf](private/UE/engine/Engine/Shaders/Private/Toon/ToonCharacterLightingBalance.usf) | 579 | 依赖 | 016828e09e5f |
+| [ToonCharacterLightingParticipation.ush](private/UE/engine/Engine/Shaders/Private/Toon/ToonCharacterLightingParticipation.ush) | 102 | 依赖 | 4d9023dc764d |
+| [ToonProfile.usf](private/UE/engine/Engine/Shaders/Private/ToonProfile.usf) | 209 | 4, 7, 9, 10, 12, 52, 69, 73, 77, 81 | 203a346a9a01 |
+| [ToonProfileCommon.ush](private/UE/engine/Engine/Shaders/Private/ToonProfileCommon.ush) | 499 | 5, 9, 11, 39, 41, 43, 44, 46, 50, 52 | 5077b677cc44 |
+| [ToonProfileDefinitions.h](private/UE/engine/Engine/Shaders/Shared/ToonProfileDefinitions.h) | 37 | 依赖 | d5ab931eb867 |
+| [HLSLMaterialTranslator.cpp](private/UE/engine/Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.cpp) | 16389 | 13151, 13157, 13163, 13167, 13176, 13179, 13621, 13628, 13639, 13660 | 3132a868d900 |
+| [HLSLMaterialTranslator.h](private/UE/engine/Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.h) | 1512 | 1291, 1298, 1305, 1312 | 0db2b7221b8e |
+| [MaterialExpressionsToMIR.cpp](private/UE/engine/Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp) | 8090 | 216, 277, 5155, 5163, 6746, 6765, 6766, 6768, 6769, 6773 | 5643621e64b2 |
+| [MaterialExpressionSubstrate.cpp](private/UE/engine/Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionSubstrate.cpp) | 5271 | 14, 1563, 1578, 1616, 1631, 1632, 1634, 1635, 1637, 1639 | 9b371fdf555c |
+| [MaterialCompiler.h](private/UE/engine/Engine/Source/Runtime/Engine/Public/MaterialCompiler.h) | 1816 | 742, 749, 756, 763, 1569, 1577, 1586, 1594, 1603, 1612 | d7226d8ddb5b |
+| [MaterialExpressionSubstrate.h](private/UE/engine/Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h) | 1809 | 517, 518, 575, 580, 581, 582, 583, 1063, 1066, 1067 | 15963d1031bc |
+| [Substrate.cpp](private/UE/engine/Engine/Source/Runtime/Renderer/Private/Substrate/Substrate.cpp) | 2127 | 依赖 | 75739601092c |
+| [ToonCharacterLightingBalance.cpp](private/UE/engine/Engine/Source/Runtime/Renderer/Private/ToonCharacterLightingBalance.cpp) | 1035 | 346, 514, 727, 746 | dd33726248ab |
+| [CustomCommonFunctions.ush](private/UE/project/Plugins/GameMaterials/Shaders/Materials/CustomCommonFunctions.ush) | 160 | 依赖 | c03e0368448d |
+| [EyeNPR.ush](private/UE/project/Plugins/GameMaterials/Shaders/Materials/EyeNPR.ush) | 483 | 6, 23, 38, 153, 215, 239, 270, 273, 343, 344 | 3524762ebbd0 |
+| [ParallaxMappingFormTexture.ush](private/UE/project/Plugins/GameMaterials/Shaders/ParallaxMapping/ParallaxMappingFormTexture.ush) | 145 | 依赖 | a3bca281faf9 |
+| [node-01.hlsl](private/Custom/node-01.hlsl) | 11 | 依赖 | 1fb514175cd4 |
+| [node-02.hlsl](private/Custom/node-02.hlsl) | 67 | 1, 3 | bd4774fa591a |
+
+## 为什么不直接覆盖整个引擎
+
+入口取 MaterialExpressionSubstrate.h → MaterialExpressionSubstrate.cpp 的 Compile 和 MaterialExpressionsToMIR.cpp 的 Build → MaterialCompiler / HLSLMaterialTranslator → Substrate.ush factory → SubstrateExport 写入 → Substrate.ush 读取 → SubstrateEvaluation 分发 → Deferred / Forward 与间接光消费者。逐一对齐输入顺序、默认值、向量宽度、basis、feature、读写字数及回退。private/history 只保留选定文件对应的差异，跨多个中间版本，不能作为连续补丁队列。
+
+[材质资源索引](assets.md) · [主页面](index.html)

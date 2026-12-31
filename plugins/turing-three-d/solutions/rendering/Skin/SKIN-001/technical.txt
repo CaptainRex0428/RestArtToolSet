@@ -1,0 +1,104 @@
+# 皮肤与脸部｜让手绘分界、直接镜面和真实投影各自可控
+
+**SDC-SKIN · UE 5.8.4 ToonSkin**　同一母材质覆盖脸和身体。首要验收项是脸部按贴图控制高光、身体保留随视角移动的 GGX、多灯时保留一条设计分界，外物阴影仍能落到身上。
+
+![皮肤管线](flow.svg)
+
+## 贴图与材质
+
+Role001 的脸与身体分别在 3、7，Role002 在 4、2。母材质 `M_Player_Skin_BSDF`。先查该 LOD 实际用到的 Section、材质父链和覆盖开关，之后查 [参数与实拍](parameters.md)。同一父级不能保证 UV、压缩或通道相同。
+
+|输入和单位|作用|调节顺序与风险|
+|---|---|---|
+|IsFace(T).G，0–1|方向法线混合与脸区覆盖，另以 0.5 分流镜面|看绿通道与 UV 岛。身体岛黑，脸区白。灰边要测降级 Mip|
+|CustomNormal(Tangent)，UV0|脸部 BC5 方向场|看脸左、右、额头与鼻翼，不要误接细节凹凸|
+|Normal、NormalIntansity|微表面细节，保留原键名|先用平坦法线，再核镜像 UV 和朝向|
+|Highlight.R，UV1|手绘镜面形状|只用展开的 UV1。先白、再黑、最后原贴图|
+|FaceSpecularIntensity|手绘强度|乘完会饱和，加大前先看原图红通道是否非零|
+|FaceSpecularViewStrength、FaceSpecularMaxUVOffset|有符号视差、UV 位移上限|先固定镜头，强度归零看是否漂移。母材质上限 0.01 UV|
+|Specular、Roughness|Specular 参与 F0，Roughness 控制 GGX 等响应|避免把身体 GGX 宽度解释成脸部笔触尺寸|
+|Curvature、DeepScatter、SkinScatterDistanceScale|曲率与散射控制|固定背光、看耳缘和下巴，分开测直射与透射|
+
+## 第一步 · 把方向图变成亮暗标签
+
+Custom 节点代码见 private/Custom。node-01 负责手绘 UV 偏移，node-02 解方向场，node-03 决定镜面路由，node-04 计算等效光。用内容核对节点，编号仅为本包的提取顺序。
+
+1. UV0 映到 texel 中心 p=saturate(uv)×尺寸−0.5，取 floor 及相邻四个 texel，边缘 clamp。每点先 UnpackNormalMap，再双线性混合和归一。对编码值先滤波再解码会得到不同的 Z。
+2. 贴图存右、上、前。按项目局部轴 −X、+Z、+Y 映到 (−nx,nz,ny)，再用 world-to-local 的转置转法线。顶点法线与场法线点积低于 −0.999 时经垂直中间法线分段混合，避免归零。
+3. 已单位化的 Up 去掉光的竖直分量。水平向量长度平方小于等于 1e−12 时用 Front。把单位水平向量与 Up 相加后归一化得 C。点积 faceWS·C 大于零时输出 +coverage，其余输出 −coverage。coverage 为绿通道钳制值。分界来自方向场符号，并没有自动翻转半张脸。误以为两侧镜像时，先看左右 UV 是否重合，再看符号、方向和几何阴影。
+4. FaceMainLightMask 用太阳 0 号方向。FaceDiffuseLightSide 用等效方向，无有效方向时置零。引擎端 SubstrateToonSkinFaceShadow.ush 负责打包、解包、标志及回退选择。GameMaterials 下 ToonSkinShadow.ush 的 ToonSkinFaceMainLightMask 供作者层调用。两个文件职责已经分离，不能把引擎全局依赖指回项目插件。
+
+## 第二步 · 多光源共享方向，逐灯算能量
+
+Base Pass 对每个像素使用 light grid 估计 RGB，对物体中心求统一发光方向。灯通道先过滤，局部光按半径、衰减、锥角处理，矩形灯取 Rect 辐照。方向光的倒距离为零。设 wᵢ 为未投影 RGB 的亮度，Lᵢ 是到灯的单位方向，rᵢ 为中心距，R 是对象半径。
+
+~~~text
+A = Σ(wᵢ Lᵢ)      B = Σ(wᵢ/rᵢ)
+B′ = min(B, |A|/max(5R,1e−4))
+H = A + (center−pixel) B′
+E = normalize(H) 当 |H| > max(1e−8, 1e−6 Y(centerRGB))，否则零
+~~~
+
+对象中心估算虚拟光源位置，限制其至少在五倍包围半径之外，避免鼻翼、脸颊各自抓不同方向。像素光格与中心遍历是两次不同的工作。核对 Forward Light Buffer 模式、通道、局部灯数量和网格覆盖。此处没有提前计算投影。后续只消费逐灯已有的 SurfaceShadow。
+
+**编码**　Profile 原值在无遮罩且无等效光时直通。高四位 0x9 表示旧遮罩，0xA 表示追加两个等效光字。低 16 位为半精度 Profile，16–26 位为 11 位绝对权重，27 位存负号。另一个方向字低 25 位为 Oct24+1，零代表缺失，25/26/27 位分别标亮、暗、前向。颜色用 RGB998E6。两个字的 27 位含义不同。检查 SubstrateExport 的可用 Payload 条件和后续读取步长。
+
+**逆光补光**　对第 i 盏灯，E 为共享方向，F 为脸前向，L 为本灯漫反射方向。令 P=E·L。早期只用 P，太阳在脑后时会连正面补光一起压暗。eaab8ee83b14 保留分界，只在背光半球逐步使用真实的脸前向。
+
+~~~text
+a = smoothstep(0,1,−F·E)
+W = saturate((lerp(P,F·L,a)+0.5)/2.25)
+亮侧响应 = W × saturate(SurfaceShadow)
+暗侧每灯能量 e = max(0, FaceShadowDiffuse × DiffuseScale × CommonMultiplier)
+T = Σe       Q = Σ[e × (1−clamp(P,−1,1))]
+暗侧 Resolve = min(T,Q)     按 RGB 分量取小
+~~~
+
+暗侧先从常规直接漫反射中拆出，不能又把该项累加一遍。方向相反的两盏灯，e 各为 1、P 分别为 +1 和 −1，正确解为 2；逐灯先取 min 再加只得 1。身体按原逐灯路径处理。实测对照为 [调整前](evidence/cases/01-face-1.png) 和 [恢复正面补光](evidence/cases/01-face-2.png)，Role001 灰棚 −177°。
+
+**适用范围和成本**　`r.ToonSkin.FaceIrradiance` 默认 1。需要 SM6、Substrate 材质缓冲、标准延迟路径、Complex 或 ComplexSpecial tile，以及可覆盖全灯的排列。排除不透明粗糙折射、分离次表面漫反射、实验 Unified Diffuse、Clustered 和混用 MegaLights 等情况。关闭时进入旧 wrap 响应，不能按同一公式断言。LightRendering.cpp 使用两个全尺寸 PF_FloatRGBA 目标，含清零和一次合成。按 16 字节/像素，1920×1080 约 31.64 MiB，3840×2160 约 126.56 MiB。分配按实际 Extent，未计对齐、别名、其它目标和带宽。未测 GPU 毫秒。
+
+## 第三步 · 用手绘镜面分配直接光
+
+相机前向取负，投影到脸部右、上轴。偏移向量为投影 × 0.03 × ViewStrength / max(V·Front,0.3)。按长度限制至 max(0,min(MaxUVOffset,0.01))，翻转 Y 后加到 UV1 并钳制。此处右轴为局部 +X，方向场解码使用 −X，迁移时不可误合并。
+
+~~~text
+Region = IsFace.G > 0.5 ? saturate(Highlight.R × FaceSpecularIntensity) : −1
+W = saturate(Region) × (旧格式有 coverage ? saturate(coverage) : 1)
+f = saturate(F0)          R = W × f / (f + 0.04 × (1−f))
+V = saturate(SurfaceShadow)
+T = min(V, smoothstep(0.47,0.53,ToonSkinNoL))
+Vface = FaceMainLightMask > 0 ? V : 0
+Vs = max(clamp(lerp(T,Vface,abs(FaceMainLightMask)),0,V),min(V,0.15))
+直接手绘镜面 = R × ProjectedNoL × Vs / π × FalloffColor
+保留的直接漫反射 = 脸身混合后的直接漫反射 × (1−R)
+~~~
+
+先解包再判断负号。−1 走身体 GGX，0 仍是脸部手绘模式的空形状。旧打包浮点的 tag 0xc3800001、mask 0xff800003，强度 11 位、覆盖 10 位。以原始浮点小于零作唯一判断会误处理旧格式。F0=0.04、W=1 时 R≈0.5102，直接漫反射剩约 0.4898。F0=0 或 V=0 时手绘直接镜面为零。暗部下限 0.15 被真实可见性限制，不应穿透完全遮挡。
+
+身体 GGX 使用安全粗糙度、D_GGX、Smith 联合可见性、Schlick Fresnel、能量保留和多次散射修正。脸部手绘分支没有再叠一层直接 GGX。环境反射、太阳漫反射、SSS、透射和 GT7 后处理仍能让脸发亮。该分配约束直接光，不证明整张图或任意多灯视角物理守恒。历史 [局部积分测试](data/energy.json) 覆盖 100000 方向样例、252 组半球各 2048 方向，限定当时的片段和外部输入。
+
+## 复盘 · 为什么同一母材质一张脸没有笔触
+
+固定贴图尺寸、强度、F0、MI、LOD 和相机。用三角 UV 面积 0.5 × |det(uv1−uv0,uv2−uv0)| 检查第 2 套 UV 内每个三角形，此处下标指三角形顶点。历史 Role001 有退化问题。对照模型能亮只能证明那套输入有效。比较原图、黑图和恢复原图。先看仅镜面 HDR 的响应，再看全光 8 位显示的同一区域。不能靠永久切 UV0 或全脸抬强度处理。
+
+12 月 3 日灰棚 600²、FOV 24、固定 EV 8 的 48 个历史案例中，默认强度下眼下和唇部亮度差 p99 分别是 face1 的 1.35、1.79 与 Role001 的 0.72、0.72。强度 2 时分别为 9.53、15.38 与 1.74、3.29。掩码只覆盖当时的笔触响应，不能推广到整张脸或替鼻尖下唯一结论。[自然光与差分](evidence/strokes/comparison-visible.png) · [分区读数](data/strokes.json)
+
+## 复盘 · 钟楼 97° 发白仍在验证
+
+固定曝光，先分离主光漫反射、镜面、透射，再对比 SceneColor、泛光与最终显示。首版只按角度压亮面会让多灯下的脸变平。工作区试验只对主光亮侧上限生效。Sun 取太阳到地照度亮度乘漫反射缩放，Total 为等效 RGB 亮度。两者皆正时 f=saturate((Total−Sun)/Sun)，否则 f=1。
+
+~~~text
+h² = |F.xy|² |L.xy|²
+c = dot(F.xy,L.xy)/sqrt(max(h²,1e−6))
+limit = saturate(max(c+0.5,f)/1.5)
+W′ = lerp(W,min(W,limit),0.75 × smoothstep(0,0.25,h²))
+~~~
+
+相机近乎俯视不能替代这里的光线竖直退化条件。无主光缩放或无亮侧标记时返回 W。试验不改变 SDF 标签。Role001 半身脸颊的太阳漫反射线性 Y 从 3.0000 降到 1.6230，降幅约 45.9%。近景保留泛光的 8 位显示 Y 从 251.37 到 246.29，仍有发白。两个镜头、两个量纲，不能混写为“脸暗了 46%”。两角色灰棚 48 个光位在共同覆盖的像素中最大直接光差为 0。个别光位有最多 3 个覆盖变化和 6 个方向变化，不能写成逐像素完全一致。
+
+[钟楼前](evidence/cases/03-sun-1.png) · [钟楼后](evidence/cases/03-sun-2.png) · [同角度两个镜头](data/final-bell.json) · [灰棚记录](data/protected-gray.json)
+
+日常复现先用 HEAD。需要复核角度限制时只在隔离副本使用 private/experiments/sun 中的文件，撤销则恢复同包 engine 中的原文件。不要把改全局曝光当成角色侧修复。[阴影专题](shadow.md) 说明如何隔离多重投影。
+
+[渲染目标、特性与验收](profile.md) · [方案编号](solution.json)

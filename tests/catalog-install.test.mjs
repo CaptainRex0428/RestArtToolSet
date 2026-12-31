@@ -152,7 +152,7 @@ test('MCP and CLI only see the assigned project and only expose three operations
   const calls=[{method:'initialize'},{method:'tools/list'},...([a,b,{...b,root:a.root}].map(args=>({method:'tools/call',params:{name:'catalog_status',arguments:args}})))]
   const out=command('mcp',calls.map((r,i)=>JSON.stringify({...r,id:i+1,jsonrpc:'2.0'})).join('\n')+'\n')
     .trim().split('\n').map(s=>JSON.parse(s).result)
-  assert.equal(out[0].serverInfo.version,'0.3.0')
+  assert.equal(out[0].serverInfo.version,'0.3.1')
   assert.match(out[0].instructions,/turing_search.*sync_git_refresh.*entryId/)
   assert.ok(out[1].tools[0].annotations.readOnlyHint)
   assert.equal(out[1].tools[0].inputSchema.properties.handoff.properties.knowledgeRequested.const,true)
@@ -519,13 +519,13 @@ test('bundle aborts if a project changes during staging',async t=>{
   assert(!fs.existsSync(toolFile))
   assert.equal(receipts().revision,0)
 })
-test('one page ticket covers 14 saved packages across three roots with empty items, including all nine business packs',async t=>{
+test('one page ticket covers 15 saved packages across three roots with empty items, including all nine business packs',async t=>{
   const {a,b,market,dir}=await setup(t)
   const third=join(dir,'three')
   fs.mkdirSync(third)
   const roots=[a.root,b.root,canonical(third)]
   const packages=packageIds.filter(id=>id!=='turing-manager')
-  assert.equal(packages.length,14)
+  assert.equal(packages.length,15)
   const listing=join(market,'.agents/plugins/marketplace.json')
   const doc=JSON.parse(fs.readFileSync(listing,'utf8'))
   for(const name of featurePackages.filter(id=>![pluginId,otherPack].includes(id))){

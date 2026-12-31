@@ -1,6 +1,6 @@
 ---
 name: turing-mcp
-description: "在已授权项目中，开始任务前用 Turing MCP 检索技能、智能体、内置方案、工具、经验和知识库资料。协调 Keeper 整理指定决策的定稿，按明确请求预览入库、核对 Sync 逐条回执。也可检查资产重复、预览蒸馏、工具收录、能力变更和项目安装。按单条授权自动发布知识、技能和独立方案。"
+description: "在已授权项目中，开始任务前用 Turing MCP 检索技能、智能体、内置方案、工具、经验和知识库资料。协调 Keeper 整理指定决策的定稿，按明确请求预览入库、核对 Sync 逐条回执。也可检查资产重复、预览蒸馏、工具收录、能力变更和项目安装。按单条授权自动发布知识、技能和独立方案。需要分享独立插件 ZIP 时配合 Turing Export 选取和打包。"
 ---
 
 # Turing MCP
@@ -14,6 +14,10 @@ Keeper 辅助决策，整理结论和必要依据。默认不收录聊天、原�
 - `turing_capabilities {}` reports installation only. Missing tools need a separate installation from RestArtToolSet. A missing package never authorizes installation. Offer a plan only on an explicit install request. Installing does not authorize or enable a project.
 - Except for default search on an unambiguous project path, select one stable local `projectId` and one exact absolute `root` authorized by the user for the current task. Do not guess from a shared path. Use `turing_capabilities` with both fields when checking access. A restricted project may grant a single task without granting the capabilities report.
 - Respect all denials, missing bindings and pauses. Never try another project ID, a legacy plugin, source tree, alternate host, direct registry read or network transport to evade a restriction. Do not make environment changes or copy credentials. For a multi-root project, contributions and asset operations need explicit permission to cover all roots before passing `allRoots=true`. Searches and knowledge drafts always stay on one root.
+
+## 选择技能、智能体并导出独立插件
+
+用户明确要求打包 ZIP 或更新分享包时，在当前获准项目用 Turing Export 的 `export_list` 匹配完整 key，`export_preview` 核对范围、额外依赖和目标路径。用户批准具体内容后才交给 `export_apply` 本地生成。保留方案供下次更新。不能替换为插件库发布、私有交换或直接复制缓存。不自动安装或上传。
 
 ## Choose the narrowest task
 

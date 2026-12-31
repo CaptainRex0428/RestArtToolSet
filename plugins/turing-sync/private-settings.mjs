@@ -12,7 +12,7 @@ import {privateHome,readRegistry,assigned,knownTool,isStrict,packageIds,packageN
 const packages=new Set(JSON.parse(fs.readFileSync(new URL('./catalog.json',import.meta.url),'utf8')).categories.flatMap(c=>c.items).filter(i=>i.status!=='entry').map(i=>i.id))
 packages.add('game-dev') // Read old selections, never grant Gamer from them.
 for(const id of packageIds)packages.add(id)
-const grants=['keeper','sync','knowledge','recovery','contribution','mcp','assets','packs','install','distill','catalog']
+const grants=['keeper','sync','knowledge','recovery','contribution','mcp','assets','packs','install','distill','catalog','export']
 const empty=()=>({schema:1,revision:0,generation:0,switches:{preferences:true,projects:false,knowledge:false},
   preferences:{theme:'system',language:'zh',packages:[],items:[]},target:null,projects:[],
   protectedRoots:[],ambiguousRoots:[],hidden:[],skipped:[],unmanaged:[],retired:[],tombstones:[],base:{schema:1,version:0,preferences:null,projects:[],tombstones:[]},
@@ -179,7 +179,7 @@ async function local(s,o,newId){
       invalidate(p)
       p.grants=list(o.grants,g=>grants.includes(g))
       if(savedPolicy&&['distill','catalog'].every(k=>prior.includes(k)===p.grants.includes(k)))p.structurePolicy=savedPolicy
-      for(const grant of p.grants.filter(g=>['keeper','sync','mcp','distill','catalog'].includes(g)))
+      for(const grant of p.grants.filter(g=>['keeper','sync','mcp','distill','catalog','export'].includes(g)))
         valid(assigned(p,grant),'PACKAGE_NOT_ASSIGNED')
       valid(!p.grants.includes('packs')||featurePackages.some(k=>packSelection(p,k).items.length),'PACKAGE_NOT_ASSIGNED')
       if(p.grants.includes('packs'))p.approvedSkills=approvalSnapshot(p)

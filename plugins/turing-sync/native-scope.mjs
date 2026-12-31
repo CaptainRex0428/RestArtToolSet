@@ -11,7 +11,7 @@ import {withRegistryLock,saveScope} from './private-settings.mjs'
 import {inside,hash,canonical} from './scan.mjs'
 
 const featureIds=featurePackages.map(id=>id.slice(7))
-const extras=['distill','catalog',...featureIds]
+const extras=['distill','catalog','export',...featureIds]
 const packages=['keeper','sync','mcp',...extras]
 const noFlags=()=>({keeper:null,sync:null,mcp:null})
 const targetId=k=>'turing-'+k+'@restart-toolset'

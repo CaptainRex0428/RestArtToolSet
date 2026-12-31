@@ -52,6 +52,13 @@
           "status": "available",
           "description": "整理工具来源、版本、许可和配套关系",
           "icon": "🧰"
+        },
+        {
+          "id": "turing-export",
+          "name": "Export",
+          "status": "available",
+          "description": "将选定的技能和智能体打包为独立插件",
+          "icon": "📦"
         }
       ]
     },

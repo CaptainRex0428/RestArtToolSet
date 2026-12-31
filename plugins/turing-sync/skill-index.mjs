@@ -195,7 +195,7 @@ export function findSkills(o){
     if((pluginId&&row.id!==pluginId)||!packageIds.includes(row.id))continue
     const role=row.id.slice(7)
     const names=featurePackages.includes(row.id)&&project.grants.includes('packs')?approvedItems(project,row.id).filter(k=>row.features?.active.includes(k)):[]
-    const base=['sync','keeper','mcp','distill','catalog'].includes(role)&&project.grants.includes(role)&&assigned(project,role)
+    const base=['sync','keeper','mcp','distill','catalog','export'].includes(role)&&project.grants.includes(role)&&assigned(project,role)
     if((!base&&!names.length)||!projectEnabled(row,root,projectId,state))continue
     const pin=[...state.preferences.items,...project.items].filter(x=>x.startsWith('version:'+row.id+'@')).at(-1)?.split('@')[1]
     if(pin&&pin!=='market'&&pin!==row.version)continue

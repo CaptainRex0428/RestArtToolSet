@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "pluginId": "turing-export",
+  "version": "0.1.0",
+  "skills": [
+    {
+      "skillId": "turing-export",
+      "entry": "SKILL.md",
+      "description": "按用户点名或用途选择已授权的 Skills 和 Agents，跨功能包打包成独立的 Codex 插件 ZIP。检查依赖、角色、脚本、链接和隐私，复用本地方案更新分享包。",
+      "fingerprint": "1b03fcd633638f5ddb0c41d7be3dda0209bf4928e48e805f5c5d96effa793247",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1846,
+          "sha256": "a3f98b649774249b122f0f08031f13eae2aa7d4993c983a2b67df4934eba902a",
+          "links": []
+        }
+      ]
+    }
+  ],
+  "mcp": {
+    "server": "turing_export",
+    "entry": "./export.mjs",
+    "fingerprint": "58defc0a6f47c65dc3941a7fb6b5b843d644ddcf084f6ab192ba0b9c63805b09",
+    "operations": [
+      {
+        "id": "export_apply",
+        "purpose": "用户确认完整范围后，原样传入预览的 input 和确认字段。在项目内另存独立插件 ZIP 和更新方案，不覆盖、不上传。",
+        "fingerprint": "3956b1774c544cb93b2c68deab4b56bde1f5c312b0f1f0639b11302eed9612f2"
+      },
+      {
+        "id": "export_list",
+        "purpose": "列出本项目可以打包的已发布技能与当前角色。按完整 key 选取，不返回正文。传 plans=true 列出本项目保存的打包方案名称和版本。",
+        "fingerprint": "5a8d7ef1b535f57b1f75c3dcaadd87f60144fc9944c8a4957fdabc65742dd4c0"
+      },
+      {
+        "id": "export_preview",
+        "purpose": "只读生成分享清单，核对自动附带的依赖、引用、敏感信息和保存位置。新方案请传 displayName 和 select，或用 previousVersion 复用旧方案。",
+        "fingerprint": "59df4526de1714bde5cac198826942bdadc28bb736e91056e13987460ad086b9"
+      }
+    ]
+  }
+}

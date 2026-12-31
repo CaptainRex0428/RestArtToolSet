@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto'
 import {text,packageMeta} from './installed.mjs'
 const valid=v=>{if(!v)throw Error('INVALID_MCP_INDEX')}
 const sha=s=>createHash('sha256').update(s).digest('hex')
-export const hosts=['turing-keeper','turing-sync','turing-manager','turing-mcp','turing-distill','turing-catalog']
+export const hosts=['turing-keeper','turing-sync','turing-manager','turing-mcp','turing-distill','turing-catalog','turing-export']
 export function serverInfo(dir,id){
   valid(hosts.includes(id))
   const {version}=packageMeta(dir,id),server=id.replace('-','_'),entry='./'+id.slice(7)+'.mjs'

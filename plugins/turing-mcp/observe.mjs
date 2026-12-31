@@ -69,7 +69,7 @@ function acquire(lock){
 function observe(e){
  if(e?.hook_event_name!=='PostToolUse'||e.hook_active===true||!local(e.cwd)||!Object.hasOwn(e,'tool_response')||
   ![e.tool_use_id,e.turn_id].every(id=>typeof id==='string'&&id.length>0&&id.length<=256))return
- const rpc=typeof e.tool_name==='string'&&e.tool_name.match(/^mcp__turing_(mcp|sync|distill|catalog|keeper)__([a-z_]{2,64})$/)
+ const rpc=typeof e.tool_name==='string'&&e.tool_name.match(/^mcp__turing_(mcp|sync|distill|catalog|keeper|export)__([a-z_]{2,64})$/)
  const candidate=rpc?null:target(e)
  if(!candidate&&!rpc||rpc&&/(?:_search|_skill_find|_query)$/.test(rpc[2]))return
  if(!fs.existsSync(path.join(privateHome(),'usage-optin.json')))return

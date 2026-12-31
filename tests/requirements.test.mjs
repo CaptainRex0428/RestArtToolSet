@@ -45,7 +45,7 @@ function setup(t) {
 
 test('installed packages and stable direction IDs share eight scenarios without advertising future packages',()=>{
   const listed=json(path.join(root,'.agents/plugins/marketplace.json')).plugins.map(x=>x.name).sort()
-  assert.equal(packageIds.length,15)
+  assert.equal(packageIds.length,16)
   assert.equal(featurePackages.length,9)
   assert.ok(featurePackages.includes('turing-gamer'))
   assert.equal(new Set(listed).size,listed.length)
@@ -55,8 +55,8 @@ test('installed packages and stable direction IDs share eight scenarios without 
   assert.equal(data.schema,1)
   assert.deepEqual(data.categories.map(c=>c.name),catalog.scenarios)
   const items=data.categories.flatMap(c=>c.items)
-  assert.equal(new Set(items.map(i=>i.id)).size,40)
-  assert.equal(items.length,40)
+  assert.equal(new Set(items.map(i=>i.id)).size,41)
+  assert.equal(items.length,41)
   const directions=items.filter(i=>i.pluginId)
   assert.equal(directions.length,33)
   assert.equal(directions.filter(i=>i.status==='pending').length,28)
@@ -70,7 +70,7 @@ test('installed packages and stable direction IDs share eight scenarios without 
   assert.deepEqual(items.filter(i=>i.status==='entry').map(i=>i.name),['AI Hub'])
   assert.ok(items.every(i=>i.name && i.description && Object.keys(i).sort().join(',')===(i.pluginId?'description,icon,id,name,pluginId,status':'description,icon,id,name,status')))
   const tree=items.map(item=>item.icon+' '+item.name+'='+item.description).join('；')
-  assert.equal(hash(tree),'4ed72d27c08b5dcc409779d56b2ae3dcbe87edf6714f5163169fba727821d752')
+  assert.equal(hash(tree),'2fb2127d70b45da93bb98cee6baa028580179ffcd0a66d9b26de2775500f155d')
   const readme=fs.readFileSync(path.join(root,'README.md'),'utf8')
   for (const group of data.categories) {
     const projection=group.items.map(item=>item.icon+' '+item.name+' · '+item.description).join('<br>')

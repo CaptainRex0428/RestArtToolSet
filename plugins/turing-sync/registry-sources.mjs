@@ -1,5 +1,5 @@
 // Do not run tools/list from installed packages. The build checks that the
-// registered schema digests still match the six source-controlled MCP servers.
+// registered schema digests still match the source-controlled MCP servers.
 import path from 'node:path'
 import {canonical,check} from './scan.mjs'
 import {featureInventory} from './pack-state.mjs'
@@ -15,6 +15,7 @@ function allowed(p,service,id){
   const key=id==='turing_agent_resolve'?'turing_skill_find':id
   const prefix=service==='mcp'?'turing_':service+'_'
   if(!key.startsWith(prefix)||!knownTool(key)||!has(service,key.slice(prefix.length)))return false
+  if(service==='export')return grant('packs')
   if(id==='turing_agent_resolve')return grant('packs')&&has('sync','skill_find')
   if(id.startsWith('turing_')){
     const name=id.slice(7)

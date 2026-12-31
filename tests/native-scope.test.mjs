@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {run} from '../plugins/turing-sync/sync.mjs'
 import {canonical} from '../plugins/turing-sync/scan.mjs'
-import {projectEnabled,withinProject,readRegistry} from '../plugins/turing-sync/project-policy.mjs'
+import {projectEnabled,projectScope,withinProject,readRegistry} from '../plugins/turing-sync/project-policy.mjs'
 import {keeper} from '../plugins/turing-keeper/core.mjs'
 
 const plugins=['keeper','sync']
@@ -287,9 +287,32 @@ test('project config requires two valid roots at preview and apply, rollback rem
   await accept(rollback(a))
 })
 
+test('Export needs a current project, explicit grant and matching operation even in legacy mode',async t=>{
+  const {a,b}=fixture(t)
+  const scope=(op,root=a,projectId='A')=>projectScope(root,projectId,'export',undefined,op)
+  assert.throws(()=>scope('list'),/PROJECT_NOT_AUTHORIZED/)
+  await save(link('A',a))
+  await assert.rejects(save(authorize('A','export')),/PACKAGE_NOT_ASSIGNED/)
+  await save({action:'assign',projectId:'A',packages:[],items:['mcp:export_list']})
+  assert.throws(()=>scope('list'),/PROJECT_NOT_AUTHORIZED/)
+  await save(authorize('A','export'))
+  assert.equal(scope('list').managed,true)
+  assert.throws(()=>scope('list',b),/PROJECT_NOT_AUTHORIZED/)
+  assert.throws(()=>scope('list',a,'B'),/PROJECT_NOT_AUTHORIZED/)
+  assert.throws(()=>scope('preview'),/PACKAGE_NOT_ASSIGNED/)
+  assert.throws(()=>scope('apply'),/PACKAGE_NOT_ASSIGNED/)
+  await save({action:'assign',projectId:'A',packages:['turing-export'],items:['exclude:export_apply']})
+  assert.throws(()=>scope('list'),/PROJECT_NOT_AUTHORIZED/)
+  await save(authorize('A','export'))
+  assert.equal(scope('preview').managed,true)
+  assert.throws(()=>scope('apply'),/PACKAGE_NOT_ASSIGNED/)
+  await save(authorize('A'))
+  assert.throws(()=>scope('preview'),/PROJECT_NOT_AUTHORIZED/)
+})
+
 test('optional package flags honor local grants, preserve unrelated data and roll back successive edits',async t=>{
   const {a,cfg,file}=fixture(t)
-  const program=userToml+config('distill','catalog','three-d','gamer')
+  const program=userToml+config('distill','catalog','export','three-d','gamer')
   fs.writeFileSync(cfg,program)
   const previous=fake+config('catalog')
   fs.mkdirSync(path.dirname(file),{recursive:true})
@@ -305,22 +328,24 @@ test('optional package flags honor local grants, preserve unrelated data and rol
   fs.appendFileSync(file,'# manual edit')
   assert.equal(projectEnabled(ready,a,'A'),false)
   fs.writeFileSync(file,baseline)
+  assert.equal(first.after.export,false)
   assert.equal(first.after.catalog,false)
   assert.equal(first.after.distill,false)
   assert.equal(read(cfg),program)
   assert.ok(!read(file).includes('turing-writing'))
-  await save({action:'assign',projectId:'A',packages:['turing-sync','web','turing-distill'],items:[]})
-  await save(authorize('A','distill'))
+  await save({action:'assign',projectId:'A',packages:['turing-sync','web','turing-distill','turing-export'],items:[]})
+  await save(authorize('A','distill','export'))
   const next=await accept(project(a))
   assert.equal(next.after['three-d'],false)
   assert.equal(projectEnabled(ready,a,'A'),false)
   assert.equal(next.after.web,undefined)
   assert.equal(next.after.development,undefined)
+  assert.equal(next.after.export,true)
   assert.equal(next.after.distill,true)
   await accept(rollback(a))
   assert.equal(read(file),previous)
   await accept(off)
-  assert.deepEqual(readRegistry().nativeDefaults.disabled,['turing-keeper','turing-sync','turing-distill','turing-catalog','turing-three-d','turing-gamer'])
+  assert.deepEqual(readRegistry().nativeDefaults.disabled,['turing-keeper','turing-sync','turing-distill','turing-catalog','turing-export','turing-three-d','turing-gamer'])
   await accept(restore)
   assert.equal(read(cfg),program)
 })

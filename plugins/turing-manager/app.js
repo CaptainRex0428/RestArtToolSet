@@ -61,7 +61,7 @@ const errors={
  DAV_CONFLICT:'远端索引已变化，或服务未提供强 ETag。请先核对服务和最新索引。',
  DAV_FORMAT:'远端文件不是有效的知识库索引。请核对地址，不要覆盖原文件。',
  PINNED:'有工程指定了插件版本。请先核对工程分配。',RECOVERY:'上次更新未完成。请保留 CODEX_HOME 中的 .restart-toolset-update 目录，核对文件后再操作。',NETWORK:'暂时无法访问 GitHub。请检查网络和代理。',TIMEOUT:'操作超时。请先核对当前版本。',ROOTS_REQUIRED:'请先在「工具与开发目录」核对并设置两处有效目录。',ASSET_UNSAFE:'请使用不含凭据或参数的来源。安装与验证只填写文字说明。',ASSET_INVALID_PATH:'工具路径从 ${TOOLS_ROOT}/ 开始，工程路径从 ${DEV_ROOT}/ 开始。请用正斜杠。',ASSET_INVALID_INPUT:'请检查编号、类别、版本和必填项。',ASSET_DUPLICATE_ID:'该编号已经登记。',ASSET_DUPLICATE_LOCATION:'该逻辑路径已经登记。',ASSET_DUPLICATE_SOURCE:'同名同来源的资产已登记，请直接引用。',ASSET_UNAVAILABLE:'资产或授权已变化，请重新打开登记页。',ASSET_ALREADY_ATTACHED:'该工程已引用这项资产。',SYNC:'请在「插件管理」安装或启用 Sync。',BUSY:'请等本机当前操作结束后重试。',INPUT:'请重新选择要操作的项目。',STALE:'配置或操作范围已变化，请重新核对。',SOURCE:'市场来源或缓存不匹配。请在 Codex 核对来源和版本。',CLI:'未找到 Codex 命令。可回到插件目录点「＋」安装。',ACCESS:'当前权限或配置不允许这项操作，请先核对授权和配置冲突。'}
-const pluginNames={'turing-mcp':'Turing MCP','turing-keeper':'Keeper','turing-sync':'Sync','turing-manager':'Manager','turing-distill':'Distill','turing-catalog':'Catalog','turing-design':'Design','turing-three-d':'3D','turing-gamer':'Gamer','turing-development':'Development','turing-media':'Media','turing-education':'Education','turing-operations':'Operations','turing-sales':'Sales','turing-career':'Career'}
+const pluginNames={'turing-mcp':'Turing MCP','turing-keeper':'Keeper','turing-sync':'Sync','turing-manager':'Manager','turing-distill':'Distill','turing-catalog':'Catalog','turing-export':'Export','turing-design':'Design','turing-three-d':'3D','turing-gamer':'Gamer','turing-development':'Development','turing-media':'Media','turing-education':'Education','turing-operations':'Operations','turing-sales':'Sales','turing-career':'Career'}
 const titles={launch:'核对启动会话设置',usage:'核对本机观察范围',knowledge:'核对知识库设置',register:'登记到本机',attach:'为此工程添加引用',detach:'解除此工程的引用',strict:'更改未授权工程的处理方式',project:'写入当前目录的插件开关',rollback:'回退当前目录的插件开关',defaultOff:'默认关闭用户层的受管插件',restoreDefaults:'恢复用户级插件开关',install:'安装所选插件',updateAll:'更新全部已装插件',newPlugin:'安装新插件',policy:'核对本机更新设置',add:'添加 RestArtToolSet 市场'}
 const status={ready:'已启用',disabled:'已关闭',missing:'未安装',unverified:'待核对'}
 const reason={SCOPE_OVERLAP:'多个工程共用或嵌套此目录，无法单独写入。',SCOPE_TOML_CONFLICT:'Codex 原生开关配置有冲突，请核对 config.toml 中的插件设置。项目关联和授权单独管理。',SCOPE_DRIFT:'范围设置已变化，请先核对手动修改。',SCOPE_UNSAFE_PATH:'目录或配置文件不符合安全要求。',SCOPE_NOT_INSTALLED:'请先安装并启用 Manager、Keeper 和 Sync。',SCOPE_STRICT_REQUIRED:'请先启用严格模式。'}
@@ -90,7 +90,7 @@ const pluginLabel=id=>Object.hasOwn(pluginNames,id)?pluginNames[id]:id
 // Every market package has the same top-level install affordance.  Feature
 // bundles still need project assignment before their skills can be used, but
 // that is a separate permission from installing the bundle itself.
-const localInstall=id=>['turing-keeper','turing-mcp','turing-sync','turing-distill','turing-catalog',
+const localInstall=id=>['turing-keeper','turing-mcp','turing-sync','turing-distill','turing-catalog','turing-export',
   'turing-design','turing-three-d','turing-gamer','turing-development','turing-media','turing-education',
   'turing-operations','turing-sales','turing-career'].includes(id)
 const featurePack=id=>info?.packs?.find(k=>k.id===id&&k.feature)
@@ -98,7 +98,7 @@ const flags=v=>Object.keys(v).map(k=>pluginLabel('turing-'+k)+' · '+flag(v[k]))
 function inventory(){
  const text={verified:'已识别 Git 市场 · main',absent:'未找到市场',unknown:'需核对市场来源与版本'}
  const features=(info.packs||[]).filter(k=>k.feature).map(k=>info.rows.find(r=>r.id===k.id)).filter(Boolean)
- const cards=info.rows.filter(r=>!featurePack(r.id)).map(r=>'<article class="card"><div class="between"><h2>'+esc(pluginLabel(r.id))+'</h2>'+chip(status[r.status],r.status==='ready'?'good':'warn')+'</div><small>'+esc(r.version?'市场版本 '+r.version:'本版本无法核验')+'</small><p>'+({'turing-mcp':'在授权范围内统一查找资料、核对变更，仍需安装并启用目标插件。','turing-keeper':'在已授权目录里记录经验、核对设计依据。','turing-sync':'管理分配、原生范围、私有设置与恢复。','turing-distill':'从已授权项目的配置中提炼可复用的方法和经验。','turing-catalog':'记录工具的来源、用途和版本，按业务功能包复用。','turing-manager':'本机管理面板，可单独使用。'}[r.id]||'已在市场登记的插件。')+'</p>'+
+ const cards=info.rows.filter(r=>!featurePack(r.id)).map(r=>'<article class="card"><div class="between"><h2>'+esc(pluginLabel(r.id))+'</h2>'+chip(status[r.status],r.status==='ready'?'good':'warn')+'</div><small>'+esc(r.version?'市场版本 '+r.version:'本版本无法核验')+'</small><p>'+({'turing-mcp':'在授权范围内统一查找资料、核对变更，仍需安装并启用目标插件。','turing-keeper':'在已授权目录里记录经验、核对设计依据。','turing-sync':'管理分配、原生范围、私有设置与恢复。','turing-distill':'从已授权项目的配置中提炼可复用的方法和经验。','turing-catalog':'记录工具的来源、用途和版本，按业务功能包复用。','turing-export':'按选择打包技能与智能体，生成独立插件 ZIP，保留原文件。','turing-manager':'本机管理面板，可单独使用。'}[r.id]||'已在市场登记的插件。')+'</p>'+
   (r.status==='missing'&&localInstall(r.id)?'<label><input type="checkbox" name="install" value="'+r.id+'"> 选装 '+pluginNames[r.id]+'</label>':'')+'</article>').join('')
  const bundles=features.length?'<details open class="panel"><summary>业务功能包 · '+features.length+'</summary><p>先选择项目，再查看插件版本、配套工具和安装范围。已安装的功能包也可以补齐工具或回退引用。</p><div class="grid">'+features.map(r=>{
   const pack=featurePack(r.id)

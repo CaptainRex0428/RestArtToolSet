@@ -11,7 +11,7 @@ import {readRegistry,projectEnabled,assigned,packageName,skillIds,featurePackage
 const idFor=key=>createHash('sha256').update(key).digest('hex').slice(0,24)
 const clean=s=>typeof s==='string'&&s.length>0&&s.length<=200&&!/[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\\/:]|(?:sk-|gh[pousr]_|github_pat_|AKIA|ASIA)[\w-]{8,}|(?:password|secret|token|key)\s*[:=]/i.test(s)
 const types=['plugin','skill','tool','agent','solution','mcp','hook','data','script','template']
-const grants={keeper:'Keeper',sync:'Sync',mcp:'MCP',knowledge:'知识',assets:'资产引用',contribution:'贡献',recovery:'恢复',packs:'功能包',distill:'项目蒸馏',catalog:'工具收纳',install:'组合安装'}
+const grants={keeper:'Keeper',sync:'Sync',mcp:'MCP',knowledge:'知识',assets:'资产引用',contribution:'贡献',recovery:'恢复',packs:'功能包',distill:'项目蒸馏',catalog:'工具收纳',export:'打包独立插件',install:'组合安装'}
 const projectKey=p=>'managed:'+p.projectId
 const linked=p=>p.linked&&p.roots.length>0
 const indexAllowed=p=>linked(p)&&p.grants.includes('sync')&&!p.items.includes('exclude:sync_status')&&

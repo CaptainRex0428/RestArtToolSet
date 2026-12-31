@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "skills": [
     {
       "skillId": "turing-sync",
@@ -275,7 +275,7 @@
   "mcp": {
     "server": "turing_sync",
     "entry": "./sync.mjs",
-    "fingerprint": "6eb1d24cbe902d3c03dfb1aa2c7d8536175bd05c4643c04f23246a29437d536e",
+    "fingerprint": "dbca817ee1bb9bf1beb9e4233d72bc7787b59abcf11e0323b5f2cb9a8a3ca67c",
     "operations": [
       {
         "id": "sync_apply",
@@ -410,17 +410,17 @@
       {
         "id": "sync_recovery_apply",
         "purpose": "仅在本机记录已批准的恢复计划，不安装、不重新映射。",
-        "fingerprint": "48d203832dd966782d947a67f230ecd44a3abc4fa00ab6b8279de814a2305e62"
+        "fingerprint": "f877c0563ce82050ea0210385b9e75d68c69082f5610f2cc1b864c4062c58cea"
       },
       {
         "id": "sync_recovery_preview",
         "purpose": "仅预览本机恢复计划。",
-        "fingerprint": "fad5223a3a99bcfefea332aa6906f6540099ec858d1679310b974552beaa3250"
+        "fingerprint": "162cf8a02ae6d42d49aacb792a1d53d273a8aa947786d5831d2102db108a895f"
       },
       {
         "id": "sync_recovery_status",
         "purpose": "核对缺失的依赖和项目映射，不执行安装程序。",
-        "fingerprint": "d12b3d9e31bdff364fa5d7745cd1d4c16fb31061ed99ba3446726578bdc3893c"
+        "fingerprint": "d9ac4f32df2bea990046b23d2f1d5a15eb1fdedd77f223852307f1416a926d6d"
       },
       {
         "id": "sync_requirements_status",
@@ -460,7 +460,7 @@
       {
         "id": "sync_skill_find",
         "purpose": "查已授权的技能引用。设 mode=solutions 查内置方案，指定 pluginId 和 solutionId 读一套正文。",
-        "fingerprint": "51b80e12e45c107f41f4efb7147004a85a27fdd7a7c06590f8e7bd3e79ed97ad"
+        "fingerprint": "ce6f9976a3e5d7a2aa5f7d8337bd4ce6e05e26cd4de784db7fb42e63cbcc4bb3"
       },
       {
         "id": "sync_status",

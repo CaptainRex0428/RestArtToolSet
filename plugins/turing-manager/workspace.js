@@ -5,6 +5,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   sync_skill_find:'Sync · 查找技能',turing_skill_find:'MCP · 查找技能',
   turing_distill_preview:'MCP · 查看能力提炼方案',turing_catalog_preview:'MCP · 核对工具收录方案',turing_install_preview:'MCP · 查看安装方案',turing_pack_resolve:'MCP · 核对继承规则',
   distill_status:'Distill · 查看能力来源',distill_inspect:'Distill · 检查项目配置',distill_search:'Distill · 查找经验',distill_preview:'Distill · 查看整理方案',distill_apply:'Distill · 应用整理方案',
+  export_list:'Export · 列出可选技能与智能体',export_preview:'Export · 核对打包内容',export_apply:'Export · 生成本地 ZIP',
   catalog_status:'Catalog · 查看工具',catalog_preview:'Catalog · 查看收录方案',catalog_apply:'Catalog · 保存收录结果',
   sync_pack_resolve:'Sync · 核对继承规则',sync_contribution_status:'Sync · 查看本机提案',sync_contribution_apply:'Sync · 保存本机提案',sync_asset_apply:'Sync · 保存资产',keeper_finish:'Keeper · 整理项目记录',
   turing_knowledge_publish:'MCP · 同步单条定稿',turing_plugin_publish:'MCP · 发布指定插件',sync_knowledge_publish:'Sync · 同步单条定稿',sync_plugin_publish:'Sync · 发布指定插件',turing_capabilities:'MCP · 查看授权能力',turing_search:'MCP · 查询项目资料',turing_knowledge_preview:'MCP · 核对知识条目',turing_contribution_preview:'MCP · 查看项目改动',turing_asset_check:'MCP · 核对引用资产',turing_asset_preview:'MCP · 核对登记内容',sync_asset_status:'Sync · 查看资产',sync_asset_preview:'Sync · 核对资产',sync_contribution_preview:'Sync · 查看项目改动',
@@ -14,7 +15,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  }
  const names={structure:'保存整理偏好',settings:'保存设置',link:'关联本机项目',assign:'分配功能',authorize:'更改授权',remove:'移除管理关系',sync:'交换私有设置',restore:'恢复设置',rollback:'回退本机版本'}
  const modeLabels={local:'本机不再自动恢复',unmanage:'取消管理并解除分配',everywhere:'移除所有设备的配置',fresh:'全新开始',preferences:'仅恢复偏好',selective:'自选项目',full:'全量恢复'}
- const grantLabels={distill:'Distill 提炼项目能力',catalog:'Catalog 收录工具',packs:'使用已分配的功能包与单项',install:'按项目安装工具与功能包',assets:'登记资产的引用与解绑',mcp:'统一调用已授权的项目能力',keeper:'Keeper 记录',sync:'Sync 项目同步',knowledge:'允许审阅指定的入库内容',recovery:'恢复与补装检查',contribution:'审查本机改动'}
+ const grantLabels={distill:'Distill 提炼项目能力',catalog:'Catalog 收录工具',export:'Export 将选定能力打包到本机',packs:'使用已分配的功能包与单项',install:'按项目安装工具与功能包',assets:'登记资产的引用与解绑',mcp:'统一调用已授权的项目能力',keeper:'Keeper 记录',sync:'Sync 项目同步',knowledge:'允许审阅指定的入库内容',recovery:'恢复与补装检查',contribution:'审查本机改动'}
  const scopes={preferences:'偏好与常用功能包',projects:'项目与分配清单',knowledge:'允许按项目授权知识同步'}
  const providers={folder:'私有目录',git:'GitHub 私有仓库',webdav:'WebDAV',s3:'S3 兼容存储'}
  const actionNames={upload:'上传配置',download:'下载配置',deleted:'取消本机关联',tombstone:'同步移除标记',fresh:'初始化本机偏好'}
@@ -451,6 +452,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    caption('项目只需关联一次。授权 Keeper 后，可分别查询各个有效目录。共用目录时，请按项目编号选择，记录和暂停状态各自保留。')+
    line('检索资料',[status('mcp','search')])+
    line('Distill 提取与保存',[status('distill','inspect'),status('distill','preview'),status('distill','apply')])+
+   line('导出独立插件',[!p.grants.includes('packs')&&'未授权使用已分配的功能包与单项',status('export','list'),status('export','preview'),status('export','apply')])+
    line('知识库读取',[!current.switches.knowledge&&'私有设置中未开启',!p.grants.includes('knowledge')&&'未授权知识同步',status('keeper','query'),status('keeper','knowledge_query'),status('sync','git_query')])+
    caption('镜像状态请到「知识库」核对。同步定稿前需指定条目并确认。提取不要求安装配套工具或开启整理。')+
    '<div class="ws-row">'+button('gotoAssignment','分配功能')+button('gotoGrants','选择权限')+button('gotoPlugins','核对插件更新')+button('gotoKnowledge','查看知识库')+'</div>'+
@@ -845,7 +847,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  function grantIssues(p,grants){
   const issues=[]
   const missing=[]
-  for(const k of ['keeper','sync','distill','catalog','mcp']){
+  for(const k of ['keeper','sync','distill','catalog','export','mcp']){
    const prefix='mcp:'+(k==='mcp'?'turing':k)+'_'
    if(grants.includes(k)&&!packOn(p,{id:'turing-'+k})&&!p.items.some(i=>i.startsWith(prefix)&&!p.items.includes(i.replace('mcp:','exclude:'))))missing.push(k==='mcp'?'Turing MCP':k[0].toUpperCase()+k.slice(1))
   }

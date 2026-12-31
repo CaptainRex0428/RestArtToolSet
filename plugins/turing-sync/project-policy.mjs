@@ -57,7 +57,8 @@ const operations={
     'contribution_preview','contribution_status','contribution_apply','pack_resolve','skill_find','asset_status','asset_preview','asset_apply'],
   mcp:['knowledge_publish','plugin_publish','capabilities','search','knowledge_preview','contribution_preview','asset_check','asset_preview','distill_preview','catalog_preview','pack_resolve','skill_find','install_preview'],
   distill:['status','inspect','search','preview','apply'],
-  catalog:['status','preview','apply']
+  catalog:['status','preview','apply'],
+  export:['list','preview','apply']
 }
 const toolName=(plugin,op)=>(plugin==='mcp'?'turing':plugin)+'_'+op
 export function knownTool(name){
@@ -83,13 +84,13 @@ export function uniqueReadOwner(state,root){
 }
 export function projectScope(root,projectId,grant,keeperHome=process.env.TURING_KEEPER_HOME||path.join(os.homedir(),'.turing/toolset/keeper'),operation){
   const state=readRegistry()
-  if(['mcp','catalog','distill'].includes(grant))check(state && projectId && operation,'PROJECT_NOT_AUTHORIZED')
+  if(['mcp','catalog','distill','export'].includes(grant))check(state && projectId && operation,'PROJECT_NOT_AUTHORIZED')
   const legacy={managed:false,keeperKey:digest(root),indexKey:hash(root),epoch:''}
   if(!state)return legacy
   const matches=state.projects.filter(p=>p.roots.includes(root))
   const specific=state.projects.some(p=>p.projectId===projectId) || state.retired.includes(projectId)
   if(!matches.length){
-    check(!['mcp','catalog','distill'].includes(grant) && !isStrict(state) && !specific && !state.protectedRoots.some(r=>under(r,root)||under(root,r)),'PROJECT_NOT_AUTHORIZED')
+    check(!['mcp','catalog','distill','export'].includes(grant) && !isStrict(state) && !specific && !state.protectedRoots.some(r=>under(r,root)||under(root,r)),'PROJECT_NOT_AUTHORIZED')
     return legacy
   }
   if(projectId===undefined){
@@ -144,7 +145,7 @@ export const bundleDirections=Object.freeze({
 })
 export const featurePackages=Object.freeze(Object.keys(bundleDirections))
 export const packageIds=Object.freeze(['turing-keeper','turing-sync','turing-mcp','turing-manager',
-  'turing-distill','turing-catalog',...featurePackages])
+  'turing-distill','turing-catalog','turing-export',...featurePackages])
 export const packageName=id=>id==='game-dev'?'turing-three-d':featurePackages.find(key=>bundleDirections[key].includes(id))??id
 export const directionSkill=id=>id==='gameplay'?'turing-game-dev':'turing-'+id
 export function skillIds(pluginId){
@@ -198,7 +199,7 @@ export function installAccess(root,projectId,pluginId){
 // plugin encodings, multiline strings or inline tables require manual review.
 // Never deserialize unrelated settings or return TOML lines to a caller.
 export function parseNative(raw){
-  const packages=['keeper','sync','mcp','distill','catalog',...featurePackages.map(k=>k.slice(7))]
+  const packages=['keeper','sync','mcp','distill','catalog','export',...featurePackages.map(k=>k.slice(7))]
   const marker=' # restart-toolset default-off'
   const noFlags=()=>({keeper:null,sync:null,mcp:null})
   const valid=ok=>check(ok,'SCOPE_TOML_CONFLICT')

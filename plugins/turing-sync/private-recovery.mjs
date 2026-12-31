@@ -102,7 +102,7 @@ function plan(input,c,{home,p}){
   const planned=new Set(catalog.categories.flatMap(g=>g.items).filter(row=>row.status==='planned').map(row=>packageName(row.id)))
   const directions=catalog.categories.flatMap(g=>g.items).filter(row=>row.pluginId)
   const pins=new Map(items.filter(x=>x.startsWith('version:')).map(x=>x.slice(8).split('@')))
-  const operation=x=>/^mcp:(keeper|sync|distill|catalog)_/.test(x) || (x.startsWith('mcp:turing_') && knownTool(x.slice(4)))
+  const operation=x=>/^mcp:(keeper|sync|distill|catalog|export)_/.test(x) || (x.startsWith('mcp:turing_') && knownTool(x.slice(4)))
   const operations=items.filter(operation).map(x=>x.startsWith('mcp:turing_')?'turing-mcp':'turing-'+x.slice(4).split('_')[0])
   const selected=featurePackages.filter(id=>packSelection(p,id).items.length)
   const packages=desired([...operations,...selected,...(c.packages||[]),...(p.packages||[]),

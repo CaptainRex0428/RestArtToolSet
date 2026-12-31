@@ -4,6 +4,7 @@ import {reason} from './access.mjs'
 
 // Domain vocabulary supplies extra evidence. Membership always comes from the current authorized index.
 const hints={
+ 'turing-export':['导出独立插件',/(?:技能|智能体|插件|skills?|agents?).{0,12}(?:打包|独立插件|分享包|zip)|(?:打包|分享|导出).{0,12}(?:技能|智能体|插件|skills?|agents?)/i,'核对可分享范围和依赖'],
  'three-d-model-review':['模型复核',/模型法线|法线翻转|翻面|拓扑|网格检查|非流形|mesh audit|normals?/i,'列出网格问题、位置和复现证据'],
  'three-d-material-review':['材质复核',/材质色偏|材质通道|颜色空间|贴图丢失|材质检查|材质复核|roughness|色彩管理|pbr/i,'核对贴图通道与色彩空间，给出复核证据'],
  'three-d-export-check':['导出检查',/(?:glb|gltf|fbx).{0,8}(?:回导|导出|重导|检查|验收|验证)|(?:回导|导出|检查|验收).{0,8}(?:glb|gltf|fbx)|导出检查|round.trip/i,'核对导出与回导一致性，列明未验证项'],
@@ -37,7 +38,7 @@ export function plan(query,items){
    const match=pattern?.exec(text)
    const [base,evidence]=match?[80,[match[0]]]:score(text,skillId,description,tokens)
    const add=(weight,proof,agent)=>{
-    const sensitive=safety.test(text)||['turing-manager','turing-sync','turing-mcp'].includes(pluginId)
+    const sensitive=safety.test(text)||['turing-manager','turing-sync','turing-mcp','turing-export'].includes(pluginId)
     const readOnly=sensitive||!/制作|创建|实现|生成|修复|修改|编写|开发|build|create|implement|fix/i.test(text)
     const task={pluginId,pluginVersion,skillId,fingerprint,specialty,acceptance:sensitive?'只提供操作计划、权限要求和风险，不执行变更':acceptance,
       evidence:proof,confidence:'high',readOnly,hostRole:agent?agentRole({pluginId,skillId,agentId:agent.agentId}):readOnly?'explorer':'worker'}

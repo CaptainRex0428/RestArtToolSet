@@ -122,7 +122,7 @@ function validate(body,sidebar){
   if(action==='assign'||pref.items!==undefined)check(list(pref.items,v=>text(v,140)&&(/^[a-z][a-z0-9_-]*:[a-z0-9_.-]+$/i.test(v)||/^version:turing-[a-z][a-z0-9-]{0,39}@(?:market|\d+\.\d+\.\d+)$/.test(v)),256))
  }
  if(action==='structure')check(id(projectId)&&typeof body.allowReorganize==='boolean'&&typeof body.portable==='boolean')
- if(action==='authorize')check(list(body.grants,v=>['keeper','sync','knowledge','recovery','contribution','assets','mcp','distill','catalog','install','packs'].includes(v)))
+ if(action==='authorize')check(list(body.grants,v=>['keeper','sync','knowledge','recovery','contribution','assets','mcp','distill','catalog','export','install','packs'].includes(v)))
  if(action==='remove')check(['local','unmanage','everywhere'].includes(mode))
  if(action==='restore'){
   check(['fresh','preferences','selective','full'].includes(mode))

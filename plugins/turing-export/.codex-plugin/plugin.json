@@ -1,0 +1,22 @@
+{
+  "name": "turing-export",
+  "version": "0.1.0",
+  "description": "选择已授权的技能和智能体，核对依赖与分享范围，在本机生成独立的 Codex 插件 ZIP。",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Turing Export",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/composer.png",
+    "shortDescription": "把选定的技能和智能体做成可分享的独立插件。",
+    "longDescription": "按用途跨功能包选择技能和角色，检查引用、必要依赖和敏感内容。确认后生成独立插件、安装指南和本地更新方案。原始库保持不变，导出过程不联网。",
+    "developerName": "RestArtToolSet",
+    "category": "Developer Tools",
+    "brandColor": "#087D87",
+    "defaultPrompt": [
+      "把模型、材质和导出检查打包成学生用的三维质检助手。",
+      "列出这个项目可以分享的技能和智能体。",
+      "沿用上次的打包方案，先告诉我有哪些变化。"
+    ]
+  }
+}

@@ -59,6 +59,24 @@ test('bulk selection explains every missing prerequisite at the save button',()=
  assert.ok(disabled('authorize'))
 })
 
+test('Export permissions require the package or an available individual operation',()=>{
+ const {p,scope,messages,disabled,updateSaves}=fixture()
+ scope.draft=['export']
+ updateSaves()
+ assert.ok(disabled('authorize'))
+ assert.match(messages.wsGrantDraft,/Export/)
+ scope.assignment=p
+ p.items=['mcp:export_list']
+ updateSaves()
+ assert.ok(!disabled('authorize'))
+ p.items.push('exclude:export_list')
+ updateSaves()
+ assert.ok(disabled('authorize'))
+ p.packages.push('turing-export')
+ updateSaves()
+ assert.ok(!disabled('authorize'))
+})
+
 test('structure requires an allowed apply operation and its own grant, separately from installation status',()=>{
  const {p,scope,structureOptions}=fixture()
  scope.packs=[{id:'turing-catalog',status:'ready'}]

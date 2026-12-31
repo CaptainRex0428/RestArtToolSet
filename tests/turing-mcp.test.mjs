@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.7.0')
+  assert.equal(rpc[0].result.serverInfo.version,'0.7.1')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -1485,6 +1485,31 @@ nativeTest('private solution registration is typed, project-scoped and redacted'
  const detach=call('asset_preview',{...scope,action:'detach',id:entry.id})
  assert.equal(sync('asset_apply',approve(detach)).result,'saved')
  assert.equal(query().total,0)
+})
+
+test('Export discovery respects grants, exclusions and native state and delegates only read-only planning',async t=>{
+ const {plan,matchOperations}=await import('../plugins/turing-mcp/routing.mjs')
+ const {scope,init,sync,grant,packages,configure,native}=fixture(t,[...all,'turing-export','turing-three-d'])
+ packages.push('turing-export','turing-three-d')
+ init()
+ const candidates=()=>sync('routing_candidates',scope)
+ const ids=()=>candidates().sources.filter(s=>s.pluginId==='turing-export').map(s=>s.id).sort()
+ assert.deepEqual(ids(),[])
+ grant(projectId,['sync','mcp','export'])
+ assert.deepEqual(ids(),[])
+ grant(projectId,['sync','mcp','export','packs'])
+ assert.deepEqual(ids(),['export_apply','export_list','export_preview'])
+ const {items,sources}=candidates()
+ assert.equal(matchOperations('export_apply',sources)[0].automaticExecution,false)
+ const task=plan('生成独立插件，打包所选技能',items).tasks.find(s=>s.pluginId==='turing-export')
+ assert.equal(task.readOnly,true)
+ assert.equal(task.hostRole,'explorer')
+ assert.equal(sync('skill_find',{...scope,query:'打包',pluginId:'turing-export'}).items[0].skillId,'turing-export')
+ configure({action:'assign',projectId,packages,items:['exclude:export_apply']})
+ grant(projectId,['sync','mcp','export','packs'])
+ assert.deepEqual(ids(),['export_list','export_preview'])
+ native(scope.root,{export:false})
+ assert.deepEqual(ids(),[])
 })
 
 nativeTest('registry queries include assigned MCP operations and tools without paths or credentials',t=>{

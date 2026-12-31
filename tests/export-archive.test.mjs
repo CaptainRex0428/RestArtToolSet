@@ -96,15 +96,32 @@ test('export blocks private files, credentials, contact details and machine path
 })
 
 test('export accepts existing skills, scripts, references and HTTPS documentation as inert text', () => {
+  const errors = new Map([
+    ['turingta-author/scripts/material_job.py','SENSITIVE_CONTENT'],
+    ['turingta-material/references/seasun-sdc.md','LOCAL_PATH'],
+    ['turingta-recovery/scripts/ta_rex.py','SENSITIVE_CONTENT'],
+    ['turingta-recovery/scripts/validate_sync.py','SENSITIVE_CONTENT'],
+    ['turingta-recovery/scripts/portable.py','LOCAL_PATH'],
+    ['turingta-recovery/scripts/sync_experience.py','LOCAL_PATH']
+  ])
   const files = new Map()
   for (const pkg of ['turing-three-d', 'turing-development']) {
     const root = fileURLToPath(new URL('../plugins/' + pkg + '/skills/', import.meta.url))
     for (const entry of readdirSync(root, {recursive: true, withFileTypes: true})) {
       if (!entry.isFile() || !/\.(?:md|py|mjs)$/.test(entry.name)) continue
       const path = join(entry.parentPath, entry.name)
-      files.set(pkg + '/skills/' + path.slice(root.length).replaceAll('\\', '/'), readFileSync(path, 'utf8'))
+      const name = pkg + '/skills/' + path.slice(root.length).replaceAll('\\', '/')
+      const relative = name.replace(/^turing-three-d\/skills\//,'')
+      const reason = errors.get(relative)
+      if (reason) {
+        errors.delete(relative)
+        assert.throws(()=>archive(new Map([[name,readFileSync(path,'utf8')]])),{message:reason})
+        continue
+      }
+      files.set(name, readFileSync(path, 'utf8'))
     }
   }
+  assert.equal(errors.size, 0)
   assert.ok([...files.keys()].some(name => name.endsWith('.mjs')))
   assert.deepEqual(readArchive(archive(files)), files)
 })

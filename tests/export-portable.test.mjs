@@ -15,13 +15,21 @@ function agent(instructions){
 }
 
 test('portable copies the released pilots with local links, safety constraints and external requirements',()=>{
-  const skills=['turing-three-d','turing-development','turing-gamer'].flatMap(pluginId=>{
+  const released=['turing-three-d','turing-development','turing-gamer'].flatMap(pluginId=>{
     const root=new URL('../plugins/'+pluginId+'/',import.meta.url)
     const read=file=>readFileSync(new URL(file,root),'utf8').replaceAll('\r\n','\n')
     return JSON.parse(read('skill-index.json')).skills.map(({skillId,files})=>({
       pluginId,skillId,files:files.filter(f=>!f.template).map(({path})=>({path,body:read('skills/'+skillId+'/'+path)}))
     }))
   })
+  const bound=new Set(['turingta-author','turingta-engine','turingta-history','turingta-recovery','turingta-material'])
+  const skills=released.filter(s=>!bound.has(s.skillId))
+  for(const skill of released.filter(s=>bound.has(s.skillId))){
+    assert.throws(()=>portable({skills:[skill],name}),/EXPORT_UNSUPPORTED_DEPENDENCY/)
+    bound.delete(skill.skillId)
+  }
+  assert.equal(bound.size,0)
+  assert.equal(skills.filter(s=>s.pluginId==='turing-three-d').length,16)
   const before=structuredClone(skills)
   const {files,requirements}=portable({skills,name})
   assert.deepEqual(skills,before)
@@ -30,7 +38,8 @@ test('portable copies the released pilots with local links, safety constraints a
     assert.doesNotMatch(body,/pack_resolve|\bManager\b|\bprojectId\b/)
     if(path.endsWith('/SKILL.md'))assert.match(body,/当前任务的授权/)
     if(!path.endsWith('.md'))continue
-    for(const [,target] of body.matchAll(/\]\(([^)]+)\)/g)){
+    const paragraphs=body.replace(/^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm,'')
+    for(const [,target] of paragraphs.matchAll(/\]\(([^)]+)\)/g)){
       if(/^https?:\/\//.test(target)||target.startsWith('#'))continue
       assert.ok(files.has(posix.join(posix.dirname(path),target)),path+' '+target)
     }

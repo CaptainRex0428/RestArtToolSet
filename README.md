@@ -12,7 +12,7 @@
 | [Turing Catalog 0.2.5](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [3D 0.2.1](plugins/turing-three-d/README.md) | 三维建模、服装设计与 TuringTA 技术美术，另有 Blender、网格、材质和导出检查 |
 | [Gamer 0.1.0](plugins/turing-gamer/README.md) | 玩法原型验证、Godot 输入与碰撞排错。旧版 3D 用户需单独安装并重新授权 |
-| [Development 0.2.1](plugins/turing-development/README.md) | 将 UE 材质参数翻译移植到其他工程，保留原始编译键和运行时绑定 |
+| [Development 0.2.2](plugins/turing-development/README.md) | 将 UE 材质参数翻译移植到其他工程，保留原始编译键和运行时绑定 |
 | [Design](plugins/turing-design/README.md)、[Media](plugins/turing-media/README.md)、[Education](plugins/turing-education/README.md)、[Operations](plugins/turing-operations/README.md)、[Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 这 6 个包均可安装、分配给项目，暂时没有可调用的技能。 |
 
 **[开发知识库网站](plugins/turing-sync/skills/turing-sync/references/develop.md)** · [本机模板](plugins/turing-sync/skills/turing-sync/references/kit.md) · [版本与增量更新](plugins/turing-sync/skills/turing-sync/references/index-contract.md) · [搜索与关系图](plugins/turing-sync/skills/turing-sync/references/interface.md) · [建库经验](plugins/turing-sync/skills/turing-sync/references/experience.md)。Sync 0.11.2 配合 Manager 0.15.0 使用。

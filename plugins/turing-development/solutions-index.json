@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "pluginId": "turing-development",
+  "version": "0.2.2",
+  "solutions": [
+    {
+      "domain": "engineering",
+      "features": [
+        "手工翻译显示",
+        "合并前裁剪空白",
+        "分层参数不串键",
+        "可执行的独立测试"
+      ],
+      "goal": "让同一键的首个有效翻译参与显示，避免空格遮挡并保留原始参数身份",
+      "id": "UE-MATERIAL-LABEL-PORT-001",
+      "license": "仅含原创说明和独立示例。目标引擎受其自身许可约束。",
+      "object": "MaterialParameter",
+      "origin": "获准公开的材质参数元数据方法与独立合成用例",
+      "requirements": [
+        "合法取得的目标引擎源码与编译工具",
+        "独立示例可用 Node.js 运行"
+      ],
+      "resources": [],
+      "schema": 1,
+      "skillId": "turing-engine-development",
+      "title": "移植材质参数翻译并验证原始键绑定",
+      "tradeoffs": [
+        "改变空格占位时的译名选择",
+        "要求目标分支提供稳定的节点遍历顺序",
+        "需单独验证各版本的编辑器和缓存"
+      ],
+      "verification": "独立 JavaScript 示例通过十项检查，UE 运行验收待完成。",
+      "version": 1,
+      "path": "solutions/engineering/MaterialParameter/UE-MATERIAL-LABEL-PORT-001/SOLUTION.md",
+      "files": [
+        {
+          "name": "SOLUTION.md",
+          "bytes": 6635,
+          "sha256": "d5ba32c7989d89d3ed04ff324fb3578334df0b68045370963c25a7c30ef47d0a"
+        },
+        {
+          "name": "solution.json",
+          "bytes": 1062,
+          "sha256": "20d5a0e5252586256e013bdc46398a02e71e2d4b7f363dd6ecff9b73364b05f8"
+        }
+      ],
+      "fingerprint": "4121cc5c381c507e0c75f817b6acf0a886497bffa1605792a989c2e142e6ff8e"
+    }
+  ]
+}

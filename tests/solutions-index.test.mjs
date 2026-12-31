@@ -83,3 +83,17 @@ test('invalid manifests, unlisted files, duplicate IDs and hardlinks fail before
   fs.linkSync(path.join(eye,'highlight.mjs'),path.join(dir,'duplicate.mjs'))
   reject()
 })
+
+test('UE material label port is visible only to the engine development skill',()=>{
+  const dir=fileURLToPath(new URL('../plugins/turing-development/',import.meta.url))
+  const {pluginId:id,version}=solutionIndex(dir)
+  const row={id,version},approved=['turing-engine-development']
+  const terms=taskTerms('材质参数翻译')
+  const solutionId='UE-MATERIAL-LABEL-PORT-001'
+  assert.ok(matchSolutions(dir,row,approved,terms).some(item=>item.solutionId===solutionId))
+  assert.deepEqual(matchSolutions(dir,row,['turing-web'],terms,solutionId),[])
+  const [hit]=matchSolutions(dir,row,approved,terms,solutionId)
+  assert.equal(hit.skillId,approved[0])
+  assert.deepEqual(hit.files.map(file=>file.name),['SOLUTION.md','solution.json'])
+  assert.ok(hit.body.includes('Roughness - 粗糙度'))
+})

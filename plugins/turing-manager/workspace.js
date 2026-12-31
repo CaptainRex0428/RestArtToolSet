@@ -7,7 +7,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   distill_status:'Distill · 查看能力来源',distill_inspect:'Distill · 检查项目配置',distill_search:'Distill · 查找经验',distill_preview:'Distill · 查看整理方案',distill_apply:'Distill · 应用整理方案',
   catalog_status:'Catalog · 查看工具',catalog_preview:'Catalog · 查看收录方案',catalog_apply:'Catalog · 保存收录结果',
   sync_pack_resolve:'Sync · 核对继承规则',sync_contribution_status:'Sync · 查看本机提案',sync_contribution_apply:'Sync · 保存本机提案',sync_asset_apply:'Sync · 保存资产',keeper_finish:'Keeper · 整理项目记录',
-  turing_capabilities:'MCP · 查看授权能力',turing_search:'MCP · 查询项目资料',turing_knowledge_preview:'MCP · 核对知识条目',turing_contribution_preview:'MCP · 查看项目改动',turing_asset_check:'MCP · 核对引用资产',turing_asset_preview:'MCP · 核对登记内容',sync_asset_status:'Sync · 查看资产',sync_asset_preview:'Sync · 核对资产',sync_contribution_preview:'Sync · 查看项目改动',
+  turing_knowledge_publish:'MCP · 同步单条定稿',turing_plugin_publish:'MCP · 发布指定插件',sync_knowledge_publish:'Sync · 同步单条定稿',sync_plugin_publish:'Sync · 发布指定插件',turing_capabilities:'MCP · 查看授权能力',turing_search:'MCP · 查询项目资料',turing_knowledge_preview:'MCP · 核对知识条目',turing_contribution_preview:'MCP · 查看项目改动',turing_asset_check:'MCP · 核对引用资产',turing_asset_preview:'MCP · 核对登记内容',sync_asset_status:'Sync · 查看资产',sync_asset_preview:'Sync · 核对资产',sync_contribution_preview:'Sync · 查看项目改动',
   keeper_design_preview:'Keeper · 核对设计记录',keeper_design_apply:'Keeper · 保存设计记录',keeper_design_context:'Keeper · 查询设计依据',
   keeper_status:'Keeper · 查看状态',keeper_bind:'Keeper · 兼容旧版绑定',keeper_query:'Keeper · 查询项目记录',keeper_preview:'Keeper · 核对记录',keeper_apply:'Keeper · 保存项目记录',keeper_pause:'Keeper · 暂停',keeper_resume:'Keeper · 恢复',keeper_knowledge_query:'Keeper · 查询知识',keeper_knowledge_preview:'Keeper · 核对知识条目',keeper_knowledge_apply:'Keeper · 保存知识',
   sync_status:'Sync · 查看状态',sync_preview:'Sync · 查看索引变化',sync_apply:'Sync · 保存索引',sync_exchange_preview:'Sync · 核对交换内容',sync_exchange_apply:'Sync · 执行交换',sync_exchange_query:'Sync · 查询交换记录',sync_git_status:'Sync · 查看 Git 状态',sync_git_preview:'Sync · 核对待发布内容',sync_git_queue:'Sync · 加入发布队列',sync_git_cancel:'Sync · 取消待发',sync_git_run:'Sync · 执行 Git 同步',sync_git_query:'Sync · 查询已接收记录'
@@ -304,16 +304,48 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   const ops=Object.keys(operationLabels)
   const featureManaged=new Set(business().flatMap(k=>['plugin:'+k.id,...k.skills.flatMap(s=>['skill:'+choice(s),'exclude:'+s])]))
   const local=packs.filter(p=>!p.feature).map(p=>'plugin:'+p.id)
-  return '<h4>基础插件</h4>'+caption('Manager 是本机控制台，不能分配给项目。')+'<div class="ws-plugins">'+(choices||caption('未能核实市场清单，请核对本机版本。'))+'</div>'+features+'<details><summary>版本偏好</summary>'+caption('项目默认沿用个人偏好。要指定版本或跟随市场，请先选对应整包或单项。这里只记录版本要求，不会切换插件，也不保证 Codex 能为不同项目同时运行不同版本。')+'<div class="ws-row">'+versions+'</div></details><details><summary>高级选项 · 手动录入与排除单项</summary><div class="ws-row">'+
+  return '<h4>基础插件</h4>'+caption('Manager 是本机控制台，不能分配给项目。')+'<div class="ws-plugins">'+(choices||caption('未能核实市场清单，请核对本机版本。'))+'</div>'+(page==='projects'?publicationChoices(p):'')+features+'<details><summary>版本偏好</summary>'+caption('项目默认沿用个人偏好。要指定版本或跟随市场，请先选对应整包或单项。这里只记录版本要求，不会切换插件，也不保证 Codex 能为不同项目同时运行不同版本。')+'<div class="ws-row">'+versions+'</div></details><details><summary>高级选项 · 手动录入与排除单项</summary><div class="ws-row">'+
    '<input id="wsItem" list="wsLocalList" placeholder="搜索本机清单或输入 skill:编号" aria-label="选择单项"><datalist id="wsLocalList">'+local.map(x=>option(x,x,'')).join('')+'</datalist>'+button('additem','加入列表')+'</div>'+
    '<div class="ws-row">'+button('keeperread','Keeper 只读查询')+button('syncread','Sync 只读查询')+'</div>'+caption('只读选项会替换对应插件的整包和单项，只保留状态和查询。确认后才会生效。')+
-   '<details><summary>单独允许或排除插件操作</summary>'+caption('排除优先于整包和单项。比如授权 Sync 后排除 sync_git_run，就不能从这个项目执行 Git 同步。')+
+   '<details><summary>单独允许或排除插件操作</summary>'+caption('发布默认关闭，整包不含发布权限。需要自动入库或发布插件时，分别选中对应的 MCP 和 Sync 发布单项。排除优先于整包和单项。比如授权 Sync 后排除 sync_git_run，就不能从这个项目执行 Git 同步。')+
    select('wsOperation','操作',ops.map(k=>[k,operationLabels[k]]),'keeper_query')+'<div class="ws-row">'+button('includeop','加入单项')+button('excludeop','排除此操作')+'</div></details>'+
    '<label>已选单项，每行一项<textarea id="wsItems" rows="3" placeholder="skill:layout-guide&#10;agent:art-lead">'+esc(p.items.filter(i=>!i.startsWith('version:')&&!refItem.test(i)&&!featureManaged.has(i)).join('\n'))+'</textarea></label>'+caption('这里只记录编号，不安装插件或执行工具。')+'</details>'
  }
+ function publicationChoices(p){
+  return '<h4>单条发布</h4>'+caption('整包默认不含发布权限。保存分配后，发布前还要核对本机授权、目标和版本。')+
+   '<div class="ws-row">'+['knowledge','plugin'].map(kind=>{
+    const label=kind==='knowledge'?'知识库发布':'插件库发布'
+    const {active,blocked,summary}=publicationState(p.items,kind)
+    return '<label class="ws-tick"><input type="checkbox" name="wsPublish" value="'+kind+'" '+(active?'checked ':'')+(blocked?'disabled ':'')+'>'+label+' <span id="wsPublish-'+kind+'">'+summary+'</span></label>'
+   }).join('')+'</div>'
+ }
+ function publicationState(items,kind){
+  const names=['turing_'+kind+'_publish','sync_'+kind+'_publish']
+  const blocked=names.some(n=>items.includes('exclude:'+n))
+  const count=names.filter(n=>items.includes('mcp:'+n)).length
+  const active=count===2&&!blocked
+  return {names,active,blocked,count,summary:blocked?'已排除，请先核对高级选项':active?'已配置':count?'缺少另一项':'未配置'}
+ }
+ function updatePublication(changed){
+  if(page!=='projects'||!$('wsItems'))return
+  let items=value('wsItems').split(/[\s,，]+/).filter(Boolean)
+  for(const box of $('wsBody').querySelectorAll('[name=wsPublish]')){
+   const kind=box.value,prior=publicationState(selected().items,kind)
+   const {names,blocked}=publicationState(items,kind)
+   if(box===changed&&!blocked){
+    items=items.filter(s=>!names.includes(s.slice(4))||!s.startsWith('mcp:'))
+    if(box.checked)items.push(...names.map(n=>'mcp:'+n))
+    $('wsItems').value=items.join('\n')
+   }
+   const next=publicationState(items,kind)
+   box.checked=next.active
+   box.disabled=next.blocked
+   $('wsPublish-'+kind).textContent=prior.summary===next.summary?next.summary:next.blocked?next.summary:'待保存 · '+(next.active?'启用':'关闭')
+  }
+ }
  function readAssignment(){
   const items=[...new Set(value('wsItems').split(/[\s,，]+/).filter(Boolean))]
-  if(items.some(i=>!/^(skill|agent|tool|plugin|hook|mcp|exclude|project|template|script):[a-z0-9][a-z0-9._-]{0,79}$/i.test(i)))throw Error('INPUT')
+  if(items.some(i=>!/^(skill|agent|solution|tool|plugin|hook|mcp|exclude|project|template|script):[a-z0-9][a-z0-9._-]{0,79}$/i.test(i)))throw Error('INPUT')
   const packages=values('wsPack'),prior=page==='projects'?selected():current.preferences
   if(packages.includes('turing-manager')||items.includes('plugin:turing-manager'))throw Error('INPUT')
   for(const pack of business()){
@@ -1100,6 +1132,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    if(pack)pack.checked=false
    const prior=value('wsItems').split(/[\s,，]+/).filter(s=>s&&!s.startsWith('mcp:'+plugin+'_')&&!s.startsWith('exclude:'+plugin+'_')&&s!=='plugin:turing-'+plugin)
    $('wsItems').value=[...new Set([...prior,...allowed.map(k=>'mcp:'+plugin+'_'+k)])].join('\n')
+   updatePublication()
   },
   includeop(){actions.operation('mcp')},
   excludeop(){actions.operation('exclude')},
@@ -1107,11 +1140,13 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
    const op=value('wsOperation')
    const data=value('wsItems').split(/[\s,，]+/).filter(s=>s&&s!=='mcp:'+op&&s!=='exclude:'+op)
    $('wsItems').value=[...new Set([...data,kind+':'+op])].join('\n')
+   updatePublication()
   },
   additem(){
    const item=value('wsItem')
    if(!item)return
    $('wsItems').value=[...new Set([...value('wsItems').split(/[\s,，]+/),item].filter(Boolean))].join('\n')
+   updatePublication()
    $('wsItem').value=''
   },
 
@@ -1173,12 +1208,13 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  }
  $('wsBody').oninput=e=>{
   if(e.target.id==='wsFilterText'){query=e.target.value;filterManaged();return}
-  if(e.target.id==='wsItems')updateSaves()
+  if(e.target.id==='wsItems'){updatePublication();updateSaves()}
   changed(e.target.closest('[data-edit]'))
  }
  $('wsBody').onchange=e=>{
   if(e.target.id==='wsTaskRoot')$('wsTaskNotice').textContent=''
   if(e.target.id==='wsFilter'){filter=e.target.value;filterManaged();return}
+  if(e.target.name==='wsPublish')updatePublication(e.target)
   packagesPanel.change(e.target)
   if(e.target.closest('.ws-structure'))return task(()=>reviewProject('structure'))
   const group=e.target.closest('[data-pack]')

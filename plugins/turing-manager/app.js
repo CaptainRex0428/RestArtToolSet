@@ -155,7 +155,7 @@ async function matrix(){
  $('overview').innerHTML=out+'</section>'
 }
 let assetProject='',assets=[]
-const kinds={tool:'工具',project:'工程',skill:'Skill',agent:'Agent',hook:'Hook',data:'资料',plugin:'插件',mcp:'MCP',template:'模板',script:'脚本'}
+const kinds={tool:'工具',project:'工程',skill:'Skill',agent:'Agent',solution:'方案',hook:'Hook',data:'资料',plugin:'插件',mcp:'MCP',template:'模板',script:'脚本'}
 const fields={id:'资产编号',name:'名称',path:'逻辑路径',source:'来源',version:'版本',install:'安装方法',verify:'验证方法'}
 const metadata=a=>'<div class="root">'+Object.entries(fields).map(([k,title])=>'<small>'+title+'　'+esc(a[k])+'</small>').join('')+'<small>类别　'+esc(kinds[a.kind])+'</small></div>'
 function cards(){

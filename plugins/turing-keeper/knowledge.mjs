@@ -44,7 +44,7 @@ function handoff({projectId,record,contentId,status}) {
   if(visibility==='shared')return {...local,nextTool:'sync_exchange_preview',
     nextAction:'仅限另行授权的私有目录交换。预览时设置 includeKnowledge=true，逐条确认。目录写入不能证明知识库已收到。'}
   return {...local,nextTool:'sync_git_profile',
-    nextAction:'先核对目标，用 sync_git_status 查询这一版。公开前用 sync_git_preview 预览，逐条另行获准后才交给 Sync 推送。继续核对 onlineSynced，未确认时不要重发。'}
+    nextAction:'核对目标后用 turing_knowledge_publish 预览这一版。用户批准该条后自动执行。Git 推送成功就完成，未确认时不要重发。'}
 }
 // Design uses the same revision validator on its own local-only collection.
 // The target is supplied by the trusted caller and never taken from JSON.

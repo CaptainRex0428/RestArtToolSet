@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-catalog",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "skills": [
     {
       "skillId": "compatibility-review",
@@ -292,6 +292,114 @@
           "links": []
         }
       ]
+    }
+  ],
+  "mcp": {
+    "server": "turing_catalog",
+    "entry": "./catalog.mjs",
+    "fingerprint": "205487b027c6d0bab17778f0e61a7bd47a25b5a0ca8ab52bae4ffda74468a44f",
+    "operations": [
+      {
+        "id": "catalog_apply",
+        "purpose": "用户确认后保存同一预览的目录变更。不会下载、安装或授权。",
+        "fingerprint": "e3de60fbc6e1c8a4271cd841c2f4a57f9711f5e2971379b41f324952a98d243f"
+      },
+      {
+        "id": "catalog_preview",
+        "purpose": "先查项目目录及可用的知识库。预览收录、审核、关联、解除关联、替换、导入、停用或回退。不会联网或安装。",
+        "fingerprint": "2573fdad287a1022cee00f3d9af32806e12bf5acffa91d58d97a22a03b2fb185"
+      },
+      {
+        "id": "catalog_status",
+        "purpose": "查本机目录与原始出处，结合 turing_search 核对已有知识。exportIds 用于迁移复核。仅用户明确指定一条已审核记录入库后，单独用 handoff 生成 Keeper 私有预览参数。不会保存或推送。",
+        "fingerprint": "48955d8729801278690e35c4bc3f4f12b71e83658de81362e32f757a8354b4f5"
+      }
+    ]
+  },
+  "tools": [
+    {
+      "id": "f3d",
+      "name": "F3D",
+      "version": "4.0.1",
+      "kind": "tool",
+      "source": "https://github.com/f3d-app/f3d",
+      "purpose": "预览三维模型，检查几何和材质。",
+      "features": [
+        "模型预览",
+        "离屏出图"
+      ],
+      "license": "BSD-3-Clause (see THIRD_PARTY_LICENSES.md)",
+      "fingerprint": "2962d13c2a117c4c5201c39422d9d28bb74a5bd085a27ebbc50ed5e774e4fac6"
+    },
+    {
+      "id": "jq",
+      "name": "jq",
+      "version": "1.8.1",
+      "kind": "tool",
+      "source": "https://github.com/jqlang/jq",
+      "purpose": "按字段筛选和核对 JSON 数据。",
+      "features": [
+        "结构化筛选",
+        "批量数据转换"
+      ],
+      "license": "MIT (see COPYING for third-party notices)",
+      "fingerprint": "6eeee5bff3aeaf55a22641e4bde6d72fee805e2bc9411762bd647b5448840c5d"
+    },
+    {
+      "id": "blender",
+      "name": "Blender",
+      "version": "manual",
+      "kind": "tool",
+      "source": "https://www.blender.org/download/",
+      "purpose": "建模、材质编辑和导出。",
+      "features": [
+        "三维编辑",
+        "资产导出"
+      ],
+      "license": "GPL-3.0-or-later (binaries, see distribution)",
+      "fingerprint": "c0e8248db66838cb5653764b9796c1d882c8d8244179255bf6acb69f291a0c7c"
+    },
+    {
+      "id": "blender-mcp",
+      "name": "MCP for Blender",
+      "version": "manual",
+      "kind": "mcp",
+      "source": "https://github.com/ahujasid/mcp-for-blender",
+      "purpose": "将 Blender 接入已授权的 MCP 工作流。",
+      "features": [
+        "场景查询",
+        "模型操作"
+      ],
+      "license": "GPL-3.0-or-later (2.4.0+), MIT (through 2.3.4)",
+      "fingerprint": "53fc40165ad71b21903833a20e2270499cef68793d1f60af87625fc52153caa5"
+    },
+    {
+      "id": "gimp",
+      "name": "GIMP",
+      "version": "manual",
+      "kind": "tool",
+      "source": "https://www.gimp.org/downloads/",
+      "purpose": "处理图片和分层设计素材。",
+      "features": [
+        "分层编辑",
+        "格式转换"
+      ],
+      "license": "GPL-3.0-or-later",
+      "fingerprint": "585eb476f8f3b84ee2824b9cead78b2e00adaee7c5556cb22d46488e68725667"
+    },
+    {
+      "id": "ffmpeg",
+      "name": "FFmpeg",
+      "version": "manual",
+      "kind": "tool",
+      "source": "https://ffmpeg.org/download.html",
+      "purpose": "转码并检查音视频参数。",
+      "features": [
+        "转码",
+        "媒体探测"
+      ],
+      "license": "LGPL-2.1-or-later or GPL depending on build",
+      "fingerprint": "b64e388f14286a9d8aa1b50bf677406254fd8a8368898b37b02877ef38b79e2c"
     }
   ]
 }

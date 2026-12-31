@@ -6,7 +6,7 @@ import os from 'node:os'
 import {DatabaseSync} from 'node:sqlite'
 import {workspaceManager} from '../plugins/turing-manager/workspace.mjs'
 import {discoverCodexProjects,mergeCodexSnapshots} from '../plugins/turing-manager/codex-projects.mjs'
-import {parseNative,projectScope} from '../plugins/turing-sync/project-policy.mjs'
+import {parseNative,projectScope,assigned} from '../plugins/turing-sync/project-policy.mjs'
 import {privateSettings} from '../plugins/turing-sync/private-settings.mjs'
 
 function fixture(t){
@@ -41,7 +41,7 @@ test('project membership accepts the shipped Sync and known versions only',async
   const {state}=await create(version).run({op:'status'})
   assert.deepEqual(state.projects,[])
  }
- for(const version of ['0.5.2','0.12.0','0.11.0-rc'])await assert.rejects(create(version).run({op:'status'}),/COMPAT/)
+ for(const version of ['0.5.2','0.13.0','0.12.0-rc'])await assert.rejects(create(version).run({op:'status'}),/COMPAT/)
 })
 
 test('Codex hook state is independent from plugin flags and unsafe TOML still conflicts',()=>{
@@ -147,4 +147,39 @@ test('explicit project archive metadata is recognized and local view preferences
  await ws.run({...hide,archived:false})
  assert.equal((await ws.run({op:'status'})).state.projects[0].localArchived,false)
  assert.deepEqual(fs.readFileSync(state),before)
+})
+
+test('project publication checkboxes round-trip both operations and preserve explicit exclusions',async t=>{
+ const ui=fs.readFileSync(new URL('../plugins/turing-manager/workspace.js',import.meta.url),'utf8')
+ const code=ui.slice(ui.indexOf(' function publicationChoices('),ui.indexOf(' function readAssignment('))
+ const {a,save}=fixture(t)
+ const items={value:'mcp:keeper_query'},projectId='pub',packages=['turing-mcp','turing-sync','turing-keeper']
+ let saved=(await save({action:'link',projectId,sidebarId:'pub',name:'Pub',roots:[a],packages,items:[items.value]})).projects[0]
+ const persist=async()=>{saved=(await save({action:'assign',projectId,packages,items:items.value.split('\n')})).projects[0]}
+ const boxes=['knowledge','plugin'].map(value=>({value,checked:false}))
+ const elements={wsItems:items,wsBody:{querySelectorAll:()=>boxes},'wsPublish-knowledge':{},'wsPublish-plugin':{}}
+ const {render,set}=Function('$','selected','page','caption','value',code+'\nreturn {render:publicationChoices,set:updatePublication}')(k=>elements[k],()=>saved,'projects',s=>s,k=>elements[k].value)
+ assert.match(render(saved),/知识库发布.*插件库发布/)
+ for(const box of boxes){
+  box.checked=true
+  set(box)
+  assert.match(elements['wsPublish-'+box.value].textContent,/待保存/)
+  await persist()
+  for(const p of ['mcp','sync'])assert.equal(assigned(saved,p,box.value+'_publish'),box.checked)
+  for(const p of ['turing','sync'])assert.ok(saved.items.includes('mcp:'+p+'_'+box.value+'_publish'))
+  set()
+  assert.equal(elements['wsPublish-'+box.value].textContent,'已配置')
+  assert.match(render(saved),/checked/)
+  box.checked=false
+  set(box)
+  assert.equal(items.value,'mcp:keeper_query')
+  await persist()
+  for(const p of ['mcp','sync'])assert.equal(assigned(saved,p,box.value+'_publish'),box.checked)
+ }
+ items.value+='\nexclude:sync_plugin_publish'
+ set()
+ assert.ok(boxes[1].disabled)
+ boxes[1].checked=true
+ set(boxes[1])
+ assert.equal(items.value,'mcp:keeper_query\nexclude:sync_plugin_publish')
 })

@@ -40,7 +40,7 @@ function codex(blocked){
 }
 
 const errors=new Set([
-  'HUB_NOT_CONFIGURED','HUB_CONFLICT','KNOWLEDGE_NOT_AUTHORIZED','INDEX_EMPTY','SOLUTION_INDEX_INVALID','SOLUTION_INDEX_MISSING',
+  'GIT_SITE_CONTENT','GIT_HUB_MISSING','GIT_SITE_READ_ONLY','STALE_AGENT','PRIVATE_SOURCE','PUBLICATION_CONFLICT','PUBLICATION_UNCERTAIN','HUB_NOT_CONFIGURED','HUB_CONFLICT','KNOWLEDGE_NOT_AUTHORIZED','INDEX_EMPTY','SOLUTION_INDEX_INVALID','SOLUTION_INDEX_MISSING',
   'INSTALL_BLOCKED','INSTALL_BUSY','INSTALL_ROOT','INSTALL_INPUT','INSTALL_SOURCE','CATALOG_INPUT','CATALOG_NOT_FOUND','CATALOG_REVIEW','CATALOG_DUPLICATE','CATALOG_MANUAL',
   'INVALID_INPUT','SOURCE','CODEX_CLI_REQUIRED','CODEX_STATE_UNKNOWN','PROJECT_NOT_AUTHORIZED','PACK_UNAVAILABLE','PACK_CONFLICT','PACK_STALE','PACK_INVALID','PACK_VERSION_MISMATCH','STALE_DESIGN',
   'MCP_DISABLED','MCP_NOT_INSTALLED','STALE_AUTHORIZATION','PACKAGE_NOT_ASSIGNED','TIMEOUT',
@@ -50,15 +50,20 @@ const errors=new Set([
 ])
 export const reason=err=>errors.has(err?.message)?err.message:'UNAVAILABLE'
 
-function invoke(file,args,cwd,payload,deadline,cli=false){
-  const timeout=Math.min(6000,deadline-Date.now())
+function invoke(file,args,cwd,payload,deadline,cli=false,publication=false){
+  const timeout=Math.min(publication?180000:payload?.action==='preview'&&args[1]==='knowledge_publish'?30000:6000,deadline-Date.now())
   check(timeout>0,'TIMEOUT')
   const env={}
   for(const name of ['HOME','USERPROFILE','LOCALAPPDATA','APPDATA','PATH','SYSTEMROOT','SystemDrive',
     'TEMP','TMP','TMPDIR','CODEX_HOME','TURING_SYNC_HOME','TURING_KEEPER_HOME','TURING_DISTILL_HOME','TURING_TEMP_ROOT','TURING_CATALOG_HOME','DEV_ROOT','TOOLS_ROOT']){
     if(process.env[name])env[name]=process.env[name]
   }
-  Object.assign(env,{GIT_ALLOW_PROTOCOL:'file',GIT_TERMINAL_PROMPT:'0',
+  if(publication){
+    Object.assign(env,{GIT_ALLOW_PROTOCOL:'ssh:https',GIT_TERMINAL_PROMPT:'0'})
+    if(args[1]==='plugin_publish'&&process.env.SSH_AUTH_SOCK)env.SSH_AUTH_SOCK=process.env.SSH_AUTH_SOCK
+    for(const key of ['ProgramFiles','WINDIR','COMSPEC'])if(process.env[key])env[key]=process.env[key]
+  }
+  else Object.assign(env,{GIT_ALLOW_PROTOCOL:'file',GIT_TERMINAL_PROMPT:'0',
     HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1'})
   const result=spawnSync(file,args,{cwd,timeout,env,maxBuffer:2_000_000,encoding:'utf8',
     input:payload===undefined?'':JSON.stringify(payload),windowsHide:true,shell:false})
@@ -160,6 +165,8 @@ export function overview(){
 // Every request starts with a fresh snapshot. Separate the local configuration
 // inventory from the effective project state resolved by the Codex host.
 const routes={
+  knowledge_publish:{plugin:'sync',command:'knowledge_publish',task:'knowledge_publish',knowledge:true,publication:true},
+  plugin_publish:{plugin:'sync',command:'plugin_publish',task:'plugin_publish',extra:'contribution',publication:true},
   solutions:{plugin:'sync',command:'skill_find',task:'search',requiresTask:'skill_find',extra:'packs'},
   skills:{plugin:'sync',command:'skill_find',task:'search',requiresTask:'skill_find'},
   assets:{plugin:'sync',command:'asset_status',task:'search',extra:'assets',requiresTask:'asset_check',projectWide:true},
@@ -167,10 +174,14 @@ const routes={
   delivery:{plugin:'sync',command:'git_status',task:'search',knowledge:true},
   exchange:{plugin:'sync',command:'exchange_query',task:'search',knowledge:true},
   experience:{plugin:'distill',command:'search',task:'search'},
+  tools_install_preview:{plugin:'manager',command:'install_preview',task:'search',extra:'install',requiresTask:'install_preview'},
   tools:{plugin:'catalog',command:'status',task:'search'},
   distill_preview:{plugin:'distill',command:'preview',task:'distill_preview'},
   catalog_preview:{plugin:'catalog',command:'preview',task:'catalog_preview'},
   install_preview:{plugin:'manager',command:'install_preview',task:'install_preview',extra:'install'},
+  registry_sources:{plugin:'sync',command:'registry_sources',task:'search',requiresTask:'skill_find',permission:'skill_find'},
+  routing_candidates:{plugin:'sync',command:'routing_candidates',task:'search',requiresTask:'skill_find',permission:'skill_find'},
+  agent_resolve:{plugin:'sync',command:'agent_resolve',task:'skill_find',permission:'skill_find',extra:'packs'},
   skill_find:{plugin:'sync',command:'skill_find',task:'skill_find'},
   pack_resolve:{plugin:'sync',command:'pack_resolve',task:'pack_resolve',extra:'packs'},
   notes:{plugin:'keeper',command:'query',task:'search'},
@@ -205,7 +216,7 @@ function revalidate(key,route,row,first){
   const ids=[row.id]
   if(route.knowledge)ids.push('turing-keeper')
   if(key==='tools')ids.push('turing-distill')
-  const scoped=route.task==='search'&&!['skills','solutions'].includes(key)
+  const scoped=route.task==='search'&&!['skills','solutions','routing_candidates','registry_sources'].includes(key)
   const fresh=scoped?inspectPackages(ids):inventory()
   const before=scoped?first.rows.filter(r=>ids.includes(r.id)):first.rows
   check(fresh.market==='verified'&&fresh.rows.length===before.length,'STALE_AUTHORIZATION')
@@ -251,6 +262,12 @@ export function session(action,{root,projectId},budget=15000){
     check(Object.hasOwn(routes,key))
     const {task,plugin,command,extra,requiresSearch}=routes[key]
     const {requiresTask,knowledge}=routes[key]
+    if(routes[key].publication){
+      if(key==='plugin_publish'){
+        check(assigned(project,'sync','contribution_status')&&assigned(project,'distill','search')&&project.grants.includes('distill'),'PACKAGE_NOT_ASSIGNED')
+        installed(snap.rows,'distill',project,state,snap.native)
+      }else check(assigned(project,'sync','git_status'),'PACKAGE_NOT_ASSIGNED')
+    }
     if(requiresTask)check(assigned(project,'mcp',requiresTask),'PACKAGE_NOT_ASSIGNED')
     if(knowledge){
       check(state.switches.knowledge&&project.grants.includes('knowledge')&&project.grants.includes('keeper'),'KNOWLEDGE_NOT_AUTHORIZED')
@@ -263,7 +280,7 @@ export function session(action,{root,projectId},budget=15000){
     if(extra)check(project.grants.includes(extra),'GRANT_REQUIRED')
     if(plugin!=='manager'){
       check(project.grants.includes(plugin),'GRANT_REQUIRED')
-      check(assigned(project,plugin,command),'PACKAGE_NOT_ASSIGNED')
+      check(assigned(project,plugin,routes[key].permission??command),'PACKAGE_NOT_ASSIGNED')
     }
     if(command==='design_context')check(assigned(project,'keeper','knowledge_query'),'PACKAGE_NOT_ASSIGNED')
     return row
@@ -288,7 +305,15 @@ export function session(action,{root,projectId},budget=15000){
       const row=target(key)
       const route=routes[key]
       check(route.task===action && data.projectId===projectId && data.management===undefined &&
-        (route.projectWide?data.root===undefined:data.root===root) && data.allRoots===undefined && data.confirm===undefined)
+        (route.projectWide?data.root===undefined:data.root===root) && data.allRoots===undefined && (route.publication||data.confirm===undefined))
+      if(route.publication&&key==='knowledge_publish'){
+        if(data.action!=='verify')check(['git_preview','git_queue','git_run'].every(op=>assigned(project,'sync',op)),'PACKAGE_NOT_ASSIGNED')
+        if(data.input)check(['knowledge_preview','knowledge_apply'].every(op=>assigned(project,'keeper',op)),'PACKAGE_NOT_ASSIGNED')
+        if(data.input?.recordRef||project.grants.includes('distill')){
+          check(project.grants.includes('distill')&&assigned(project,'distill','search'),'PACKAGE_NOT_ASSIGNED')
+          installed(first.rows,'distill',project,state,first.native)
+        }
+      }
       const others=[]
       if(route.projectWide&&project.roots.length>1){
         check(allRoots,'ALL_ROOTS_REQUIRED')
@@ -302,8 +327,11 @@ export function session(action,{root,projectId},budget=15000){
       guard()
       revalidate(key,route,row,first)
       guard()
-      const output=invoke(process.execPath,[row.file,route.command],path.dirname(row.file),data,deadline)
-      guard()
+      const output=invoke(process.execPath,[row.file,route.command],path.dirname(row.file),data,deadline,false,route.publication&&(key==='plugin_publish'||data.action!=='preview'))
+      try{guard()}catch(error){
+        if(!route.publication||!output?.pushedThisCall||output.onlineSynced!==true)throw error
+        output.warning='LOCAL_AUTHORIZATION_CHANGED'
+      }
       for(const dir of others)target(key,snapshot(dir))
       check(output&&typeof output==='object'&&(!output.projectId||output.projectId===projectId),'SOURCE')
       return output

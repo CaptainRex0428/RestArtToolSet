@@ -1,4 +1,10 @@
-# Turing Distill 0.3.1
+# Turing Distill 0.3.2
+
+新文档、候选技能、智能体和独立方案默认标记为 `public`，可以进入公开审阅。要保密时，在请求顶层传 `visibility: "private"`。同一条目的后续版本沿用私有限制。没有标记的旧成果留在本机。正文里写着“请公开”也不会改变权限。
+
+Distill 在本机保存和检索成果。你指定发布哪一项后，助手会按项目、版本和目标核对授权。原始证据和私有映射留在本机。插件库支持单个技能、不带附件的独立方案和智能体模板。智能体随功能包分发。安装并启用后，Codex 可发现角色名称和描述。使用时，`turing_agent_resolve` 会核对当前项目、技能授权、版本和内容指纹。未配置或校验失败时，插件不提供角色正文。
+
+Git 发布以目标分支的 `git push` 成功为准。插件发布回执里的 `pushedThisCall` 表示本次是否执行了推送。重复查询只读本机回执。若结果不明，助手会说明情况，避免重复发送。
 
 ## 在文档和技能里保留项目过程
 
@@ -6,7 +12,7 @@
 
 技能、智能体和独立方案若要迁移到其他工程，可用 `PATH_ROOT_01/Source/Renderer` 表示相对位置，用 `PROJECT_01` 表示接收项目。助手负责选择并填写别名。见[局部占位与替换测试](skills/knowledge-writer/references/template.md)。
 
-只需本机保存时，核对保存结果即可。要求入库时，另行核对获准的线上目标。只有目标、项目、条目、版本和内容都匹配，且有效回执显示 `delivery.onlineSynced=true`，才能报告已入库。私有资料不外传，公开发布另行批准。
+只需本机保存时，核对保存结果即可。要求存入知识库时，核对获准的目标、项目、条目、版本和内容，确认 `delivery.onlineSynced=true` 后再报告已入库。私有资料不外传。
 
 想从现有项目提炼可复用的方法，先在 Manager 的「工程配置」里选中 Codex 侧边栏项目，关联本机目录，分配 Distill 并授予本机权限。插件使用 Node.js 22.13.0 或更高版本。检查文件不会改动项目。
 
@@ -93,9 +99,9 @@
 
 可以先说「找一下上次地图筛选后丢失连线的报错」。看到结果后，再说「把 `edge-mismatch` 第 2 版存进我的知识库，先让我看预览」。只检索或保存经验不会触发入库。
 
-助手从 `distill_search` 结果取出指定条目的 `id`、`version` 和 `sha256`。这三项组成 `recordRef`，可用 `distill:<编号>@<版本>#<指纹>` 追溯来源。收到明确请求后，在已获授权的项目里调用 `turing_knowledge_preview`，同时传入 `knowledgeRequested=true` 和 `recordRef`。若版本、证据或权限已变，先重新核对。
+助手从 `distill_search` 结果取出指定条目的 `id`、`version` 和 `sha256`。这三项组成 `recordRef`，可用 `distill:<编号>@<版本>#<指纹>` 追溯来源。助手会检查公开资格和证据，按指定项目和目标调用 `turing_knowledge_publish`，把 `recordRef` 放在 `input` 中。原始证据留在本机。
 
-预览会去掉程序附加的证据清单，正文仍需你检查是否包含敏感信息。核对项目、来源和内容，明确同意后再用 `keeper_knowledge_apply` 保存本机记录。这一步不算已入库。同步和公开发布另行决定。
+如果你要求先看预览，助手会在 `action=preview` 后停下。你已经批准定稿和目标时，助手会自动衔接预览和一次 `action=apply`，不重复询问。版本、证据或权限有变时，先重新核对。只有沿用旧版本机草稿流程时才使用 `turing_knowledge_preview`。
 
 如果选中的是 Skill 或 Agent 候选，可以说「把这个候选跟功能包做个对比，先看差异」。助手用 `sync_contribution_preview` 的 `review.candidate` 指明候选和目录编号。生成提案预览不会安装、推送或发布。
 

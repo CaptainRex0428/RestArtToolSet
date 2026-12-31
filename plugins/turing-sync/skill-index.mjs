@@ -1,3 +1,5 @@
+import {serverIndex,toolMetadata} from './registry-metadata.mjs'
+import {agentRole} from './agent-projection.mjs'
 import {checkedTerms} from './task-match.mjs'
 // Read-only package metadata. All relative links resolve inside one skill.
 // A document body requires an explicit solution ID inside a named, assigned pack.
@@ -7,7 +9,7 @@ import path from 'node:path'
 import {hash,canonical,check} from './scan.mjs'
 import {text} from './installed.mjs'
 import {approvedItems,describeFeatures,featureInventory as inventory} from './pack-state.mjs'
-import {projectEnabled,packageIds,featurePackages,projectScope,readRegistry,assigned} from './project-policy.mjs'
+import {projectEnabled,packageIds,featurePackages,packAccess,projectScope,readRegistry,assigned} from './project-policy.mjs'
 
 const requireIndex=v=>check(v,'SKILL_INDEX_INVALID')
 const id=v=>typeof v==='string'&&/^[a-z][a-z0-9_-]{0,79}$/.test(v)
@@ -46,6 +48,39 @@ function references(file,body){
   for(const m of doc.matchAll(/^\s*\[([^\]\n]+)\]:\s*(\S+)/gm))add(m[1],m[2])
   return refs
 }
+// Static data only. Recognize Distill's exact three-field serialization without a TOML interpreter.
+const templateId=v=>typeof v==='string'&&/^[a-z][a-z0-9-]{0,62}$/.test(v)&&!/^(?:con|prn|aux|nul|com\d|lpt\d)$/.test(v)
+export function agentTemplate(raw,name){
+  const parts=/^name = "([a-z0-9-]+)"\ndescription = (".*")\ndeveloper_instructions = '''\n([\s\S]+)\n'''\n$/.exec(raw)
+  requireIndex(templateId(name)&&parts&&parts[1]===name&&Buffer.byteLength(raw)<=32768)
+  const description=JSON.parse(parts[2]),body=parts[3]
+  requireIndex(typeof description==='string'&&JSON.stringify(description)===parts[2]&&description.trim()&&description.length<=300&&
+    !/[\x00-\x1f\x7f\u2028\u2029]/.test(description)&&body.trim()===body&&!body.includes("'''")&&!body.includes('"""')&&
+    !/(?:[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]|(?:https?|file|ssh|git):|!\[|\]\(|^## 证据\s*$)/im.test(description+'\n'+body))
+  return description
+}
+function indexTemplates(base,files){
+  const refs=path.join(base,'references'),root=path.join(refs,'agent-templates')
+  if(!fs.lstatSync(refs,{throwIfNoEntry:false}))return
+  requireIndex(fs.lstatSync(refs).isDirectory())
+  if(!fs.lstatSync(root,{throwIfNoEntry:false}))return
+  requireIndex(fs.lstatSync(root).isDirectory())
+  const ids=fs.readdirSync(root).sort()
+  requireIndex(ids.length>0&&ids.length<=64)
+  for(const name of ids){
+    requireIndex(templateId(name)&&fs.lstatSync(path.join(root,name)).isDirectory())
+    const entries=fs.readdirSync(path.join(root,name))
+    requireIndex(entries.length>0&&entries.length+files.size<=128&&entries.every(e=>/^v[1-9]\d{0,2}\.toml\.txt$/.test(e)))
+    entries.sort((a,b)=>parseInt(a.slice(1),10)-parseInt(b.slice(1),10))
+    for(const filename of entries){
+      const file='references/agent-templates/'+name+'/'+filename
+      requireIndex(!files.has(file))
+      const raw=read(base,file),description=agentTemplate(raw,name)
+      const template={name,version:parseInt(filename.slice(1),10),description,current:filename===entries.at(-1)}
+      files.set(file,{path:file,bytes:Buffer.byteLength(raw),sha256:hash(raw),links:[],template})
+    }
+  }
+}
 export function buildIndex(dir){
   const plugin=JSON.parse(text(path.join(dir,'.codex-plugin/plugin.json'),65536))
   requireIndex(id(plugin.name)&&typeof plugin.version==='string')
@@ -73,6 +108,7 @@ export function buildIndex(dir){
       for(const ref of links)visit(ref.path,depth+1)
     }
     visit(entry,0)
+    if(featurePackages.includes(plugin.name))indexTemplates(base,files)
     const members=[...files.values()]
     return {skillId,entry,description,fingerprint:hash(JSON.stringify(members)),files:members}
   })
@@ -87,7 +123,13 @@ export function checkedIndex(dir){
     requireIndex(!fs.existsSync(path.join(dir,'pack.json'))&&expected.skills.every(s=>s.files.length===1))
     return expected
   }
-  requireIndex(JSON.stringify(JSON.parse(text(file,1048576)))===JSON.stringify(expected))
+  const stored=JSON.parse(text(file,1048576))
+  if(stored.mcp)expected.mcp=serverIndex(dir,expected.pluginId,stored.mcp.operations)
+  if(stored.tools&&expected.pluginId==='turing-catalog'){
+    const rows=stored.tools.map(({fingerprint,...row})=>row)
+    expected.tools=toolMetadata(rows)
+  }
+  requireIndex(JSON.stringify(stored)===JSON.stringify(expected))
   return expected
 }
 
@@ -114,6 +156,16 @@ export function matchRefs(index,query,allow){
       const title=(ref.label+' '+ref.path).normalize('NFKC').toLowerCase()
       const count=terms.filter(t=>title.includes(t)).length
       if(count&&terms.every(t=>title.includes(t)||context.includes(t)))emit(files.get(ref.path),ref.label,count+1)
+    }
+    for(const file of skill.files){
+      const template=file.template
+      if(!template?.current)continue
+      const text=('agent template 智能体模板 '+template.name+' '+template.description).normalize('NFKC').toLowerCase()
+      if(terms.some(t=>text.includes(t))&&terms.every(t=>text.includes(t)||context.includes(t))){
+        emit(file,'智能体（使用前核对项目权限） '+template.name+' v'+template.version,terms.length+1)
+        Object.assign(hits.get(file.path),{agentId:template.name,agentVersion:template.version,
+          hostRole:agentRole({pluginId:pack,skillId,agentId:template.name})})
+      }
     }
     if(!hits.size&&terms.every(t=>context.includes(t)))emit(files.get(entry),description.slice(0,100),1)
     matches.push(...hits.values())
@@ -164,4 +216,36 @@ export function findSkills(o){
   check(projectScope(root,projectId,'sync',undefined,'skill_find').epoch===auth.epoch&&readRegistry().revision===state.revision,'STALE_AUTHORIZATION')
   results.sort((a,b)=>b.score-a.score||(solutions?a.pluginId.localeCompare(b.pluginId)||a.solutionId.localeCompare(b.solutionId):a.path.localeCompare(b.path)))
   return {projectId,partial:results.length>limit,items:results.slice(0,limit)}
+}
+
+export function resolveAgent(o){
+  const {pluginId,skillId,agentId,version,sha256,pluginVersion}=o
+  const keys=['root','projectId','pluginId','skillId','agentId','version','sha256','pluginVersion']
+  check(Object.keys(o).every(k=>keys.includes(k))&&featurePackages.includes(pluginId)&&id(skillId)&&templateId(agentId)&&
+    Number.isSafeInteger(version)&&version>0&&version<=999&&typeof sha256==='string'&&/^[a-f0-9]{64}$/.test(sha256),'INVALID_INPUT')
+  const root=canonical(o.root)
+  function authorize(){
+    const state=readRegistry()
+    const matches=state?.projects.filter(p=>p.linked&&p.roots.includes(root))
+    check(matches?.length===1&&!state.ambiguousRoots.includes(root)&&
+      (o.projectId===undefined||matches[0].projectId===o.projectId),'PROJECT_NOT_AUTHORIZED')
+    const p=matches[0],projectId=p.projectId
+    for(const service of ['mcp','sync'])projectScope(root,projectId,service,undefined,'skill_find')
+    const scope=packAccess(root,projectId,pluginId)
+    check(scope.items.includes(skillId)&&approvedItems(p,pluginId).includes(skillId)&&
+      (scope.version==='market'||scope.version===pluginVersion),'PACKAGE_NOT_ASSIGNED')
+    const row=inventory().rows.find(r=>r.id===pluginId)
+    check(row?.status==='ready'&&row.enabled&&row.version===pluginVersion&&row.features?.active.includes(skillId)&&
+      projectEnabled(row,root,projectId,state),'PACK_UNAVAILABLE')
+    return {projectId,dir:path.dirname(row.file),epoch:scope.epoch,hash:row.hash}
+  }
+  const auth=authorize()
+  const index=checkedIndex(auth.dir)
+  const skill=index.skills.find(s=>s.skillId===skillId)
+  const file=skill?.files.find(f=>f.template?.current&&f.template.name===agentId&&f.template.version===version)
+  check(index.pluginId===pluginId&&index.version===pluginVersion&&file?.sha256===sha256,'STALE_AGENT')
+  const content=read(path.join(auth.dir,'skills',skillId),file.path)
+  const description=agentTemplate(content,agentId)
+  check(hash(content)===sha256&&JSON.stringify(authorize())===JSON.stringify(auth),'STALE_AUTHORIZATION')
+  return {projectId:auth.projectId,pluginId,skillId,agentId,version,sha256,pluginVersion,status:'ready',description,content}
 }

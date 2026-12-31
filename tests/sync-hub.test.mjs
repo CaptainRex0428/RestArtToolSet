@@ -363,7 +363,7 @@ test('delivery status requires an exact local version and a current, scoped proj
   assert.equal(result.head,inspect('rev-parse',ref))
   const proof=check()
   assert.deepEqual(proof,{projectId:'demo',...ref1,status:'pushed',pushed:true,verified:true,
-    onlineSynced:true,targetKind:"remote",onlineReason:"confirmed",onlineHead:result.head,onlineCheckedAt:result.checkedAt,
+    gitConfirmed:true,branch:"main",onlineSynced:true,targetKind:"remote",onlineReason:"confirmed",onlineHead:result.head,onlineCheckedAt:result.checkedAt,
     head:result.head,checkedAt:result.checkedAt,nextAction:proof.nextAction})
   const args={projectId:a.projectId,root:a.root,...ref1}
   const frames=['initialize','tools/list','tools/call'].map((method,id)=>JSON.stringify({jsonrpc:'2.0',id,method,
@@ -383,6 +383,7 @@ test('delivery status requires an exact local version and a current, scoped proj
   const file=path.join(dir,fs.readdirSync(dir).find(x=>/^[a-f0-9]{64}\.json$/.test(x)))
   const original=fs.readFileSync(file,'utf8')
   const legacy=JSON.parse(original)
+  delete legacy.gitRecords
   delete legacy.readback.online
   fs.writeFileSync(file,JSON.stringify(legacy))
   assert.ok(check().verified&&!check().onlineSynced)
@@ -395,15 +396,15 @@ test('delivery status requires an exact local version and a current, scoped proj
     assert.ok(!wrong.pushed&&!wrong.verified&&!wrong.head)
   }
   const clock=t.mock.method(Date,'now',()=>result.checkedAt+86400001)
-  assert.equal(check().status,'unknown')
-  assert.equal(check().onlineReason,'stale')
-  assert.equal(a.call('refresh',{...ref1,confirm:true}).delivery.onlineSynced,true)
+  assert.equal(check().status,'pushed')
+  assert.equal(check().onlineSynced,true)
   const altered=JSON.parse(fs.readFileSync(file))
-  altered.online[ref1.contentId].head='1'.repeat(40)
+  altered.gitRecords[ref1.contentId].head='1'.repeat(40)
   fs.writeFileSync(file,JSON.stringify(altered))
   assert.equal(check().onlineSynced,false)
   clock.mock.restore()
-  assert.equal(check().onlineSynced,false)
+  fs.writeFileSync(file,original)
+  assert.equal(check().onlineSynced,true)
   const other=receiptFields(writeKnowledge(a,{knowledgeId:'other'}))
   assert.equal(check(other).status,'awaiting_approval')
   keeper('bind',{root:b.root,projectId:b.projectId},b.local)
@@ -411,12 +412,12 @@ test('delivery status requires an exact local version and a current, scoped proj
   assert.equal(b.call('status',ref1).delivery.verified,false)
   flags.offline=true
   assert.throws(a.sync,/Git fetch/)
-  assert.equal(check().status,'unknown')
+  assert.equal(check().status,'pushed')
   flags.offline=false
   assert.equal(a.sync().pushed,0)
-  assert.equal(check().status,'already_present')
+  assert.equal(check().status,'pushed')
   assert.equal(check().verified,true)
-  assert.equal(check().pushed,false)
+  assert.equal(check().head,result.head)
   assert.equal(flags.pushes,2)
   keeper('pause',{root:a.root},a.local)
   assert.throws(()=>check())
@@ -449,14 +450,16 @@ test('Git never acknowledges a false success or retransmits an uncertain knowled
   assert.equal(decode(inspect('show',ref+':hub/index.json')).length,0)
   a.call('cancel',{profile,ids:[entry.contentId],confirm:true})
   approveKnowledge(a)
+  flags.record=[]
   flags.afterPush=()=>{flags.offline=true}
-  assert.throws(a.sync,/Git fetch/)
+  assert.equal(a.sync().pushed,1)
+  assert.equal(flags.record.at(-1),'push')
   flags.afterPush=null
   flags.offline=false
-  assert.equal(status().status,'unknown')
+  assert.equal(status().status,'pushed')
   assert.equal(a.sync().pushed,0)
-  assert.equal(status().status,'already_present')
-  assert.ok(status().verified&&!status().pushed)
+  assert.equal(status().status,'pushed')
+  assert.ok(status().verified&&status().pushed)
   assert.equal(flags.pushes,3)
 })
 
@@ -472,7 +475,7 @@ test('Git distinguishes an identical concurrent commit and rechecks the binding 
   const next=receiptFields(writeKnowledge(a,{version:2,supersedes:first.contentId}))
   approveKnowledge(a)
   flags.afterPush=()=>keeper('pause',{root:a.root},a.local)
-  assert.throws(a.sync,/active Keeper/)
+  assert.equal(a.sync().warning,'LOCAL_RECEIPT_FAILED')
   assert.throws(()=>a.call('status',next))
   keeper('resume',{root:a.root},a.local)
   assert.equal(a.call('status',next).delivery.status,'unknown')
@@ -755,7 +758,7 @@ test('an intervening remote deletion cannot recreate the selected branch',t=>{
   assert.equal(inspect('for-each-ref','--format=%(refname)'),'')
 })
 
-test('only an exact authorized website readback confirms a Pages deployment',async t=>{
+test('Pages push finishes on branch acknowledgement, survives time and never checks deployment',async t=>{
   const fixture=setup(t),{a,init,inspect,flags}=fixture
   init()
   const selected=a.exec('configure',{url:site,branch:'main',confirm:true})
@@ -774,32 +777,32 @@ test('only an exact authorized website readback confirms a Pages deployment',asy
   })
   approveKnowledge(a)
   a.call('run',{profile:entry.profile,confirm:true})
-  assert.ok(status().verified&&!status().onlineSynced)
-  assert.equal(status().onlineReason,'awaiting_site')
+  assert.ok(status().verified&&status().onlineSynced)
+  assert.equal(status().onlineReason,'confirmed')
   assert.throws(()=>a.call('refresh',{...hidden,confirm:true}))
   assert.throws(()=>a.call('refresh',{...entry,version:2,confirm:true}))
   assert.throws(()=>a.call('refresh',{profile:entry.profile,confirm:true}))
   assert.equal(gets,0)
-  assert.equal((await refresh()).delivery.onlineSynced,false)
+  assert.equal((await refresh()).delivery.onlineSynced,true)
   data=inspect('show','main:'+pathName)
   await a.exec('refresh',{profile:entry.profile,confirm:true})
-  assert.equal(status().onlineSynced,false)
+  assert.equal(status().onlineSynced,true)
   const online=(await refresh()).delivery
   assert.equal(online.targetKind,'site')
   assert.equal(online.onlineSynced,true)
-  assert.match(online.onlineHead,/^[a-f0-9]{64}$/)
+  assert.equal(online.onlineHead,inspect('rev-parse','main'))
   assert.deepEqual(status(),online)
   const second={...receiptFields(writeKnowledge(a,{knowledgeId:'second'})),profile:selected.profile}
   approveKnowledge(a)
   a.call('run',{profile:entry.profile,confirm:true})
   assert.equal(status().onlineSynced,true)
-  assert.equal(a.call('status',second).delivery.onlineSynced,false)
+  assert.equal(a.call('status',second).delivery.onlineSynced,true)
   data=inspect('show','main:'+pathName)
   assert.equal((await a.call('refresh',{...second,confirm:true})).delivery.onlineSynced,true)
-  assert.equal(status().onlineHead,online.onlineHead)
+  assert.equal(status().gitConfirmed,true)
   code=503
   await assert.rejects(refresh(),/GIT_SITE_RESPONSE/)
-  assert.equal(status().onlineSynced,false)
+  assert.equal(status().onlineSynced,true)
   assert.equal(a.call('status',second).delivery.onlineSynced,true)
   code=200
   const pending=refresh()

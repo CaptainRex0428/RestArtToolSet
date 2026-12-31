@@ -6,7 +6,7 @@ import {projectScope,withinProject,readRegistry} from './project-policy.mjs'
 import {assertLocalDirectory} from './temp-root.mjs'
 import {fold} from './installed.mjs'
 
-export const version='0.3.1',base='.restart/distill/',manifest=base+'index.json'
+export const version='0.3.2',base='.restart/distill/',manifest=base+'index.json'
 export const check=(ok,code='INVALID_INPUT')=>{if(!ok)throw Error(code)}
 export const hash=value=>createHash('sha256').update(value).digest('hex')
 export const slug=s=>typeof s==='string'&&/^[a-z][a-z0-9-]{0,62}$/.test(s)
@@ -79,7 +79,7 @@ export function context({root,projectId},op){
 // interpreted as a private address by inspection or by a portable manifest.
 export const local='private:',vault=local+'state.json'
 export function localFile(file){
-  return typeof file==='string'&&/^private:(?:state\.json|solutions\/[a-z0-9_-]{1,64}\/[a-zA-Z0-9_-]{1,64}\/[a-zA-Z0-9-]{1,63}\/v[1-9]\d{0,2}\/(?:solution\.json|SOLUTION\.md)|records\/[a-z][a-z0-9-]{0,62}\/v[1-9]\d{0,2}\.md|candidates\/[a-z][a-z0-9-]{0,62}\/(?:SKILL\.md|agent\.toml))$/.test(file)
+  return typeof file==='string'&&/^private:(?:state\.json|solutions\/[a-z0-9_-]{1,64}\/[a-zA-Z0-9_-]{1,64}\/[a-zA-Z0-9-]{1,63}\/v[1-9]\d{0,2}\/(?:solution\.json|SOLUTION\.md)|records\/[a-z][a-z0-9-]{0,62}\/v[1-9]\d{0,2}\.md|candidates\/[a-z][a-z0-9-]{0,62}\/(?:v[1-9]\d{0,2}\/)?(?:SKILL\.md|agent\.toml))$/.test(file)
 }
 function privateFolder(p){
   const info=stat(p)

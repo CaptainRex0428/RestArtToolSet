@@ -26,7 +26,7 @@ async function reviewedSkill(projectId,proposalId){
   validateReview({scope,tests,candidate:p.candidate})
   const {id,sha256}=p.candidate
   const [row]=p.items
-  check(row.kind==='skill'&&row.origin?.projectId===projectId&&file.baseline==='new'&&
+  check(row.kind==='skill'&&row.origin?.visibility==='public'&&row.origin.projectId===projectId&&file.baseline==='new'&&
     row.after===sha256&&hash(file.content)===sha256,'INVALID_CANDIDATE')
   const parsed=/^---\nname: ([a-z0-9-]+)\ndescription: (.+)\n---\n\n([\s\S]+)\n$/.exec(file.content)
   check(parsed&&parsed[1]===id,'INVALID_CANDIDATE')

@@ -37,4 +37,10 @@
 | verification、result | 如何复测、实际证据或明确写“待验证” |
 | boundary、rollback | 不适用的情况、撤销或恢复方法 |
 
-确认输出只含私有文档，向用户展示内容和证据。获准后按原输入附 previewId、expiresAt、confirm=true 调 distill_apply。使用 distill_search 按错误、关键词或编号核对版本。证据变化就重新检查。仅在用户指定这条记录入库时，向 turing_knowledge_preview 传 knowledgeRequested=true、当前项目和目标元数据、由最新结果组成的 recordRef（id、version、sha256）。不附 body 或 source。交接前先核对正文是否超过 6000 字符，是否带有路径、敏感内容或不允许的格式。若不适合交接，请单独起草可分享的版本并重新核准，保留原有长文。再按 Keeper 和 Sync 的权限分别核对保存与发布回执。
+先展示正文和证据。获准后，按原输入附上 previewId、expiresAt 和 confirm=true 调用 distill_apply，在本机保存文档。用 distill_search 核对当前版本。原始证据留在本机。
+
+用户指定这篇定稿入库时，先核对公开资格、证据、目标和权限。检查正文是否超过 6000 字符，是否包含敏感内容、受限路径或不允许的格式。若需改稿，保留原文，另行核准修改后的版本。
+
+调用 turing_knowledge_publish，传入 projectId、root、获准的 profile 和 action=preview。把当前记录的 id、version、sha256 放入 input.recordRef。目标元数据、level 和 validation 放入 input，不附 body 或 source。用户只要预览时，展示结果后停下。
+
+用户已经批准这份定稿和目标时，沿用原项目、profile 和 input，带上 previewId、expiresAt 和 confirm=true，自动调用一次 action=apply，不重复询问。回执与指定版本匹配且 onlineSynced=true 才报告入库。Git 目标以推送成功为准。结果不明时只用 verify 核对，避免重发。只有沿用旧版本机草稿流程时才使用 turing_knowledge_preview。

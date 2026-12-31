@@ -5,7 +5,7 @@ import {readRegistry,assigned} from './project-policy.mjs'
 import {withRegistryLock,saveScope} from './private-settings.mjs'
 import {canonical,hash} from './scan.mjs'
 
-export const assetKinds=['tool','project','skill','agent','hook','data','plugin','mcp','template','script']
+export const assetKinds=['tool','project','skill','agent','solution','hook','data','plugin','mcp','template','script']
 export const assetFields=['id','kind','name','path','source','version','install','verify']
 const valid=(v,e='ASSET_INVALID_INPUT')=>{if(!v)throw Error(e)}
 const object=o=>o && typeof o==='object' && !Array.isArray(o)

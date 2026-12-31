@@ -1,3 +1,4 @@
+import {reconcileAgents} from './agent-projection.mjs'
 import fs from 'node:fs'
 import {sync} from './market.mjs'
 import {installation,packErrors} from './pack-service.mjs'
@@ -7,7 +8,7 @@ import {pathToFileURL} from 'node:url'
 import {independentPanel} from './panel-process.mjs'
 import {requirementsStatus,preflight} from './requirements.mjs'
 
-const version='0.15.2'
+const version='0.15.3'
 const string={type:'string'}
 const schema=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false})
 const project=schema({projectId:string,projectKind:{const:'local',type:'string'},hostId:{const:'local',type:'string'},label:string,path:string,rootPaths:{type:'array',items:string,minItems:1,maxItems:64}},['projectId','projectKind','hostId','label','path','rootPaths'])
@@ -52,6 +53,7 @@ const tools=[
  ...structureTools,installTool(false),installTool(true)
 ]
 export async function mcp(service=independentPanel()){
+  reconcileAgents()
  const send=(id,result)=>console.log(JSON.stringify({jsonrpc:'2.0',id,result}))
  const fail=(id,code,message)=>console.log(JSON.stringify({jsonrpc:'2.0',id,error:{code,message}}))
  try{

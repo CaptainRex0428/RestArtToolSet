@@ -36,3 +36,5 @@ Follow the linked handoff procedure for this exact item. When asked to check a p
 ## Runtime checks
 
 Only in an explicitly selected, enabled and trusted plugin workflow, use keeper_requirements_status for a requested check. Reuse stable Node.js 22.13.0 or later. If MCP cannot start, check node --version using the user's own trusted terminal before suggesting any fix. If Node is unavailable or too old, explain how to check PATH and restart Codex. The Manager may need Node as well. Once available, use Manager → 工具检查 → 重新检测. Do not diagnose a missing dependency from an unrelated tool failure. Never install, upgrade or change settings based only on a reminder.
+
+指定公开定稿入库时，优先使用 `turing_knowledge_publish` 单条预览和执行。Git 仓库（包括 GitHub Pages）以指定分支的 `git push` 成功为准。记录项目、目标、版本、内容标识和提交号。推送成功后停止，不回查远端或等待网站部署。Git 回执没有 24 小时时限。目标已有同版时说明未重复推送。失败或结果不明时不要重发。

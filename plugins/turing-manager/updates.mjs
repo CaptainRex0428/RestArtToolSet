@@ -1,3 +1,4 @@
+import {reconcileAgents} from './agent-projection.mjs'
 import {featurePackages} from './project-policy.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -87,6 +88,7 @@ export function createUpdater({now=Date.now,isBusy=()=>false,read=discover,stage
   const authorized=()=>!closed&&!isBusy()&&(!auto||load(policy).autoUpdate)
   check(authorized(),'BUSY')
   await applyRelease({release,before,ids,adding,authorized,stage,inspect,signal:controller.signal})
+  reconcileAgents()
   state.restart=true
   refresh()
  }

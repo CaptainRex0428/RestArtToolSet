@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-mcp",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "skills": [
     {
       "skillId": "turing-mcp",
       "entry": "SKILL.md",
-      "description": "在已授权项目中，开始任务前用 Turing MCP 检索技能、智能体、内置方案、工具、经验和知识库资料。协调 Keeper 整理指定决策的定稿，按明确请求预览入库、核对 Sync 逐条回执。也可检查资产重复、预览蒸馏、工具收录、能力变更和项目安装。只读，不执行任意命令、自动写入或远程访问。",
-      "fingerprint": "e2909225e3f427e166006cda13e2aa2b58a766eea3b00c167fbf668d3d4da07f",
+      "description": "在已授权项目中，开始任务前用 Turing MCP 检索技能、智能体、内置方案、工具、经验和知识库资料。协调 Keeper 整理指定决策的定稿，按明确请求预览入库、核对 Sync 逐条回执。也可检查资产重复、预览蒸馏、工具收录、能力变更和项目安装。按单条授权自动发布知识、技能和独立方案。",
+      "fingerprint": "1bf3430ee88581b22bafe3aed98eaea0eb91e1006c3a5e6be983f9d1d454d092",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 9759,
-          "sha256": "5e5394ae9c88df73507f173b90ea384257e62192b0104a7feec3230c78ced6b5",
+          "bytes": 14566,
+          "sha256": "e912a8178caf1611b70130a6bdf5cccd01f643402c8f2a04026624c13430bf4d",
           "links": [
             {
               "label": "交接与回执核对",
@@ -22,11 +22,88 @@
         },
         {
           "path": "references/knowledge.md",
-          "bytes": 3963,
-          "sha256": "76908084e974eb9c6ca69f22af1b85b7d5c6a889d562dd62f5a91293f8d21770",
+          "bytes": 4607,
+          "sha256": "cae9b1ffae620af42c7397de8b7291ee774d5e96ca944f71fdf9e11d3dddffe7",
           "links": []
         }
       ]
     }
-  ]
+  ],
+  "mcp": {
+    "server": "turing_mcp",
+    "entry": "./mcp.mjs",
+    "fingerprint": "314c926eb82fd96a6bf777f3c5068b9671b20c87eb4d3a955a86ccb05db5e5e1",
+    "operations": [
+      {
+        "id": "turing_agent_resolve",
+        "purpose": "用当前会话实际工作目录读取已授权的功能包角色。唯一项目可省略 projectId。歧义、停用、版本变化或无权限时停止，不读取其他项目。",
+        "fingerprint": "0ee4c085b7f52b7f8f6d604f6ada1daffd546adb659a8afc306d19a5ed04d376"
+      },
+      {
+        "id": "turing_asset_check",
+        "purpose": "列出项目引用。可核对待登记资产的编号、位置和来源是否重复，不返回全局清单。",
+        "fingerprint": "a89c135fca0bb92804ff1af5459e04c2fffab0b3f410e51dd9351011327f4c5f"
+      },
+      {
+        "id": "turing_asset_preview",
+        "purpose": "用 asset 预览项目资产登记，或按 id 预览引用和解除引用。不安装，不执行其他操作。",
+        "fingerprint": "37d93e7679e231fed3bb6c8e02fab457d9d3d815c4f0d25968e678b56fbe005d"
+      },
+      {
+        "id": "turing_capabilities",
+        "purpose": "不传参数时只检查安装状态。提供 root 和 projectId 后，核对该项目可用的功能，不读取其他插件中的项目数据。",
+        "fingerprint": "b5e480c837e450dcd99f40c87fdea0dcdff5bc79cc33e7e3301ee14707b59864"
+      },
+      {
+        "id": "turing_catalog_preview",
+        "purpose": "预览前按独立授权查同项目的知识库本机镜像，核对 hubLookup。预览工具收纳方案，保留原始来源。需要保存时交回 Catalog。",
+        "fingerprint": "ddc1c846c42e196f988c7cf2b9deabc9435544b7964fdcd46744292aedaf49ab"
+      },
+      {
+        "id": "turing_contribution_preview",
+        "purpose": "默认只列项目改动摘要。明确选择条目后可用 review 在本机对比差异，或选一条 Distill 候选。不会上传或安装。",
+        "fingerprint": "96f2de61e3981c27c6c0b5ccfcde9f7427a76af421e4cbf90b957cbe7945d9e7"
+      },
+      {
+        "id": "turing_distill_preview",
+        "purpose": "预览前按独立授权查同项目的知识库本机镜像，核对 hubLookup。只预览选定项目的蒸馏方案，不写知识库。需要保存时交回 Distill。",
+        "fingerprint": "b2758467db911580342fb4fb0ffa9b191c41f8db05f451d77c4be6c17e6eb109"
+      },
+      {
+        "id": "turing_install_preview",
+        "purpose": "预览在本机安装功能包和配套工具的影响。只能交回 Manager 确认执行，不会自动分配、授权或启用。",
+        "fingerprint": "b16c59df6ac4f4ff33a5f1f9370ea4aa512adcca350efc05971d79c10dbff1db"
+      },
+      {
+        "id": "turing_knowledge_preview",
+        "purpose": "预览前按独立授权查同项目的知识库本机镜像，核对 hubLookup。仅在用户明确指定某条内容入库时，交给 Keeper 预览。默认本机私有草稿，recordRef 可选择一条经验。已审定的定稿可传 finalized。保存和推送分别授权，公开需另批。",
+        "fingerprint": "3bb4778ccfa36fa06c4d86b7e410eec45cb36e2184fe5b19058236fc2f83d660"
+      },
+      {
+        "id": "turing_knowledge_publish",
+        "purpose": "仅在明确要求指定定稿入库时使用。preview 核对公开定稿和目标，获准后 apply 仅一次。只有 onlineSynced=true 才算完成。未确认只用 verify 复验。",
+        "fingerprint": "528aa0bdc9c7289aa51d1d686cb26acc1749bfb62d6d2608ea02c877716dab3b"
+      },
+      {
+        "id": "turing_pack_resolve",
+        "purpose": "读取本项目已分配的功能包、排除项与分层规则，检查冲突。",
+        "fingerprint": "73bfb60aa4c555ab245fc5e0a7ad54e6a81b6230314c1a8277a34a03e59468ba"
+      },
+      {
+        "id": "turing_plugin_publish",
+        "purpose": "仅在明确要求发布指定技能、Agent 静态模板或方案时使用。preview 联网核对固定市场，获准后 apply 仅一次。未确认只用 verify 查验，不自动启用。",
+        "fingerprint": "ab4d35623064aceb3c706b8cbc3186433825bf8a550714f1395a484d42e92729"
+      },
+      {
+        "id": "turing_search",
+        "purpose": "主会话接到项目任务时先传简短主题，省略 sources。即使没有 Hook，宿主允许委派且 routing.status=ready 时也按 tasks 自动分派，不重复确认。子任务禁止递归，主会话等待并验收。子任务只读规划不限制主会话已获准的发布。用唯一来源 hub 和 delivery 核对 Sync 的单条回执，核对同一项目、目标和版本的 onlineSynced，检索命中不能证明已入库。",
+        "fingerprint": "a33022d7db1db49cdbb49ee3aa2baf382c272d55e4690db62c09189c5233e0a4"
+      },
+      {
+        "id": "turing_skill_find",
+        "purpose": "按主题只读查找本项目已授权技能的入口与相关参考文件，不读取全文到对话。",
+        "fingerprint": "89c11375ac9d9131b0ffd7c408aae7b4f3e20fbb6bb6ed284267e4dcbe2763c9"
+      }
+    ]
+  }
 }

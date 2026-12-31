@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-manager",
-  "version": "0.15.2",
+  "version": "0.15.3",
   "skills": [
     {
       "skillId": "turing-manager",
@@ -38,5 +38,57 @@
         }
       ]
     }
-  ]
+  ],
+  "mcp": {
+    "server": "turing_manager",
+    "entry": "./manager.mjs",
+    "fingerprint": "9c677b11371986a5d8f94cfc29fd8fb64fb24c176dd9183c536fddea6401cf86",
+    "operations": [
+      {
+        "id": "manager_close",
+        "purpose": "用户明确批准后，仅关闭本次 Manager 服务和对应页面。",
+        "fingerprint": "82693f98d9b51766e56a3eb0de3e416b53990bc3b56739a79bfd7ad04c5976cc"
+      },
+      {
+        "id": "manager_install_apply",
+        "purpose": "用户明确确认后，原样提交同一安装、解除引用或回退预览。不会分配或授权功能包。",
+        "fingerprint": "636b04f2f5da6b57bb07ae2d9424541e8636195adf4e46bc6611206ff74de97f"
+      },
+      {
+        "id": "manager_install_preview",
+        "purpose": "预览一个项目目录的功能包与工具。轻量仅插件，默认标准含必需工具，完整含可选工具。可预览解除引用或回退。不会下载或安装。",
+        "fingerprint": "70c84f428b252babc1a05514ce168bdf5cdbf857961c879598e02ff0f5be0798"
+      },
+      {
+        "id": "manager_open",
+        "purpose": "在本机打开 Turing Manager。page=hub 只打开已保存的本地知识库，不联网、不扫描项目。其他页面自动读取本机 Codex 项目注册表，来源为 CODEX_HOME。若宿主提供 list_projects 快照，则补充显示。只读展示所有本机项目的元数据，不读取项目正文，不自动关联或上传。按本机偏好检查官方市场并执行已批准的更新。",
+        "fingerprint": "6c769bf4d42cd8a29cef7fc12760aef1d88346e1805c61ace2fa02e0c39983f0"
+      },
+      {
+        "id": "manager_requirements_status",
+        "purpose": "查看本机 Node.js 运行要求，不安装软件。",
+        "fingerprint": "5239813e4fbd78a2ede4ffcff5467296cfed635d0395d4767efe00ad00bb3d46"
+      },
+      {
+        "id": "manager_status",
+        "purpose": "检查本次 Manager 服务状态，不打开页面。",
+        "fingerprint": "efc56656e37bbcf8243f6813e293bf418975be9b1dfb44379d904e078cdf8514"
+      },
+      {
+        "id": "manager_structure_apply",
+        "purpose": "仅在用户明确确认预览后保存该项目的整理偏好。不会整理源文件或上传。",
+        "fingerprint": "aae4af4a2295c0afdd109315f7f66ec8fde6fe04664d625a10ae29b1b2e64ab5"
+      },
+      {
+        "id": "manager_structure_preview",
+        "purpose": "预览是否允许整理结构。portable 为 true 会把偏好写到项目 .restart/toolset.json，默认请用 false。",
+        "fingerprint": "aef5ef543ef5c18fabcdf3523cb3684574434e1431a1afa810e270482abfe75c"
+      },
+      {
+        "id": "manager_structure_status",
+        "purpose": "查看已关联项目的整理偏好、来源和当前状态。",
+        "fingerprint": "855a13372093b4b661c98e9629006d0c321854ba13cff024fbeea3c2855fce5f"
+      }
+    ]
+  }
 }

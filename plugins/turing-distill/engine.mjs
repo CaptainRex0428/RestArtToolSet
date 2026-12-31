@@ -8,7 +8,7 @@ import {tempRoot} from './temp-root.mjs'
 import {outputPath,outputRead,localFile,vault,under} from './scope.mjs'
 import {enabled} from './installed.mjs'
 import {inspect} from './inspect.mjs'
-import {independentPlan,candidateReview,candidatePlan,recordPlan,search,selectedRecord} from './records.mjs'
+import {independentPlan,candidateReview,candidatePlan,recordPlan,search,selectedRecord,publicationCheck} from './records.mjs'
 import {locator,loadIndex,problems,status,portable,privateState} from './index.mjs'
 import {adapt} from './adapt.mjs'
 import {structurePolicy} from './project-structure.mjs'
@@ -28,8 +28,8 @@ function ordered(value,depth=0){
 }
 const fixed=['root','projectId']
 const fields={
-  direction:['paths','direction'],solution:['template','paths','citations','designRef','solution'],
-  record:['template','record','paths','citations','designRef'],candidate:['template','candidate','paths','citations','designRef'],
+  direction:['paths','direction'],solution:['visibility','template','paths','citations','designRef','solution'],
+  record:['visibility','template','record','paths','citations','designRef'],candidate:['visibility','template','candidate','paths','citations','designRef'],
   adapt:['paths','pack','overlay','designRef'],update:['body','overlay','designRef'],extract:['paths','citations','designRef'],rollback:[]
 }
 function verifyDesign(ctx,designRef){
@@ -107,7 +107,11 @@ function plan(input,ctx,expiresAt){
         index.capabilities.some(c=>c.id===id&&((c.source==='project'&&old.path===c.master)||
           old.path===c.overlay||c.entries.some(e=>e.path===old.path))))&&digest(old.sha256)&&
         (old.before===null||typeof old.before==='string'),'INVALID_RECOVERY')
-      put(old.path,old.before,old.sha256)
+      if(old.path===vault&&old.before&&index.records.some(row=>row.id===id&&row.visibility==='private')){
+        const prior=parse(old.before)
+        for(const row of prior.records)if(row.id===id)row.visibility='private'
+        put(old.path,json(prior),old.sha256)
+      }else put(old.path,old.before,old.sha256)
     }
   }else{
     check(!problems(ctx,index,action==='update'?id:'').length,'STALE_INDEX')
@@ -123,7 +127,18 @@ function plan(input,ctx,expiresAt){
     }else if(['record','candidate','extract','solution'].includes(action)){
       check(inspected&&!index.capabilities.some(c=>c.id===id),'INVALID_SOURCE')
       const planner={solution:independentPlan,record:recordPlan,candidate:candidatePlan,extract:extractionPlan}[action]
-      const saved=planner(input,index,inspected,put,extraction?.report)
+      check(input.visibility===undefined||['public','private'].includes(input.visibility),'INVALID_VISIBILITY')
+      const previous=index.records.filter(r=>r.id===id)
+      const restricted=action==='extract'||input.visibility==='private'||previous.some(r=>r.visibility!=='public')
+      const visibility=restricted?'private':'public'
+      let saved=planner(input,index,inspected,put,extraction?.report)
+      if(action!=='extract'){
+        const latest=index.records.findLast(r=>r.id===id)
+        if(saved)latest.visibility=visibility
+        if(restricted)for(const row of previous){
+          if(row.visibility!=='private'){row.visibility='private';saved=true}
+        }
+      }
       if(!validateOutput&&action==='candidate')assessment=classifySubject(projectDirections(ctx,index),{
         id,name:id,kind:input.candidate.kind,description:input.candidate.description,features:[]})
       // A narrative document must remain private even if the project allows reorganization.
@@ -131,7 +146,7 @@ function plan(input,ctx,expiresAt){
         if(policy.effective)group=arrangement(ctx,inspected,extraction.report,id,put,index)
         catalog=prepareCatalog(ctx,extraction)
       }
-      if(!saved&&!writes.length&&!catalog)return {status:'unchanged',...(action==='candidate'?{review:candidateReview(input.candidate)}:{}),structure:policy,classification:extraction?.report,group}
+      if(!saved&&!writes.length&&!catalog)return {status:'unchanged',visibility,...(action==='candidate'?{review:candidateReview(input.candidate)}:{}),structure:policy,classification:extraction?.report,group}
     }else{
       check(action==='update'||input.pack||inspected,'INVALID_SOURCE')
       if(inspected)check(inspected.selected.every(s=>extraction.report.files.some(r=>s.path===r.path&&r.category==='project')),'UNSAFE_ENTRY')
@@ -147,7 +162,7 @@ function plan(input,ctx,expiresAt){
     policy.stamp,extraction?.report,group,catalog?.summary,assessment]))
   const binding=index.capabilities.find(row=>row.id===id&&row.source==='pack')
   const record=action!=='rollback'&&index.records.findLast(row=>row.id===id)
-  const preview={...(record?{index:{locator:locator(record),type:record.type,sha256:record.sha256,version:record.version}}:{}),
+  const preview={...(record?{index:{visibility:record.visibility??'unmarked',locator:locator(record),type:record.type,sha256:record.sha256,version:record.version}}:{}),
     ...(action==='solution'?{review:{status:'needs-review',execution:'not-run',verified:false}}:{}),status:'preview',projectId:ctx.projectId,id,action,target:'project',storage:writes.every(w=>localFile(w.path))?'private':'project',expiresAt,previewId:fingerprinted,
     ...(binding&&action!=='rollback'?{pack:{pluginId:binding.pluginId,skillId:binding.skillId,
       version:binding.version,fingerprint:binding.fingerprint,packageFingerprint:binding.packageFingerprint}}:{}),
@@ -206,7 +221,7 @@ export function run(op,input){
   check(['status','inspect','search','preview','apply'].includes(op)&&input&&typeof input==='object'&&!Array.isArray(input))
   const ctx=context(input,op)
   if(op!=='preview'&&op!=='apply'){
-    keys(input,[...fixed,...({status:['directions','direction'],inspect:input.groupId!==undefined?['groupId']:['paths'],search:input.select!==undefined?['select','purpose']:['query','terms','history','offset','limit']})[op]])
+    keys(input,[...fixed,...({status:['directions','direction'],inspect:input.groupId!==undefined?['groupId']:['paths'],search:input.purpose==='publication_check'?['purpose','contentSha256']:input.select!==undefined?['select','purpose']:['query','terms','history','offset','limit']})[op]])
     if(input.directions!==undefined)check(typeof input.directions==='boolean')
     const group=input.groupId!==undefined?resolveGroup(ctx,loadIndex(ctx).value,input.groupId):null
     const scan=op==='inspect'?inspect(ctx,group?[group.path]:input.paths):null
@@ -214,6 +229,7 @@ export function run(op,input){
     const result=scan?{...scan.report,structure,...(group?{aliases:group.aliases}:{}),classification:classify(ctx,scan,projectDirections(ctx,loadIndex(ctx).value)).report}:
       op==='status'&&(input.directions||input.direction!==undefined)?directionStatus(ctx,loadIndex(ctx).value,input):
       op==='status'?{...status(ctx,loadIndex(ctx).value),structure}:
+      input.purpose==='publication_check'?publicationCheck(ctx,loadIndex(ctx).value,input.contentSha256):
       input.select!==undefined?selectedRecord(ctx,loadIndex(ctx).value,input,verifyDesign):search(ctx,loadIndex(ctx).value,input)
     ctx.current()
     return result

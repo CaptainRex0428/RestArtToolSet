@@ -31,7 +31,7 @@ export function validateReview(review,ids){
     Number.isSafeInteger(c.rootIndex)&&c.rootIndex>=0)
 }
 
-export function candidate(p,ref){
+export function readDistill(p,ref,purpose){
   const {rootIndex,...select}=ref
   const root=p.roots[rootIndex],projectId=p.projectId
   safe(root,'PROJECT_NOT_AUTHORIZED')
@@ -44,16 +44,25 @@ export function candidate(p,ref){
   for(const k of ['HOME','USERPROFILE','LOCALAPPDATA','SYSTEMROOT','SystemDrive','TEMP','TMP','TMPDIR','CODEX_HOME',
     'TURING_SYNC_HOME','TURING_KEEPER_HOME','TURING_DISTILL_HOME','TURING_TEMP_ROOT','DEV_ROOT','TOOLS_ROOT'])if(process.env[k])env[k]=process.env[k]
   const result=spawnSync(process.execPath,[row.file,'search'],{cwd:path.dirname(row.file),shell:false,windowsHide:true,env,
-    timeout:8000,maxBuffer:128*1024,encoding:'utf8',input:JSON.stringify({root,projectId,select,purpose:'contribution'})})
+    timeout:8000,maxBuffer:512*1024,encoding:'utf8',input:JSON.stringify({root,projectId,select,purpose})})
   safe(result.status===0,'PRIVATE_STALE_PREVIEW')
   const data=JSON.parse(result.stdout)
   safe(data.projectId===projectId&&data.id===select.id&&data.version===select.version&&data.sha256===select.sha256&&
-    ['skill','agent'].includes(data.type)&&data.reference==='distill:'+select.id+'@'+select.version+'#'+select.sha256&&
+    (purpose==='solution'?data.type==='solution':['skill','agent'].includes(data.type))&&data.reference==='distill:'+select.id+'@'+select.version+'#'+select.sha256&&
     projectScope(root,projectId,'distill',undefined,'search').epoch===access.epoch,'PRIVATE_STALE_PREVIEW')
+  if(data.type==='solution'){
+    safe(typeof data.content==='string'&&!sensitive.test(data.content)&&!sensitive.test(JSON.stringify(data.manifest)),'PRIVATE_UNSAFE')
+  }
+  return data
+}
+export function candidate(p,ref){
+  const {rootIndex,...select}=ref
+  const projectId=p.projectId
+  const data=readDistill(p,ref,'contribution')
   const body=content(data.content)
   const id=hash(JSON.stringify([rootIndex,'distill',select.id]))
   return {body,row:{id,kind:data.type,rootIndex,path:'distill:'+select.id,after:hash(body),
-    origin:{reference:data.reference,projectId,source:'distill',version:select.version,recordSha256:select.sha256}}}
+    origin:{visibility:data.current===true&&data.visibility==='public'?'public':'private',reference:data.reference,projectId,source:'distill',version:select.version,recordSha256:select.sha256}}}
 }
 
 function selectedText(p,row){

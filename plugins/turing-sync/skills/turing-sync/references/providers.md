@@ -58,7 +58,7 @@ Sync 0.11.2 起，给 `sync_git_probe` 传 `connectionOnly=true` 即可快速检
 **首次创建**。先说明会写入哪些资源。只有用户单独同意向该目标创建公开索引后，才调用 `sync_git_init`，原样带上已保存的 `profile`、`public=true`、`confirm=true`。Manager 的保存按钮不执行初始化。初始化成功后核对返回的 `branch` 和 `head`，再探测并刷新。写入结果不明时不要重试。
 
 - **普通 Git 仓库**使用所选分支的 `hub/index.json`。初始化空库只创建首个 `main` 分支。普通 GitHub 空库同时写入 `hub/index.html` 模板，Pages 部署需单独配置。已有仓库不会另建分支。
-- **GitHub 个人网站**使用 `owner/owner.github.io` 仓库。默认分支的镜像从 `https://owner.github.io/hub/index.json` 读取。网站构建会把原生条目和获准追加的条目合并为线上索引。Git 只读写 `public/hub/entries.json`，不要覆盖生成的线上索引。手选非默认分支时，只在本地浏览该分支的增量文件或 `hub/index.json`，不能写入。网站构建和上线需要另外验证。
+- **GitHub 个人网站**使用 `owner/owner.github.io` 仓库。默认分支的镜像从 `https://owner.github.io/hub/index.json` 读取。网站构建会把原生条目和获准追加的条目合并为线上索引。Git 只读写 `public/hub/entries.json`，不要覆盖生成的线上索引。手选非默认分支时，只在本地浏览该分支的增量文件或 `hub/index.json`，不能写入。Git 推送成功后不检查网站部署。
 - **目录与接口**只写各自的索引，不创建网站。
 
 ## 四、确认读得回来

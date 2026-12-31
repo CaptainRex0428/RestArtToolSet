@@ -189,7 +189,7 @@ export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{},disco
   check(['private_status','private_preview','private_apply','recovery_status','recovery_preview','recovery_apply','contribution_status','contribution_preview','contribution_apply','requirements_status','roots_status','pack_resolve'].includes(cmd))
   const tool=runtime('sync')
   check(tool,'SYNC')
-  check(/^0\.(?:[6789]|10|11)\.\d+$/.test(tool.version)||/^0\.5\.\d+$/.test(tool.version)&&Number(tool.version.split('.')[2])>=3,'COMPAT')
+  check(/^0\.(?:[6789]|10|11|12)\.\d+$/.test(tool.version)||/^0\.5\.\d+$/.test(tool.version)&&Number(tool.version.split('.')[2])>=3,'COMPAT')
   const out=JSON.parse(await cli(process.execPath,[tool.file,cmd],input))
   check(object(out)&&!out.error,'PRIVATE')
   return out

@@ -6,11 +6,11 @@ import { createInterface } from 'node:readline'
 import { readFileSync } from 'node:fs'
 import { designAvailable, keeper } from './core.mjs'
 
-const VERSION='0.4.7'
+const VERSION='0.4.8'
 // Static instructions travel with the standalone plugin, even without hooks.
 const instructions='Keeper 辅助决策，整理结论和必要依据供用户核对。默认不收录聊天、原始素材或操作过程。'+
   '已关联的项目按本机授权自动识别目录。多个项目共用目录时，请先选项目。项目记录按需私存。仅当用户明确指定某条定稿入库时，才由 Turing MCP 协调、Sync 按授权推送。'+
-  '私有内容不外传，公开另行批准。本机保存和排队都不算入库。核对目标、项目、条目、版本和内容标识，仅当 Sync 的有效成功回执显示 onlineSynced=true，才算已入库。'
+  '私有内容不外传，公开另行批准。本机保存和排队都不算入库。核对目标、项目、条目、版本和内容标识，仅当 Sync 的有效成功回执显示 onlineSynced=true，才算已入库。公开候选按单条授权交给 turing_knowledge_publish，Git 推送成功即完成，不回查远端。'
 function call(action,fields) {
   if(action==='requirements_status') return requirementsStatus('turing-keeper',VERSION)
   preflight('turing-keeper',VERSION,action)

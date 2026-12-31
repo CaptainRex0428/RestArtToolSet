@@ -1,3 +1,4 @@
+import {reconcileAgents} from './agent-projection.mjs'
 import {launchPlan,saveLaunch,readLaunchSettings} from './launch-settings.mjs'
 import {launchCapabilities} from './launch-policy.mjs'
 import {usagePlan,saveUsage} from './usage-settings.mjs'
@@ -200,7 +201,7 @@ function controller(input,now,updater,openFolder,pickFolder,site){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.15.2')]
+   const reports=[requirementsStatus('turing-manager','0.15.3')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -319,6 +320,7 @@ function controller(input,now,updater,openFolder,pickFolder,site){
 }
 
 export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,openFolder=launch,pickFolder=nativePicker,now=Date.now,updaterFactory=createUpdater}={}){
+  reconcileAgents()
  const assets=new Map(['index.html','app.js','knowledge.js','packages.js','workspace.js','moves.js','app.css','workspace.css','workbench.js','workbench.css','graph.js','graph.css',...hubFiles].map(n=>[n,readFileSync(new URL(n,import.meta.url))]))
  const pagesById=new Map(),invites=new Map(),site=offlineHost(now)
  let server,origin,timer,busy=false,opening,updater,usingPackages=false

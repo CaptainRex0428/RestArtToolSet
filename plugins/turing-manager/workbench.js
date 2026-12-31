@@ -88,7 +88,7 @@ function managerDisplayName(n){
 function localWorkbench({post,act,showPage}){
  const tabs={projects:'项目',plugins:'插件',knowledge:'知识'}
  let mode='projects'
- const names={direction:'方向',reference:'参考资料',knowledge:'知识',project:'项目',plugin:'插件',skill:'技能',agent:'Agent',tool:'工具',mcp:'MCP',hook:'Hook',asset:'登记工程',script:'脚本',template:'模板',data:'数据'}
+ const names={direction:'方向',reference:'参考资料',knowledge:'知识',project:'项目',plugin:'插件',skill:'技能',agent:'Agent',solution:'方案',tool:'工具',mcp:'MCP',hook:'Hook',asset:'登记工程',script:'脚本',template:'模板',data:'数据'}
  function summary(id){
   const {weight,directCount}=projectStats.get(id)
   const {name,range,number}=managerGalaxyProfile(id,directCount)

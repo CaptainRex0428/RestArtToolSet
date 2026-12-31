@@ -21,4 +21,4 @@
 
 - [ ] 每份成果均从索引命中正确编号、类型、版本和内容指纹。检索摘要不能取代全文。缺项、文件被改、同版冲突、引用断开都要先解决。
 - [ ] 在隔离项目按说明复测正例、边界和回退。区分提交者提供的结果与独立复验。复测未完成只保留候选。
-- [ ] 发布到插件需另行审查权限和许可。维护者将获批版本的两份文件放在包内 `solutions/rendering/Eye/EYE-001/`，与 `skills`、`agents` 同级的是 `solutions`。可再加入已审查的文本附件，逐个登记到 `resources`，重新生成并核对 `solutions-index.json`。不把私有索引和原始路径随包分发。
+- [ ] 发布到插件需另行审查权限和许可。自动发布仅支持已启用技能下的无附件方案。用 `turing_plugin_publish` 指定 `select` 和目标版本。工具把获批版本的两份文件放在包内 `solutions/rendering/Eye/EYE-001/`，与 `skills`、`agents` 同级的是 `solutions`。维护者手工整理时可再加入已审查的文本附件，逐个登记到 `resources`，重新生成并核对 `solutions-index.json`。不把私有索引和原始路径随包分发。

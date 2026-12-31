@@ -7,7 +7,8 @@ import os from 'node:os'
 import path from 'node:path'
 import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
-import {checkedIndex,matchRefs} from '../plugins/turing-sync/skill-index.mjs'
+import {buildIndex,checkedIndex,matchRefs} from '../plugins/turing-sync/skill-index.mjs'
+import {serverIndex} from '../plugins/turing-sync/registry-metadata.mjs'
 import {hubAddress} from '../plugins/turing-sync/hub-address.mjs'
 
 import {canonicalKnowledge,validKnowledge,contentId} from '../plugins/turing-sync/knowledge-contract.mjs'
@@ -85,7 +86,7 @@ const asset={id:'fixture-pen',kind:'tool',name:'Pen',path:'$'+'{TOOLS_ROOT}/Pen'
   source:'Local fixture',version:'1.0.0',install:'Use local files',verify:'Check version'}
 const approve=({input,preview})=>({...input,previewId:preview.previewId,expiresAt:preview.expiresAt,confirm:true})
 
-test('standalone MCP installs without companions, reports missing packages and exposes eleven read-only routes',t=>{
+test('standalone MCP installs without companions, reports missing packages and exposes twelve read-only routes',t=>{
   const {call,env,scope}=fixture(t,[pkg])
   const info=call('capabilities',{})
   assert.equal(info.packages.find(p=>p.id===pkg).userStatus,'ready')
@@ -96,16 +97,17 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.5.2')
+  assert.equal(rpc[0].result.serverInfo.version,'0.6.0')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
     assert.ok(!schema.required.includes('topic'))
   }
   assert.match(rpc[0].result.instructions,/Keeper 辅助决策.*Sync 回执.*只读/)
-  assert.equal(rpc[1].result.tools.length,11)
+  assert.equal(rpc[1].result.tools.length,14)
   assert.ok(rpc[1].result.tools.every(t=>/[\p{Script=Han}]/u.test(t.description)))
-  assert.ok(rpc[1].result.tools.every(t=>t.annotations.readOnlyHint&&!t.annotations.openWorldHint))
+  assert.deepEqual(rpc[1].result.tools.filter(t=>!t.annotations.readOnlyHint&&t.annotations.openWorldHint).map(t=>t.name),['turing_knowledge_publish','turing_plugin_publish'])
+  assert.equal(rpc[1].result.tools.filter(t=>t.annotations.readOnlyHint&&!t.annotations.openWorldHint).length,12)
   assert.deepEqual(JSON.parse(rpc[2].result.content[0].text),info)
   assert.equal(rpc[3].error.code,-32602)
   assert.equal(rpc[4].result.isError,true)
@@ -677,6 +679,11 @@ nativeTest('authoring previews are bound to their original plugin and project, w
   }
   assert.equal(keeper('knowledge_query',scope).total,0)
 
+  for(const [kind,id] of [['skill','map-check'],['tool','rule-check']]){
+    const result=call('search',{...scope,registry:{kind,id},query:'*'})
+    assert.equal(result.total,1,JSON.stringify(result))
+    assert.doesNotMatch(JSON.stringify(result),/Check visible nodes|Compare the edges|doc[.]md/)
+  }
   const exact=id=>{
     const result=invoke('turing-distill','search',{...scope,query:id})
     assert.equal(result.total,1,JSON.stringify(result))
@@ -888,7 +895,7 @@ nativeTest('automatic Hub lookup keeps authoring approvals intact and distinguis
   assert.deepEqual(fs.readFileSync(mirror),before)
 })
 
-nativeTest('authorized task hook runs the same bounded read as search and keeps untrusted evidence out of context',async t=>{
+nativeTest('authorized task hook checks effective search permissions and keeps untrusted evidence out of context',async t=>{
   const {canonicalKnowledge,contentId}=await import('../plugins/turing-sync/knowledge-contract.mjs')
   const {root,env,scope,entries,sync,keeper,call,configure,grant,link,packages,init,native}=fixture(t,
     [...all,'turing-three-d','turing-catalog','turing-distill'])
@@ -1164,4 +1171,331 @@ test('Sync rejects a forged empty state, a damaged store and duplicate legacy ow
   fs.unlinkSync(legacy)
   fs.mkdirSync(current)
   assert.ok(read().error)
+})
+
+function publicationFixture(t,gitTarget){
+  const f=fixture(t,[...all,'turing-distill'])
+  const {scope,env,entries,link,grant,configure,packages,sync,codex}=f
+  const data=path.join(env.HOME,'online.json')
+  fs.writeFileSync(data,'{"schema":1,"items":[]}')
+  // Only the two matching, temporary package copies use the transport double.
+  const fake=[
+    "import httpsFake from 'node:https'",
+    "import {EventEmitter as E} from 'node:events'",
+    "import f from 'node:fs'",
+    "const store="+JSON.stringify(data),
+    "import childFixture from 'node:child_process'",
+    "const localSpawn=childFixture.spawnSync",
+    "childFixture.spawnSync=(exe,args,opts)=>{",
+    "if(exe===process.execPath&&args[0].endsWith('hub-transport.mjs')){exe=args[1];args=args.slice(2)}",
+    "if(!/git(?:[.]exe)?$/i.test(exe))return localSpawn(exe,args,opts)",
+    "f.appendFileSync(store+'.gitlog',args[0]+'\\n')",
+    "return localSpawn(exe,args.map(v=>v==="+JSON.stringify(gitTarget??'')+"?store+'.bare':v),{...opts,env:{...opts.env,GIT_ALLOW_PROTOCOL:'file'}})}",
+    "httpsFake.request=(url,{method,headers},accept)=>{",
+    "if(url!=='https://hub.invalid/index'||!['GET','PUT'].includes(method))throw Error('unexpected endpoint')",
+    "const req=new E();req.end=body=>queueMicrotask(()=>{",
+    "if(method==='PUT'){f.writeFileSync(store,body);f.appendFileSync(store+'.puts','1')}",
+    "if(f.existsSync(store+'.lost')&&f.existsSync(store+'.puts')){req.emit('error',Error('lost'));req.emit('close');return}",
+    "const raw=f.readFileSync(store);const etag='\"'+raw.length+'\"'",
+    "const statusCode=method==='GET'&&headers['If-Match']?412:200",
+    "const res=Object.assign(new E(),{statusCode,headers:{etag,'x-restart-hub':'1'},complete:true})",
+    "accept(res);res.emit('data',raw);res.emit('end');req.emit('close')",
+    "});return req}",
+    ""
+  ].join('\n')
+  for(const file of [entries['turing-sync'],path.join(codex,'.tmp/marketplaces/restart-toolset/plugins/turing-sync/sync.mjs')]){
+    const raw=fs.readFileSync(file,'utf8')
+    fs.writeFileSync(file,raw.replace("import {hub}",()=>fake+"import {hub}"))
+    assert.ok(fs.readFileSync(file,'utf8').includes('httpsFake.request'))
+    const indexFile=path.join(path.dirname(file),'skill-index.json')
+    const index=JSON.parse(fs.readFileSync(indexFile))
+    index.mcp=serverIndex(path.dirname(file),'turing-sync',index.mcp.operations)
+    fs.writeFileSync(indexFile,JSON.stringify(index,null,2)+'\n')
+  }
+  link()
+  configure({action:'settings',switches:{knowledge:true}})
+  const enable=(items=['mcp:turing_knowledge_publish','mcp:sync_knowledge_publish'])=>{
+    configure({action:'assign',projectId,packages:[...packages,'turing-distill'],items})
+    grant(projectId,['keeper','sync','mcp','knowledge','distill'])
+  }
+  const {profile}=sync('git_configure',gitTarget?{url:gitTarget,confirm:true}:{provider:'api',url:'https://hub.invalid/index',confirm:true})
+  const {knowledgeRequested,...draft}=args
+  const input={...draft,level:'reviewed',validation:'verified'}
+  return {...f,data,enable,profile,input,request:{...scope,profile}}
+}
+
+nativeTest('publication is separately assigned, exact, one-use and never drains another approved ID',t=>{
+  const {scope,data,enable,input,request,call,sync,keeper}=publicationFixture(t)
+  const publish=fields=>call('knowledge_publish',{...request,...fields})
+  enable([])
+  assert.ok(publish({action:'preview',input}).error)
+  enable()
+  const other={...scope,...input,knowledgeId:'other',knowledgeRequested:true,visibility:'public'}
+  const local=keeper('knowledge_preview',other)
+  const saved=keeper('knowledge_apply',{...other,previewId:local.previewId,expiresAt:local.expiresAt,confirm:true})
+  const plan=sync('git_preview',{...scope,includeKnowledge:true})
+  assert.equal(sync('git_queue',{...request,includeKnowledge:true,public:true,ids:[saved.contentId],previewId:plan.previewId,confirm:true}).pending,1)
+  assert.ok(publish({action:'preview',input:{...input,visibility:'private'}}).error)
+  const review=publish({action:'preview',input})
+  assert.equal(review.status,'review',JSON.stringify(review))
+  assert.equal(review.record.visibility,'public')
+  assert.equal(keeper('knowledge_query',scope).total,1)
+  const {previewId,expiresAt}=review
+  const apply={action:'apply',input,previewId,expiresAt,confirm:true}
+  assert.notEqual(publish({...apply,input:{...input,title:'edited'}}).onlineSynced,true)
+  const result=publish(apply)
+  assert.equal(result.onlineSynced,true,JSON.stringify(result))
+  assert.equal(result.delivery.contentId,review.ref.contentId)
+  assert.equal(result.delivery.status,'pushed')
+  assert.deepEqual(sync('git_status',scope).pendingIds,[saved.contentId])
+  assert.equal(keeper('knowledge_query',scope).total,2)
+  assert.deepEqual(JSON.parse(fs.readFileSync(data)).items.map(row=>row.id),[review.ref.contentId])
+  assert.notEqual(publish(apply).onlineSynced,true)
+  assert.equal(publish({action:'verify',previewId,confirm:true}).onlineSynced,true)
+  assert.equal(fs.readFileSync(data+'.puts','utf8'),'1')
+})
+
+test('lost publication response can be verified offline from a new approved read without retrying PUT',t=>{
+  const {enable,input,request,data,sync}=publicationFixture(t)
+  enable()
+  const publish=fields=>sync('knowledge_publish',{...request,...fields})
+  const review=publish({action:'preview',input})
+  assert.equal(review.status,'review',JSON.stringify(review))
+  const {previewId,expiresAt}=review
+  fs.writeFileSync(data+'.lost','')
+  const failed=publish({action:'apply',input,previewId,expiresAt,confirm:true})
+  assert.equal(failed.onlineSynced,false,JSON.stringify(failed))
+  assert.equal(failed.status,'unknown')
+  fs.unlinkSync(data+'.lost')
+  const verified=publish({action:'verify',previewId,confirm:true})
+  assert.equal(verified.onlineSynced,true,JSON.stringify(verified))
+  const next=publish({action:'preview',...review.ref})
+  assert.equal(publish({action:'apply',previewId:next.previewId,expiresAt:next.expiresAt,confirm:true}).onlineSynced,true)
+  assert.equal(fs.readFileSync(data+'.puts','utf8'),'1')
+})
+
+test('a private Distill revision blocks a prior approval, a queued item and an unattributed copy',t=>{
+  const {scope,data,enable,input,request,sync,keeper,invoke}=publicationFixture(t)
+  enable()
+  fs.writeFileSync(path.join(scope.root,'doc.md'),'Compare the edges before and after a filter.')
+  const record={type:'experience',title:'Graph fix',error:'E_MAP_418',reproduce:'Zoom while filtering.',
+    cause:'The filtered list changed.',evidence:'Four rows were expected.',idea:'Use a snapshot.',
+    implementation:'Keep the original graph intact.',verification:'Four edges remain.',boundary:'Graphs only.'}
+  const distill=(op,fields)=>invoke('turing-distill',op,{...scope,...fields})
+  function save(visibility){
+    const fields={action:'record',id:'edge-rule',paths:['doc.md'],citations:[{path:'doc.md',line:1}],record,visibility}
+    const {previewId,expiresAt}=distill('preview',fields)
+    const out=distill('apply',{...fields,previewId,expiresAt,confirm:true})
+    assert.equal(out.status,'applied',JSON.stringify(out))
+    const {version,sha256}=distill('search',{query:'edge-rule'}).items[0]
+    return {id:'edge-rule',version,sha256}
+  }
+  const select=save('public')
+  const item=distill('search',{select,purpose:'knowledge'})
+  const draft={...scope,...input,knowledgeRequested:true,visibility:'public',source:item.reference,body:item.content.trim()}
+  const local=keeper('knowledge_preview',draft)
+  const saved=keeper('knowledge_apply',{...draft,previewId:local.previewId,expiresAt:local.expiresAt,confirm:true})
+  const plan=sync('git_preview',{...scope,includeKnowledge:true})
+  assert.equal(sync('git_queue',{...request,includeKnowledge:true,public:true,ids:[saved.contentId],previewId:plan.previewId,confirm:true}).pending,1)
+  const publish=fields=>sync('knowledge_publish',{...request,...fields})
+  const review=publish({action:'preview',knowledgeId:draft.knowledgeId,version:1,contentId:saved.contentId})
+  assert.equal(review.status,'review',JSON.stringify(review))
+  record.implementation='Keep the original graph intact. Private update.'
+  const privateRef=save('private')
+  assert.ok(publish({action:'apply',previewId:review.previewId,expiresAt:review.expiresAt,confirm:true}).error)
+  assert.ok(sync('git_run',{...request,confirm:true}).error)
+  const hidden=distill('search',{select:privateRef,purpose:'knowledge'})
+  const copy=publish({action:'preview',input:{...input,knowledgeId:'copy',body:hidden.content.trim()}})
+  assert.equal(copy.error,'PRIVATE_SOURCE',JSON.stringify(copy))
+  assert.equal(fs.existsSync(data+'.puts'),false)
+})
+
+nativeTest('single MCP knowledge publication ends with Git push and verifies locally without checking Pages',t=>{
+  const url='git@github.com:Example/Example.github.io.git'
+
+  const {env,enable,request,data,input:draft,call,invoke,scope}=publicationFixture(t,url)
+  const folder=data+'.seed'
+  fs.mkdirSync(path.join(folder,'public','hub'),{recursive:true})
+  fs.copyFileSync(data,path.join(folder,'public','hub','entries.json'))
+  for(const args of [['init','-q','--initial-branch=main','--template='],['add','public/hub/entries.json'],
+    ['-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','Fixture'],
+    ['clone','--bare','--template=','.',data+'.bare']]){
+    const out=spawnSync('git',args,{cwd:folder,env:{...env,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:path.join(folder,'empty.gitconfig')},windowsHide:true})
+    assert.equal(out.status,0,String(out.stderr))
+  }
+  enable()
+  fs.writeFileSync(path.join(scope.root,'doc.md'),'Compare the edges before and after a filter.')
+  const record={type:'experience',title:'Graph fix',error:'E_MAP_418',reproduce:'Zoom while filtering.',
+    cause:'The filtered list changed.',evidence:'Four rows were expected.',idea:'Use a snapshot.',
+    implementation:'Keep the original graph intact.',verification:'Four edges remain.',boundary:'Graphs only.'}
+  const distill=(op,fields)=>invoke('turing-distill',op,{...scope,...fields})
+  function save(visibility){
+    const fields={action:'record',id:'edge-rule',paths:['doc.md'],citations:[{path:'doc.md',line:1}],record,visibility}
+    const {previewId,expiresAt}=distill('preview',fields)
+    const out=distill('apply',{...fields,previewId,expiresAt,confirm:true})
+    assert.equal(out.status,'applied',JSON.stringify(out))
+    const {version,sha256}=distill('search',{query:'edge-rule'}).items[0]
+    return {id:'edge-rule',version,sha256}
+  }
+  const recordRef=save(undefined)
+  const {body,...metadata}=draft
+  const input={...metadata,recordRef}
+  fs.writeFileSync(data+'.gitlog','')
+  const publish=fields=>call('knowledge_publish',{...request,...fields})
+  const review=publish({action:'preview',input})
+  assert.equal(review.status,'review',JSON.stringify(review))
+  const {previewId,expiresAt}=review
+  const result=publish({action:'apply',previewId,expiresAt,input,confirm:true})
+  assert.equal(result.onlineSynced,true,JSON.stringify(result))
+  assert.equal(result.pushedThisCall,true)
+  assert.equal(result.delivery.gitConfirmed,true)
+  assert.equal(result.delivery.branch,'main')
+  assert.equal(review.record.source,'distill/'+recordRef.id+'/v1/'+recordRef.sha256)
+  const audit=()=>fs.readFileSync(data+'.gitlog','utf8').trim().split('\n')
+  assert.equal(audit().at(-1),'push')
+  assert.equal(audit().filter(op=>op==='push').length,1)
+  const before=audit()
+  const receipt=publish({action:'verify',previewId,confirm:true})
+  assert.equal(receipt.onlineSynced,true,JSON.stringify(receipt))
+  assert.equal(receipt.pushedThisCall,false)
+  assert.equal(receipt.network,false)
+  assert.deepEqual(audit(),before)
+})
+
+nativeTest('automatic task routing uses only approved live skills and resolves independent goals',t=>{
+ const three='turing-three-d',game='turing-gamer'
+ const {root,packages,init,grant,call,configure,native}=fixture(t,[...all,three,game])
+ packages.push(three,game)
+ init()
+ const search=query=>call('search',{root,query,limit:1})
+ const tasks=query=>{
+  const result=search(query)
+  assert.ok(result.routing,JSON.stringify(result))
+  return result.routing.tasks
+ }
+ const multi='检查模型法线、材质色偏和 GLB 回导'
+ assert.deepEqual(tasks(multi),[])
+ grant(projectId,['sync','mcp','keeper','packs'])
+ const report=tasks(multi)
+ assert.deepEqual(report.map(x=>x.skillId),['three-d-model-review','three-d-material-review','three-d-export-check'],JSON.stringify(report))
+ assert.ok(report.every(x=>x.readOnly&&x.hostRole==='explorer'&&x.evidence.length))
+ const solution=tasks('眼睛渲染')[0]
+ assert.equal(solution.skillId,'turing-three-d')
+ assert.equal(solution.solutions.length,2)
+ assert.equal(call('search',solution.solutions[0].lookup).items[0].fingerprint,solution.solutions[0].fingerprint)
+ assert.equal(tasks('UE Shader 耗时')[0].specialty,'TuringTA')
+ assert.equal(tasks('Godot 落地判定')[0].specialty,'Gamer')
+ assert.equal(tasks('发布 Godot 玩法原型')[0].readOnly,true)
+ assert.deepEqual(tasks('你好 今天过得怎么样'),[])
+ assert.deepEqual(tasks('TuringEngineer 引擎内核'),[])
+ assert.equal(search('模型法线材质色偏').routing.status,'ambiguous')
+ assert.equal(call('search',{root,projectId,query:'UE Shader 耗时',sources:['skills']}).routing,undefined)
+ configure({action:'assign',projectId,packages,items:['exclude:three-d-model-review']})
+ grant(projectId,['sync','mcp','keeper','packs'])
+ assert.deepEqual(tasks('检查模型法线'),[])
+ native(root,{gamer:false})
+ assert.deepEqual(tasks('Godot 落地判定'),[])
+ assert.equal(tasks('turing-keeper')[0].skillId,'turing-keeper')
+})
+
+nativeTest('global agent discovery carries no instructions and role retrieval is scoped to the granted project',t=>{
+ const pluginId='turing-three-d',skillId='three-d-model-review',agentId='normal-auditor'
+ const {scope,root,second,packages,init,grant,link,entries,codex,call,configure,native}=fixture(t,[...all,pluginId])
+ const content="name = \"normal-auditor\"\ndescription = \"模型法线复核\"\ndeveloper_instructions = '''\nPRIVATE_ROLE_BODY\n'''\n"
+ const sha256=createHash('sha256').update(content).digest('hex')
+ for(const dir of [path.dirname(entries[pluginId]),path.join(codex,'.tmp/marketplaces/restart-toolset/plugins',pluginId)]){
+  const folder=path.join(dir,'skills',skillId,'references/agent-templates',agentId)
+  fs.mkdirSync(folder,{recursive:true})
+  fs.writeFileSync(path.join(folder,'v1.toml.txt'),content)
+  fs.writeFileSync(path.join(dir,'skill-index.json'),JSON.stringify(buildIndex(dir)))
+ }
+ const pluginVersion=path.basename(path.dirname(entries[pluginId]))
+ const ref={pluginId,skillId,agentId,version:1,pluginVersion,sha256}
+ const rpc=()=>call('mcp',JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'}))
+ rpc()
+ const folder=path.join(codex,'agents')
+ const names=fs.readdirSync(folder)
+ assert.equal(names.length,1)
+ const body=fs.readFileSync(path.join(folder,names[0]),'utf8')
+ assert.ok(body.includes('turing_agent_resolve')&&body.includes(sha256)&&!body.includes('PRIVATE_ROLE_BODY'))
+ const denied=result=>assert.ok(result.error&&!JSON.stringify(result).includes('PRIVATE_ROLE_BODY'),JSON.stringify(result))
+ denied(call('agent_resolve',{root,...ref}))
+ init()
+ link('beta',[second])
+ grant('beta',['sync','mcp'])
+ configure({action:'assign',projectId,packages:[...packages,pluginId],items:[]})
+ grant(projectId,['sync','mcp','packs'])
+ const catalog=(kind,id)=>call('search',{...scope,query:'*',registry:{kind,id}})
+ for(const [kind,id] of [['agent',agentId],['skill',skillId],['solution','EYE-001']]){
+  const hit=catalog(kind,id)
+  assert.equal(hit.total,1,JSON.stringify(hit))
+  assert.equal(hit.items[0].pluginId,pluginId)
+  assert.match(hit.items[0].fingerprint,/^[a-f0-9]{64}$/)
+  assert.ok(!JSON.stringify(hit).includes('PRIVATE_ROLE_BODY'))
+ }
+ const read=patch=>call('agent_resolve',{root,...ref,...patch})
+ const ok=read({})
+ assert.equal(ok.content,content,JSON.stringify(ok))
+ assert.equal(ok.projectId,projectId)
+ denied(read({root:second}))
+ denied(read({root:second,projectId}))
+ denied(read({sha256:'0'.repeat(64)}))
+ denied(read({version:2}))
+ const result=call('search',{root,query:'normal-auditor'})
+ assert.equal(result.routing.tasks[0]?.hostRole+'.toml',names[0],JSON.stringify(result.routing))
+ assert.ok(!JSON.stringify(result.routing).includes('PRIVATE_ROLE_BODY'))
+ configure({action:'assign',projectId,packages:[...packages,pluginId],items:['exclude:'+skillId]})
+ grant(projectId,['sync','mcp','packs'])
+ denied(read({}))
+ assert.equal(catalog('agent',agentId).total,0)
+ configure({action:'assign',projectId,packages:[...packages,pluginId],items:[]})
+ grant(projectId,['sync','mcp','packs'])
+ native(scope.root,{'three-d':false})
+ denied(read({}))
+ assert.equal(fs.readFileSync(path.join(folder,names[0]),'utf8'),body)
+})
+
+nativeTest('private solution registration is typed, project-scoped and redacted',t=>{
+ const {scope,init,call,sync,link,grant,second}=fixture(t)
+ init()
+ const entry={...asset,kind:'solution',id:'local-solution'}
+ const query=(where=scope)=>call('search',{...where,query:'*',registry:{kind:'solution',id:entry.id}})
+ for(const fields of [{asset:entry,action:'register'},{id:entry.id,action:'attach'}]){
+  const preview=call('asset_preview',{...scope,...fields})
+  assert.equal(preview.status,'review',JSON.stringify(preview))
+  assert.equal(sync('asset_apply',approve(preview)).result,'saved')
+ }
+ const hit=query()
+ assert.equal(hit.total,1,JSON.stringify(hit))
+ assert.equal(hit.items[0].scope,'private-metadata')
+ assert.ok(!JSON.stringify(hit).includes(entry.path))
+ link('other',[second])
+ grant('other')
+ assert.equal(query({root:second,projectId:'other'}).total,0)
+ const detach=call('asset_preview',{...scope,action:'detach',id:entry.id})
+ assert.equal(sync('asset_apply',approve(detach)).result,'saved')
+ assert.equal(query().total,0)
+})
+
+nativeTest('registry queries include assigned MCP operations and tools without paths or credentials',t=>{
+ const {scope,init,call,grant,packages,native}=fixture(t,[...all,'turing-catalog','turing-distill'])
+ packages.push('turing-catalog','turing-distill')
+ init()
+ const find=(kind,id)=>call('search',{...scope,query:'*',registry:{kind,id}})
+ const operations=call('search',{...scope,query:'turing_search'}).routing?.mcp
+ assert.ok(operations?.some(x=>x.id==='turing_search'&&x.automaticExecution===false),JSON.stringify(operations))
+ assert.ok(!operations.some(x=>x.id==='turing_knowledge_publish'))
+ const denied=find('tool','f3d')
+ assert.equal(denied.total,0,JSON.stringify(denied))
+ grant(projectId,['sync','mcp','catalog','distill','keeper'])
+ for(const [kind,id] of [['mcp','turing_search'],['mcp','sync_skill_find'],['tool','f3d']]){
+  const result=find(kind,id)
+  assert.equal(result.total,1,JSON.stringify(result))
+  assert.equal(result.items[0].id,id)
+  assert.ok(!JSON.stringify(result).includes(JSON.stringify(scope.root).slice(1,-1)))
+  assert.doesNotMatch(JSON.stringify(result),/command|env":|token":|credential":/)
+ }
+ assert.equal(find('mcp','turing_knowledge_publish').total,0)
+ native(scope.root,{catalog:false})
+ assert.equal(find('tool','f3d').total,0)
 })

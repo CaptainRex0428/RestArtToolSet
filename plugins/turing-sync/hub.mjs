@@ -2,11 +2,12 @@ import {rank,documentText} from './task-match.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {randomUUID} from 'node:crypto'
-import {siteFor} from './hub-branch.mjs'
+import {siteFor,validBranch} from './hub-branch.mjs'
 import {canonical,hash,check} from './scan.mjs'
 import {directory,stat,read,approvedSource,digest,identifier,knowledgeView} from './exchange.mjs'
 import {projectScope} from './project-policy.mjs'
 import {branch,profileFor,currentProfile,checkKey} from './hub-profile.mjs'
+import {provenance} from './publication-source.mjs'
 import {siteSnapshot} from './hub-site.mjs'
 import {branches,withHub,decode,oid,probe,bootstrap} from './hub-git.mjs'
 import {withDav,probeDav,bootstrapDav} from './hub-dav.mjs'
@@ -95,6 +96,10 @@ function info(state,source) {
 function receiptId(state,source,profile,pushedIds){
   return digest([profile,source.grant,source.indexKey,state.projectId,state.head,state.checkedAt,state.items.map(x=>x.id),pushedIds])
 }
+const gitTarget=config=>['github','gitlab','ssh'].includes(config.provider)
+function gitProof(source,config,id,head,checkedAt,branch,pushed){
+  return digest(['push-v1',source.indexKey,source.grant,config.profile,branch,id,head,checkedAt,pushed])
+}
 function transfer(state,source,config,o){
   const {projectId,profile,knowledgeId,version,contentId}=o
   const result=(status,nextAction)=>{
@@ -117,6 +122,15 @@ function transfer(state,source,config,o){
     :result('unknown','原授权已失效。请核对目标和队列，重新预览并取得批准。')
   if(!state.items.some(row=>row.id===contentId))
     return result('awaiting_approval','本机没有这条定稿的入库回执。公开前须核对目标、版本并单独批准。')
+  if(gitTarget(config)&&state.gitRecords?.[contentId]){
+    const {branch,head,checkedAt,pushed,proof}=state.gitRecords[contentId]
+    if(!validBranch(branch)||branch!==(config.branch==='HEAD'?config.defaultBranch:config.branch)||
+      typeof head!=='string'||!oid.test(head)||!Number.isSafeInteger(checkedAt)||checkedAt<=0||checkedAt>Date.now()||
+      typeof pushed!=='boolean'||proof!==gitProof(source,config,contentId,head,checkedAt,branch,pushed))
+      return result('unknown','Git 回执与目标或授权不符。请先核对，不要重发。')
+    return {...result(pushed?'pushed':'already_present',pushed?'指定分支已接受该版提交。':'同步前目标分支已有同版，未重复推送。'),
+      branch,head,checkedAt,gitConfirmed:true}
+  }
   const {pushedIds,proof}=state.readback??{}
   const age=Date.now()-state.checkedAt
   if(!state.head||!Number.isSafeInteger(state.checkedAt)||age<0||age>snapshotTTL||
@@ -144,6 +158,7 @@ function delivery(state,source,config,o){
   const row=transfer(state,source,config,o)
   const targetKind=kind(config)
   const result=(onlineReason,nextAction=row.nextAction)=>({...row,targetKind,onlineSynced:false,onlineReason,nextAction})
+  if(row.gitConfirmed)return {...row,targetKind,onlineSynced:true,onlineReason:'confirmed',onlineHead:row.head,onlineCheckedAt:row.checkedAt}
   if(row.status==='conflict')return result('conflict')
   if(row.status==='local_only')return result('local_only')
   if(targetKind==='local')return result('local_only','本机或共享目录只能证明文件可读，无法确认线上知识库已同步。')
@@ -203,10 +218,13 @@ function refresh(file,config,verifyScope=()=>{}) {
   })
 }
 const grant=(epoch,scope,config)=>digest([epoch,scope,config.profile,...(config.defaultBranch?[config.defaultBranch]:[])])
-function sync(file,state,source,o,config) {
+function sync(file,state,source,o,config,single) {
   const {projectId}=state
   // Never report an earlier success as this run's result after an interruption.
-  if(state.readback){
+  if(single){
+    state.online={...state.online,[single.contentId]:null}
+    save(file,state)
+  }else if(state.readback){
     delete state.readback
     save(file,state)
   }
@@ -223,25 +241,38 @@ function sync(file,state,source,o,config) {
     const published=new Set(items.map(x=>x.id))
     const view=knowledgeView(source.knowledge,items)
     const batch=[],uncertain=new Set(state.uncertain)
-    for (const id of state.pending) {
+    for (const id of single?[single.contentId]:state.pending) {
       const entry=source.local.get(id)
-      if (uncertain.has(id) || state.grant!==source.grant || !entry || published.has(id) || blocked.has(entry.eventId) || view.verdict(id,entry)!=='active') continue
+      if (uncertain.has(id) || (!single&&state.grant!==source.grant) || !entry || published.has(id) || blocked.has(entry.eventId) || view.verdict(id,entry)!=='active') continue
       batch.push({id,projectId,entry})
+    }
+    if(single){
+      const id=single.contentId,entry=source.local.get(id)
+      check(entry?.type==='knowledge'&&entry.visibility==='public'&&view.verdict(id,entry)==='active','PUBLICATION_CONFLICT')
+      check(!state.pending.includes(id)||state.grant===source.grant,'STALE_AUTHORIZATION')
+      check(published.has(id)||batch.length===1,'PUBLICATION_UNCERTAIN')
     }
     const sort=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0
     const guard=()=>{
         config.guard()
+        single?.guard()
         projectScope(source.root,projectId,'knowledge',undefined,'git_run')
-        const current=approvedSource({...o,includeAssets:!!state.pending.length,includeKnowledge:!!state.pending.length})
+        const current=approvedSource({...o,includeAssets:!!state.pending.length,includeKnowledge:!!single||!!state.pending.length})
         check(grant(currentProfile().epoch,current.epoch,config)===source.grant,'Publication approval changed')
         check(digest(load(file,projectId))===digest(state) && current.root===source.root &&
           current.bindingRevision===source.bindingRevision && current.revision===source.revision &&
           batch.every(row=>current.local.has(row.id)),'Changed Hub publication scope')
     }
+    const verifySources=()=>{
+      for(const {entry} of batch)if(entry.type==='knowledge'&&!single)
+        provenance({root:source.root,projectId},entry,source.indexKey)
+    }
     const knowledgeIds=batch.filter(row=>row.entry.type==='knowledge').map(row=>row.id)
     const beforeWrite=()=>{
       guard()
-      if(knowledgeIds.length){
+      if(single)single.beforeWrite()
+      else verifySources()
+      if(knowledgeIds.length&&(!single||state.pending.includes(single.contentId))){
         // Write ahead of the only outbound write. An ambiguous attempt may be
         // reconciled on the next fetch but cannot be sent again on this grant.
         state.uncertain=[...uncertain,...knowledgeIds]
@@ -251,12 +282,30 @@ function sync(file,state,source,o,config) {
     }
     const next=batch.length?push([...remote,...batch].sort(sort),beforeWrite,guard):{head,written:false}
     return mapResult(next,({head,written})=>{
+      if(written&&metadata)single?.accepted?.(head,metadata.branch,Date.now())
+      try{
       guard()
       for (const row of batch) published.add(row.id)
-      const updated={projectId,head,checkedAt:Date.now(),grant:state.grant,items:[...items,...batch].sort(sort),pending:state.pending.filter(id=>!published.has(id))}
+      const updated={projectId,head,checkedAt:Date.now(),grant:state.grant,items:[...items,...batch].sort(sort),pending:state.pending.filter(id=>single&&id!==single.contentId||!published.has(id))}
+      if(metadata){
+        updated.gitRecords={...state.gitRecords}
+        for(const {id,entry} of updated.items){
+          if(entry.type!=='knowledge'||single&&id!==single.contentId)continue
+          const pushed=written&&knowledgeIds.includes(id)
+          const branch=metadata.branch
+          const prior=state.gitRecords?.[id]
+          if(!pushed&&prior?.pushed===true&&prior.branch===branch&&
+            prior.proof===gitProof(source,config,id,prior.head,prior.checkedAt,branch,true))continue
+          updated.gitRecords[id]={branch,head,checkedAt:updated.checkedAt,pushed,
+            proof:gitProof(source,config,id,head,updated.checkedAt,branch,pushed)}
+        }
+      }
       // A branch run cannot renew or invalidate an independent site observation.
-      if(state.online&&kind(config)==='site')updated.online=state.online
-      const unresolved=[...uncertain].filter(id=>!published.has(id))
+      if(state.online&&(single||kind(config)==='site')){
+        updated.online={...state.online}
+        if(single)delete updated.online[single.contentId]
+      }
+      const unresolved=[...uncertain].filter(id=>single&&id!==single.contentId||!published.has(id))
       if(unresolved.length)updated.uncertain=unresolved
       if(updated.items.some(row=>row.entry.type==='knowledge')){
         const pushedIds=written?knowledgeIds:[]
@@ -266,6 +315,10 @@ function sync(file,state,source,o,config) {
       if (digest(updated)!==digest(state)) save(file,updated)
       return {...info(updated,source),...(metadata?{resolvedBranch:metadata.branch}:{}),pushed:written?batch.length:0,pulled,checkedAt:updated.checkedAt,
         nextAction:'请用 sync_git_status 逐条核对定稿回执。推送总数无法说明具体哪条已入库。'}
+      }catch(error){
+        if(!written||!metadata)throw error
+        return {projectId,head,resolvedBranch:metadata.branch,pushed:batch.length,warning:'LOCAL_RECEIPT_FAILED'}
+      }
     })
   })
 }
@@ -344,6 +397,10 @@ function review(file,state,source,op,o,page,config) {
     check(o.public===true && o.ids.every(id=>items.some(item=>item.id===id && item.action==='push')),
       'Explicit public approval of each available ID required')
     check(!state.pending.length || state.grant===source.grant,'Cancel previous pending IDs and obtain new public approval')
+    for(const id of o.ids){
+      const entry=source.local.get(id)
+      if(entry.type==='knowledge')provenance({root:source.root,projectId},entry,source.indexKey)
+    }
     state.grant=source.grant
     state.pending.push(...o.ids)
   }
@@ -352,7 +409,7 @@ function review(file,state,source,op,o,page,config) {
     {nextAction:'已加入本机队列。同步获准后，再用 sync_git_status 核对每条定稿的回执。'}:{})}
 }
 
-export function hub(op,o,page,gitPath) {
+export function hub(op,o,page,gitPath,single) {
   check(Object.hasOwn(fields,op),'Unknown Hub command')
   const global=['git_refresh','git_profile','git_configure','git_probe','git_init'].includes(op)
   const allowed=[...fields[op],...(global?[]:['root','projectId'])]
@@ -441,7 +498,7 @@ export function hub(op,o,page,gitPath) {
   const task=()=>{
     const state=load(file,o.projectId)
     const source=approvedSource({...o,includeAssets:!!o.includeAssets || !!state.pending.length,
-      includeKnowledge:!!o.includeKnowledge || !!state.pending.length})
+      includeKnowledge:!!single||!!o.includeKnowledge || !!state.pending.length})
     source.grant=grant(epoch,source.epoch,config)
     check(source.root===root,'Project moved during review')
     if(exact)return exclusive(config.mirror,()=>{
@@ -486,7 +543,7 @@ export function hub(op,o,page,gitPath) {
       check(current.config?.profile===config.profile&&current.epoch===epoch,'STALE_AUTHORIZATION')
       return {...result,profile:config.profile,branch:config.branch,cache}
     }
-    const result=op==='git_run'?sync(file,state,source,o,config):review(file,state,source,op,o,page,config)
+    const result=op==='git_run'?sync(file,state,source,o,config,single):review(file,state,source,op,o,page,config)
     return mapResult(result,out=>({...out,profile:config.profile,branch:config.branch}))
   }
   return write?exclusive(file,task):task()

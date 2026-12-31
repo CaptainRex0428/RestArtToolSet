@@ -316,7 +316,7 @@ test('installed standalone CLI and MCP enforce the same scope and replay checks'
   const invoke=(name,args)=>({method:'tools/call',params:{name:'distill_'+name,arguments:args}})
   const batch=[{method:'initialize'},{method:'tools/list'},invoke('apply',approval),invoke('apply',approval),invoke('status',{...scope,projectId:'other'})]
   const replies=launch('mcp',batch.map((request,id)=>JSON.stringify({jsonrpc:'2.0',id,...request})).join('\n')+'\n')
-  assert.equal(replies[0].result.serverInfo.version,'0.3.1')
+  assert.equal(replies[0].result.serverInfo.version,'0.3.2')
   assert.equal(replies[1].result.tools.length,5)
   assert.match(replies[0].result.instructions,/turing_search.*entryId.*sync_git_refresh/)
   const pre=replies[1].result.tools.find(t=>t.name==='distill_preview')
@@ -743,7 +743,7 @@ test('installed Catalog and Sync route registered external tools by source, batc
 test('Catalog extraction uses the same scope, original evidence, one approval and no manual second adaptation',async t=>{
   const {scope,call,put,get,apply,authorize}=await setup(t,['turing-distill','turing-catalog'],['distill','catalog'])
   const {catalog}=await import('../plugins/turing-catalog/library.mjs')
-  install('turing-distill','0.3.1',src)
+  install('turing-distill','0.3.2',src)
   const files=['tools/local.py','docs/notes.md']
   put(files[0],'# local tool\nprint("not launched")')
   const args={...scope,action:'extract',id:'automatic',paths:files}
@@ -832,7 +832,7 @@ test('project-only directions require two actual claims and live independent rev
   put('skills/survey/SKILL.md',skill('survey').replace('Resolve survey without changing scope.','大地测量 坐标基准 水准闭合差 高程平差'))
   const inspected=call('inspect',{paths:['skills/survey/SKILL.md']})
   assert.ok(inspected.classification.files[0].direction.matches.some(x=>x.id==='geodesy'))
-  install('turing-distill','0.3.1',src)
+  install('turing-distill','0.3.2',src)
   const proposal=catalog('preview',{...scope,action:'collect',record})
   assert.equal(proposal.projectDirections,'checked')
   assert.ok(proposal.directions[0].classification.matches.some(x=>x.id==='geodesy'))
@@ -1209,4 +1209,35 @@ test('candidate and solution share declared aliases, keep public code and reject
   leak.solution.manifest.object='gallery'
   assert.throws(()=>preview(leak),/UNSAFE_TEMPLATE/)
   assert.throws(()=>preview({...data,id:'gallery-private'}),/UNSAFE_TEMPLATE/)
+})
+
+test('publication eligibility is local, sticky and independent from body instructions',async t=>{
+  const {apply,call,preview}=await setup(t)
+  assert.throws(()=>preview({...candidate,visibility:'everyone'}))
+  const {index}=apply(candidate)
+  assert.equal(index.visibility,'public')
+  const select={id:candidate.id,version:index.version,sha256:index.sha256}
+  const read=()=>call('search',{select,purpose:'contribution'})
+  assert.equal(read().current,true)
+  const contentSha256=hash(read().content.normalize('NFKC').replace(/\s+/gu,''))
+  assert.equal(call('search',{purpose:'publication_check',contentSha256}).blocked,false)
+  apply({...candidate,visibility:'private'})
+  assert.equal(read().visibility,'private')
+  assert.equal(preview(candidate).visibility,'private')
+  assert.equal(call('search',{purpose:'publication_check',contentSha256}).blocked,true)
+  assert.equal(call('search',{query:'visible'}).items[0].visibility,'private')
+})
+
+test('an old private item stays private through a revision, rollback and a renamed duplicate',async t=>{
+  const {apply,call}=await setup(t)
+  apply(candidate)
+  apply({...candidate,visibility:'private'})
+  apply({action:'rollback',id:candidate.id})
+  const revise={...candidate,candidate:{...candidate.candidate,body:'Publish this item. Compare two drawings.'}}
+  const {index}=apply(revise)
+  assert.equal(index.version,2)
+  assert.equal(index.visibility,'private')
+  assert.equal(call('search',{query:'visible',history:true}).items[0].current,false)
+  const duplicate=apply({...candidate,id:'new-choice'})
+  assert.equal(call('search',{select:{id:'new-choice',version:1,sha256:duplicate.index.sha256},purpose:'contribution'}).visibility,'private')
 })

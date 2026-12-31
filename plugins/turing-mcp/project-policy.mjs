@@ -53,9 +53,9 @@ export function withinProject(root,projectId,file,state=readRegistry()){
 const operations={
   keeper:['status','bind','query','preview','apply','pause','resume','knowledge_query','knowledge_preview','knowledge_apply',
     'design_preview','design_apply','design_context','finish'],
-  sync:['status','preview','apply','exchange_preview','exchange_apply','exchange_query','git_status','git_preview','git_queue','git_cancel','git_run','git_query',
+  sync:['knowledge_publish','plugin_publish','status','preview','apply','exchange_preview','exchange_apply','exchange_query','git_status','git_preview','git_queue','git_cancel','git_run','git_query',
     'contribution_preview','contribution_status','contribution_apply','pack_resolve','skill_find','asset_status','asset_preview','asset_apply'],
-  mcp:['capabilities','search','knowledge_preview','contribution_preview','asset_check','asset_preview','distill_preview','catalog_preview','pack_resolve','skill_find','install_preview'],
+  mcp:['knowledge_publish','plugin_publish','capabilities','search','knowledge_preview','contribution_preview','asset_check','asset_preview','distill_preview','catalog_preview','pack_resolve','skill_find','install_preview'],
   distill:['status','inspect','search','preview','apply'],
   catalog:['status','preview','apply']
 }
@@ -66,6 +66,8 @@ export function knownTool(name){
 export function assigned(p,plugin,op){
   const allowed=kind=>{
     const name=toolName(plugin,kind)
+    if(kind==='knowledge_publish'||kind==='plugin_publish')
+      return p.items.includes('mcp:'+name)&&!p.items.includes('exclude:'+name)
     return !p.items.includes('exclude:'+name) && (p.packages.includes('turing-'+plugin) ||
       p.items.includes('plugin:turing-'+plugin) || p.items.includes('mcp:'+name))
   }

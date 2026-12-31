@@ -60,6 +60,12 @@ export function knownHosts(config,cwd){
       .map(row=>row.slice(0,3).join(' '))
     check(entries.length,'GIT_HOST_KEY')
   }
+  return writeHosts(cwd,entries)
+}
+export function githubHosts(cwd){
+  return writeHosts(cwd,['github.com ssh-ed25519 '+ed25519['github.com']])
+}
+function writeHosts(cwd,entries){
   const file=path.join(cwd,'known_hosts')
   fs.writeFileSync(file,entries.join('\n')+'\n',{mode:0o600,flag:'wx'})
   return file.replaceAll('\\','/')
@@ -157,7 +163,7 @@ function refs(git,config) {
 }
 function bare(config,task,refsOnly=false) {
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'restart-hub-'))
-  let failed=false
+  let failed=false,completed
   try {
     const git=runner(temp,config)
     const metadata=refs(git,config)
@@ -171,13 +177,17 @@ function bare(config,task,refsOnly=false) {
     fs.writeFileSync(path.join(temp,'hooks','pre-push'),
       '#!/bin/sh\nwhile read -r local_ref local_oid remote_ref remote_oid; do\n  test "$remote_oid" = "'+old+'" || exit 1\ndone\n',
       {flag:'wx',mode:0o700})
-    return task(git,metadata)
+    completed=task(git,metadata)
+    return completed
   } catch(error){
     failed=true
     throw error
   } finally {
     try{fs.rmSync(temp,{recursive:true,force:true,maxRetries:3})}
-    catch{if(!failed)throw Error('GIT_CLEANUP')}
+    catch{
+      if(completed?.pushed>0||completed?.head&&completed?.profile)completed.warning=completed.warning||'GIT_CLEANUP'
+      else if(!failed)throw Error('GIT_CLEANUP')
+    }
   }
 }
 export function branches(config){return bare(config,(_,metadata)=>metadata,true)}
@@ -238,9 +248,10 @@ export function withHub(config,prior,task) {
       const spec=commit+':refs/heads/'+name
       const response=git(['push','--porcelain',config.url,spec])
       const updates=response.split(/\r?\n/).map(line=>line.split('\t')).filter(row=>row[1]===spec)
-      config.guard()
-      check(fetchHead(git,config,name)===commit&&refs(git,config).defaultBranch===defaultBranch&&
-        git(['cat-file','blob',commit+':'+file])===raw&&updates.length===1&&[' ','='].includes(updates[0][0]),
+      const [flag,,summary]=updates[0]??[]
+      const range=/^([a-f0-9]{4,64})\.\.([a-f0-9]{4,64})$/.exec(summary)
+      check(updates.length===1&&((flag===' '&&range&&head.startsWith(range[1])&&commit.startsWith(range[2]))||
+        (flag==='='&&summary==='[up to date]')),
         'GIT_RECEIPT_UNKNOWN: 请核对知识库中的实际版本，勿直接重发。')
       return {head:commit,written:updates[0][0]===' '}
     }
@@ -267,8 +278,9 @@ export function bootstrap(config,guard) {
     const head=gitId(git(['commit-tree',root,'-m','Initialize public Hub index']))
     check(refs(git,config).empty,'Target changed during initialization')
     guard()
-    git(['push','--porcelain',config.url,head+':refs/heads/main'])
-    check(refs(git,config).head===head,'GIT_RECEIPT_UNKNOWN')
+    const spec=head+':refs/heads/main'
+    const response=git(['push','--porcelain',config.url,spec])
+    check(response.split(/\r?\n/).some(line=>line==='*\t'+spec+'\t[new branch]'),'GIT_RECEIPT_UNKNOWN')
     return {profile:config.profile,branch:config.branch,resolvedBranch:'main',head}
   })
 }

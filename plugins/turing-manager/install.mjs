@@ -1,3 +1,4 @@
+import {reconcileAgents} from './agent-projection.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -73,7 +74,7 @@ function describe(record,required){
 function planTools(env,deps){
   const {view,store,host}=env
   for(const {record,required} of deps){
-    const row={...describe(record,required),owners:owners(store,toolKey(record)),state:'unchecked',action:'skip',detail:''}
+    const row={...describe(record,required),projectLinked:env.links.includes(toolKey(record)),owners:owners(store,toolKey(record)),state:'unchecked',action:'skip',detail:''}
     view.tools.push(row)
     if(view.mode==='light'||view.mode==='standard'&&!required){
       row.detail='此模式不安装该工具。'
@@ -388,6 +389,7 @@ export function installer({platform=process.platform+'-'+process.arch,fetch=fetc
             if(installed)throw Error('INSTALL_PARTIAL')
             throw e
           }
+          if(installed)reconcileAgents()
           const {previewId,expiresAt,canApply,blockers,...summary}=env.view
           return {...summary,status:after===env.store&&!installed?'unchanged':'applied',
             assigned:false,revision:after.revision,quarantined:changes.filter(x=>x.retired).map(x=>path.basename(x.retired))}

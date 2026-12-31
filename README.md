@@ -4,12 +4,12 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.15.2](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
-| [Turing Keeper 0.4.7](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.11.4](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
-| [Turing MCP 0.5.2](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
-| [Turing Distill 0.3.1](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
-| [Turing Catalog 0.2.4](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
+| [Turing Manager 0.15.3](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
+| [Turing Keeper 0.4.8](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
+| [Turing Sync 0.12.0](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
+| [Turing MCP 0.6.0](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
+| [Turing Distill 0.3.2](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
+| [Turing Catalog 0.2.5](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [3D 0.2.1](plugins/turing-three-d/README.md) | 三维建模、服装设计与 TuringTA 技术美术，另有 Blender、网格、材质和导出检查 |
 | [Gamer 0.1.0](plugins/turing-gamer/README.md) | 玩法原型验证、Godot 输入与碰撞排错。旧版 3D 用户需单独安装并重新授权 |
 | [Design](plugins/turing-design/README.md)、[Development](plugins/turing-development/README.md)、[Media](plugins/turing-media/README.md)、[Education](plugins/turing-education/README.md)、[Operations](plugins/turing-operations/README.md)、[Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 这 7 个包均可安装、分配给项目。20 个方向待蒸馏，暂时没有可调用的技能。 |
@@ -41,7 +41,7 @@ codex plugin add turing-manager@restart-toolset
 
 在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。升级后请检查 PostToolUse，Codex 可能要求重新确认。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.15.2** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.15.3** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 
@@ -267,6 +267,28 @@ Keeper 负责定稿，Turing MCP 协调预览和回执查询，Sync 按你的配
 
 改为私有、标为已过时或保存新版后，旧版的待发批准失效。暂停后恢复项目、切换仓库后再切回、从旧版升级时也需检查失效的待发编号。用 `sync_git_status` 查看，再用 `sync_git_cancel` 取消失效项。若仍要发布，请重新预览并确认。**本机改为私有无法撤回已发出的副本、公开网页上的旧内容或 Git 历史。** 发现误发时先停用相关同步，再联系仓库管理者处理。
 
+## 查询插件索引
+
+用 `turing_search` 传实际目录 `root`、`query="*"` 和 `registry={}`，可以逐页查看当前项目有权访问的登记项。按类型筛选时，在 `registry` 中填 `kind`，例如 `skill`、`agent`、`solution`、`tool` 或 `mcp`。按编号另填 `id`，翻页把 `next` 填入 `offset`。查询仅返回用途、版本、逻辑入口和指纹等元数据，不含角色正文、命令或凭据。
+
+项目私有登记、蒸馏候选与已发布技能分别标明范围。多个根目录共用项目时，查看 `omissions` 中未覆盖的来源。登记不授予执行权。工具未安装、依赖缺失或权限不足时，不调用工具。
+
+## 发现和使用角色
+
+功能包安装并启用后，Manager、Sync 或 Turing MCP 在启动时将角色名称、描述和核权步骤写入用户级 Agent 目录。Manager 安装和更新后也会刷新。新开任务即可发现角色，无需逐项目添加。使用前由 `turing_agent_resolve` 核对当前目录、项目、技能权限、包版本和内容指纹。未授权时不返回角色正文。
+
+## 单条自动发布
+
+用户一次要求提取并发布指定内容时，按同一委托连续完成提取、核对、保存和单条发布。沿用已给出的目标、版本范围和授权。缺少必要批准时只问缺项。明确私有或未经授权的内容留在本机。只有本机保存记录时，须说明远端发布尚未完成。
+
+新蒸馏成果默认可公开。明确私有的内容和旧版未标记的记录留在本机。公开资格不触发上传。请在 Manager 的项目分配中勾选「知识库发布」或「插件库发布」并保存，再授予相应的本机权限。只选整包不会打开发布。检索、蒸馏、保存草稿或关闭会话都不会发送内容。
+
+- 知识库用 `turing_knowledge_publish`。先传 `root`、`projectId`、`profile`、`action=preview`。已保存的 Keeper 公开定稿另传 `knowledgeId`、`version`、`contentId`。新定稿改传 `input`，写明编号、版本、标题、摘要、分类、场景、资产类型、审阅等级和验证依据。正文可用 `body`，引用蒸馏记录则只用 `recordRef={id,version,sha256}`，不再传正文和来源。
+- 插件库用 `turing_plugin_publish`。获准联网预览时传项目范围、`action=preview`、`target=CaptainRex0428/RestArtToolSet@main`、`pluginId`、`skillId` 和目标包 `version`。已审技能和 Agent 模板用 `proposalId`，独立方案用 `select={id,version,sha256}`。发布只更新插件库，安装和启用插件由用户决定。
+- 确认具体目标和版本后，沿用项目和目标，改为 `action=apply`，附原 `previewId`、`expiresAt` 和 `confirm=true`。新定稿保留原 `input`，已保存的定稿由预览编号定位。插件保留原选择和版本。每次只处理这一项。知识与插件分别报告结果。
+
+Git 仓库（包括 GitHub Pages）以指定分支的 `git push` 成功为准。记录项目、目标、版本、内容标识和提交号。推送成功后停止，不回查远端或等待网站部署。Git 回执没有 24 小时时限。目标已有同版时说明未重复推送。失败或结果不明时不要重发。
+
 ## 本机配置与项目入库
 
 **只有线上知识库已同步这条定稿，才算入库。** 请先选好你配置的目标，授权 Sync 核对该项目、知识编号、版本和内容标识。保存到本机、排队、在镜像中搜到条目，都不能证明线上已有这一版。入库要求不改变公开权限。当前公开通道只接收逐条获批的公开内容，私有笔记留在项目内。
@@ -325,7 +347,7 @@ Keeper 负责定稿，Turing MCP 协调预览和回执查询，Sync 按你的配
 - **查看公开内容**。用 `sync_git_refresh` 刷新本机公开索引。此操作不发送项目记录。需要定时检查时，让已获授权的管理器调用它。
 - **发布项目记录**。先用 `sync_git_preview` 核对目标、项目编号、摘要和证据路径。要包含资源信息时，再选择 `includeAssets`。只有明确同意公开的条目才可用 `sync_git_queue` 加入待发列表。授权同步后，`sync_git_run` 先检查远端，再提交仍符合条件的条目。两边同号异文时暂停发布该条。
 - **核对一条定稿**。用 `sync_git_status` 指定 `root`、`projectId`、`profile`、`knowledgeId`、`version` 和 `contentId`。也可用 [Turing MCP](plugins/turing-mcp/README.md#核对入库进度) 查询该版的回执。查询只读本机回执。只有 `delivery.onlineSynced=true` 才能确认已入库。
-- **重新核验**。获准联网后，把上述六项和 `confirm=true` 传给 `sync_git_refresh`。它只读线上索引，不运行队列。GitHub 个人站点须在网站索引中读到同版，分支推送成功后仍可能要等部署。本机和 SMB 目录只能证明文件可读，无法确认线上知识库已同步。
+- **重新核验**。获准联网后，把上述六项和 `confirm=true` 传给 `sync_git_refresh`。它只读线上索引，不运行队列。Git 推送完成后无需刷新。本机和 SMB 目录只能证明文件可读，无法确认线上知识库已同步。
 - **换电脑继续**。在另一台电脑核对同一项目编号、目录和本机授权，核对仓库后运行项目同步。如果那台电脑已有获批的待发条目，这一步也会发送它们。用 `sync_git_query` 查询本机保存的公开项目记录，使用前请核对来源和本地文件。
 
 **公开内容可能长期保留在 Git 历史里。** 发布前请逐条去除个人信息、客户资料、凭据和敏感文件名。取消待发仅影响尚未发出的条目。只有普通空白 GitHub 仓库可单独确认创建网页模板。GitHub Pages 仍需在仓库设置里启用。详见 [连接、初始化与发布说明](plugins/turing-sync/README.md)。

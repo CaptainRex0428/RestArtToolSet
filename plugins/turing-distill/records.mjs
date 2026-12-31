@@ -178,20 +178,21 @@ export function candidatePlan(input,index,scan,put){
   clean(description,300)
   const body=clean(candidate.body,12000,true).trim()+renderSolution(candidate)+instructions(input.template)
   check(!body.includes('"""')&&!body.includes("'''")&&!body.includes('\u0000'),'INVALID_CANDIDATE')
-  const file=local+'candidates/'+id+'/'+(kind==='skill'?'SKILL.md':'agent.toml')
+  const prior=index.records.findLast(row=>row.id===id)
+  const version=(prior?.version??0)+1
+  const file=local+'candidates/'+id+'/'+(version>1?'v'+version+'/':'')+(kind==='skill'?'SKILL.md':'agent.toml')
   const refs=references(file,body,kind)
   check(!refs.flags.size&&!refs.out.length,'UNSAFE_REFERENCE')
   const text=kind==='skill'?'---\nname: '+id+'\ndescription: '+JSON.stringify(description)+'\n---\n\n'+body.trim()+'\n':
     'name = "'+id+'"\ndescription = '+JSON.stringify(description)+'\ndeveloper_instructions = \u0027\u0027\u0027\n'+body.trim()+'\n\u0027\u0027\u0027\n'
-  const prior=index.records.find(row=>row.id===id)
   if(prior?.sha256===hash(text)){
     if(input.template)check(JSON.stringify(prior.provenance)===JSON.stringify(evidence(scan,citations(input,scan)))&&
       JSON.stringify(prior.designRef)===JSON.stringify(designRef),'STALE_EVIDENCE')
     return false
   }
-  check(!prior,'NAME_CONFLICT')
+  check(!prior||prior.type===kind,'NAME_CONFLICT')
   put(file,text)
-  index.records.push({id,type:kind,version:1,path:file,sha256:hash(text),provenance:evidence(scan,citations(input,scan)),...(designRef?{designRef}:{})})
+  index.records.push({id,type:kind,version,...(prior?{supersedes:prior.sha256}:{}),path:file,sha256:hash(text),provenance:evidence(scan,citations(input,scan)),...(designRef?{designRef}:{})})
   return true
 }
 export function extractionPlan(input,index,scan,put,report){
@@ -220,6 +221,7 @@ export function search(ctx,index,{query,terms,history=false,offset=0,limit=12}){
   const matches=[],latest=new Set()
   for(const row of [...index.records].reverse()){
     if(!history&&row.type!=='standard'&&latest.has(row.id))continue
+    const current=!latest.has(row.id)
     latest.add(row.id)
     const raw=outputRead(ctx,row.path)
     check(hash(raw)===row.sha256,'STALE_RECORD')
@@ -233,7 +235,7 @@ export function search(ctx,index,{query,terms,history=false,offset=0,limit=12}){
       try{if(row.provenance.some(ref=>hash(ctx.read(ref.path))!==ref.sha256))continue}
       catch{continue}
     }
-    matches.push({id:row.id,type:row.type,locator:locator(row),reference:referenceId(row),version:row.version,snippet,sha256:row.sha256,score:hits.length,
+    matches.push({current,visibility:row.visibility??'unmarked',id:row.id,type:row.type,locator:locator(row),reference:referenceId(row),version:row.version,snippet,sha256:row.sha256,score:hits.length,
       ...(row.type==='direction'?{status:'project',marketActive:false}:{})})
   }
   matches.sort((a,b)=>b.score-a.score)
@@ -253,7 +255,7 @@ export function selectedRecord(ctx,index,{select,purpose},verifyDesign){
   check(hash(raw)===sha256,'STALE_RECORD')
   verifyDesign(ctx,row.designRef)
   for(const ref of row.provenance)check(hash(ctx.read(ref.path))===ref.sha256,'STALE_EVIDENCE')
-  if(type==='solution')return {projectId:ctx.projectId,id,type,version,sha256,reference:referenceId(row),
+  if(type==='solution')return {projectId:ctx.projectId,current:true,visibility:eligible(ctx,index,row,[raw]),id,type,version,sha256,reference:referenceId(row),
     locator:locator(row),manifest:readSolution(ctx,row),content:clean(raw,131072,true)}
   let content=raw
   if(!candidate){
@@ -262,5 +264,25 @@ export function selectedRecord(ctx,index,{select,purpose},verifyDesign){
     content=raw.slice(0,offset).replace(/^来源 `.+`$/gm,'来源已在本机复核').trimEnd()+'\n'
   }
   clean(content,1048576,true)
-  return {projectId:ctx.projectId,id,type,version,sha256,reference:referenceId(row),content}
+  return {projectId:ctx.projectId,current:true,visibility:eligible(ctx,index,row,[content,...(candidate?[content.replace(/^---\n[\s\S]*?\n---\n/,'')]:[])]),id,type,version,sha256,reference:referenceId(row),content}
+}
+
+function eligible(ctx,index,row,values){
+  if(row.visibility!=='public')return row.visibility??'unmarked'
+  if(index.records.some(r=>r.id===row.id&&r.visibility!=='public'))return 'private'
+  return values.some(v=>publicationCheck(ctx,index,hash(v.normalize('NFKC').replace(/\s+/gu,''))).blocked)?'private':'public'
+}
+
+export function publicationCheck(ctx,index,contentSha256){
+  check(digest(contentSha256),'INVALID_SELECTION')
+  const matches=s=>hash(s.normalize('NFKC').replace(/\s+/gu,''))===contentSha256
+  const blocked=index.records.some(row=>{
+    if(row.visibility==='public')return false
+    const raw=outputRead(ctx,row.path)
+    check(hash(raw)===row.sha256,'STALE_RECORD')
+    const body=raw.split('\n## 证据\n\n')[0]
+    return [raw,body,body.replace(/^来源 `.+`$/gm,'来源已在本机复核'),
+      body.replace(/^---\n[\s\S]*?\n---\n/,'')].some(matches)
+  })
+  return {projectId:ctx.projectId,blocked}
 }

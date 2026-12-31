@@ -72,6 +72,7 @@ export function loadIndex(ctx){
   for(const row of value.records){
     valid(slug(row.id)&&!ids.has(row.id)&&kinds.includes(row.type)&&digest(row.sha256)&&!files.has(row.path)&&
       Number.isSafeInteger(row.version)&&row.version>0&&bounded(row.provenance)&&row.provenance.every(ref))
+    if(row.visibility!==undefined)valid(['public','private'].includes(row.visibility))
     if(row.document!==undefined)valid(row.type==='method'&&row.document===true)
     if(state.schema===2)valid(row.locator===locator(row))
     else valid(row.type!=='solution'&&row.locator===undefined)
@@ -85,7 +86,7 @@ export function loadIndex(ctx){
       continue
     }
     const candidate=['skill','agent'].includes(row.type)
-    valid(row.path===(candidate?local+'candidates/'+row.id+'/'+(row.type==='skill'?'SKILL.md':'agent.toml'):
+    valid(row.path===(candidate?local+'candidates/'+row.id+'/'+(row.version>1?'v'+row.version+'/':'')+(row.type==='skill'?'SKILL.md':'agent.toml'):
       local+'records/'+row.id+'/v'+row.version+'.md'))
     files.add(row.path)
   }

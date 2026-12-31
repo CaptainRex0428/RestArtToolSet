@@ -1,4 +1,5 @@
-// Single-record publication. The local ticket contains hashes, never a draft.
+// Single-record publication. Freeze completion fields, never duplicate the body.
+import {describe} from './intake.mjs'
 // A claimed ticket cannot be replayed, even after an interrupted write.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -16,10 +17,10 @@ const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)
 const keys=(o,allowed)=>check(o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>allowed.includes(k)),'INVALID_INPUT')
 const writeOnce=(file,value)=>fs.writeFileSync(file,JSON.stringify(value),{flag:'wx',mode:0o600,flush:true})
 function prepare(scope,input){
-  keys(input,['knowledgeId','version','supersedes','title','summary','section','scenario','assetType','body','source','recordRef','level','validation','visibility'])
+  keys(input,['knowledgeId','version','supersedes','title','summary','section','scenario','assetType','body','source','recordRef','metadata','related','readPublicSource','level','validation','visibility'])
   const {recordRef,...draft}=input
   if(recordRef){
-    check(!Object.hasOwn(input,'source')&&!Object.hasOwn(input,'body'),'INVALID_INPUT')
+    check(!Object.hasOwn(input,'readPublicSource')&&!Object.hasOwn(input,'source')&&!Object.hasOwn(input,'body'),'INVALID_INPUT')
     Object.assign(draft,selected(scope,recordRef))
   }
   check(input.visibility===undefined||input.visibility==='public','PRIVATE_SOURCE')
@@ -32,7 +33,7 @@ export async function knowledgePublish(o,resolveGit){
   const common=['root','projectId','profile','action']
   const preview=action==='preview',apply=action==='apply',verify=action==='verify'
   check((preview||apply||verify)&&identifier(projectId),'INVALID_INPUT')
-  keys(o,[...common,...(preview?['input','knowledgeId','version','contentId']:['previewId','confirm',...(apply?['input','expiresAt']:[])])])
+  keys(o,[...common,...(preview?['input','metadata','knowledgeId','version','contentId']:['previewId','confirm',...(apply?['input','expiresAt']:[])])])
   const {config,epoch}=currentProfile()
   check(config&&profile===config.profile&&!['local','smb'].includes(config.provider)&&
     (!siteFor(config.url,config.provider)||config.siteUrl),'HUB_NOT_CONFIGURED')
@@ -52,29 +53,37 @@ export async function knowledgePublish(o,resolveGit){
   check(hex(previewId),'INVALID_INPUT')
   const file=path.join(dir,previewId+'.json')
   if(preview){
-    let entry,approval
+    let entry,approval,metadata
     if(o.input){
-      check(!['knowledgeId','version','contentId'].some(k=>Object.hasOwn(o,k)),'INVALID_INPUT')
+      check(!['metadata','knowledgeId','version','contentId'].some(k=>Object.hasOwn(o,k)),'INVALID_INPUT')
       const input=prepare(scope,o.input)
       const plan=companion(scope,'keeper','knowledge_preview',input)
       entry=plan.record
-      if(plan.status==='preview')approval={previewId:plan.previewId,expiresAt:plan.expiresAt}
+      metadata=describe({...entry,projectId,metadata:plan.metadata})
+      if(plan.status==='preview'){
+        const frozen={}
+        for(const k of ['knowledgeId','version','title','summary','section','scenario','assetType','related','capabilities','metadata']){
+          if(plan.input?.[k]!==undefined&&JSON.stringify(plan.input[k])!==JSON.stringify(input[k]))frozen[k]=plan.input[k]
+        }
+        approval={previewId:plan.previewId,expiresAt:plan.expiresAt,frozen}
+      }
       else check(plan.status==='unchanged','SOURCE')
     }else{
       const local=source.knowledge.get(o.knowledgeId)
       check(local&&local.id===o.contentId&&local.entry.version===o.version,'SOURCE')
       entry=local.entry
+      metadata=describe({...entry,projectId,metadata:o.metadata})
     }
     provenance(scope,entry,source.indexKey)
     const ref={profile,knowledgeId:entry.knowledgeId,version:entry.version,contentId:contentId(projectId,entry)}
     const expiresAt=approval?.expiresAt??Date.now()+900000
     check(authorize().bindingRevision===source.bindingRevision,'STALE_AUTHORIZATION')
-    const ticket={previewId,binding,revision:source.bindingRevision,expiresAt,ref,approval,input:o.input?digest(prepare(scope,o.input)):null}
+    const ticket={previewId,binding,revision:source.bindingRevision,expiresAt,ref,approval,metadata,input:o.input?digest(prepare(scope,o.input)):null}
     writeOnce(file,{...ticket,proof:digest(JSON.parse(JSON.stringify(ticket)))})
-    return {projectId,status:'review',target:config.url,branch:config.branch,previewId,expiresAt,ref,record:entry,onlineSynced:false}
+    return {projectId,status:'review',target:config.url,branch:config.branch,previewId,expiresAt,ref,metadata,record:entry,onlineSynced:false}
   }
   check(o.confirm===true,'INVALID_INPUT')
-  const {proof,...ticket}=JSON.parse(read(file,8192))
+  const {proof,...ticket}=JSON.parse(read(file,32768))
   check(ticket.previewId===previewId&&ticket.binding===binding&&digest(ticket)===proof,'STALE_AUTHORIZATION')
   const {ref}=ticket
   const single={...scope,...ref}
@@ -95,7 +104,9 @@ export async function knowledgePublish(o,resolveGit){
     check((input?digest(input):null)===ticket.input,'STALE_AUTHORIZATION')
     writeOnce(file+'.used',{previewId,at:Date.now()})
     if(ticket.approval){
-      const saved=companion(scope,'keeper','knowledge_apply',{...input,...ticket.approval,confirm:true})
+      const {frozen,...approval}=ticket.approval
+      const {readPublicSource,...draft}=input
+      const saved=companion(scope,'keeper','knowledge_apply',{...draft,...frozen,...approval,confirm:true})
       check(saved.contentId===ref.contentId,'SOURCE')
     }
     guard()
@@ -103,7 +114,7 @@ export async function knowledgePublish(o,resolveGit){
     readOnly=!!stat(marker)
     if(!readOnly)try{
       const run=await hub('git_run',{...scope,profile,confirm:true},null,gitPath,{
-        contentId:ref.contentId,guard,
+        metadata:ticket.metadata,contentId:ref.contentId,guard,
         accepted(head,branch,checkedAt){
           const delivery={projectId,...ref,head,branch,checkedAt,status:'pushed',pushed:true,verified:true,
             gitConfirmed:true,onlineSynced:true,onlineReason:'confirmed',onlineHead:head,onlineCheckedAt:checkedAt,

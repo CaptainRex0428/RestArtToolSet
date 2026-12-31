@@ -3,7 +3,7 @@ import child from 'node:child_process'
 import path from 'node:path'
 import {randomUUID} from 'node:crypto'
 import {check,hash} from './scan.mjs'
-import {decode} from './hub-git.mjs'
+import {decode,encodeHub} from './hub-git.mjs'
 import {credentialTarget,hubAddress} from './hub-address.mjs'
 
 const limit=4*1024*1024
@@ -143,8 +143,8 @@ async function read(config){
     return {etag,raw,head:hash(raw),items:decode(raw)}
   }catch{throw Error('DAV_FORMAT')}
 }
-async function put(config,prior,items,guard){
-  const raw=JSON.stringify({schema:1,items})
+async function put(config,prior,items,guard,approved){
+  const raw=encodeHub(items,prior?.items.catalog,approved)
   decode(raw)
   // Require a failed read precondition before updating an existing resource.
   // No pre-flight write, downgrade, redirect or retry after an ambiguous PUT.
@@ -173,5 +173,5 @@ export async function bootstrapDav(config){
 export async function withDav(config,task){
   const prior=await read(config)
   check(prior,'HUB_INDEX_MISSING')
-  return task(prior.head,prior.items,async(items,guard)=>({head:await put(config,prior,items,guard),written:true}))
+  return task(prior.head,prior.items,async(items,guard,unused,approved)=>({head:await put(config,prior,items,guard,approved),written:true}))
 }

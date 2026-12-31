@@ -6,7 +6,7 @@ import os from 'node:os'
 import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {contentId} from '../plugins/turing-sync/knowledge-contract.mjs'
-import {decode} from '../plugins/turing-sync/hub-git.mjs'
+import {decode,encodeHub} from '../plugins/turing-sync/hub-git.mjs'
 import {validateHubIndex} from '../plugins/turing-sync/template/validate.mjs'
 
 const template = fileURLToPath(new URL('../plugins/turing-sync/template/',import.meta.url))
@@ -85,7 +85,7 @@ test('one-step rollback restores the last changed build and preserves editable i
   assert.equal(run('build').sha256,second.sha256)
   fs.writeFileSync(extra,empty)
   assert.equal(run('build').items,0)
-  assert.equal(read(json),empty)
+  assert.equal(read(json),encodeHub([]))
   assert.equal(run('rollback').sha256,second.sha256)
 })
 
@@ -158,7 +158,7 @@ test('Git reads allow plain text and distinct asset digests while site outputs e
     fs.writeFileSync(native,JSON.stringify([{projectId:'captainrex-hub',entry}]))
     run('build',true)
     fs.writeFileSync(native,'[]')
-    assert.equal(read(json),snapshots)
+    assert.equal(read(json),encodeHub(decode(snapshots)))
   }
   const reserved = record(article,'captainrex-hub')
   fs.writeFileSync(extra,encode([reserved]))

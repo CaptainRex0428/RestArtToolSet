@@ -30,7 +30,7 @@ export function offlineHost(now=Date.now){
     res.setHeader('X-Content-Type-Options','nosniff')
     res.setHeader('Cross-Origin-Resource-Policy','same-origin')
     res.setHeader('Cross-Origin-Opener-Policy','same-origin')
-    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' 'sha256-BZYM5fF3RIKRu4qYXzm615KMMbEUrrXGUEZluJgKj8c='; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; frame-ancestors 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")
+    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' 'sha256-bJ8u4O/y8zsjO8tEgAe5oFuR3NxQ95rGL3ubyM+nYWI=' 'sha256-BZYM5fF3RIKRu4qYXzm615KMMbEUrrXGUEZluJgKj8c='; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; frame-ancestors 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")
     if(active?.server!==server||active.until<=now()||req.method!=='GET'||req.headers.host!==active.authority||
      !['127.0.0.1',host].includes(req.socket.remoteAddress)||req.headers.origin&&req.headers.origin!==active.origin)return reject(403)
     const resource=req.url

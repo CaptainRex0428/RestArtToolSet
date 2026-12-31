@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-mcp",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "skills": [
     {
       "skillId": "turing-mcp",
       "entry": "SKILL.md",
       "description": "在已授权项目中，开始任务前用 Turing MCP 检索技能、智能体、内置方案、工具、经验和知识库资料。协调 Keeper 整理指定决策的定稿，按明确请求预览入库、核对 Sync 逐条回执。也可检查资产重复、预览蒸馏、工具收录、能力变更和项目安装。按单条授权自动发布知识、技能和独立方案。",
-      "fingerprint": "1bf3430ee88581b22bafe3aed98eaea0eb91e1006c3a5e6be983f9d1d454d092",
+      "fingerprint": "a884ac7aed60b86713104de097c24ce5c0b9335330ad9dea3041df785c75f3fa",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 14566,
-          "sha256": "e912a8178caf1611b70130a6bdf5cccd01f643402c8f2a04026624c13430bf4d",
+          "bytes": 14626,
+          "sha256": "64b558c947e3d9e1ad81154e673989e7889622d769f399b3441c9b741aff47df",
           "links": [
             {
               "label": "交接与回执核对",
@@ -22,8 +22,8 @@
         },
         {
           "path": "references/knowledge.md",
-          "bytes": 4607,
-          "sha256": "cae9b1ffae620af42c7397de8b7291ee774d5e96ca944f71fdf9e11d3dddffe7",
+          "bytes": 4900,
+          "sha256": "df3b07fc7ef8c5a5bdecf2fe4f10c1c90b231b426ca8bfa9aedea33e282219bc",
           "links": []
         }
       ]
@@ -32,7 +32,7 @@
   "mcp": {
     "server": "turing_mcp",
     "entry": "./mcp.mjs",
-    "fingerprint": "7db090960921a4aee421693b858b01144bb833a4028eceb83a2471592164d2f4",
+    "fingerprint": "620155494f6c50723969741b0188cad15612dbe10d524950597e31c421e5cf3d",
     "operations": [
       {
         "id": "turing_agent_resolve",
@@ -77,12 +77,12 @@
       {
         "id": "turing_knowledge_preview",
         "purpose": "预览前按独立授权查同项目的知识库本机镜像，核对 hubLookup。仅在用户明确指定某条内容入库时，交给 Keeper 预览。默认本机私有草稿，recordRef 可选择一条经验。已审定的定稿可传 finalized。保存和推送分别授权，公开需另批。",
-        "fingerprint": "3bb4778ccfa36fa06c4d86b7e410eec45cb36e2184fe5b19058236fc2f83d660"
+        "fingerprint": "9787117e1d70c9f39bd9ebcd659e460b812bf949efa5e5389b1cff34d4956981"
       },
       {
         "id": "turing_knowledge_publish",
         "purpose": "仅在明确要求指定定稿入库时使用。preview 核对公开定稿和目标，获准后 apply 仅一次。只有 onlineSynced=true 才算完成。未确认只用 verify 复验。",
-        "fingerprint": "528aa0bdc9c7289aa51d1d686cb26acc1749bfb62d6d2608ea02c877716dab3b"
+        "fingerprint": "899c4cd193fd88dad3b14d103c680ec19bb392a678bdd402ac38086dfe0b561c"
       },
       {
         "id": "turing_pack_resolve",

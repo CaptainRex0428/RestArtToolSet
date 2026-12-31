@@ -1,3 +1,4 @@
+import {encodeHub} from '../plugins/turing-sync/hub-git.mjs'
 import {fileURLToPath} from 'node:url'
 import secure from 'node:https'
 import {Readable} from 'node:stream'
@@ -144,7 +145,7 @@ test('empty remote initializes only main, no project needed to refresh',t=>{
   assert.equal(inspect('show','-s','--format=%ae %ce',ref),'toolset@restart.invalid toolset@restart.invalid')
   assert.equal(inspect('rev-list','--count',ref),'1')
   assert.equal(inspect('ls-tree','-r','--name-only',ref),'hub/index.html\nhub/index.json')
-  assert.equal(inspect('show',ref+':hub/index.json'),'{"schema":1,"items":[]}')
+  assert.equal(inspect('show',ref+':hub/index.json'),encodeHub([]))
   const page=inspect('show',ref+':hub/index.html')
   assert.match(page,/example/)
   assert.doesNotMatch(page,/__HUB_(OWNER|REPO)__/)
@@ -539,7 +540,7 @@ test('knowledge queue rechecks revisions, pause, private transitions and concurr
   approveKnowledge(a)
   writeKnowledge(a,{version:4,supersedes:v3.contentId,validation:'obsolete',visibility:'private'})
   assert.equal(a.sync().pushed,0)
-  assert.equal(inspect('show',ref+':hub/index.json'),'{"schema":1,"items":[]}')
+  assert.equal(inspect('show',ref+':hub/index.json'),encodeHub([]))
   a.call('cancel',{profile,confirm:true,ids:[v3.contentId]})
   writeKnowledge(a,{knowledgeId:'fork'})
   b.exec('refresh',{profile,confirm:true})

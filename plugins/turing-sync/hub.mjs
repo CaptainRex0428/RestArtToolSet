@@ -9,7 +9,7 @@ import {projectScope} from './project-policy.mjs'
 import {branch,profileFor,currentProfile,checkKey} from './hub-profile.mjs'
 import {provenance} from './publication-source.mjs'
 import {siteSnapshot} from './hub-site.mjs'
-import {branches,withHub,decode,oid,probe,bootstrap} from './hub-git.mjs'
+import {branches,withHub,encodeHub,decode,oid,probe,bootstrap} from './hub-git.mjs'
 import {withDav,probeDav,bootstrapDav} from './hub-dav.mjs'
 
 import {withFolder,probeFolder,bootstrapFolder} from './hub-folder.mjs'
@@ -66,7 +66,7 @@ function load(file,projectId) {
     check(Array.isArray(state.uncertain) && state.uncertain.length<=pending.size &&
       state.uncertain.every(id=>pending.has(id)) && new Set(state.uncertain).size===state.uncertain.length,'Invalid pending Hub receipt')
   }
-  const rows=decode(JSON.stringify({schema:1,items:state.items}))
+  const rows=decode(JSON.stringify({schema:state.catalog===undefined?1:2,items:state.items,catalog:state.catalog}))
   if (projectId) check(rows.every(x=>x.projectId===projectId),'Wrong Hub project')
   return state
 }
@@ -204,7 +204,7 @@ function refresh(file,config,verifyScope=()=>{}) {
       const removed=state.items.length+pulled-items.length
       const incremental=row=>row.projectId!=='captainrex-hub'
       additions(state.items.filter(incremental),items.filter(incremental))
-      save(file,{head,pending:[],items,checkedAt:Date.now()})
+      save(file,{head,pending:[],items,catalog:items.catalog,checkedAt:Date.now()})
       return {branch:config.branch,resolvedBranch:config.defaultBranch,head,received:items.length,pulled,removed}
     })
   }
@@ -213,7 +213,7 @@ function refresh(file,config,verifyScope=()=>{}) {
     verifyScope()
     const pulled=additions(state.items,items)
     if(metadata)config.observe(metadata.defaultBranch)
-    save(file,{head,pending:[],items,checkedAt:Date.now()})
+    save(file,{head,pending:[],items,catalog:items.catalog,checkedAt:Date.now()})
     return {branch:config.branch,head,received:items.length,pulled,...(metadata?{resolvedBranch:metadata.branch}:{})}
   })
 }
@@ -280,12 +280,16 @@ function sync(file,state,source,o,config,single) {
         guard()
       }
     }
-    const next=batch.length?push([...remote,...batch].sort(sort),beforeWrite,guard):{head,written:false}
+    const next=batch.length?push([...remote,...batch].sort(sort),beforeWrite,guard,single):{head,written:false}
     return mapResult(next,({head,written})=>{
       if(written&&metadata)single?.accepted?.(head,metadata.branch,Date.now())
       try{
       guard()
       for (const row of batch) published.add(row.id)
+      const catalog=JSON.parse(encodeHub([...remote,...batch].sort(sort),remote.catalog,single)).catalog
+      const scope=new Set([...items,...batch].map(r=>r.id))
+      const entries=catalog.entries.filter(e=>scope.has(e.id))
+      const used=new Set(entries.flatMap(e=>e.tags))
       const updated={projectId,head,checkedAt:Date.now(),grant:state.grant,items:[...items,...batch].sort(sort),pending:state.pending.filter(id=>single&&id!==single.contentId||!published.has(id))}
       if(metadata){
         updated.gitRecords={...state.gitRecords}
@@ -301,6 +305,8 @@ function sync(file,state,source,o,config,single) {
         }
       }
       // A branch run cannot renew or invalidate an independent site observation.
+      updated.catalog={schema:1,indexSha256:hash(JSON.stringify({schema:1,items:updated.items})),
+        tags:catalog.tags.filter(t=>used.has(t.id)),entries}
       if(state.online&&(single||kind(config)==='site')){
         updated.online={...state.online}
         if(single)delete updated.online[single.contentId]
@@ -338,7 +344,7 @@ function cachedProject(state,config,projectId){
   // verification age is deliberately reported as stale for legacy receipts.
   const useGlobal=mirror.head&&globalCovers&&(!state.head||!localCovers||
     (mirror.checkedAt??0)>=(state.checkedAt??0))
-  const chosen=useGlobal?{...state,head:mirror.head,items:scoped,checkedAt:mirror.checkedAt}:state
+  const chosen=useGlobal?{...state,head:mirror.head,items:scoped,catalog:mirror.catalog,checkedAt:mirror.checkedAt}:state
   const age=Date.now()-chosen.checkedAt
   const cache=!chosen.head?'empty':!Number.isSafeInteger(chosen.checkedAt)||age<0||age>snapshotTTL?'stale':'snapshot'
   return {chosen,cache}
@@ -362,10 +368,12 @@ function review(file,state,source,op,o,page,config) {
   const view=knowledgeView(source.knowledge,state.items)
   if (op==='git_query') {
     check(o.query===undefined || typeof o.query==='string','Invalid query')
+    const meta=new Map(state.catalog?.entries.map(e=>[e.id,[e.topic,e.project,e.series,e.format,e.author,e.sourceVersion,...e.tags].join(' ')]))
+    const text=row=>documentText(row)+' '+(meta.get(row.id)||'')
     const items=state.items.filter(row=>!blocked.has(row.entry.eventId)
       && (view.verdict(row.id,row.entry)==='active'||(o.history && view.verdict(row.id,row.entry)==='superseded'))
-      && (!o.entryId||row.id===o.entryId)&&JSON.stringify(row.entry).toLowerCase().includes((o.query||'').toLowerCase()))
-    return {...status,verified:false,...page(o.terms?rank(items,o.terms,documentText):items,o)}
+      && (!o.entryId||row.id===o.entryId)&&(JSON.stringify(row.entry)+' '+(meta.get(row.id)||'')).toLowerCase().includes((o.query||'').toLowerCase()))
+    return {...status,verified:false,...page(o.terms?rank(items,o.terms,text):items,o)}
   }
   if (op!=='git_preview') check(Array.isArray(o.ids) && o.ids.length && o.ids.length<=100 &&
     o.ids.every(validatedId) && new Set(o.ids).size===o.ids.length,'Select 1 to 100 distinct Hub IDs')

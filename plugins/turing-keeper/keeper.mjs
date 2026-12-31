@@ -1,4 +1,6 @@
 import {preflight,requirementsStatus} from './requirements.mjs'
+import {complete,describe} from './intake.mjs'
+import {readPage} from './public-page.mjs'
 import {knowledgeFields,knowledgeTools} from './knowledge.mjs'
 import {designFields,designTools} from './design.mjs'
 import { createHash } from 'node:crypto'
@@ -6,7 +8,7 @@ import { createInterface } from 'node:readline'
 import { readFileSync } from 'node:fs'
 import { designAvailable, keeper } from './core.mjs'
 
-const VERSION='0.4.9'
+const VERSION='0.5.0'
 // Static instructions travel with the standalone plugin, even without hooks.
 const instructions='Keeper 辅助决策，整理结论和必要依据供用户核对。默认不收录聊天、原始素材或操作过程。'+
   '已关联的项目按本机授权自动识别目录。多个项目共用目录时，请先选项目。项目记录按需私存。仅当用户明确指定某条定稿入库时，才由 Turing MCP 协调、Sync 按授权推送。'+
@@ -14,6 +16,16 @@ const instructions='Keeper 辅助决策，整理结论和必要依据供用户�
 function call(action,fields) {
   if(action==='requirements_status') return requirementsStatus('turing-keeper',VERSION)
   preflight('turing-keeper',VERSION,action)
+  if(action==='knowledge_preview'&&fields.readPublicSource===true){
+    const {readPublicSource,...draft}=fields
+    const first=keeper(action,draft)
+    if(first.status!=='preview'||draft.supersedes||draft.body||!draft.source||
+      (draft.title&&draft.summary&&draft.metadata?.author&&draft.metadata?.sourceVersion))return first
+    return readPage(draft.source).then(page=>{
+      const next=complete(draft,page)
+      return keeper(action,{...next,metadata:describe({...next,projectId:first.projectId},page)})
+    })
+  }
   return keeper(action,fields)
 }
 
@@ -49,7 +61,7 @@ function tool(action, description, keys = [], readOnlyHint = true, optional = []
   return {
     name: 'keeper_' + action, description,
     inputSchema: { type: 'object', properties: Object.fromEntries(fields.map(k => [k, properties[k]])), required, additionalProperties: false },
-    annotations: { readOnlyHint, destructiveHint: false, openWorldHint: false }
+    annotations: { readOnlyHint, destructiveHint: false, openWorldHint: action==='knowledge_preview' }
   }
 }
 const tools = [
@@ -73,7 +85,7 @@ function message(err) {
   return err.message
 }
 
-function dispatch(msg) {
+async function dispatch(msg) {
   if (msg.id === undefined) return
   const response = { jsonrpc: '2.0', id: msg.id }
   switch (msg.method) {
@@ -92,7 +104,7 @@ function dispatch(msg) {
       const entry = tools.find(t => t.name === msg.params?.name)
       if (!entry) return { ...response, error: { code: -32602, message: 'Unknown tool.' } }
       try {
-        const value = call(entry.name.slice('keeper_'.length), msg.params.arguments)
+        const value = await call(entry.name.slice('keeper_'.length), msg.params.arguments)
         response.result = { content: [{ type: 'text', text: JSON.stringify(value) }] }
       } catch (err) {
         response.result = { isError: true, content: [{ type: 'text', text: message(err) }] }
@@ -147,7 +159,7 @@ const action = process.argv[2] || (process.argv[1] === 'hook' ? 'hook' : undefin
 if (action === 'mcp') {
   for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
     try {
-      const result = dispatch(JSON.parse(line))
+      const result = await dispatch(JSON.parse(line))
       if (result) console.log(JSON.stringify(result))
     } catch {
       console.log(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error.' } }))
@@ -163,7 +175,7 @@ if (action === 'mcp') {
 } else {
   try {
     const input = JSON.parse((process.argv[3] || (['knowledge_catalog','requirements_status'].includes(action) ? '{}' : readFileSync(0, 'utf8'))).replace(/^\uFEFF/, ''))
-    console.log(JSON.stringify(call(action, input)))
+    console.log(JSON.stringify(await call(action, input)))
   } catch (err) {
     console.error(JSON.stringify({ error: message(err) }))
     process.exitCode = 1

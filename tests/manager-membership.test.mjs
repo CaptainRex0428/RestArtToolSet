@@ -37,11 +37,11 @@ function fixture(t){
 test('project membership accepts the shipped Sync and known versions only',async t=>{
  const {create}=fixture(t)
  const sync=JSON.parse(fs.readFileSync(new URL('../plugins/turing-sync/requirements.json',import.meta.url),'utf8'))
- for(const version of new Set(['0.5.3','0.10.1','0.11.0',sync.version])){
+ for(const version of new Set(['0.5.3','0.10.1','0.11.0','0.12.1',sync.version])){
   const {state}=await create(version).run({op:'status'})
   assert.deepEqual(state.projects,[])
  }
- for(const version of ['0.5.2','0.13.0','0.12.0-rc'])await assert.rejects(create(version).run({op:'status'}),/COMPAT/)
+ for(const version of ['0.5.2','0.14.0','0.12.0-rc'])await assert.rejects(create(version).run({op:'status'}),/COMPAT/)
 })
 
 test('Codex hook state is independent from plugin flags and unsafe TOML still conflicts',()=>{

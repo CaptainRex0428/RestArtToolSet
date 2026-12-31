@@ -1,3 +1,5 @@
+import {composeCatalog,latestRows,validateCatalog} from './hub-taxonomy.mjs'
+import {hash} from './scan.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
@@ -12,10 +14,15 @@ import {validBranch,siteFor} from './hub-branch.mjs'
 const limit = 4*1024*1024
 const invalid = 'Unexpected public Hub index'
 export const oid = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/
+export function encodeHub(items,previous,approved){
+  const digest=hash(JSON.stringify({schema:1,items}))
+  const catalog=composeCatalog(items,digest,previous,approved)
+  return JSON.stringify({schema:2,items,catalog})
+}
 export function decode(raw) {
   check(Buffer.byteLength(raw)<=limit,invalid)
   const data = JSON.parse(raw)
-  check(data?.schema===1 && Array.isArray(data.items) && data.items.length<=5000,invalid)
+  check([1,2].includes(data?.schema) && Array.isArray(data.items) && data.items.length<=5000,invalid)
   const events = new Set()
   let previous = ''
   const items = data.items.map(row=>{
@@ -35,7 +42,12 @@ export function decode(raw) {
     previous=id
     return {id,projectId,entry:projectEntry(entry)}
   })
-  check(JSON.stringify({schema:1,items})===raw,invalid)
+  const legacy=JSON.stringify({schema:1,items})
+  if(data.schema===2){
+    check(JSON.stringify({schema:2,items,catalog:data.catalog})===raw,invalid)
+    const catalog=validateCatalog(data.catalog,hash(legacy),latestRows(items))
+    Object.defineProperty(items,'catalog',{value:catalog})
+  }else check(legacy===raw,invalid)
   return items
 }
 
@@ -231,10 +243,10 @@ export function withHub(config,prior,task) {
     check(index,'GIT_HUB_MISSING')
     const {file,items,site}=index
     if(prior&&head!==prior)git(['merge-base','--is-ancestor',prior,head])
-    const push=(next,guard)=>{
+    const push=(next,guard,unused,approved)=>{
       check(!site||name===defaultBranch,'GIT_SITE_READ_ONLY')
       if(site)siteEntries(next)
-      const raw=JSON.stringify({schema:1,items:next})
+      const raw=encodeHub(next,items.catalog,approved)
       decode(raw)
       const blob=gitId(git(['hash-object','-w','--stdin'],raw))
       git(['read-tree',head])
@@ -264,7 +276,7 @@ export function bootstrap(config,guard) {
     check(!siteFor(config.url,config.provider),'GIT_HUB_MISSING')
     const blob=content=>gitId(git(['hash-object','-w','--stdin'],content))
     const tree=lines=>gitId(git(['mktree'],lines))
-    let files='100644 blob '+blob('{"schema":1,"items":[]}')+'\tindex.json\n'
+    let files='100644 blob '+blob(encodeHub([]))+'\tindex.json\n'
     if(config.provider==='github'){
       const template=new URL('./template/index.html',import.meta.url)
       check(fs.lstatSync(new URL('./template/',import.meta.url)).isDirectory() && fs.lstatSync(template).isFile(),'Invalid Hub template')

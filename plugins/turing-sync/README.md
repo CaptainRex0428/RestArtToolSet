@@ -1,10 +1,10 @@
-# Turing Sync 0.12.1
+# Turing Sync 0.13.0
 
 [从零搭建知识库](skills/turing-sync/references/setup.md) · [接入已有仓库或网站](skills/turing-sync/references/providers.md) · [预览首条定稿和核对回执](skills/turing-sync/references/publish.md) · [查询、迁机与排障](skills/turing-sync/references/troubleshoot.md)
 
 [开发知识库网站](skills/turing-sync/references/develop.md) · [本机模板](skills/turing-sync/references/kit.md) · [索引与增量更新](skills/turing-sync/references/index-contract.md) · [搜索与关系图](skills/turing-sync/references/interface.md) · [建库经验](skills/turing-sync/references/experience.md)
 
-在获准的工作目录运行 `node "<Sync目录>/template/hub-kit.mjs" demo hub-demo`，使用尚不存在的目录。打开生成的 `site/hub/index.html`，点「打开本地索引」并选择旁边的 `index.json`。示例在本机运行，无需连接仓库。配合界面使用时，请升级到 Manager 0.13.1 或更高版本。
+在获准的工作目录运行 `node "<Sync目录>/template/hub-kit.mjs" demo hub-demo`，使用尚不存在的目录。打开生成的 `site/hub/index.html`，点「打开本地索引」并选择旁边的 `index.json`。示例在本机运行，无需连接仓库。新版目录与标签需要 Manager 0.16.0 或更高版本。旧索引仍可读取，下次获准写入新内容时原地升级，保留正文、历史和内容编号。
 
 在 Codex 里说「帮我搭建知识库，先讲步骤，不要连接或写入」。这份指南随 Sync 安装，不需要下载整个源码仓库。
 

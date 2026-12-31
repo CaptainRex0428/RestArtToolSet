@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {randomUUID} from 'node:crypto'
 import {check,hash} from './scan.mjs'
-import {decode} from './hub-git.mjs'
+import {decode,encodeHub} from './hub-git.mjs'
 import {withSftp} from './hub-sftp.mjs'
 
 const limit=4*1024*1024,conflict='FOLDER_CONFLICT',invalid='FOLDER_TARGET'
@@ -78,8 +78,8 @@ async function read(store,except=[]){
     return {head:hash(raw),items:decode(raw)}
   }catch{throw Error('FOLDER_FORMAT')}
 }
-async function put(store,prior,items,guard,beforeWrite=guard){
-  const raw=JSON.stringify({schema:1,items}),bytes=Buffer.from(raw)
+async function put(store,prior,items,guard,beforeWrite=guard,approved){
+  const raw=encodeHub(items,prior?.items.catalog,approved),bytes=Buffer.from(raw)
   decode(raw)
   const tmp='.restart-'+randomUUID()+'.tmp'
   guard()
@@ -120,8 +120,8 @@ export function withFolder(config,task){
   return using(config,async store=>{
     const prior=await read(store)
     check(prior,'HUB_INDEX_MISSING')
-    return task(prior.head,prior.items,async(items,beforeWrite,guard=config.guard)=>{
-      return {head:await put(store,prior,items,guard,beforeWrite),written:true}
+    return task(prior.head,prior.items,async(items,beforeWrite,guard=config.guard,approved)=>{
+      return {head:await put(store,prior,items,guard,beforeWrite,approved),written:true}
     })
   })
 }

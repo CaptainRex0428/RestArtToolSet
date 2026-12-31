@@ -2,12 +2,12 @@
 
 ## 指定单条入库
 
-用户说「把这条蒸馏结果入库」或「发布这版定稿」时，按本技能「单条自动发布」流程调用 `turing_knowledge_publish`。先核对项目和目标，再用 `action=preview` 展示内容。用户已批准该条和目标后，用同一预览执行 `action=apply`。无需运行整个项目队列。明确私有或旧版未标记的蒸馏记录留在本机。
+用户说「把这条蒸馏结果入库」或「发布这版定稿」时，按本技能「单条自动发布」流程调用 `turing_knowledge_publish`。先核对项目和目标，再用 `action=preview` 展示内容。用户已批准该条和目标后，用同一预览执行 `action=apply`。发布已保存的条目时，随原版本传回已核对的 `metadata`，保留作者和来源版本。无需运行整个项目队列。明确私有或旧版未标记的蒸馏记录留在本机。
 
 ## 仅在本机预览与保存
 
 1. 用户须明确选择当前项目中的一条内容存入自己的知识库。只讨论或要求记在项目里时，不生成知识预览。核对 `root`、`projectId`、权限和版本。缺项或暂停时停下，禁止绕过原插件。
-2. 根据 Keeper 的结论和必要依据，用 `turing_knowledge_preview` 传 `knowledgeRequested=true`、`knowledgeId`、`version`、`title`、`summary`、`section`、`scenario`、`assetType` 及 `body` 或 `source`。默认私有草稿，`recordRef` 只能代替正文及来源预览一条私有草稿。首版为 1，若本机已有前版须加一并在 `supersedes` 传其 `contentId`。
+2. 根据 Keeper 的结论和必要依据，用 `turing_knowledge_preview` 传 `knowledgeRequested=true` 和选定的 `body` 或 `source`。已有信息照录，缺少的标题、摘要、编号和分类由预览补齐。无需用户填表。预览保持离线。用户直接给出公开链接并要求收录时，自动选择 Keeper 预览并传 `readPublicSource=true`，明确禁止联网时保持离线。默认私有草稿，`recordRef` 只能代替正文及来源预览一条私有草稿。首版为 1，若本机已有前版须加一并在 `supersedes` 传其 `contentId`。
 3. 用户已审定正文、明确选定可见范围且有验证或采用依据时，另传 `finalized={visibility,level,validation}`。三项均必填，分别选 `private/shared/public`、`reviewed/reusable` 和 `verified/adopted`。不要和 `recordRef` 同用。沿用这条本机草稿流程时，保留默认私有设置，验证状态须有依据。
 4. 明示完整内容、可见性和范围。仅用户核准后将返回的 `input` 和预览的 `previewId`、`expiresAt`、`confirm=true` 交回 `keeper_knowledge_apply`。检查本机版本和 `handoff`。`saved`、`unchanged` 都不是知识库回执。
 

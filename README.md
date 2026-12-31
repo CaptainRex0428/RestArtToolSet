@@ -4,12 +4,12 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.15.4](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
-| [Turing Keeper 0.4.9](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.12.1](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
-| [Turing MCP 0.6.1](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
-| [Turing Distill 0.3.3](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
-| [Turing Catalog 0.2.6](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
+| [Turing Manager 0.16.0](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
+| [Turing Keeper 0.5.0](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
+| [Turing Sync 0.13.0](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
+| [Turing MCP 0.7.0](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
+| [Turing Distill 0.4.0](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
+| [Turing Catalog 0.3.0](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [3D 0.2.1](plugins/turing-three-d/README.md) | 三维建模、服装设计与 TuringTA 技术美术，另有 Blender、网格、材质和导出检查 |
 | [Gamer 0.1.0](plugins/turing-gamer/README.md) | 玩法原型验证、Godot 输入与碰撞排错。旧版 3D 用户需单独安装并重新授权 |
 | [Development 0.2.2](plugins/turing-development/README.md) | 将 UE 材质参数翻译移植到其他工程，保留原始编译键和运行时绑定 |
@@ -42,7 +42,7 @@ codex plugin add turing-manager@restart-toolset
 
 在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。升级后请检查 PostToolUse，Codex 可能要求重新确认。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.15.4** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.16.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 

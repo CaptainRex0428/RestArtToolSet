@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-keeper",
-  "version": "0.4.9",
+  "version": "0.5.0",
   "skills": [
     {
       "skillId": "keeper-design-context",
@@ -35,7 +35,7 @@
       "skillId": "turing-keeper",
       "entry": "SKILL.md",
       "description": "用 Turing Keeper 辅助决策，比较方案、核对依据、整理定稿。按需保留项目私有笔记。用户明确指定某条定稿要放进自己的知识库后，协调 Turing MCP 与 Sync 交接并核对回执。也可检查运行环境。普通聊天、原始素材、操作流水不收录。",
-      "fingerprint": "f2928cc6c646c7bab4f0dbcd7b6575e9f1cadea615cdcf5f0cd40d56cd5f65db",
+      "fingerprint": "6aa9ff234c44db4f9c7117b695eb88c123bbb5a8b540bcbd8a953dbdd1bdd87b",
       "files": [
         {
           "path": "SKILL.md",
@@ -50,8 +50,8 @@
         },
         {
           "path": "references/handoff.md",
-          "bytes": 4694,
-          "sha256": "eb984bd80e505754f8bae298ede8fb60f1d382c8fae6b5aa2e61cd996aff644e",
+          "bytes": 5130,
+          "sha256": "68f67abc36898b57afabeded0d30390a83c00fa048c6dddf7f947bb95fad92cc",
           "links": []
         }
       ]
@@ -60,7 +60,7 @@
   "mcp": {
     "server": "turing_keeper",
     "entry": "./keeper.mjs",
-    "fingerprint": "16a9ceb3d1984f007c01694cc09cefc9f358d4cc619c304083047957ced3491e",
+    "fingerprint": "4b3086077052ba65554f7922db627b811743cb737c05f200ca8476b09630a580",
     "operations": [
       {
         "id": "keeper_apply",
@@ -95,7 +95,7 @@
       {
         "id": "keeper_knowledge_apply",
         "purpose": "用户核准后原样保存本机预览，按 handoff 指示核对下一步。私有内容不外传，公开另需授权。本机保存不算入库。只有 Sync 对同一目标和版本的有效回执显示 onlineSynced=true，才可报告已入库。",
-        "fingerprint": "7e99096d09e3b13966f97ad4b95278229090092200b62e65c06eb639c97cfaf6"
+        "fingerprint": "e0f7442fa0dfdfeb628e2062c0276a90c23611b40929d3173776b033ca60b23c"
       },
       {
         "id": "keeper_knowledge_catalog",
@@ -104,8 +104,8 @@
       },
       {
         "id": "keeper_knowledge_preview",
-        "purpose": "仅当用户明确指定这条内容要存入自己的知识库时，预览整理好的结论和必要依据。默认是本机私有草稿，不发送。",
-        "fingerprint": "2f95e9cda5c6db165daaa360311975d1abfb7f230e56c9478a853c586775a00a"
+        "purpose": "仅当用户明确指定这条内容要存入自己的知识库时，预览整理好的结论和必要依据。默认是本机私有草稿，不发送。只需提供正文或来源，核对补齐的 input。",
+        "fingerprint": "3c09ea850ec887f865a25eaeda2448849a43ec83104df1d7bd73b77b74ed3ec1"
       },
       {
         "id": "keeper_knowledge_query",

@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {canonicalKnowledge,contentId,validKnowledge} from '../knowledge-contract.mjs'
-import {decode,siteEntries} from '../hub-git.mjs'
+import {decode,siteEntries,encodeHub} from '../hub-git.mjs'
 import {directory,stat} from '../exchange.mjs'
 import {hash,check} from '../scan.mjs'
 import {validateHubIndex} from './validate.mjs'
@@ -12,7 +12,7 @@ const limit = 4 * 1024 * 1024
 const marker = '.hub-kit.json', backup = '.hub-previous', output = 'site'
 const pageFile = fileURLToPath(new URL('./index.html',import.meta.url))
 const write = (p,data) => fs.writeFileSync(p,data,{flag:'wx',mode:0o600,flush:true})
-const index = rows => JSON.stringify({schema:1,items:rows.sort((a,b)=>a.id < b.id ? -1 : a.id > b.id ? 1 : 0)})
+const index = (rows,prior) => encodeHub(rows.sort((a,b)=>a.id < b.id ? -1 : a.id > b.id ? 1 : 0),prior)
 
 function read(p) {
   const file = stat(p)
@@ -78,7 +78,7 @@ async function compile(root) {
   const extra = decode(read(path.join(root,'entries.json')))
   check(!extra.some(row=>row.projectId === 'captainrex-hub'),'GIT_RESERVED_PROJECT')
   const rows = new Map([...native,...extra].map(row=>[row.id,row]))
-  const json = index([...rows.values()])
+  const json = index([...rows.values()],extra.catalog)
   await validateSite(json)
   const articles = new Set([...rows.values()].filter(r=>r.entry.type === 'knowledge')
     .map(r=>r.projectId+'/'+r.entry.knowledgeId))

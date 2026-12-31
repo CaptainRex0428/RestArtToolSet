@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.6.1')
+  assert.equal(rpc[0].result.serverInfo.version,'0.7.0')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -1508,4 +1508,26 @@ nativeTest('registry queries include assigned MCP operations and tools without p
  assert.equal(find('mcp','turing_knowledge_publish').total,0)
  native(scope.root,{catalog:false})
  assert.equal(find('tool','f3d').total,0)
+})
+
+test('single publication freezes missing fields, passes only approved directory metadata and keeps the exact body',t=>{
+  const {data,enable,request,sync}=publicationFixture(t)
+  enable()
+  const body='[hub:solution]\n# 工程笔记\n作者：小李\n来源版本：v3\n验证依据：样例 A\n测试正文'
+  const input={body,level:'reviewed',validation:'verified'}
+  const publish=fields=>sync('knowledge_publish',{...request,...fields})
+  const review=publish({action:'preview',input})
+  assert.equal(review.record.title,'工程笔记')
+  assert.equal(review.record.summary,'测试正文')
+  assert.equal(review.metadata.format,'方案')
+  assert.equal(review.metadata.author,'小李')
+  const {previewId,expiresAt}=review
+  const result=publish({action:'apply',input,previewId,expiresAt,confirm:true})
+  assert.equal(result.onlineSynced,true,JSON.stringify(result))
+  const remote=JSON.parse(fs.readFileSync(data,'utf8'))
+  const e=remote.catalog.entries.find(e=>e.id===review.ref.contentId)
+  assert.equal(e.author,'小李')
+  assert.equal(e.sourceVersion,'v3')
+  assert.equal(e.evidence,'样例 A')
+  assert.equal(remote.items.find(r=>r.id===e.id).entry.body,body)
 })

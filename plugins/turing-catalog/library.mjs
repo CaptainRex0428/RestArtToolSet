@@ -1,3 +1,4 @@
+import {collectInput} from './intake.mjs'
 import path from 'node:path'
 import {structurePolicy} from './project-structure.mjs'
 import {directionLookup,extract} from './direction-lookup.mjs'
@@ -144,6 +145,7 @@ export function catalog(op,o){
     return {...result,structure,directions,projectDirections:lookup.status}
   }
   const apply=op==='apply'
+  if(!apply&&o.action==='collect'&&o.record)o=collectInput(o)
   if(o.action==='extract'){
     check(scope('preview').epoch===active.epoch,'CATALOG_STALE')
     return extract(root,o,apply,structure,active.epoch)
@@ -163,7 +165,7 @@ export function catalog(op,o){
     const lookup=directionLookup(root,o.projectId)
     const directions=changes.map(c=>({id:c.id,classification:lookup.classify((c.after||c.before).record)}))
     const token=ticket('CATALOG',[input,actor.epoch,structure.stamp,data,items,directions,lookup.status],o,apply)
-    if(!apply)return {status:'preview',projectId:o.projectId,action:o.action,changes,...token,structure,
+    if(!apply)return {status:'preview',...(o.action==='collect'&&o.record?{input}:{}),projectId:o.projectId,action:o.action,changes,...token,structure,
       directions,projectDirections:lookup.status,
       localOnly:true,installs:false,reviewRequired:['review','adopt'].includes(o.action)}
     check(digest(data)===digest(catalogData(file))&&scope('apply').epoch===actor.epoch,'CATALOG_STALE')

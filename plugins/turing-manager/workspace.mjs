@@ -189,7 +189,7 @@ export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{},disco
   check(['private_status','private_preview','private_apply','recovery_status','recovery_preview','recovery_apply','contribution_status','contribution_preview','contribution_apply','requirements_status','roots_status','pack_resolve'].includes(cmd))
   const tool=runtime('sync')
   check(tool,'SYNC')
-  check(/^0\.(?:[6789]|10|11|12)\.\d+$/.test(tool.version)||/^0\.5\.\d+$/.test(tool.version)&&Number(tool.version.split('.')[2])>=3,'COMPAT')
+  check(/^0\.(?:[6789]|10|11|12|13)\.\d+$/.test(tool.version)||/^0\.5\.\d+$/.test(tool.version)&&Number(tool.version.split('.')[2])>=3,'COMPAT')
   const out=JSON.parse(await cli(process.execPath,[tool.file,cmd],input))
   check(object(out)&&!out.error,'PRIVATE')
   return out
@@ -315,7 +315,7 @@ export function workspaceManager({runtime,cli,now=Date.now,onChange=()=>{},disco
    const p=s.projects.find(x=>x.projectId===projectId)
    check(p?.roots.length&&p.grants.includes('keeper')&&index<p.roots.length,'ACCESS')
    const tool=runtime('keeper')
-   check(tool&&(/^0\.4\.\d+$/.test(tool.version)||/^0\.3\.\d+$/.test(tool.version)&&Number(tool.version.split('.')[2])>=2),'COMPAT')
+   check(tool&&(/^0\.[45]\.\d+$/.test(tool.version)||/^0\.3\.\d+$/.test(tool.version)&&Number(tool.version.split('.')[2])>=2),'COMPAT')
    const root=p.roots[index===-1?(p.availableRootIndexes?.[0]??0):index]
    const body={projectId,root,query,offset,limit:index===-1?1:8}
    if(index===-1)body.allRoots=true

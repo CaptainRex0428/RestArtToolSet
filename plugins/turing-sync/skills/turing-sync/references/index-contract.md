@@ -16,7 +16,13 @@
 - 标题最多 120，摘要最多 500，正文最多 6000，按 JavaScript 字符串长度计算。正文或来源至少有一项。公开条目限 `reviewed` 或 `reusable`，验证状态为 `verified` 或 `adopted`。真实审核不能用改字段代替。
 - 用记录实际定稿时间的 UTC ISO 字符串。构建时不要重新取当前时间，也不要自行重排字段。`id` 只证明内容一致，无法证明谁批准了发布。
 - 追加前先读取并校验全部旧记录。原生输入要保留历史，上一版和相关知识都要能在合并结果中找到。外来增补可能只包含部分历史，不能凭空生成缺失版本。
-- 最终文件是紧凑的 `{"schema":1,"items":[...]}`，每条记录按 `id, projectId, entry` 的顺序生成，行间按 `id` 严格升序。不超过 5000 条和 4 MiB，历史也计入。超限先规划拆分和旧链接迁移。
+- 最终文件是紧凑的 `{"schema":2,"items":[...],"catalog":{...}}`，每条记录按 `id, projectId, entry` 的顺序生成，行间按 `id` 严格升序。不超过 5000 条和 4 MiB，历史也计入。超限先规划拆分和旧链接迁移。
+
+## 同一份文件里的目录和标签
+
+旧库可直接读取。只有获准写入新内容时才在原路径生成新版，不另存旧文件或第二份目录。保留所有历史记录与内容编号。目录只列各项目内的最新知识版本，以及每条记录和资产。手工修正优先，未知主题保留“待归类”。
+
+目录使用 `catalog.schema=1`。`indexSha256` 按 UTF-8 计算 `SHA256(JSON.stringify({schema:1,items}))`。`tags` 是分组词表，`entries` 用内容编号引用条目，分别保存方向、板块、资产类型、主题、专题、内容形式、标签、项目和作者。来源版本和验证依据有证据才填。离线网页清单另校验整个新版文件。插件只从获准的库读取具体目录，不在包内维护项目映射。
 
 ## 复用包里的校验代码
 
@@ -24,7 +30,7 @@
 
 ```js
 import { canonicalKnowledge, validKnowledge, contentId } from './knowledge-contract.mjs'
-import { decode, siteEntries } from './hub-git.mjs'
+import { decode, encodeHub, siteEntries } from './hub-git.mjs'
 
 export function appendApproved(raw, projectId, record) {
   const rows = decode(raw)
@@ -40,7 +46,7 @@ export function appendApproved(raw, projectId, record) {
       entry.supersedes !== (last?.id ?? '')) throw Error('version conflict')
   rows.push({id, projectId, entry})
   rows.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-  const next = JSON.stringify({schema: 1, items: rows})
+  const next = encodeHub(rows, rows.catalog)
   siteEntries(decode(next))
   return next
 }

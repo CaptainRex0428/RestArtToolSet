@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-catalog",
-  "version": "0.2.6",
+  "version": "0.3.0",
   "skills": [
     {
       "skillId": "compatibility-review",
@@ -182,12 +182,12 @@
       "skillId": "tool-discovery",
       "entry": "SKILL.md",
       "description": "在项目内查找已有工具、插件、模型和工作流，按出处去重，或把新链接收为待审条目。",
-      "fingerprint": "0631ac344e3568d76af80268fbd956f384192e56c0ddfd1e996a0034c72869c2",
+      "fingerprint": "63322e6a6a6b133a03a68b844bd9f80d361a96613ba3df99f2d9cbeae30c4dab",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 752,
-          "sha256": "87c226f6cd2066c6b502f5a303d1dbd8e0e05c429e43615949bc4e3a4e1b06d3",
+          "bytes": 942,
+          "sha256": "599ace34d1ed4526c2d5482d5884a0aa0f2ea2173ec760661180ad91a0657750",
           "links": [
             {
               "label": "核对出处、检索知识库并查重",
@@ -207,8 +207,8 @@
         },
         {
           "path": "references/collect.md",
-          "bytes": 1711,
-          "sha256": "069944ac542c620810d22d7f8c56038469741a8caf1fce26c931ad60185238dd",
+          "bytes": 1799,
+          "sha256": "758a2669e9d6827f751906b9f2f010a65193c0884481872bec7a6acf230dd425",
           "links": []
         }
       ]
@@ -297,22 +297,22 @@
   "mcp": {
     "server": "turing_catalog",
     "entry": "./catalog.mjs",
-    "fingerprint": "ff3cab0a29d4a75ecc1026a8f801fff6cf08fedd1128430819a0f72230160135",
+    "fingerprint": "61ee776ce1b05edad50daae518aaffda105982be3f61e96fbf57f010b8f9ba1d",
     "operations": [
       {
         "id": "catalog_apply",
         "purpose": "用户确认后保存同一预览的目录变更。不会下载、安装或授权。",
-        "fingerprint": "e3de60fbc6e1c8a4271cd841c2f4a57f9711f5e2971379b41f324952a98d243f"
+        "fingerprint": "34bb05ce85ea14a36b97f483a987128725ecd8e44b9403460d8dfa8ae308ab40"
       },
       {
         "id": "catalog_preview",
-        "purpose": "先查项目目录及可用的知识库。预览收录、审核、关联、解除关联、替换、导入、停用或回退。不会联网或安装。",
-        "fingerprint": "2573fdad287a1022cee00f3d9af32806e12bf5acffa91d58d97a22a03b2fb185"
+        "purpose": "先查项目目录及可用的知识库。预览收录、审核、关联、解除关联、替换、导入、停用或回退。只收录一个公开链接时传 record.source。用户明确给出的公开链接可用 readPublicSource 匿名读取一次，不会安装。",
+        "fingerprint": "c9175571e1d57212fe5570ac8def4834713e10c6de4a1fc7e91073552d363309"
       },
       {
         "id": "catalog_status",
         "purpose": "查本机目录与原始出处，结合 turing_search 核对已有知识。exportIds 用于迁移复核。仅用户明确指定一条已审核记录入库后，单独用 handoff 生成 Keeper 私有预览参数。不会保存或推送。",
-        "fingerprint": "48955d8729801278690e35c4bc3f4f12b71e83658de81362e32f757a8354b4f5"
+        "fingerprint": "45461704c9b21c5607045a33a4a33dde044a3ee4efe21631cf189aa3bec4b067"
       }
     ]
   },

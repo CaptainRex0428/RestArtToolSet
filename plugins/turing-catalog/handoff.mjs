@@ -22,11 +22,12 @@ const properties={
 }
 export const handoffSchema={
   type:'object',additionalProperties:false,properties,
-  required:Object.keys(properties).filter(k=>k!=='supersedes'),
+  required:['knowledgeRequested','id','fingerprint','expectedRevision'],
   description:'只为一条已审核来源准备私有知识预览参数。不要与 query、分页或 exportIds 合用。先核对已有知识。'
 }
 
 export function prepareHandoff(data,{root,projectId,handoff:h}){
+  h={knowledgeId:h?.id,version:1,scenario:'基础能力',...h}
   check(fields(h,Object.keys(properties))&&handoffSchema.required.every(k=>Object.hasOwn(h,k))&&
     h.knowledgeRequested===true&&typeof h.id==='string'&&hex(h.fingerprint)&&
     Number.isSafeInteger(h.version)&&h.version>0&&
@@ -38,7 +39,7 @@ export function prepareHandoff(data,{root,projectId,handoff:h}){
   check(h.fingerprint===digest(r),'CATALOG_STALE')
   check(row.reviewed===h.fingerprint&&![r.author,r.license,r.version].some(s=>
     /^(?:unknown|unverified|n\/a|tbd|none|manual|latest|待核验|待确认|未知|不详|未确认)$/i.test(s)),'CATALOG_REVIEW')
-  const details=Object.entries(notes).map(([key,label])=>{
+  const details=Object.entries(notes).filter(([key])=>Object.hasOwn(h,key)).map(([key,label])=>{
     const value=h[key]
     check(typeof value==='string'&&value.trim()===value&&value.length>=1&&value.length<=400&&
       !/[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/.test(value),'CATALOG_INPUT')
@@ -51,7 +52,7 @@ export function prepareHandoff(data,{root,projectId,handoff:h}){
     '使用版本　'+r.version,'许可　'+r.license,'特性　'+r.features.join('、'),...details
   ].join('\n')
   const input={root,projectId,knowledgeRequested:true,knowledgeId:h.knowledgeId,version:h.version,
-    ...(h.version>1?{supersedes:h.supersedes}:{}),title:(r.name.length<=110?r.name:r.id)+' 的选型与用法',
+    ...(h.version>1?{supersedes:h.supersedes}:{}),title:(r.name.length<=110?r.name:r.id)+(details.length?' 的选型与用法':''),
     summary:r.purpose,section,assetType,scenario:h.scenario,body,source:r.source}
   // Keep the source URL separate. Do not copy manual instructions, download
   // metadata, local bindings, or Catalog review status into the destination.

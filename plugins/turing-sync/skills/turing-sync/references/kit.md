@@ -44,7 +44,7 @@ node "<Sync目录>/template/hub-kit.mjs" check hub-demo
 ]
 ```
 
-`entries.json` 只放已批准的增补记录，按[索引约定](index-contract.md)校验。还没有增补记录时，文件内容应精确为 `{"schema":1,"items":[]}`，UTF-8 无 BOM，末尾不加换行。已有文件不能清空。
+`entries.json` 只放已批准的增补记录，按[索引约定](index-contract.md)校验。还没有增补记录时，文件内容用 `hub-git.mjs` 的 `encodeHub([])` 生成，UTF-8 无 BOM，末尾不加换行。已有文件不能清空。
 
 ```sh
 node "<Sync目录>/template/hub-kit.mjs" build my-hub

@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "skills": [
     {
       "skillId": "turing-sync",
       "entry": "SKILL.md",
       "description": "在用户要求搭建知识库、开发知识库网站、复用网页模板、检索建库经验、设计索引与关系图、接入已有网站、配置 GitHub、GitLab、自建 Git SSH、WebDAV、本机或挂载目录、SMB、SFTP 或兼容的 HTTPS API、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。",
-      "fingerprint": "db3334ad4be6063e4f7c611405cb0d51a21ca367af6baa8283edf19f1adf97f3",
+      "fingerprint": "6447717988776f1ff583a2da8439b600072b1cff484fd48e8e09175e4aaaa085",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 5415,
-          "sha256": "b4db10c97bb6119425ccb556a70566784a366411ca825aeb87422dfa667bae36",
+          "bytes": 5599,
+          "sha256": "49a4b5fe641e3e367d7f759ab6d59d7c4a3a2fa0c65f9c5b8b287bf9e05f7f49",
           "links": [
             {
               "label": "如何搭建知识库 · 怎么搭建知识库 · 帮我搭建知识库 · 如何搭建我们的知识库 · 知识库搭建 · 从零建库 · 架构图与插件安装 · 八种存储方式",
@@ -61,6 +61,10 @@
             {
               "label": "私有文件夹交换 · 版本与冲突",
               "path": "references/exchange.md"
+            },
+            {
+              "label": "索引约定",
+              "path": "references/index-contract.md"
             }
           ]
         },
@@ -99,8 +103,8 @@
         },
         {
           "path": "references/develop.md",
-          "bytes": 6361,
-          "sha256": "7be3e42a2208e51109ce6fd44405290f7a2d9509476095914674ed3d52561df2",
+          "bytes": 6364,
+          "sha256": "136e8c0193081b1cb5ab810a106c7d4872d9148a1f0737796fc5871d1b78fba6",
           "links": [
             {
               "label": "本机样例",
@@ -138,8 +142,8 @@
         },
         {
           "path": "references/kit.md",
-          "bytes": 3416,
-          "sha256": "004664f4a72f1bb5c33fc0f34ed12fc1974ce067715064b9876c25a2a8741f2a",
+          "bytes": 3422,
+          "sha256": "9d9903cdc57807e273a0cc45ca16612f7000ba148095d09dc5582388825273e5",
           "links": [
             {
               "label": "站点改造",
@@ -153,8 +157,8 @@
         },
         {
           "path": "references/index-contract.md",
-          "bytes": 4628,
-          "sha256": "1124959df2d05f7d9ecb125204e1fdd15f94ecf8b84f85206f18dcc4cf68639c",
+          "bytes": 5440,
+          "sha256": "3c64fa78d86a8d1636175d63a1c73c0481dc3c64d09a22c23348bfa45d778973",
           "links": [
             {
               "label": "本地样例",
@@ -168,8 +172,8 @@
         },
         {
           "path": "references/publish.md",
-          "bytes": 9288,
-          "sha256": "9b89a533c5f74c762f0a02edbecae4a062af6cb80f545664bbd9e7a0f8c50bd5",
+          "bytes": 9320,
+          "sha256": "ad675e5d012037ae2eea83a83cac1ad2584a282fd014819c19b906efa68f6dad",
           "links": [
             {
               "label": "接入目标",
@@ -244,8 +248,8 @@
         },
         {
           "path": "references/interface.md",
-          "bytes": 6356,
-          "sha256": "4968dda5b8ca7e817ec6f5332007a09affd756f4d511947468e8f383307c82a2",
+          "bytes": 6545,
+          "sha256": "ff1976e587b2f612332c84a5bb926de79d6d562c1056f15b26d122e1f71b538f",
           "links": [
             {
               "label": "本机示例",
@@ -271,7 +275,7 @@
   "mcp": {
     "server": "turing_sync",
     "entry": "./sync.mjs",
-    "fingerprint": "68411452e070f34d3813ac35550184ebc0c2e787d4e4b2d7abc1e82936d3cb8e",
+    "fingerprint": "6eb1d24cbe902d3c03dfb1aa2c7d8536175bd05c4643c04f23246a29437d536e",
     "operations": [
       {
         "id": "sync_apply",

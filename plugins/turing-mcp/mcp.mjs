@@ -6,7 +6,7 @@ import {reason,check} from './access.mjs'
 import {promptHook} from './prompt-hook.mjs'
 import {run,tools} from './gateway.mjs'
 
-const name='turing-mcp',version='0.6.1'
+const name='turing-mcp',version='0.7.0'
 const instructions='即使没有 Hook，主会话接到项目任务后先用 turing_search，省略 sources。宿主允许委派且 routing.status=ready 时，核对目标后按 tasks 的 hostRole 自动分派，无需再次确认。等待全部结果并核对证据，子任务禁止递归。子任务对敏感操作仅做只读规划，主会话按已有明确授权连续完成提取和发布。先检索当前项目获授权的技能、智能体、内置方案、工具、经验和知识库资料。蒸馏、收录和知识预览会单独查询本机镜像，核对 hubLookup，跳过或过期不代表没有资料。Keeper 辅助决策、整理定稿。'+
   '用户明确要求该条入库后，才协调本机预览和 Sync 回执核对。私有内容不外传，公开另批。'+
   '原有检索与预览只读。只有独立获准的 turing_knowledge_publish 与 turing_plugin_publish 能执行单条发布。默认公开候选，明确私有的内容不上传。用户批准具体目标和版本后自动同步。Git 推送成功即完成，不回查远端，不等部署。结果不明时不重发。只在目标、项目、编号、版本和内容标识匹配且有效回执显示 onlineSynced=true 时报告已入库。保存、排队和镜像命中不算入库。'

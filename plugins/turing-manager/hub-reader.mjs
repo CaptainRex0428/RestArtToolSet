@@ -1,3 +1,4 @@
+import {validateCatalog,latestRows,buildCatalog} from './hub-taxonomy.mjs'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
 import os from 'node:os'
@@ -103,7 +104,7 @@ export function readMirror(profile,{graph=false,page=false,site=false}={}){
  try{
   const state=readSnapshot(profile)
   if(state===null)return {status:'missing',checkedAt:null,items:[],partial:false}
-  check(Object.keys(state).every(k=>['head','pending','items','checkedAt'].includes(k))&&
+  check(Object.keys(state).every(k=>['head','pending','items','catalog','checkedAt'].includes(k))&&
    typeof state.head==='string'&&/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(state.head)&&
    Array.isArray(state.pending)&&!state.pending.length&&Array.isArray(state.items)&&state.items.length<=5000&&
    Buffer.byteLength(JSON.stringify({schema:1,items:state.items}))<=limit)
@@ -136,7 +137,13 @@ export function readMirror(profile,{graph=false,page=false,site=false}={}){
   check(checkedAt===null||Number.isSafeInteger(checkedAt)&&checkedAt>0&&checkedAt<=8640000000000000)
   const age=Date.now()-checkedAt
   const status=!checkedAt||age<0||age>snapshotTTL?'stale':items.length?'ready':'empty'
-  const digest=site?createHash('sha256').update(JSON.stringify({schema:1,items:state.items})).digest('hex'):null
-  return {status,checkedAt,items,partial:false,...site&&state.head===digest?{siteHead:digest}:{}}
+  const legacy=JSON.stringify({schema:1,items:state.items})
+ const indexHash=createHash('sha256').update(legacy).digest('hex')
+ const rows=latestRows(state.items)
+ const catalog=state.catalog===undefined?(page?buildCatalog(rows,indexHash):null):validateCatalog(state.catalog,indexHash,rows)
+ const raw=state.catalog===undefined?legacy:JSON.stringify({schema:2,items:state.items,catalog})
+ check(Buffer.byteLength(raw)<=limit)
+ const digest=site?createHash('sha256').update(raw).digest('hex'):null
+  return {status,checkedAt,items,partial:false,...page?{catalog}:{},...site&&state.head===digest?{siteHead:digest}:{}}
  }catch{throw Error('KNOWLEDGE_READ')}
 }

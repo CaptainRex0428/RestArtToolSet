@@ -470,3 +470,10 @@
 - Cause. The resolver treated a retained entry in `ambiguousRoots` as proof of a current conflict.
 - Fix. Check current mappings for one exact root match before an automatic read. Verify the active link, grants, operation assignment and protected directory boundaries.
 - Limits. Keep the historical marker intact. Do not infer a project for overlapping roots, writes or usage observation from this exception.
+
+## Sync 0.13.0 / Manager 0.16.0 · One library, two checksums
+
+- Symptom. Updating a directory without changing the underlying content made an otherwise valid offline site unavailable. Multiple projects could share a single source ID, and a solution could show a generic badge.
+- Cause. The mirror reconstructed an items-only file to validate an entire site. The reader also used source project IDs and renderer kinds as catalog facets.
+- Fix. Verify the full canonical document against the site receipt, verify the items digest separately, and use catalog labels for grouping, filtering and badges. Keep the standalone reader projections identical. Update the Manager compatibility range and include intake dependencies in isolated package fixtures.
+- Limits. Readers never rewrite legacy sources. Content IDs, permission checks and history links use the original namespace. A Git acknowledgement ends delivery. An optional public page read belongs only to a requested single-link preview.

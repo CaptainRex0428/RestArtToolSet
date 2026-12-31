@@ -25,10 +25,7 @@
  <p id="notice" role="status">正在读取本机镜像…</p>
  <div id="library" hidden>
   <aside>
-   <label for="project">项目</label>
-   <select id="project"></select>
-   <span class="section-label">分区</span>
-   <nav id="sections" aria-label="分区"></nav>
+<nav id="directory" aria-label="知识库导航"></nav>
    <div id="stats"></div>
   </aside>
   <div class="results">
@@ -38,12 +35,12 @@
     <input id="search" type="search" aria-label="搜索本地知识库" placeholder="搜索标题、正文、编号或关联能力" maxlength="160" autocomplete="off">
     <kbd>/</kbd>
    </label>
-   <div class="filters">
+   <details id="choices"><summary>筛选</summary><div class="filters"><select id="project" aria-label="项目"></select><select id="section" aria-label="板块"></select>
     <select id="form" aria-label="展示形式"></select>
     <select id="scenario" aria-label="使用场景"></select>
     <select id="assetType" aria-label="资产类型"></select>
-   </div>
-   <div id="list"></div>
+   </div></details>
+   <details id="facets"><summary id="facetLabel"></summary><div id="tagGroups"></div></details><p id="viewNote"></p><div id="list"></div>
    <div class="row" id="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
   </div>
  </div>

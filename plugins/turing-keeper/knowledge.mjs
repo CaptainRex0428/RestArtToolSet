@@ -1,3 +1,4 @@
+import {complete,describe,metadataSchema} from './intake.mjs'
 import {createHash} from 'node:crypto'
 import {canonicalKnowledge,contentId,filters,identifier,latestKnowledge,validKnowledge} from './knowledge-contract.mjs'
 
@@ -5,7 +6,7 @@ const requireThat=(condition,message)=>{if (!condition) throw new Error(message)
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const ttl=900000
 const inputKeys=['knowledgeRequested','knowledgeId','version','supersedes','title','summary','section','scenario','assetType',
-  'body','source','related','capabilities','validation','visibility','level','baseEntry']
+  'body','source','metadata','related','capabilities','validation','visibility','level','baseEntry']
 const queryKeys=['knowledgeId','query','history','limit','offset',...Object.keys(filters)]
 const text=maxLength=>({type:'string',maxLength})
 const list={type:'array',maxItems:16,uniqueItems:true,items:text(80)}
@@ -13,7 +14,7 @@ export const knowledgeFields={
   knowledgeRequested:{type:'boolean',const:true,description:'仅当用户明确指定这一条要存入自己的知识库时填写。记在项目里、建议入库和普通聊天都不能代替这项指示。'},
   baseEntry:{type:'object',description:'可选的已核对远端前一版。请在 supersedes 填写它在该项目的内容标识。'},
   knowledgeId:text(80),version:{type:'integer',minimum:1},supersedes:text(64),title:text(120),summary:text(500),
-  body:text(6000),source:text(1024),related:list,capabilities:list,history:{type:'boolean'},
+  metadata:metadataSchema,readPublicSource:{type:'boolean',const:true,description:'仅限用户明确提供并要求收录的公开 HTTPS 链接。匿名读取一次，不跟随跳转。'},body:text(6000),source:text(1024),related:list,capabilities:list,history:{type:'boolean'},
   limit:{type:'integer',minimum:1,maximum:100},offset:{type:'integer',minimum:0},
   ...Object.fromEntries(Object.entries(filters).map(([key,values])=>[key,{type:'string',enum:values}]))
 }
@@ -22,7 +23,7 @@ export function knowledgeTools(tool) {
   return [
     tool('knowledge_catalog','列出本机可用的知识分类和生命周期选项。',[],true,[],false),
     tool('knowledge_query','查找本机条目，默认返回尚未过时的最新版本。查到条目不能证明知识库已收到。',[],true,queryKeys),
-    tool('knowledge_preview','仅当用户明确指定这条内容要存入自己的知识库时，预览整理好的结论和必要依据。默认是本机私有草稿，不发送。',required,true,inputKeys),
+    tool('knowledge_preview','仅当用户明确指定这条内容要存入自己的知识库时，预览整理好的结论和必要依据。默认是本机私有草稿，不发送。只需提供正文或来源，核对补齐的 input。',['knowledgeRequested'],true,[...inputKeys,'readPublicSource']),
     tool('knowledge_apply','用户核准后原样保存本机预览，按 handoff 指示核对下一步。私有内容不外传，公开另需授权。本机保存不算入库。只有 Sync 对同一目标和版本的有效回执显示 onlineSynced=true，才可报告已入库。',
       [...required,'previewId','expiresAt','confirm'],false,[...inputKeys,'previewId','expiresAt','confirm'])
   ]
@@ -75,6 +76,11 @@ export function versioned(action,input,state,project,save,target='knowledge') {
   }
   requireThat(apply||action==='knowledge_preview','Unknown knowledge operation')
   requireThat(target==='project'||input.knowledgeRequested===true,'An explicit user request to save this item to the knowledge base is required')
+  if(target==='knowledge'&&!apply){
+    const previous=input.supersedes&&(rows.find(r=>r.id===input.supersedes)?.entry??input.baseEntry)
+    input=complete(input,{},previous)
+  }
+  const metadata=target==='knowledge'?describe({...input,projectId}):undefined
   const now=Date.now()
   const expiresAt=apply?input.expiresAt:now+ttl
   requireThat(Number.isSafeInteger(expiresAt) && expiresAt>now && expiresAt<=now+ttl,'Invalid or expired knowledge preview')
@@ -82,7 +88,7 @@ export function versioned(action,input,state,project,save,target='knowledge') {
   requireThat(validKnowledge(record),'Check ID, revision, category, body or source, sensitive data and visibility requirements')
   const receipt=fields=>{
     const result={projectId,record,target,transfer:false,...fields}
-    return target==='knowledge'?{...result,handoff:handoff(result)}:result
+    return target==='knowledge'?{...result,metadata,...(!apply?{input}:{}),handoff:handoff(result)}:result
   }
   let prior=latest.get(input.knowledgeId)
   if(prior && prior.entry.version===record.version) {
@@ -101,7 +107,7 @@ export function versioned(action,input,state,project,save,target='knowledge') {
   requireThat(record.version===(prior?.entry.version??0)+1 && record.supersedes===(prior?.id??''),
     'Use the next version with the latest content ID as supersedes')
   const id=contentId(projectId,record)
-  const previewId=digest([target,project,projectId,revision,id,expiresAt])
+  const previewId=digest([target,project,projectId,revision,id,expiresAt,metadata])
   if(!apply)return receipt({contentId:id,revision,status:'preview',previewId,expiresAt})
   requireThat(input.confirm===true && input.previewId===previewId,'Missing, stale or changed knowledge approval')
   const next=save({...state,revision:revision+1,knowledge:[...records,record]})

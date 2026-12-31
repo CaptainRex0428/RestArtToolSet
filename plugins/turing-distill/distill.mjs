@@ -43,7 +43,7 @@ const tools=[
   tool('status','读取项目索引。用 directions=true 查看各方向范围，或传入 direction 评估提案，不保存。',scope,['directions','direction']),
   tool('inspect',lookup+'检查选定路径，或用 groupId 复核已有分组并定位原始入口。不运行代码，不改文件。',scope,['paths','groupId']),
   tool('search','用 query 或 terms 搜索本机记录。仅当用户明确选定方案、入库或贡献对象时，改用 select 和 purpose。不传输、不写入。',scope,['query','terms','history','offset','limit','select','purpose','contentSha256']),
-  tool('preview',lookup+'编写经验文档用 record.document，提取技能用 candidate，两者都要时分开提交。敏感内容请先改用具名占位，再用 template 声明替换和验证方式，不传真实对照。另可核对工具提取、项目方向、适配、更新或回退。独立方案用 action=solution，按领域、对象、编号、版本建索引。附在技能中的方案传 candidate.solution，核对 review.missing，代码不会自动运行。一起核对项目结构与本机 Catalog 待审条目，不写入。',common,options),
+  tool('preview',lookup+'编写经验文档用 record.document，提取技能用 candidate，两者都要时分开提交。敏感内容请先改用具名占位，再用 template 声明替换和验证方式，不传真实对照。另可核对工具提取、项目方向、适配、更新或回退。独立方案用 action=solution，按领域、对象、编号、版本建索引。附在技能中的方案传 candidate.solution，核对 review.missing，代码不会自动运行。一起核对项目结构与本机 Catalog 待审条目，不写入。',[...scope,'action'],['id',...options]),
   tool('apply','仅在用户明确批准后应用原预览，保持范围和源文件哈希一致。',[...common,'previewId','expiresAt','confirm'],options)
 ]
 const error=e=>/^[A-Z_]{3,50}$/.test(e?.message)?e.message:'CHECK_INPUT_OR_PATHS'

@@ -1,3 +1,4 @@
+import {encodeHub} from '../plugins/turing-sync/hub-git.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -401,7 +402,7 @@ test('dedicated local Hub checks emptiness, exclusive writes, links, isolated gr
   fs.unlinkSync(path.join(url,'unrelated'))
   await init()
   await assert.rejects(init(),/FOLDER_CONFLICT/)
-  assert.equal(fs.readFileSync(index,'utf8'),'{"schema":1,"items":[]}')
+  assert.equal(fs.readFileSync(index,'utf8'),encodeHub([]))
   queue('one')
   fs.mkdirSync(lock)
   await assert.rejects(call('run',args),/FOLDER_CONFLICT/)

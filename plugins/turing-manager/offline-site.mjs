@@ -11,6 +11,8 @@ const hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)
 const decode=b=>new TextDecoder('utf8',{fatal:true}).decode(b)
 const max=64*1024*1024,metadata=256*1024
 const scripts=new Set([
+ '8c8d4b4e9b0ca3f93b18643a356130fbaf96ab65bba272c6f1272ec181e74917',
+ 'f4e2b859489122e9f5d7573f21496458b87f63fc9bafb264e9fa5d05a9383039',
  '59a4cfaf91202b14da8a3643aee57d711d9b5706385a1605f46b2d6d07d14036',
  '68da06e116c70301f7c0d31b06c17f9fa19d8e6698d5eb20a8e508a07910b8d9'
 ])

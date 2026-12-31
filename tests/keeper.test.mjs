@@ -98,7 +98,7 @@ test('Keeper: standalone CLI, private read-only hooks and stdio MCP handshake', 
   const code = windows.match(/^node -e "(.+)" hook$/)[1]
   const cache = join(base, '插件 cache')
   mkdirSync(cache)
-  for (const file of ['core.mjs', 'keeper-store.mjs', 'design.mjs', 'project-policy.mjs', 'keeper.mjs', 'knowledge.mjs', 'knowledge-contract.mjs', 'requirements.mjs', 'requirements.json']) copyFileSync(join(plugin, file), join(cache, file))
+  for (const file of ['core.mjs', 'keeper-store.mjs', 'design.mjs', 'project-policy.mjs', 'keeper.mjs', 'knowledge.mjs', 'intake.mjs', 'public-page.mjs', 'knowledge-contract.mjs', 'requirements.mjs', 'requirements.json']) copyFileSync(join(plugin, file), join(cache, file))
   assert.equal(send(['-e', code, 'hook'], hook, { PLUGIN_ROOT: cache }), notice)
   run('pause')
   assert.equal(send([entry, 'hook'], hook), '')
@@ -113,7 +113,7 @@ test('Keeper: standalone CLI, private read-only hooks and stdio MCP handshake', 
   const replies = send([entry, 'mcp'], lines + '\n').split('\n').map(line => JSON.parse(line))
   assert.equal(replies.length, 4)
   assert.equal(replies[0].result.protocolVersion, '2025-06-18')
-  assert.equal(replies[0].result.serverInfo.version,'0.4.9')
+  assert.equal(replies[0].result.serverInfo.version,'0.5.0')
   assert.match(replies[0].result.instructions,/辅助决策.*默认不收录聊天.*Sync.*公开另行批准.*回执/)
   assert.match(replies[1].result.tools.find(x=>x.name==='keeper_knowledge_apply').description,/本机.*回执/)
   assert.equal(replies[1].result.tools.length, 16)
@@ -155,7 +155,7 @@ test('Keeper hooks: only verified successful local binding, no writes or chat di
   const before = snapshot()
   const cache = join(other, '插件 cache')
   mkdirSync(cache)
-  for (const file of ['core.mjs', 'keeper-store.mjs', 'design.mjs', 'project-policy.mjs', 'keeper.mjs', 'knowledge.mjs', 'knowledge-contract.mjs', 'requirements.mjs', 'requirements.json']) copyFileSync(join(plugin, file), join(cache, file))
+  for (const file of ['core.mjs', 'keeper-store.mjs', 'design.mjs', 'project-policy.mjs', 'keeper.mjs', 'knowledge.mjs', 'intake.mjs', 'public-page.mjs', 'knowledge-contract.mjs', 'requirements.mjs', 'requirements.json']) copyFileSync(join(plugin, file), join(cache, file))
   assert.equal(hooks.Stop,undefined)
   assert.equal(invoke(stop),'')
   const notices = [prompt, post].map(payload => {

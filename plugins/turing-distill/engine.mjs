@@ -235,7 +235,22 @@ export function run(op,input){
     return result
   }
   if(op==='preview'){
+    let filled=false
+    if(input.action==='record'&&input.record&&typeof input.record==='object'&&!Array.isArray(input.record)){
+      const record={...input.record}
+      if(record.document&&record.type===undefined){record.type='method';filled=true}
+      if(record.title===undefined||typeof record.title==='string'&&!record.title.trim()){
+        const source=record.document?.context??record.steps?.[0]??record.rationale??record.error??record.rules?.[0]?.text
+        if(typeof source==='string'){record.title=source.trim().split('\n')[0].slice(0,120).trim();filled=true}
+      }
+      if(input.id===undefined&&record.title){
+        input={...input,id:'doc-'+hash(JSON.stringify([record.type,record.title])).slice(0,16)}
+        filled=true
+      }
+      if(filled)input={...input,record}
+    }
     const result=plan(input,ctx,Date.now()+ttl)
+    if(filled&&result.preview)result.preview.input=input
     ctx.current()
     return result.preview??result
   }

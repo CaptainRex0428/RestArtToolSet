@@ -1,3 +1,4 @@
+import {encodeHub} from '../plugins/turing-sync/hub-git.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -127,7 +128,7 @@ test('SFTP accepts only pinned subsystem sessions and verifies directory, exclus
   state.files.clear()
   await bootstrapFolder(config)
   assert.ok((await probeFolder(config)).hub)
-  assert.equal(state.files.get('/notes/hub.json').toString(),'{"schema":1,"items":[]}')
+  assert.equal(state.files.get('/notes/hub.json').toString(),encodeHub([]))
   await withFolder(config,async(head,items,push)=>{
     assert.equal((await push(items,config.guard)).head,head)
   })

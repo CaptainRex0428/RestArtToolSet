@@ -45,7 +45,9 @@ const reviewFields={type:'object',properties:{scope:note,tests:{type:'array',ite
   candidate:{...recordRef,properties:{...recordRef.properties,rootIndex:{type:'integer',minimum:0,maximum:31}},required:[...recordRef.required,'rootIndex']}},
   required:['scope','tests'],additionalProperties:false}
 const topic={type:'string',minLength:1,maxLength:80,description:'可选的本机知识库短主题。请省略路径、凭据、代码和原文。只用于检索，不参与审批。'}
-const knowledge={topic,recordRef,
+const metadata={type:'object',required:[],additionalProperties:false,properties:Object.fromEntries(
+  Object.entries({format:16,author:80,project:80,sourceVersion:64,evidence:200}).map(([k,maxLength])=>[k,{type:'string',maxLength}]))}
+const knowledge={topic,recordRef,metadata,related:list(name,16),
   knowledgeRequested:{type:'boolean',const:true,description:'仅在用户明确指定该条内容入库后填写。'},
   finalized:{type:'object',additionalProperties:false,required:['visibility','level','validation'],
     description:'仅在用户已审定正文、明确选择可见范围且有验证或采用依据时填写。仍只预览本机记录，不授权发送。不能和 recordRef 同用。',
@@ -75,12 +77,12 @@ const publication={
 }
 const {topic:ignoreTopic,knowledgeRequested:ignoreRequest,finalized:ignoreFinal,...draft}=knowledge
 const publicationInput={type:'object',additionalProperties:false,
-  required:['knowledgeId','version','title','summary','section','scenario','assetType','level','validation'],
-  properties:{...draft,...knowledge.finalized.properties,visibility:{type:'string',enum:['public']}}}
+  required:['level','validation'],
+  properties:{...draft,readPublicSource:{type:'boolean',const:true},...knowledge.finalized.properties,visibility:{type:'string',enum:['public']}}}
 const remoteTool=(...args)=>({...tool(...args),annotations:{readOnlyHint:false,destructiveHint:true,openWorldHint:true,idempotentHint:false}})
 export const tools=[
   remoteTool('knowledge_publish','仅在明确要求指定定稿入库时使用。preview 核对公开定稿和目标，获准后 apply 仅一次。只有 onlineSynced=true 才算完成。未确认只用 verify 复验。',{
-    ...publication,...deliveryRef.properties,input:publicationInput},['profile','action']),
+    ...publication,...deliveryRef.properties,metadata,input:publicationInput},['profile','action']),
   remoteTool('plugin_publish','仅在明确要求发布指定技能、Agent 静态模板或方案时使用。preview 联网核对固定市场，获准后 apply 仅一次。未确认只用 verify 查验，不自动启用。',{
     ...publication,target:{type:'string',const:'CaptainRex0428/RestArtToolSet@main'},proposalId:recordRef.properties.sha256,
     select:recordRef,pluginId,skillId:name,version:{type:'string',pattern:'^[0-9]+[.][0-9]+[.][0-9]+$'
@@ -89,7 +91,7 @@ export const tools=[
   tool('capabilities','不传参数时只检查安装状态。提供 root 和 projectId 后，核对该项目可用的功能，不读取其他插件中的项目数据。'),
   tool('search','主会话接到项目任务时先传简短主题，省略 sources。即使没有 Hook，宿主允许委派且 routing.status=ready 时也按 tasks 自动分派，不重复确认。子任务禁止递归，主会话等待并验收。子任务只读规划不限制主会话已获准的发布。用唯一来源 hub 和 delivery 核对 Sync 的单条回执，核对同一项目、目标和版本的 onlineSynced，检索命中不能证明已入库。',search),
   tool('knowledge_preview','预览前按独立授权查同项目的知识库本机镜像，核对 hubLookup。仅在用户明确指定某条内容入库时，交给 Keeper 预览。默认本机私有草稿，recordRef 可选择一条经验。已审定的定稿可传 finalized。保存和推送分别授权，公开需另批。',knowledge,
-    ['knowledgeRequested','knowledgeId','version','title','summary','section','scenario','assetType']),
+    ['knowledgeRequested']),
   tool('contribution_preview','默认只列项目改动摘要。明确选择条目后可用 review 在本机对比差异，或选一条 Distill 候选。不会上传或安装。',contribution,['destination']),
   tool('agent_resolve','用当前会话实际工作目录读取已授权的功能包角色。唯一项目可省略 projectId。歧义、停用、版本变化或无权限时停止，不读取其他项目。',{
     pluginId:{type:'string',enum:featurePackages},skillId:name,agentId:name,version:{type:'integer',minimum:1,maximum:999},
@@ -162,7 +164,7 @@ function review(access,key,data,allRoots,applyWith){
     result.asset={id,name,kind}
   }
   return {status:'review',projectId:data.projectId,preview:result,applyWith,
-    input:data,requiresExplicitApproval:true,
+    input:result.input??data,requiresExplicitApproval:true,
     instruction:key==='knowledge_preview'
       ?'核对内容、版本和可见范围。用户批准这一版后，用 input、previewId、expiresAt 和 confirm=true 交给 Keeper 在本机保存。再按 handoff 核对下一步。私有内容不外传，公开另批，推送结果以 Sync 单条回执为准。'
       :'Review this exact preview and target. Only the original plugin can save. Repeat input with previewId, expiresAt and confirm=true after approval.'}
@@ -310,6 +312,7 @@ function dispatch(access,key,args){
   }
   if(key==='install_preview')return review(access,key,{root,projectId,...data},false,'manager_install_apply')
   if(key==='distill_preview'||key==='catalog_preview'){
+    check(!Object.hasOwn(data.input,'readPublicSource'))
     if(key==='distill_preview'&&Object.hasOwn(data.input,'designRef')){
       const ref=data.input.designRef
       validate(designRef,ref)
@@ -324,7 +327,7 @@ function dispatch(access,key,args){
     const {finalized}=data
     delete data.finalized
     if(data.recordRef){
-      check(!finalized&&!data.body&&!data.source)
+      check(!finalized&&!Object.hasOwn(data,'body')&&!Object.hasOwn(data,'source'))
       const permitted=access.eligibility('knowledge_preview')
       check(permitted==='permitted',permitted)
       const select=data.recordRef

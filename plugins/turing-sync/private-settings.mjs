@@ -7,7 +7,7 @@ import os from 'node:os'
 import {randomUUID} from 'node:crypto'
 import {directory,stat,digest,identifier} from './exchange.mjs'
 import {canonical,check,inside} from './scan.mjs'
-import {privateHome,readRegistry,assigned,knownTool,isStrict,packageIds,packageName,featurePackages,packSelection,skillIds} from './project-policy.mjs'
+import {privateHome,readRegistry,assigned,knownTool,isStrict,packageIds,packageName,featurePackages,packSelection,skillTarget} from './project-policy.mjs'
 
 const packages=new Set(JSON.parse(fs.readFileSync(new URL('./catalog.json',import.meta.url),'utf8')).categories.flatMap(c=>c.items).filter(i=>i.status!=='entry').map(i=>i.id))
 packages.add('game-dev') // Read old selections, never grant Gamer from them.
@@ -27,7 +27,7 @@ function list(a,test,limit=256){
 }
 const id=x=>identifier(x) && !/^(AKIA|ASIA)[A-Z0-9]{16}/.test(x) && !['constructor','prototype'].includes(x)
 const pin=/^version:(turing-[a-z][a-z0-9-]{0,39})@(market|(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2})$/
-const item=x=>typeof x==='string' && /^(?:skill|agent|solution|tool|plugin|hook|mcp|exclude|project|template|script):[^:]+$/.test(x) && id(x.split(':')[1]) && (!x.startsWith('exclude:') || knownTool(x.split(':')[1]) || featurePackages.some(k=>skillIds(k).includes(x.slice(8))))
+const item=x=>typeof x==='string' && /^(?:skill|agent|solution|tool|plugin|hook|mcp|exclude|project|template|script):[^:]+$/.test(x) && id(x.split(':')[1]) && (!x.startsWith('exclude:') || knownTool(x.split(':')[1]) || featurePackages.some(k=>skillTarget(k,x.slice(8))))
 function projectSelection(o,previous){
   const next=selection(o)
   valid(!next.packages.includes('turing-manager')||previous?.packages.includes('turing-manager'))

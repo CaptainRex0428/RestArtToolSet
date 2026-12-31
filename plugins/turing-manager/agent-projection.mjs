@@ -4,7 +4,8 @@ import os from 'node:os'
 import {join,dirname,resolve,isAbsolute} from 'node:path'
 import {createHash,randomUUID} from 'node:crypto'
 import {inventory,fold,text,versionOk} from './installed.mjs'
-import {featurePackages,skillIds} from './project-policy.mjs'
+import {featurePackages,skillTarget} from './project-policy.mjs'
+import {describeFeatures} from './pack-state.mjs'
 
 const hash=s=>createHash('sha256').update(s).digest('hex')
 const stat=file=>fs.lstatSync(file,{throwIfNoEntry:false})
@@ -15,7 +16,7 @@ export const agentRole=({pluginId,skillId,agentId})=>'turing-'+agentId.slice(0,3
 const header='# restart-toolset managed agent v1 '
 function render(data){
   const {pluginId,pluginVersion,skillId,agentId,version,sha256,description}=data
-  valid(featurePackages.includes(pluginId)&&versionOk(pluginVersion)&&skillIds(pluginId).includes(skillId)&&slug(agentId)&&
+  valid(featurePackages.includes(pluginId)&&versionOk(pluginVersion)&&skillTarget(pluginId,skillId)&&slug(agentId)&&
     Number.isSafeInteger(version)&&version>0&&version<=999&&typeof sha256==='string'&&/^[0-9a-f]{64}$/.test(sha256)&&
     typeof description==='string'&&description.trim()&&description.length<=300&&!/[\x00-\x1f\x7f\u2028\u2029\u202a-\u202e\u2066-\u2069]/.test(description))
   const ref=JSON.stringify({pluginId,pluginVersion,skillId,agentId,version,sha256})
@@ -32,10 +33,11 @@ function desired(row){
   const index=JSON.parse(text(join(base,'skill-index.json'),1048576))
   valid(pack.schema===1&&pack.id===row.id&&pack.version===row.version&&index.schema===1&&index.pluginId===row.id&&
     index.version===row.version&&index.skills.length===pack.skills.length)
+  const {active}=describeFeatures(base,row.id,row.version)
   const result=new Map()
   for(const skill of index.skills){
     const skillId=skill.skillId
-    valid(pack.skills.includes(skillId)&&skillIds(row.id).includes(skillId)&&skill.fingerprint===hash(JSON.stringify(skill.files)))
+    valid(active.includes(skillId)&&skill.fingerprint===hash(JSON.stringify(skill.files)))
     for(const file of skill.files){
       if(!file.template?.current)continue
       const {name:agentId,version,description}=file.template

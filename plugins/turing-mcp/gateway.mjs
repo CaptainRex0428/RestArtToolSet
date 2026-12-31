@@ -5,6 +5,10 @@ import {featurePackages,packageIds} from './project-policy.mjs'
 import {taskSources,taskSearch,taskTerms} from './task-context.mjs'
 import {automaticProject,mappedProject,session,overview,check,reason} from './access.mjs'
 
+// Shared, static host guidance. Never interpolate query text or candidate data.
+export const routingReview='主会话逐项核权并核对目标和输入输出。routing.status=ambiguous 时只读比较 candidates，不派发。能判定时保留约束，用明确编号重查。'+
+  '仅宿主允许且 routing.status=ready 时按 tasks 的 hostRole 自动分派，无需再次确认。核对 combination.order，sequential 依次验收，independent 仅无依赖和冲突时并行。等待并核验结果，合并互补项，暂停采用冲突项。子任务禁止递归。'
+
 const scope={
   root:{type:'string',description:'已授权的本机项目目录，请填写准确的绝对路径。'},
   projectId:{type:'string',description:'与本机目录绑定的项目编号。'}
@@ -89,7 +93,8 @@ export const tools=[
 }},
     ['action','target','pluginId','skillId','version']),
   tool('capabilities','不传参数时只检查安装状态。提供 root 和 projectId 后，核对该项目可用的功能，不读取其他插件中的项目数据。'),
-  tool('search','主会话接到项目任务时先传简短主题，省略 sources。即使没有 Hook，宿主允许委派且 routing.status=ready 时也按 tasks 自动分派，不重复确认。子任务禁止递归，主会话等待并验收。子任务只读规划不限制主会话已获准的发布。用唯一来源 hub 和 delivery 核对 Sync 的单条回执，核对同一项目、目标和版本的 onlineSynced，检索命中不能证明已入库。',search),
+  tool('search','即使没有 Hook，主会话接到项目任务时也先传简短主题，省略 sources。'+routingReview+
+    '子任务只读规划不限制主会话已获准的发布。用唯一来源 hub 和 delivery 核对 Sync 的单条回执，核对同一项目、目标和版本的 onlineSynced，检索命中不能证明已入库。',search),
   tool('knowledge_preview','预览前按独立授权查同项目的知识库本机镜像，核对 hubLookup。仅在用户明确指定某条内容入库时，交给 Keeper 预览。默认本机私有草稿，recordRef 可选择一条经验。已审定的定稿可传 finalized。保存和推送分别授权，公开需另批。',knowledge,
     ['knowledgeRequested']),
   tool('contribution_preview','默认只列项目改动摘要。明确选择条目后可用 review 在本机对比差异，或选一条 Distill 候选。不会上传或安装。',contribution,['destination']),

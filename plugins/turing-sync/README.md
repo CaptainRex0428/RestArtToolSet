@@ -1,4 +1,4 @@
-# Turing Sync 0.13.2
+# Turing Sync 0.14.0
 
 [从零搭建知识库](skills/turing-sync/references/setup.md) · [接入已有仓库或网站](skills/turing-sync/references/providers.md) · [预览首条定稿和核对回执](skills/turing-sync/references/publish.md) · [查询、迁机与排障](skills/turing-sync/references/troubleshoot.md)
 
@@ -284,3 +284,9 @@ The projection covers up to 128 entries and 384 files (4,000,000 bytes of normal
 - 确认具体目标和版本后，沿用项目和目标，改为 `action=apply`，附原 `previewId`、`expiresAt` 和 `confirm=true`。新定稿保留原 `input`，已保存的定稿由预览编号定位。插件保留原选择和版本。每次只处理这一项。知识与插件分别报告结果。
 
 Git 仓库（包括 GitHub Pages）以指定分支的 `git push` 成功为准。记录项目、目标、版本、内容标识和提交号。推送成功后停止，不回查远端或等待网站部署。Git 回执没有 24 小时时限。目标已有同版时说明未重复推送。失败或结果不明时不要重发。
+
+## Independent methods in one direction
+
+Keep the standard entry and its status in the direction slot. To register an additional method, choose a unique skill ID formed from the direction, `-method-` and a lowercase, hyphenated slug. For example, `design-method-spacing` and `design-method-hierarchy` belong to the same direction. Use the normal single-skill preview and review the exact target and version. The release records each method in `slots[].methods`, the active skill list and the checked index. A standard entry may still be pending. Existing built-in IDs stay valid.
+
+The current package limit is 128 active skills across all directions. File count, size and reference limits also apply. After installation, review individual assignments, exclusions and approvals. An older approval snapshot never grants a newly added method. An update to an existing method must pass the previous-content check.

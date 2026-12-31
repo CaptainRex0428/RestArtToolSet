@@ -149,16 +149,26 @@ export const packageIds=Object.freeze(['turing-keeper','turing-sync','turing-mcp
 export const packageName=id=>id==='game-dev'?'turing-three-d':featurePackages.find(key=>bundleDirections[key].includes(id))??id
 export const directionSkill=id=>id==='gameplay'?'turing-game-dev':'turing-'+id
 export const designMethods=Object.freeze(['design-stanford-thinking','design-double-diamond'])
-export function skillIds(pluginId){
+// A method ID identifies one direction, never a grant. Only methods listed
+// in the reviewed slot, active index and local approval can be executed.
+export function methodDirection(pluginId,skillId){
+  if(!featurePackages.includes(pluginId)||typeof skillId!=='string'||skillId.length>63)return
+  return bundleDirections[pluginId].find(id=>skillId.startsWith(id+'-method-')&&
+    /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(skillId.slice(id.length+8)))
+}
+export const skillTarget=(pluginId,skillId)=>skillIds(pluginId).includes(skillId)||!!methodDirection(pluginId,skillId)
+export function skillIds(pluginId,active=[]){
   if(!featurePackages.includes(pluginId))return []
   const ids=bundleDirections[pluginId].map(directionSkill)
   if(pluginId==='turing-design')ids.push(...designMethods)
   if(pluginId==='turing-three-d')ids.push('three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check')
-  return ids
+  return ids.concat([...new Set(active.filter(k=>methodDirection(pluginId,k)))].sort())
 }
-export function packSelection(p,pluginId){
+export function packSelection(p,pluginId,active=[]){
   const included=p.packages.includes(pluginId)||p.items.includes('plugin:'+pluginId)
-  const skills=skillIds(pluginId)
+  const approved=p.approvedSkills?.[pluginId]
+  const named=p.items.flatMap(key=>key.startsWith('skill:')?[key.slice(6)]:key.startsWith('exclude:')?[key.slice(8)]:[])
+  const skills=skillIds(pluginId,[...active,...named,...(Array.isArray(approved)?approved:[])])
   const excluded=skills.filter(id=>p.items.includes('exclude:'+id))
   // Old game-dev and skill:turing-game-dev selections belong to the former
   // 3D package. Read those as history only, never as a new Gamer grant.

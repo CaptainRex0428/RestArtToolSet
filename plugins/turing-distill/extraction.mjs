@@ -79,7 +79,7 @@ function descriptor(file){
     return {record,complete}
   }catch{}
 }
-function evaluate(file,lookup,conflicts){
+function evaluate(file,lookup){
   const result={path:file.path,kind:file.kind,sha256:file.sha256}
   const urls=sourceList(file.raw)
   const meta=descriptor(file),record=meta?.record
@@ -89,7 +89,8 @@ function evaluate(file,lookup,conflicts){
   const linked=lookup.assets.filter(r=>r.path==='${PROJECT_ROOT}/'+file.path)
   const label=(category,extra={})=>({...result,category,...extra})
   if(file.risks.includes('sensitive')||file.path.startsWith(base)||file.path==='.restart/toolset.json')return label('protected')
-  if(conflicts.has(file.path)||linked.length>1)return label('conflict')
+  if(file.originalTrigger)Object.assign(result,{trigger:file.trigger,originalTrigger:file.originalTrigger})
+  if(file.nameConflict||linked.length>1)return label('conflict')
   if(record||urls.length||matches.length||registered.length){
     if(urls.length!==1)return label('unknown')
     const all=[...matches,...registered]
@@ -119,8 +120,7 @@ export function classify(ctx,scan,custom){
   const lookup=catalogs(ctx)
   lookup.references=new Set([...scan.files.values()].filter(n=>!n.risks.includes('sensitive')&&!descriptor(n)&&
     !n.path.startsWith(base)).flatMap(n=>sourceList(n.raw)))
-  const conflicts=new Set(scan.report.groups.filter(g=>g.verdict==='name-conflict').flatMap(g=>g.paths))
-  const rows=[...scan.files.values()].map(file=>evaluate(file,lookup,conflicts))
+  const rows=[...scan.files.values()].map(file=>evaluate(file,lookup))
   const pending=rows.filter(r=>r.record)
   for(const r of pending){
     if(pending.some(other=>(other.record.id===r.record.id||urlKey(other.record.source)===urlKey(r.record.source))&&
@@ -182,7 +182,7 @@ export function arrangement(ctx,scan,report,id,put,index){
   const lines=['# Project entry points','', 'Use the original entry and its own dependencies. Inspect before use.','']
   const sorted=[...groups.values()].sort((a,b)=>a[0].kind.localeCompare(b[0].kind)||a[0].path.localeCompare(b[0].path))
   const aliases=[]
-  const link=r=>'['+(r.trigger||path.posix.basename(r.path))+']('+path.posix.relative(directory,r.path)+')'
+  const link=r=>'['+(r.originalTrigger||r.trigger||path.posix.basename(r.path))+']('+path.posix.relative(directory,r.path)+')'
   for(const rows of sorted){
     rows.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)
     lines.push('## '+rows[0].kind,'')

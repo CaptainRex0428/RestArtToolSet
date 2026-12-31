@@ -2,7 +2,7 @@
 // project rule into the upstream package, or use text as an access decision.
 import fs from 'node:fs'
 import path from 'node:path'
-import {readRegistry,projectEnabled,packAccess,projectScope,withinProject,skillIds} from './project-policy.mjs'
+import {readRegistry,projectEnabled,packAccess,projectScope,withinProject,skillTarget,packSelection} from './project-policy.mjs'
 import {canonical,hash,check} from './scan.mjs'
 import {text} from './installed.mjs'
 import {approvedItems,featureInventory as inventory} from './pack-state.mjs'
@@ -40,7 +40,7 @@ export function adaptations(root,projectId){
     if(row.source==='pack'){
       // A historical overlay remains readable as evidence, never applied to Gamer.
       const legacy=row.pluginId==='turing-three-d'&&row.skillId==='turing-game-dev'&&/^0\.1\.\d+$/.test(row.version)
-      safe((legacy||skillIds(row.pluginId).includes(row.skillId))&&typeof row.version==='string'&&/^\d+\.\d+\.\d+$/.test(row.version))
+      safe((legacy||skillTarget(row.pluginId,row.skillId))&&typeof row.version==='string'&&/^\d+\.\d+\.\d+$/.test(row.version))
       safe((row.packageFingerprint==null||digest(row.packageFingerprint))&&row.master==='skills/'+row.skillId+'/SKILL.md')
     }else safe(row.source==='project')
     if(row.overlay!=null)safe(row.overlay===folder+'overlays/'+row.id+'.json'&&digest(row.overlaySha256))
@@ -82,7 +82,7 @@ export function resolvePack(input){
   safe(access.version==='market'||access.version===row.version,'PACK_VERSION_MISMATCH')
   const project=readRegistry().projects.find(p=>p.projectId===projectId)
   const granted=approvedItems(project,pluginId)
-  const assigned=access.items
+  const assigned=packSelection(project,pluginId,row.features.active).items
   const pending=assigned.filter(k=>row.features.pending.includes(k))
   const needsApproval=assigned.filter(k=>row.features.active.includes(k)&&!granted.includes(k))
   const items=assigned.filter(k=>row.features.active.includes(k)&&granted.includes(k))

@@ -3,7 +3,7 @@ import {base,check,clean,hash,json,keys,parse,slug} from './scope.mjs'
 import {readRegistry,projectEnabled,packAccess} from './project-policy.mjs'
 import {text} from './installed.mjs'
 import {approvedItems,featureInventory as inventory} from './pack-state.mjs'
-import {entry,references} from './inspect.mjs'
+import {entry,references,sourceId} from './inspect.mjs'
 
 function rules(doc){
   keys(doc,['schema','organization','project'])
@@ -48,13 +48,21 @@ function wrapper(row,source){
   const link=file=>path.posix.relative(path.posix.dirname(source.path),file)
   const body='Read [the shared instructions]('+link(row.master)+') before the task. Follow the reviewed method there. Resolve scripts and configuration from this original entry.'+
     (row.overlay?' Apply [the project rules]('+link(row.overlay)+') in organization then project order. Only matching overridable rules may be replaced.':'')
-  return source.prefix+'\n'+body+'\n'+source.suffix
+  // Only the generated adapter changes its declaration. Keep the original
+  // wrapper, including its comments and metadata, in the source evidence.
+  let prefix=source.prefix
+  if(source.originalTrigger){
+    const name=source.kind==='skill'?/^(name[ \t]*:[ \t]*["']?)[a-z0-9_-]+/im:
+      /^(\uFEFF?[ \t]*name[ \t]*=[ \t]*["'])[a-z0-9_-]+/im
+    prefix=prefix.replace(name,(_,start)=>start+source.trigger)
+  }
+  return prefix+'\n'+body+'\n'+source.suffix
 }
 function activeEntry(source){
   check(source.trigger&&source.description&&source.body.trim()&&source.classification==='candidate','UNSAFE_ENTRY')
   const file=source.path
-  if(source.kind==='skill')check(/(?:^|\/)skills\/[a-z][a-z0-9-]*\/SKILL\.md$/.test(file)&&path.posix.basename(path.posix.dirname(file))===source.trigger,'INVALID_TRIGGER')
-  else check(source.kind==='agent'&&/(?:^|\/)agents\/[a-z][a-z0-9-]*\.toml$/.test(file)&&
+  if(source.kind==='skill')check(/(?:^|\/)skills\/[^/]+\/SKILL\.md$/.test(file)&&sourceId(path.posix.basename(path.posix.dirname(file)))===source.trigger,'INVALID_TRIGGER')
+  else check(source.kind==='agent'&&/(?:^|\/)agents\/[a-zA-Z][a-zA-Z0-9_-]*\.toml$/.test(file)&&
     !/developer_instructions\s*=/.test(source.suffix)&&!source.body.includes('\\'),'INVALID_TRIGGER')
   check(!file.startsWith(base),'INVALID_TRIGGER')
 }
@@ -134,7 +142,7 @@ export function adapt(ctx,input,index,scan,put){
       check(!previous||source.path===target,'LEGACY_ENTRY_PROTECTED')
       const raw=wrapper(row,{...source,path:target})
       const parsed=entry(target,raw)
-      check(parsed.trigger===source.trigger&&parsed.description===source.description,'TRIGGER_CHANGED')
+      check(parsed.trigger===source.trigger&&!parsed.originalTrigger&&parsed.description===source.description,'TRIGGER_CHANGED')
       put(target,raw,previous?source.sha256:null)
       return {path:target,trigger:source.trigger,sha256:hash(raw)}
     })

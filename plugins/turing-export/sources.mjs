@@ -41,9 +41,9 @@ export function context(input,op){
   check(allowed(self)&&fold(self.file)===fold(fileURLToPath(new URL('./export.mjs',import.meta.url))),'EXPORT_UNAVAILABLE')
   const packs=[],omissions=[]
   for(const id of featurePackages){
-    const selected=packSelection(project,id).items
-    if(!selected.length)continue
     const row=rows.find(r=>r.id===id)
+    const selected=packSelection(project,id,row?.features?.active).items
+    if(!selected.length)continue
     if(!allowed(row)){omissions.push({pluginId:id,reason:'PACK_UNAVAILABLE'});continue}
     const items=approvedItems(project,id).filter(k=>row.features?.active.includes(k))
     if(items.length!==selected.length)omissions.push({pluginId:id,reason:'PENDING_OR_UNAPPROVED'})

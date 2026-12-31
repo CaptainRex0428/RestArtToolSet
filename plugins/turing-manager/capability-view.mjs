@@ -4,7 +4,7 @@ import path from 'node:path'
 import os from 'node:os'
 import {createHash} from 'node:crypto'
 import {reader} from './resources.mjs'
-import {bundleDirections,directionSkill,projectScope,projectEnabled,assigned,skillIds} from './project-policy.mjs'
+import {bundleDirections,directionSkill,projectScope,projectEnabled,assigned,skillIds,designMethods,methodDirection} from './project-policy.mjs'
 import {fold,pluginId,versionOk} from './installed.mjs'
 import {catalogData,catalogFile,digest} from './tool-store.mjs'
 import {builtins} from './tool-recipes.mjs'
@@ -119,13 +119,17 @@ export async function capabilityView({view,marketOnly,mirror,verified,projects,r
    if(!pack||pack.id!==id||pack.version!==version||pack.schema!==1){limit();continue}
    for(const name of bundleDirections[id]){
     const skill=directionSkill(name),active=features.active.includes(skill)
+    const methods=features.active.filter(key=>methodDirection(id,key)===name||
+     id==='turing-design'&&name==='design'&&designMethods.includes(key)||
+     id==='turing-three-d'&&name==='three-d'&&skillIds(id).slice(bundleDirections[id].length).includes(key))
     if(!active&&!features.pending.includes(skill))continue
     const slot=add('direction:'+id+':'+name,'direction',slotNames[name]||name,source,
-     active?'已有技能入口':'待蒸馏，尚无技能入口',{identifier:name,state:active?'active':'pending'})
+     active?'已有技能入口':methods.length?'已有独立方法，常规入口待收录':'待蒸馏，尚无技能入口',
+     {identifier:name,state:active?'active':'pending'})
+    for(const method of methods)slots.set(method,slot)
     slots.set(skill,slot)
     edge(parent,slot,'包含方向','pack.json')
    }
-   if(id==='turing-three-d')for(const helper of skillIds(id).slice(bundleDirections[id].length))slots.set(helper,slots.get('turing-three-d'))
    if(features.active.length&&Array.isArray(pack.tools)&&pack.tools.length<=64)for(const key of pack.tools){
     const record=builtins.get(key)
     if(record)tool(parent,record)

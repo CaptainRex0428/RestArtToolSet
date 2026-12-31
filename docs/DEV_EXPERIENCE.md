@@ -505,3 +505,24 @@
 - 根因。已有副本采用 LF，刚检出的副本采用 CRLF，Git 中实际指向同一份对象。
 - 修法。将基础插件的 requirements.mjs 检出行尾固定为 LF，重新核对各包文件字节及实际安装索引。
 - 边界。只统一共享脚本，不改用户的 Git 配置，不放宽文件一致性测试。
+
+## Method selection and legacy import
+
+- Symptom. Multiple methods for one direction competed for the same slot. Combining goals could also turn a negative clause into a positive match.
+- Cause. The standard entry represented the whole direction, while the planner split requests before preserving constraints.
+- Fix. Validate additional method IDs against their direction and the active index. Retain exact grant snapshots. Rank by task, separate creation from review and check exclusions before dispatch. Exercise a hundred synthetic methods and verify single-item approval, graph ownership, conflict handling and both orders of exclusion.
+- Boundary. The host verifies dependencies and resolves ambiguity. The package still has file, byte and skill limits. An approval snapshot only covers the items it recorded.
+
+## Import identity and references
+
+- Symptom. Underscored agent names were empty after parsing. Quoted multiline Skill descriptions disappeared. Inline workspace paths were resolved under the Skill folder.
+- Cause. The stored ID grammar doubled as the input grammar, and parsing assumed one physical line per field and one base for all links.
+- Fix. Normalize valid legacy aliases on input, keep the original name locally, handle common scalar forms and bound workspace lookup. Check name collisions independently from the report size.
+- Boundary. Keep strict stored identifiers, reject unsafe paths and leave uncertain template references for review. Retain the original source bytes.
+
+## Manager and Sync compatibility
+
+- Symptom. Membership and workspace operations returned COMPAT for Sync 0.14.0.
+- Cause. The Manager allowlist ended at 0.13.x.
+- Fix. Admit the 0.14 minor series and test both the previous series and the current package.
+- Boundary. Keep prereleases and unknown future versions outside the allowlist.

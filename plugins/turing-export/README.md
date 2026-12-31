@@ -1,4 +1,4 @@
-# Turing Export 0.1.1
+# Turing Export 0.1.2
 
 选择已发布的技能和智能体，生成只含一个新插件的本地 Codex 市场 ZIP。只写入当前项目的 `turing-exports`。原始技能、角色和项目配置保持不变。接收方无需安装 Turing 系列插件。
 

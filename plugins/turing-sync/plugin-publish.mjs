@@ -5,13 +5,14 @@ import {fileURLToPath} from 'node:url'
 import {spawnSync} from 'node:child_process'
 import {canonical,hash,check} from './scan.mjs'
 import {githubHosts,oid} from './hub-git.mjs'
-import {featurePackages,skillIds,privateHome,projectScope,readRegistry} from './project-policy.mjs'
+import {featurePackages,skillTarget,methodDirection,privateHome,projectScope,readRegistry} from './project-policy.mjs'
 import {recoveryRequest} from './private-settings.mjs'
 import {validateReview,readDistill} from './contribution-review.mjs'
 import {tempRoot,assertProposalHome} from './temp-root.mjs'
 import {versionOk,packageMeta} from './installed.mjs'
 import {checkedIndex,buildIndex,agentTemplate} from './skill-index.mjs'
 import {toolMetadata} from './registry-metadata.mjs'
+import {activateSkill} from './pack-state.mjs'
 import {solutionIndex} from './solutions-index.mjs'
 
 const target='CaptainRex0428/RestArtToolSet@main'
@@ -180,13 +181,13 @@ function prepare({dir,meta,solutions},o,item){
     put(base+'SOLUTION.md',item.content)
   }else{
     const slot=pack.slots?.find(s=>s.skillId===skillId)
-    check(slot,'INVALID_SLOT')
+    check(slot||methodDirection(pluginId,skillId),'INVALID_SLOT')
     const base='skills/'+skillId+'/'
     const entry=(description,body)=>'---\nname: '+skillId+'\ndescription: '+JSON.stringify(description)+'\n---\n\n'+
       '先用 turing_pack_resolve 或 sync_pack_resolve 核对 projectId、root 和 pluginId='+pluginId+'。'+
       '仅当 status=ready 且 items 包含 '+skillId+' 时，按项目规则阅读[方法与步骤](references/method.md)。\n\n'+
       '<!-- source '+hash(item.id)+' '+hash(body)+' -->\n'
-    if(slot.status==='active'){
+    if(pack.skills.includes(skillId)){
       const before=read(dir,base+'SKILL.md')
       const old=read(dir,base+'references/method.md')
       const description=/^description: (".*")$/m.exec(before)
@@ -195,14 +196,8 @@ function prepare({dir,meta,solutions},o,item){
         fs.readdirSync(join(dir,base)).length===2&&fs.readdirSync(join(dir,base,'references')).every(n=>['method.md','agent-templates'].includes(n)),'SLOT_OCCUPIED')
       check(old!==item.content||before!==entry(item.description,item.content),'CONTENT_ALREADY_PRESENT')
     }else{
-      check(slot.status==='pending'&&!fs.existsSync(join(dir,base)),'SLOT_OCCUPIED')
-      slot.status='active'
-      pack.skills=skillIds(pluginId).filter(id=>id===skillId||pack.skills.includes(id))
-      meta.skills='./skills/'
-      const subject=meta.interface.shortDescription.split(' · ')[0]
-      const count=pack.slots.filter(s=>s.status==='active').length+'/'+pack.slots.length
-      meta.interface.shortDescription=subject+' · 已收录 '+count
-      meta.description=subject+'。已收录 '+count+' 项技能，请在 Manager 中按项目分配和授权。'
+      check(!fs.existsSync(join(dir,base)),'SLOT_OCCUPIED')
+      activateSkill(pack,meta,skillId)
     }
     put(base+'SKILL.md',entry(item.description,item.content))
     put(base+'references/method.md',item.content)
@@ -241,7 +236,7 @@ function validate(o){
   if(mode!=='preview')keys.push('previewId')
   if(mode==='apply')keys.push('expiresAt','confirm')
   check(['preview','apply','verify'].includes(mode)&&keys.length===Object.keys(o).length&&keys.every(k=>Object.hasOwn(o,k))&&
-    o.target===target&&versionOk(o.version)&&featurePackages.includes(o.pluginId)&&skillIds(o.pluginId).includes(o.skillId)&&
+    o.target===target&&versionOk(o.version)&&featurePackages.includes(o.pluginId)&&skillTarget(o.pluginId,o.skillId)&&
     (mode==='preview'||hex(o.previewId)),'INVALID_PUBLICATION')
   if(o.select){
     const {id,version,sha256}=o.select

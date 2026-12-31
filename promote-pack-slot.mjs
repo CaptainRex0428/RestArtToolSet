@@ -6,7 +6,8 @@ import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {run} from './plugins/turing-sync/sync.mjs'
 import {check,hash} from './plugins/turing-sync/scan.mjs'
-import {featurePackages,readRegistry,skillIds} from './plugins/turing-sync/project-policy.mjs'
+import {featurePackages,readRegistry,skillTarget} from './plugins/turing-sync/project-policy.mjs'
+import {activateSkill} from './plugins/turing-sync/pack-state.mjs'
 import {fingerprint,packageMeta,text,versionOk} from './plugins/turing-sync/installed.mjs'
 import {buildIndex,checkedIndex} from './plugins/turing-sync/skill-index.mjs'
 import {validateReview} from './plugins/turing-sync/contribution-review.mjs'
@@ -45,7 +46,7 @@ async function plan(input){
   const keys=['action','pluginId','skillId','projectId','proposalId']
   if(applying)keys.push('previewId','expiresAt','confirm')
   check((applying||action==='preview')&&keys.every(k=>Object.hasOwn(input,k))&&Object.keys(input).length===keys.length&&
-    featurePackages.includes(pluginId)&&skillIds(pluginId).includes(skillId)&&
+    featurePackages.includes(pluginId)&&skillTarget(pluginId,skillId)&&
     typeof proposalId==='string'&&/^[a-f0-9]{64}$/.test(proposalId),'INVALID_INPUT')
   const now=Date.now(),expiresAt=applying?input.expiresAt:now+ttl
   check(!applying||input.confirm===true&&Number.isSafeInteger(expiresAt)&&expiresAt>now&&expiresAt<=now+ttl,'CONFIRM_REQUIRED')
@@ -54,21 +55,13 @@ async function plan(input){
   checkedIndex(dir)
   const requirements=JSON.parse(text(join(dir,'requirements.json')))
   const pack=JSON.parse(text(join(dir,'pack.json')))
-  const slot=pack.slots.find(s=>s.skillId===skillId)
-  check(slot?.status==='pending','SLOT_OCCUPIED')
+  activateSkill(pack,meta,skillId)
   const revision=readRegistry()?.revision
   const {description,body,sha256,scope,tests}=await reviewedSkill(projectId,proposalId)
   const fromVersion=meta.version
   const version=fromVersion.replace(/\d+$/,n=>String(Number(n)+1))
   check(versionOk(version),'VERSION_CONFLICT')
-  slot.status='active'
-  pack.skills=skillIds(pluginId).filter(id=>id===skillId||pack.skills.includes(id))
   meta.version=requirements.version=pack.version=version
-  meta.skills='./skills/'
-  const subject=meta.interface.shortDescription.split(' · ')[0]
-  const count=pack.slots.filter(s=>s.status==='active').length+'/'+pack.slots.length
-  meta.interface.shortDescription=subject+' · 已收录 '+count
-  meta.description=subject+'。已收录 '+count+' 项技能，请在 Manager 中按项目分配和授权。'
   const title=description.replace(/[[\]\\]/g,'').slice(0,100).trim()||'方法与步骤'
   const entry='---\nname: '+skillId+'\ndescription: '+JSON.stringify(description)+'\n---\n\n'+
     '先用 turing_pack_resolve 或 sync_pack_resolve 核对本项目的 projectId、准确的 root 和 pluginId='+pluginId+'。'+

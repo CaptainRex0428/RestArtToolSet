@@ -55,7 +55,7 @@ export function packageMenu({rows}){
   }
  }catch{}
  return rows.filter(row=>plugins.includes(row.id)&&row.version&&row.hash&&row.status!=='unverified'&&(!featurePackages.includes(row.id)||row.features)).map(({id,version,status,features})=>({
-  id,version,status,feature:featurePackages.includes(id),skills:skillIds(id),features,...byId.get(id),
+  id,version,status,feature:featurePackages.includes(id),skills:skillIds(id,features?.active),features,...byId.get(id),
   labels:Object.fromEntries(skillIds(id).filter(k=>labels.has(k)).map(k=>[k,labels.get(k)]))
  }))
 }

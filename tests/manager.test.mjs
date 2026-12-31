@@ -862,7 +862,7 @@ test('pending packs are installable without tools and never create skills in the
  assert.equal(features.length,9)
  assert.equal(features.filter(p=>p.features.status==='pending').length,6)
  assert.equal(features.flatMap(p=>p.features.pending).length,28)
- assert.equal(features.flatMap(p=>p.features.active).length,19)
+ assert.equal(features.flatMap(p=>p.features.active).length,23)
  assert.deepEqual(features.find(p=>p.id==='turing-development').features.active,['turing-engine-development'])
  const three=features.find(p=>p.id==='turing-three-d').features
  assert.equal(three.active.length,21)
@@ -929,7 +929,7 @@ test('Manager reads scoped real Distill and Sync metadata and rejects changed in
  const own=scoped(graph,true)
  const assignmentIds=own.edges.filter(e=>e.from===project.id&&e.label==='单项分配').map(e=>e.to)
  const links=own.nodes.filter(n=>assignmentIds.includes(n.id))
- assert.equal(links.length,16)
+ assert.deepEqual(links.map(n=>n.label).sort(),three.features.active.filter(s=>s!=='three-d-model-review').sort())
  assert(links.some(n=>n.label==='toon-sdf-normal-baker'))
  assert.equal(links.filter(n=>n.label.startsWith('turingta-')).length,13)
  assert(links.every(n=>n.kind==='skill'&&!['three-d-model-review','turing-game-dev'].includes(n.label)))

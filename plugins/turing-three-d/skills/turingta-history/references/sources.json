@@ -1,0 +1,1790 @@
+[
+  {
+    "sources": [
+      [
+        "release",
+        "17caf6365bc4f7cba995c3d00ddf15a239fcdd575b0f5876be912f9ca17ad291"
+      ],
+      [
+        "workspace",
+        "1895c3f850b6c3227cef31517af4b24b44f2a8acd808216f6945ba8c880ea652"
+      ]
+    ],
+    "path": "references/record/release-AGENTS-1.txt",
+    "original": "AGENTS.md",
+    "title": "TA-Rex public knowledge repository",
+    "sha256": "17caf6365bc4f7cba995c3d00ddf15a239fcdd575b0f5876be912f9ca17ad291",
+    "offset": 23,
+    "length": 1041
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "665adb6e43b2bd751b41acaa722a5ddbf6f6c3429968debfd5e003053940c806"
+      ]
+    ],
+    "path": "references/record/release-CHANGELOG-1.txt",
+    "original": "CHANGELOG.md",
+    "title": "Changelog",
+    "sha256": "665adb6e43b2bd751b41acaa722a5ddbf6f6c3429968debfd5e003053940c806",
+    "offset": 26,
+    "length": 5452
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "a21862bb9f6dcec16ffbb836df32e0ee63746ed038bb5b92c1bfa65b47ce689f"
+      ],
+      [
+        "workspace",
+        "a21862bb9f6dcec16ffbb836df32e0ee63746ed038bb5b92c1bfa65b47ce689f"
+      ]
+    ],
+    "path": "references/record/release-README-1.txt",
+    "original": "README.md",
+    "title": "TA-Rex",
+    "sha256": "a21862bb9f6dcec16ffbb836df32e0ee63746ed038bb5b92c1bfa65b47ce689f",
+    "offset": 23,
+    "length": 4031
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "f4ed504d1a89f6192dbca0e85476cdcefd0af982f6d85c1d7668e1fb0770ba5c"
+      ],
+      [
+        "workspace",
+        "0c1163f97d617a72ae2e368b1718e8d083652639e7d353383f840bfa44528aca"
+      ]
+    ],
+    "path": "references/record/release-memories-1.txt",
+    "original": "docs/memories/recovery-2026-11-13.md",
+    "title": "误删恢复与独立发行（2026-11-13）",
+    "sha256": "f4ed504d1a89f6192dbca0e85476cdcefd0af982f6d85c1d7668e1fb0770ba5c",
+    "offset": 50,
+    "length": 4314
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "08cd090f98d7a81009a7f9e483db26999177e36449caadb033870b8d87c89aff"
+      ],
+      [
+        "workspace",
+        "08cd090f98d7a81009a7f9e483db26999177e36449caadb033870b8d87c89aff"
+      ]
+    ],
+    "path": "references/record/release-memories-1.txt",
+    "original": "docs/memories/report-2026-11-17-tooneye.md",
+    "title": "2026-11-17 ToonEye 方案 A 整理与覆盖报告",
+    "sha256": "08cd090f98d7a81009a7f9e483db26999177e36449caadb033870b8d87c89aff",
+    "offset": 4421,
+    "length": 4252
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "0b14524302ff6218fe00a7735fa4dbacd77e6c51595e9fffc43f987862336506"
+      ],
+      [
+        "workspace",
+        "0b14524302ff6218fe00a7735fa4dbacd77e6c51595e9fffc43f987862336506"
+      ]
+    ],
+    "path": "references/record/release-memories-1.txt",
+    "original": "docs/memories/report-2026-11-17-toonhair.md",
+    "title": "2026-11-17 ToonHair 方案 A：详细归档与旧插件退役",
+    "sha256": "0b14524302ff6218fe00a7735fa4dbacd77e6c51595e9fffc43f987862336506",
+    "offset": 8731,
+    "length": 5768
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "d280bbc8cebe38c6c96601cc764e683828d00f58596f1b2ff3afbf4214299ef9"
+      ],
+      [
+        "workspace",
+        "d280bbc8cebe38c6c96601cc764e683828d00f58596f1b2ff3afbf4214299ef9"
+      ]
+    ],
+    "path": "references/record/release-memories-1.txt",
+    "original": "docs/memories/toon-npr-pbr-2026-11-17.md",
+    "title": "Toon NPR/PBR整体经验归档与分发",
+    "sha256": "d280bbc8cebe38c6c96601cc764e683828d00f58596f1b2ff3afbf4214299ef9",
+    "offset": 14554,
+    "length": 1638
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "d0160efeeb12d5acb361de3bbbbbd566b94fd486f9367e973768bdc09641dc10"
+      ],
+      [
+        "workspace",
+        "d0160efeeb12d5acb361de3bbbbbd566b94fd486f9367e973768bdc09641dc10"
+      ]
+    ],
+    "path": "references/record/release-docs-1.txt",
+    "original": "docs/private-evidence-boundary.md",
+    "title": "私有源码证据与公开知识的边界",
+    "sha256": "d0160efeeb12d5acb361de3bbbbbd566b94fd486f9367e973768bdc09641dc10",
+    "offset": 47,
+    "length": 778
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "965bd9ae8f7e0781355891970d4e1075a04f7182763204826c93d93f8858563f"
+      ],
+      [
+        "workspace",
+        "78325a522291d08ae5ace5a226614dd9c73dc6d69f25cf5ac8cdc864de640d3d"
+      ]
+    ],
+    "path": "references/record/release-docs-1.txt",
+    "original": "docs/release-workflow.md",
+    "title": "Public distribution and releases",
+    "sha256": "cb69adf6b5de1ad8d48cc142cbbbe65598b97c1257a37e369118b368b58fd8eb",
+    "offset": 864,
+    "length": 3724
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "7e2eabc1568bb8fd592b82fb24a47d98e4997d4564eaf8b7364bb5ad8d03eb2e"
+      ],
+      [
+        "workspace",
+        "7e2eabc1568bb8fd592b82fb24a47d98e4997d4564eaf8b7364bb5ad8d03eb2e"
+      ]
+    ],
+    "path": "references/record/release-ExcludeSelfDynamicShadow-1.txt",
+    "original": "docs/rendering/ExcludeSelfDynamicShadow/README.md",
+    "title": "ExcludeSelfDynamicShadow：设计、实现与迁移档案",
+    "sha256": "7e2eabc1568bb8fd592b82fb24a47d98e4997d4564eaf8b7364bb5ad8d03eb2e",
+    "offset": 63,
+    "length": 8513
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "5af6feb62d716a340854b8518db6028cf8bc3154cd289c90b7c09a4e524cb098"
+      ],
+      [
+        "workspace",
+        "ac3ffd88c2379724c631bbea4ca4dcfb7864abbb1a7f912b5bf0b20ee360c08b"
+      ],
+      [
+        "project",
+        "5af6feb62d716a340854b8518db6028cf8bc3154cd289c90b7c09a4e524cb098"
+      ]
+    ],
+    "path": "references/record/release-ExcludeSelfDynamicShadow-1.txt",
+    "original": "docs/rendering/ExcludeSelfDynamicShadow/architecture.md",
+    "title": "ExcludeSelfDynamicShadow：架构与实现契约",
+    "sha256": "5af6feb62d716a340854b8518db6028cf8bc3154cd289c90b7c09a4e524cb098",
+    "offset": 8646,
+    "length": 34044
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "bd2c4981171f7e27f0131a8a8ed8caebd943a2911c1c43536d25c2fd2a177067"
+      ],
+      [
+        "workspace",
+        "db786c11c4efc0e128766a99727eabd527d03e0fe2291359f28b23ea2d349fc2"
+      ],
+      [
+        "project",
+        "bd2c4981171f7e27f0131a8a8ed8caebd943a2911c1c43536d25c2fd2a177067"
+      ]
+    ],
+    "path": "references/record/release-ExcludeSelfDynamicShadow-1.txt",
+    "original": "docs/rendering/ExcludeSelfDynamicShadow/development-lessons.md",
+    "title": "开发经验、失败原因与排障方法",
+    "sha256": "bd2c4981171f7e27f0131a8a8ed8caebd943a2911c1c43536d25c2fd2a177067",
+    "offset": 42767,
+    "length": 13863
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "013704826f508259ebea363d9d00eb43943046bc85e258575069a195a8613403"
+      ],
+      [
+        "workspace",
+        "9ab4aef3454e75ae25fb97ca2bd0634f43cf3adc4cccbf860f47929ee9938490"
+      ]
+    ],
+    "path": "references/record/release-ExcludeSelfDynamicShadow-1.txt",
+    "original": "docs/rendering/ExcludeSelfDynamicShadow/explanation.md",
+    "title": "如何解释这个特性是怎样开发的",
+    "sha256": "013704826f508259ebea363d9d00eb43943046bc85e258575069a195a8613403",
+    "offset": 56699,
+    "length": 8924
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "2d43d06efabb76a861bd49cd82fc972917da073af296f2dbca894f5fb934d7c1"
+      ],
+      [
+        "workspace",
+        "45ab533cc25a29b59cf763b4183adaefdd78d220889fe0c0ec00e2a2c998901a"
+      ],
+      [
+        "project",
+        "2d43d06efabb76a861bd49cd82fc972917da073af296f2dbca894f5fb934d7c1"
+      ]
+    ],
+    "path": "references/record/release-ExcludeSelfDynamicShadow-1.txt",
+    "original": "docs/rendering/ExcludeSelfDynamicShadow/material-and-identity-contract.md",
+    "title": "材质接口、自动归属与数据契约",
+    "sha256": "2d43d06efabb76a861bd49cd82fc972917da073af296f2dbca894f5fb934d7c1",
+    "offset": 65711,
+    "length": 25841
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "38d501d7d3bf597d7bd468e70cdb61a134bfaefa554527fb4828a71763fe474b"
+      ],
+      [
+        "workspace",
+        "a27df441376fffeb655c2c6fd50ac1ce70ba3a4babdac8c76d3cc129a2ba19c5"
+      ]
+    ],
+    "path": "references/record/release-ExcludeSelfDynamicShadow-1.txt",
+    "original": "docs/rendering/ExcludeSelfDynamicShadow/migration-and-standards.md",
+    "title": "迁移手册与开发标准",
+    "sha256": "38d501d7d3bf597d7bd468e70cdb61a134bfaefa554527fb4828a71763fe474b",
+    "offset": 91633,
+    "length": 21091
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "bea5afb285504b04b961b775b1230f8b091e1ddd177fd2944b6b30f570a1a76d"
+      ],
+      [
+        "workspace",
+        "bea5afb285504b04b961b775b1230f8b091e1ddd177fd2944b6b30f570a1a76d"
+      ]
+    ],
+    "path": "references/record/release-ExcludeSelfDynamicShadow-2.txt",
+    "original": "docs/rendering/ExcludeSelfDynamicShadow/native-hair-shadow-configuration.md",
+    "title": "原生 Toon 头发轮廓影",
+    "sha256": "bea5afb285504b04b961b775b1230f8b091e1ddd177fd2944b6b30f570a1a76d",
+    "offset": 89,
+    "length": 10687
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "ec1e96fe0776de626f75f222a0ffa80b81144e3e7f5286948aac1b25c0f425a3"
+      ],
+      [
+        "workspace",
+        "ec1e96fe0776de626f75f222a0ffa80b81144e3e7f5286948aac1b25c0f425a3"
+      ]
+    ],
+    "path": "references/record/release-ToonHair-1.txt",
+    "original": "docs/rendering/ToonHair/README.md",
+    "title": "ToonHair 方案 A：源码与迁移证据",
+    "sha256": "ec1e96fe0776de626f75f222a0ffa80b81144e3e7f5286948aac1b25c0f425a3",
+    "offset": 47,
+    "length": 1160
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "7c6d047a753fbe3f15e6217f28a1d366f016adf5f258455c0f789b2fd3cace4f"
+      ],
+      [
+        "workspace",
+        "7c6d047a753fbe3f15e6217f28a1d366f016adf5f258455c0f789b2fd3cace4f"
+      ]
+    ],
+    "path": "references/record/release-ToonHair-1.txt",
+    "original": "docs/rendering/ToonHair/evidence-boundary.md",
+    "title": "ToonHair私有证据边界",
+    "sha256": "7c6d047a753fbe3f15e6217f28a1d366f016adf5f258455c0f789b2fd3cace4f",
+    "offset": 1266,
+    "length": 572
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "48e94e93660762ed1d2e9f672104d9523bf1e67612c08b190c15c7ade6589cb8"
+      ],
+      [
+        "workspace",
+        "48e94e93660762ed1d2e9f672104d9523bf1e67612c08b190c15c7ade6589cb8"
+      ]
+    ],
+    "path": "references/record/release-ToonHair-1.txt",
+    "original": "docs/rendering/ToonHair/source-map.md",
+    "title": "ToonHair源码导航：公开知识版",
+    "sha256": "48e94e93660762ed1d2e9f672104d9523bf1e67612c08b190c15c7ade6589cb8",
+    "offset": 1890,
+    "length": 16561
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "b16fc856897673bb783326fe29f722d16adf84c9610ca6d6f5460e5186928862"
+      ],
+      [
+        "workspace",
+        "b16fc856897673bb783326fe29f722d16adf84c9610ca6d6f5460e5186928862"
+      ]
+    ],
+    "path": "references/record/release-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/01-principles.md",
+    "title": "设计原理、职责和长期不变量",
+    "sha256": "b16fc856897673bb783326fe29f722d16adf84c9610ca6d6f5460e5186928862",
+    "offset": 59,
+    "length": 6305
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "320502889092d2b1f5415f269d38b4bcbb61ab083cac71de22198058d41c2314"
+      ],
+      [
+        "workspace",
+        "320502889092d2b1f5415f269d38b4bcbb61ab083cac71de22198058d41c2314"
+      ]
+    ],
+    "path": "references/record/release-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/02-character-external-shadow.md",
+    "title": "组件、身份与外部动态阴影",
+    "sha256": "320502889092d2b1f5415f269d38b4bcbb61ab083cac71de22198058d41c2314",
+    "offset": 6439,
+    "length": 10856
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "43b433435544e622d98080fc3d054330e598d5580d3bb1e3faed9b2fec5b1f9c"
+      ],
+      [
+        "workspace",
+        "43b433435544e622d98080fc3d054330e598d5580d3bb1e3faed9b2fec5b1f9c"
+      ]
+    ],
+    "path": "references/record/release-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/03-main-light-consumers.md",
+    "title": "主光、独立相机补光和材质消费者",
+    "sha256": "43b433435544e622d98080fc3d054330e598d5580d3bb1e3faed9b2fec5b1f9c",
+    "offset": 17365,
+    "length": 11227
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "bb4c3ddc58578f515a3749dba78e54295b2224b35cb88fd4e6b8f1d9a2fe4b50"
+      ],
+      [
+        "workspace",
+        "bb4c3ddc58578f515a3749dba78e54295b2224b35cb88fd4e6b8f1d9a2fe4b50"
+      ]
+    ],
+    "path": "references/record/release-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/04-silhouette-pipeline.md",
+    "title": "相机轮廓算法与完整帧连接",
+    "sha256": "bb4c3ddc58578f515a3749dba78e54295b2224b35cb88fd4e6b8f1d9a2fe4b50",
+    "offset": 28661,
+    "length": 12043
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "0d0058da3bd6c66abea06eebbb6bde9a8ffb31c9c615d1d1fd927d60b4f19e59"
+      ],
+      [
+        "workspace",
+        "0d0058da3bd6c66abea06eebbb6bde9a8ffb31c9c615d1d1fd927d60b4f19e59"
+      ]
+    ],
+    "path": "references/record/release-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/05-migration-and-configuration.md",
+    "title": "配置、迁移、回退与验收",
+    "sha256": "0d0058da3bd6c66abea06eebbb6bde9a8ffb31c9c615d1d1fd927d60b4f19e59",
+    "offset": 40781,
+    "length": 15097
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "e1660e480a1f926771aa8683bafbdc71c10e6e48f0cab79cdb7b5a89cd9df841"
+      ],
+      [
+        "workspace",
+        "e1660e480a1f926771aa8683bafbdc71c10e6e48f0cab79cdb7b5a89cd9df841"
+      ]
+    ],
+    "path": "references/record/release-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/06-history-and-verification.md",
+    "title": "演进、失败原因、排障与证据等级",
+    "sha256": "e1660e480a1f926771aa8683bafbdc71c10e6e48f0cab79cdb7b5a89cd9df841",
+    "offset": 55952,
+    "length": 11586
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "7e56681b756ce61b9a3d97a376ce065f5109e0ee2286b7bfec12b2e27a953e3c"
+      ],
+      [
+        "workspace",
+        "7e56681b756ce61b9a3d97a376ce065f5109e0ee2286b7bfec12b2e27a953e3c"
+      ]
+    ],
+    "path": "references/record/release-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/README.md",
+    "title": "Toon Main Light / Toon Character：NPR 阴影完整迁移方案",
+    "sha256": "7e56681b756ce61b9a3d97a376ce065f5109e0ee2286b7bfec12b2e27a953e3c",
+    "offset": 67591,
+    "length": 5982
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "7268ea0f9673c7e8abd3b935e1f91b3a20aad06df0a69f0397ff59f90996a7f1"
+      ],
+      [
+        "workspace",
+        "7268ea0f9673c7e8abd3b935e1f91b3a20aad06df0a69f0397ff59f90996a7f1"
+      ]
+    ],
+    "path": "references/record/release-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/evidence-boundary.md",
+    "title": "NPR阴影证据说明",
+    "sha256": "7268ea0f9673c7e8abd3b935e1f91b3a20aad06df0a69f0397ff59f90996a7f1",
+    "offset": 73637,
+    "length": 610
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "1df01fde75ebce0a6ee55a3662da56db2aaf7c09363acff30b26bc989840af6b"
+      ],
+      [
+        "workspace",
+        "1df01fde75ebce0a6ee55a3662da56db2aaf7c09363acff30b26bc989840af6b"
+      ]
+    ],
+    "path": "references/record/release-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/source-map.md",
+    "title": "NPR源码地图：公开符号导航",
+    "sha256": "1df01fde75ebce0a6ee55a3662da56db2aaf7c09363acff30b26bc989840af6b",
+    "offset": 74304,
+    "length": 32079
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "590b36ad66b9d129bc15f369627becb6e3261e2729b681e1ee3027a09e5b7cda"
+      ],
+      [
+        "workspace",
+        "a2f6b0a2a425c574bac5729108ce26928b63a3f0b0e0220af77b7d3a503ce394"
+      ]
+    ],
+    "path": "references/record/release-docs-1.txt",
+    "original": "docs/weekly-maintenance.md",
+    "title": "每周经验维护与发布",
+    "sha256": "590b36ad66b9d129bc15f369627becb6e3261e2729b681e1ee3027a09e5b7cda",
+    "offset": 4629,
+    "length": 7003
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "81204183010dc0af607372b5b435ae55cc60abc9b6cdf15a78d340c2c344cfbd"
+      ],
+      [
+        "workspace",
+        "664949500e9d94e849475c55f280100e26dd5c4f37a981cf04e134ebf23788f5"
+      ]
+    ],
+    "path": "references/record/release-ta-rex-1.txt",
+    "original": "skills/ta-rex/SKILL.md",
+    "title": "TA-Rex",
+    "sha256": "81204183010dc0af607372b5b435ae55cc60abc9b6cdf15a78d340c2c344cfbd",
+    "offset": 36,
+    "length": 4691
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "54a2ffde473f5a9438e745faf671ce676b1e64b993db4949ebcdf7a57c7a888c"
+      ],
+      [
+        "workspace",
+        "54a2ffde473f5a9438e745faf671ce676b1e64b993db4949ebcdf7a57c7a888c"
+      ]
+    ],
+    "path": "references/record/release-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/coverage.md",
+    "title": "本轮覆盖、证据与待补采",
+    "sha256": "54a2ffde473f5a9438e745faf671ce676b1e64b993db4949ebcdf7a57c7a888c",
+    "offset": 4778,
+    "length": 6959
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "d464a5110eb73808f4a863297093f356517fc4b9d632ee957b63196dd2b03e6c"
+      ],
+      [
+        "workspace",
+        "30752be4087fbd369c28f2bab3b396449d4c5fdf7e33d3d84b64f6c47cf30218"
+      ],
+      [
+        "project",
+        "d464a5110eb73808f4a863297093f356517fc4b9d632ee957b63196dd2b03e6c"
+      ]
+    ],
+    "path": "references/record/release-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/development-standard.md",
+    "title": "开发与经验对齐规范",
+    "sha256": "d464a5110eb73808f4a863297093f356517fc4b9d632ee957b63196dd2b03e6c",
+    "offset": 11800,
+    "length": 6026
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "ae0ebf49d4850e0e2e9e837202a1f114162e793b928cfb4689fae7bcc0cb3ca6"
+      ],
+      [
+        "workspace",
+        "f3922fd6cb4324aefdedfe73e3900a1894c64beeeb18b2e4c41232d293875310"
+      ],
+      [
+        "project",
+        "ae0ebf49d4850e0e2e9e837202a1f114162e793b928cfb4689fae7bcc0cb3ca6"
+      ]
+    ],
+    "path": "references/record/release-experience-1.txt",
+    "original": "skills/ta-rex/references/experience/conversation-evidence.md",
+    "title": "历史会话中的设计、失败与验收经验",
+    "sha256": "ae0ebf49d4850e0e2e9e837202a1f114162e793b928cfb4689fae7bcc0cb3ca6",
+    "offset": 74,
+    "length": 31916
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "f7ec0d425f81762d7eb50bf57006bef38f685c91e2232833b1b83ea531d42f75"
+      ],
+      [
+        "workspace",
+        "85fc8ee91e80ee16b8f3465f1f433c81f7c4e9348a66e4a0120d4cb5b0f3944c"
+      ],
+      [
+        "project",
+        "f7ec0d425f81762d7eb50bf57006bef38f685c91e2232833b1b83ea531d42f75"
+      ]
+    ],
+    "path": "references/record/release-experience-1.txt",
+    "original": "skills/ta-rex/references/experience/core-character-material.md",
+    "title": "角色整体自阴影与材质参数显示：指定聊天深读",
+    "sha256": "f7ec0d425f81762d7eb50bf57006bef38f685c91e2232833b1b83ea531d42f75",
+    "offset": 32067,
+    "length": 12093
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "69116b1b2c45cea2b57cda3cc6769f88a3e08de17762b2599cdbb9d0e6d5b08e"
+      ],
+      [
+        "workspace",
+        "2bfdcd574faae080d6e61a8c784de5ab8c2b3624add12a653bc8e424d855e87b"
+      ],
+      [
+        "project",
+        "69116b1b2c45cea2b57cda3cc6769f88a3e08de17762b2599cdbb9d0e6d5b08e"
+      ]
+    ],
+    "path": "references/record/release-experience-1.txt",
+    "original": "skills/ta-rex/references/experience/core-plans-a.md",
+    "title": "核心在研方案 A：ToonEye、ToonHairCard 与 ToonSkin 高光",
+    "sha256": "69116b1b2c45cea2b57cda3cc6769f88a3e08de17762b2599cdbb9d0e6d5b08e",
+    "offset": 44226,
+    "length": 28856
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "37d00d20655d8c4fe9133280ceccadf1ee44c866438ec48596386a171b54a4a1"
+      ],
+      [
+        "workspace",
+        "fa02abc6317ec0d0a6c9183a4100026c7e9256534b0b4803a59fa94b5d693c62"
+      ],
+      [
+        "project",
+        "37d00d20655d8c4fe9133280ceccadf1ee44c866438ec48596386a171b54a4a1"
+      ]
+    ],
+    "path": "references/record/release-experience-1.txt",
+    "original": "skills/ta-rex/references/experience/core-plans-b.md",
+    "title": "指定核心方案与工程恢复经验：B 组完整可见对话复核",
+    "sha256": "37d00d20655d8c4fe9133280ceccadf1ee44c866438ec48596386a171b54a4a1",
+    "offset": 73148,
+    "length": 30724
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "d689ab8a61672467981280b0760ba87a6542829309fa754dd8d26c46d4d4c5af"
+      ],
+      [
+        "workspace",
+        "5185a0598f3da319b042cb1fcab212eb9735a12e1e75fc2ff4c383d956178ba6"
+      ],
+      [
+        "project",
+        "d689ab8a61672467981280b0760ba87a6542829309fa754dd8d26c46d4d4c5af"
+      ]
+    ],
+    "path": "references/record/release-experience-2.txt",
+    "original": "skills/ta-rex/references/experience/existing-agent-inventory.md",
+    "title": "TA-Rex 的既有 skills、agents 和工具调用清单",
+    "sha256": "d689ab8a61672467981280b0760ba87a6542829309fa754dd8d26c46d4d4c5af",
+    "offset": 77,
+    "length": 20820
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "364cf2f4c29abad05c986f7039d42cef3b17765f1b5a0c81351c56a40237a1f8"
+      ],
+      [
+        "workspace",
+        "28ea3ef511b187c5f28d722e15a4d863e20896c6d151121598cd55bd51abe5d3"
+      ],
+      [
+        "project",
+        "364cf2f4c29abad05c986f7039d42cef3b17765f1b5a0c81351c56a40237a1f8"
+      ]
+    ],
+    "path": "references/record/release-experience-1.txt",
+    "original": "skills/ta-rex/references/experience/git-sync-ledger.md",
+    "title": "本轮Git、工程文件改动与迁移基线",
+    "sha256": "364cf2f4c29abad05c986f7039d42cef3b17765f1b5a0c81351c56a40237a1f8",
+    "offset": 103941,
+    "length": 7171
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "741b5376bb8ad43a5b10c27fc0c3d9d950273a0e0c26919adce23b1ec0efb536"
+      ],
+      [
+        "workspace",
+        "a92091580915c804e0f70bb599d2307ae34939fcec3d7204afc193f77fd22115"
+      ]
+    ],
+    "path": "references/record/release-experience-interaction-history-1.txt",
+    "original": "skills/ta-rex/references/experience/interaction-history.md",
+    "title": "交互、网络、AI、动画与编辑器自研提交索引",
+    "sha256": "741b5376bb8ad43a5b10c27fc0c3d9d950273a0e0c26919adce23b1ec0efb536",
+    "offset": 72,
+    "length": 101652
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "bcd8c26fc0d08d85cf12aa0e202ff303cdf1209cad040fa8e3800617bda898ba"
+      ],
+      [
+        "workspace",
+        "df54351f81f20e369715eef9bd3fc62350ca4097910a3bbcf80396f281586241"
+      ],
+      [
+        "project",
+        "bcd8c26fc0d08d85cf12aa0e202ff303cdf1209cad040fa8e3800617bda898ba"
+      ]
+    ],
+    "path": "references/record/release-experience-interaction-network-editor-1.txt",
+    "original": "skills/ta-rex/references/experience/interaction-network-editor.md",
+    "title": "交互、网络、移动、AI 与编辑器协作开发经验",
+    "sha256": "7f3c13d10b47a2c31dd665367e56e877a93ccbc697e7c5e4d795966d2a6bb144",
+    "offset": 79,
+    "length": 69323
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "f9ae7f455701478897f80e78bbdc8ac78884bf1b3948aee585955419ee6c187b"
+      ],
+      [
+        "workspace",
+        "f9ae7f455701478897f80e78bbdc8ac78884bf1b3948aee585955419ee6c187b"
+      ]
+    ],
+    "path": "references/record/release-experience-1.txt",
+    "original": "skills/ta-rex/references/experience/npr-shadow-2026-11-17.md",
+    "title": "RENDER-NPR-SHADOW-001：主光与角色的完整 NPR 阴影方案",
+    "sha256": "f9ae7f455701478897f80e78bbdc8ac78884bf1b3948aee585955419ee6c187b",
+    "offset": 111187,
+    "length": 1747
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "aef3b92fdbeaa859490cf320cf31f8e2bce174dfc2368c99be7ef7f4a527a81c"
+      ],
+      [
+        "workspace",
+        "83be44ae0e07a191aa5a9c6aa85f34ffae4577ffb88895caad7d96f58d463465"
+      ]
+    ],
+    "path": "references/record/release-experience-2.txt",
+    "original": "skills/ta-rex/references/experience/project-experience-overview.md",
+    "title": "全项目经验总览与核心方案续作",
+    "sha256": "aef3b92fdbeaa859490cf320cf31f8e2bce174dfc2368c99be7ef7f4a527a81c",
+    "offset": 20978,
+    "length": 15700
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "648b143d9580e9902d727adc8f140331413c0d76b2522928e8ccd250f1605207"
+      ],
+      [
+        "workspace",
+        "c52898cbd91de4bd128fefbc6635cd23f3738d7c9de5954b73055934af1ea79b"
+      ],
+      [
+        "project",
+        "c52898cbd91de4bd128fefbc6635cd23f3738d7c9de5954b73055934af1ea79b"
+      ]
+    ],
+    "path": "references/record/release-experience-2.txt",
+    "original": "skills/ta-rex/references/experience/project-practices.md",
+    "title": "项目架构、脚本协作、验证与工具维护经验",
+    "sha256": "648b143d9580e9902d727adc8f140331413c0d76b2522928e8ccd250f1605207",
+    "offset": 36749,
+    "length": 53119
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "eee9904b4e40ff2fd6a785cad1327734bfb551d9db6ffcf28a0710720831697b"
+      ],
+      [
+        "workspace",
+        "5114217c306f1b586bdafb1dec19796e3efebd61a0dfb391e608128578bb762b"
+      ],
+      [
+        "project",
+        "eee9904b4e40ff2fd6a785cad1327734bfb551d9db6ffcf28a0710720831697b"
+      ]
+    ],
+    "path": "references/record/release-experience-1.txt",
+    "original": "skills/ta-rex/references/experience/recovery-2026-11-13.md",
+    "title": "误删恢复与独立发行（2026-11-13）",
+    "sha256": "eee9904b4e40ff2fd6a785cad1327734bfb551d9db6ffcf28a0710720831697b",
+    "offset": 113007,
+    "length": 4306
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "6acf35512a213911031dd4cb13eec2658a8bfd9e6074d726dda2f1b40c6adf77"
+      ],
+      [
+        "workspace",
+        "9f6c6dfff64324743444dd9ea1928d38dc2c8d7688fdb37dda3693ae329e31f3"
+      ],
+      [
+        "project",
+        "6acf35512a213911031dd4cb13eec2658a8bfd9e6074d726dda2f1b40c6adf77"
+      ]
+    ],
+    "path": "references/record/release-experience-rendering-history-1.txt",
+    "original": "skills/ta-rex/references/experience/rendering-history.md",
+    "title": "TA-Rex 渲染历史与源码索引",
+    "sha256": "6acf35512a213911031dd4cb13eec2658a8bfd9e6074d726dda2f1b40c6adf77",
+    "offset": 70,
+    "length": 76189
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "61ea9ea3dedaffdb01e0dffbb819d990ad02558b9cac431ec98d2af63b6facf4"
+      ],
+      [
+        "workspace",
+        "464f0701b8cdb5b5bba8dc987999faa65877a35179a76c71b246399771645add"
+      ]
+    ],
+    "path": "references/record/release-experience-3.txt",
+    "original": "skills/ta-rex/references/experience/rendering.md",
+    "title": "TA-Rex 渲染开发经验库",
+    "sha256": "075c1d569f51407e919fe8070eb18d1d59184c50b5d96515459785d8a4a52b6c",
+    "offset": 62,
+    "length": 39264
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "081d4d1fee4ecca7b40fe359e67b1897d042bebcd464ac2d0f2e9385a28e92cd"
+      ],
+      [
+        "workspace",
+        "111dfad87af277043a64bc8ab7383ed6102636be69915e9cdb4b61c160783be5"
+      ]
+    ],
+    "path": "references/record/release-experience-3.txt",
+    "original": "skills/ta-rex/references/experience/tooling-plugins-debug.md",
+    "title": "工具、调试、构建与插件开发经验",
+    "sha256": "081d4d1fee4ecca7b40fe359e67b1897d042bebcd464ac2d0f2e9385a28e92cd",
+    "offset": 39401,
+    "length": 32828
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "9653a4480a65b5f2e3d7dcbdc56e299ff40a7d4d56b826683885275778a05ef3"
+      ],
+      [
+        "workspace",
+        "9653a4480a65b5f2e3d7dcbdc56e299ff40a7d4d56b826683885275778a05ef3"
+      ],
+      [
+        "project",
+        "9653a4480a65b5f2e3d7dcbdc56e299ff40a7d4d56b826683885275778a05ef3"
+      ]
+    ],
+    "path": "references/record/release-experience-1.txt",
+    "original": "skills/ta-rex/references/experience/toon-npr-pbr-2026-11-17.md",
+    "title": "2026-11-17 整个 Toon NPR/PBR 混合角色开发经验",
+    "sha256": "9653a4480a65b5f2e3d7dcbdc56e299ff40a7d4d56b826683885275778a05ef3",
+    "offset": 117390,
+    "length": 1695
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "0a56a94090b9a71f56762683cad3d24703ce4f47981ed0fe578493242f6bd608"
+      ],
+      [
+        "workspace",
+        "65c51a30cf611c75b53c4536691453a5179cac559949d7af7024a3e7985e8930"
+      ],
+      [
+        "project",
+        "0a56a94090b9a71f56762683cad3d24703ce4f47981ed0fe578493242f6bd608"
+      ]
+    ],
+    "path": "references/record/release-experience-3.txt",
+    "original": "skills/ta-rex/references/experience/workspace-history-early.md",
+    "title": "早期工作区全对话经验补审（30 线程）",
+    "sha256": "22785b36b24f03af0fb5c79197f5f79aa46776eb523bd37c4b662168d26686a8",
+    "offset": 72306,
+    "length": 33514
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "dad01e8814ee00ea57a1a9755dbdbdaf48da8f34e4316430e682689322cc798c"
+      ],
+      [
+        "workspace",
+        "348c101115fa00f21370171baedf3462d5d3cf580682bb4d49237ff303ffe83d"
+      ]
+    ],
+    "path": "references/record/release-experience-4.txt",
+    "original": "skills/ta-rex/references/experience/workspace-history-eye-tools.md",
+    "title": "工作区完整对话补审 A：手绘眼睛、材质编辑器与插件构建",
+    "sha256": "dad01e8814ee00ea57a1a9755dbdbdaf48da8f34e4316430e682689322cc798c",
+    "offset": 80,
+    "length": 47553
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "bf99f1412d80d5695e56101c4fa8ee554a142f55cd7ef8a67da644a2c3b321a8"
+      ],
+      [
+        "workspace",
+        "14bf77b8ee5b8ea4f723893b3b6fa617128b023a0471f7564f1138714a3349dc"
+      ],
+      [
+        "project",
+        "14bf77b8ee5b8ea4f723893b3b6fa617128b023a0471f7564f1138714a3349dc"
+      ]
+    ],
+    "path": "references/record/release-experience-4.txt",
+    "original": "skills/ta-rex/references/experience/workspace-history-late.md",
+    "title": "工作区晚期会话：跨线程经验、方案演进与反例",
+    "sha256": "bf99f1412d80d5695e56101c4fa8ee554a142f55cd7ef8a67da644a2c3b321a8",
+    "offset": 47709,
+    "length": 43256
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "b3bc4c37965df39ac5b5ba924616f02ae22739cb496ce422c8c4de2674aa1289"
+      ],
+      [
+        "workspace",
+        "febcddffc1802937088771a8122354d4f4eefbd7ae919c604b3f360c44751eb1"
+      ]
+    ],
+    "path": "references/record/release-history-1.txt",
+    "original": "skills/ta-rex/references/history/report-2026-10-29.md",
+    "title": "2026-10-29 全工作区经验同步报告",
+    "sha256": "b3bc4c37965df39ac5b5ba924616f02ae22739cb496ce422c8c4de2674aa1289",
+    "offset": 67,
+    "length": 42241
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "a8f60c167d0bc6e37f2406178dfd5c8cb3b2ec54cb5bdd4d14816cca093662f5"
+      ],
+      [
+        "workspace",
+        "6ad4f23cb94c68e3e618aaa1896c5883a8e3ac95167c3786e9735f23f0e5cfa4"
+      ]
+    ],
+    "path": "references/record/release-history-semantic-coverage-2026-10-29-1.txt",
+    "original": "skills/ta-rex/references/history/semantic-coverage-2026-10-29.json",
+    "title": "semantic-coverage-2026-10-29",
+    "sha256": "a8f60c167d0bc6e37f2406178dfd5c8cb3b2ec54cb5bdd4d14816cca093662f5",
+    "offset": 80,
+    "length": 73978
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "15d9d68fd3f1d039f0a11db18476493105f2f8b600ab17c9ba7034c356b51e58"
+      ],
+      [
+        "workspace",
+        "c6c1b22ced31ce5081a4bab36149fbcf402d59072be847d662fd67addfdc0266"
+      ]
+    ],
+    "path": "references/record/release-history-snapshot-2026-10-29-1.txt",
+    "original": "skills/ta-rex/references/history/snapshot-2026-10-29.json",
+    "title": "snapshot-2026-10-29",
+    "sha256": "15d9d68fd3f1d039f0a11db18476493105f2f8b600ab17c9ba7034c356b51e58",
+    "offset": 71,
+    "length": 87977
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "c96c773866a85eb66da95b37bdbdaa335c9c2d3376e31ff201e6fae7851ff1f0"
+      ]
+    ],
+    "path": "references/record/release-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/index.md",
+    "title": "TA-Rex 经验库",
+    "sha256": "c96c773866a85eb66da95b37bdbdaa335c9c2d3376e31ff201e6fae7851ff1f0",
+    "offset": 17874,
+    "length": 5254
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "4ef11f8abcdf639615dd10be537bcca3efd9738cfd4fd9f8359feaa3ca0233c6"
+      ],
+      [
+        "workspace",
+        "8e40b496d08d566f331cc99750be6fe32f154a75057df12d29a71508d1c3174d"
+      ]
+    ],
+    "path": "references/record/release-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/portability.md",
+    "title": "公开知识版迁移、恢复与升级",
+    "sha256": "4ef11f8abcdf639615dd10be537bcca3efd9738cfd4fd9f8359feaa3ca0233c6",
+    "offset": 23182,
+    "length": 1674
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "390833af62649b5ffafcc6a70b1219d2cafbf00d51aba8ce394563d3389a7257"
+      ],
+      [
+        "workspace",
+        "d5403d0df7ecf81942e99e1fe4e373a4a53e49a1ad9e0495eb093921af0aed8f"
+      ],
+      [
+        "project",
+        "390833af62649b5ffafcc6a70b1219d2cafbf00d51aba8ce394563d3389a7257"
+      ]
+    ],
+    "path": "references/record/release-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/record-template.md",
+    "title": "经验记录模板与证据约定",
+    "sha256": "390833af62649b5ffafcc6a70b1219d2cafbf00d51aba8ce394563d3389a7257",
+    "offset": 24914,
+    "length": 2201
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "8c12aa68064fa88f7f12e7b875e1fd78bca2bdff9ab08efcf739b9ba011e30f4"
+      ],
+      [
+        "workspace",
+        "8c12aa68064fa88f7f12e7b875e1fd78bca2bdff9ab08efcf739b9ba011e30f4"
+      ]
+    ],
+    "path": "references/record/release-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/routing.md",
+    "title": "TA-Rex 调度表",
+    "sha256": "8c12aa68064fa88f7f12e7b875e1fd78bca2bdff9ab08efcf739b9ba011e30f4",
+    "offset": 27165,
+    "length": 4114
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "263533ae1d20e3a593e86bdbde323b8bebdc7816da80189ae8f7435fcbe59fe1"
+      ],
+      [
+        "workspace",
+        "a8db01c698dab0c33afaab63d4961ee1c5d620112977913fef081c58ce3a2ce3"
+      ]
+    ],
+    "path": "references/record/release-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/synchronization.md",
+    "title": "公开版执行入口说明",
+    "sha256": "263533ae1d20e3a593e86bdbde323b8bebdc7816da80189ae8f7435fcbe59fe1",
+    "offset": 31337,
+    "length": 5875
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "1d0f7facf729376fe37f31a84d72c17bd57c81f3827ad9e0154abb233359db81"
+      ],
+      [
+        "workspace",
+        "1d0f7facf729376fe37f31a84d72c17bd57c81f3827ad9e0154abb233359db81"
+      ]
+    ],
+    "path": "references/record/release-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/validation.md",
+    "title": "本轮知识与分发验证",
+    "sha256": "1d0f7facf729376fe37f31a84d72c17bd57c81f3827ad9e0154abb233359db81",
+    "offset": 37265,
+    "length": 10311
+  },
+  {
+    "sources": [
+      [
+        "workspace",
+        "26ec9814a335fdbd713b60accc735e07ba4356e0ed9751d3a701bd92976b3b77"
+      ]
+    ],
+    "path": "references/record/workspace-CHANGELOG-1.txt",
+    "original": "CHANGELOG.md",
+    "title": "Changelog",
+    "sha256": "75ffcd7183099d9ca5390147db8404315a906099861a32f9668da0d678155907",
+    "offset": 26,
+    "length": 5631
+  },
+  {
+    "sources": [
+      [
+        "workspace",
+        "1df04872d2d812b058f5ed86eee71117b924a5e5fd02885d78a6044338e01e2c"
+      ]
+    ],
+    "path": "references/record/workspace-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/index.md",
+    "title": "TA-Rex 经验库",
+    "sha256": "1df04872d2d812b058f5ed86eee71117b924a5e5fd02885d78a6044338e01e2c",
+    "offset": 47,
+    "length": 5478
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "116cddf4624dc344d5fdbb9d2fbbf652c233966a42313a71eea43ce2ba2a63c8"
+      ]
+    ],
+    "path": "references/record/project-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/coverage.md",
+    "title": "本轮覆盖、证据与待补采",
+    "sha256": "f64d659a8450f522007399dd57d449f422af369ddd57708d7547ca01ac0af4e9",
+    "offset": 50,
+    "length": 9052
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "4ddf0b092bcad5c67eee7a09308e8ce0cce46720ab61c67a95f02a8472e986de"
+      ]
+    ],
+    "path": "references/record/project-experience-interaction-history-1.txt",
+    "original": "skills/ta-rex/references/experience/interaction-history.md",
+    "title": "交互、网络、AI、动画与编辑器自研提交索引",
+    "sha256": "fa29f534db419a5e467e4c373ff3ae0eefa70d5b34af8e72aab30021e6c185d6",
+    "offset": 72,
+    "length": 101653
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "c5e4d2e04cea367f11129c09331847f51b213e444f9b7af97a8d1b0ff0117558"
+      ]
+    ],
+    "path": "references/record/project-experience-1.txt",
+    "original": "skills/ta-rex/references/experience/npr-shadow-2026-11-17.md",
+    "title": "RENDER-NPR-SHADOW-001：主光与角色的完整 NPR 阴影方案",
+    "sha256": "79fa88e5ef746239ffdeb723257121550657087d9c5f59a0c006df090a260689",
+    "offset": 74,
+    "length": 1765
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "c8adf8fcd21aa1b7b830faee3d525282c4e59240dd41c723ae0a74f2a359654b"
+      ]
+    ],
+    "path": "references/record/project-experience-1.txt",
+    "original": "skills/ta-rex/references/experience/project-experience-overview.md",
+    "title": "全项目经验总览与核心方案续作",
+    "sha256": "c8adf8fcd21aa1b7b830faee3d525282c4e59240dd41c723ae0a74f2a359654b",
+    "offset": 1920,
+    "length": 15642
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "4a21eb8f2c2dcd2014178df716569294d68983fd69264da1fbafe89a6f9f25ec"
+      ]
+    ],
+    "path": "references/record/project-experience-1.txt",
+    "original": "skills/ta-rex/references/experience/rendering.md",
+    "title": "TA-Rex 渲染开发经验库",
+    "sha256": "bbc019cd1b622761bcc7368c73a389fa3dfeec74dea52093a52d016e2892719f",
+    "offset": 17625,
+    "length": 41280
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "00f13c2f3aa5e914281536fe365a69a8d0bcb1dcae5b94467c958a49f307c79e"
+      ]
+    ],
+    "path": "references/record/project-experience-1.txt",
+    "original": "skills/ta-rex/references/experience/tooling-plugins-debug.md",
+    "title": "工具、调试、构建与插件开发经验",
+    "sha256": "9a8bcbe7627cdd0bab768bbccdc4635d56be4a4b80508be4208b93463cfac013",
+    "offset": 58980,
+    "length": 41111
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "1b2efd8f5945beeafafbf224490d2e3d994b73a536d8c91f620ed031eef03bb0"
+      ]
+    ],
+    "path": "references/record/project-experience-2.txt",
+    "original": "skills/ta-rex/references/experience/workspace-history-eye-tools.md",
+    "title": "工作区完整对话补审 A：手绘眼睛、材质编辑器与插件构建",
+    "sha256": "1b2efd8f5945beeafafbf224490d2e3d994b73a536d8c91f620ed031eef03bb0",
+    "offset": 80,
+    "length": 47554
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "b3fc5605d99193c34e879dd506f307a6412416d96e564dcb95d72b3ec42962bf"
+      ]
+    ],
+    "path": "references/record/project-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/index.md",
+    "title": "TA-Rex 经验库",
+    "sha256": "d332364daa2f04d0e2d46cd6d439c39b98452101ef5837825257bd370841e855",
+    "offset": 9150,
+    "length": 7634
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "2613225cfcb046c2e43f75a797911a1cecafe348ced13f3e4a376d9b1bc14e81"
+      ]
+    ],
+    "path": "references/record/project-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/portability.md",
+    "title": "迁移、安装与打包",
+    "sha256": "a70f6683f6b7bb12ee826744776b2ce89182ff8c493bdbf56776d6a4f63bb7b9",
+    "offset": 16838,
+    "length": 9358
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "f732acfbfb88e4029ad08fe44bb77134fc27b318db45653a83b9feb03583d3ba"
+      ]
+    ],
+    "path": "references/record/project-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/routing.md",
+    "title": "TA-Rex 调度表",
+    "sha256": "3c9489b416aa9fd961a348d872499bdf318c4ea476228c2e0ad58146ef56ecfe",
+    "offset": 26246,
+    "length": 3855
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "febcddffc1802937088771a8122354d4f4eefbd7ae919c604b3f360c44751eb1"
+      ]
+    ],
+    "path": "references/record/project-sync-1.txt",
+    "original": "skills/ta-rex/references/sync/report-2026-10-29.md",
+    "title": "2026-10-29 全工作区经验同步报告",
+    "sha256": "b3bc4c37965df39ac5b5ba924616f02ae22739cb496ce422c8c4de2674aa1289",
+    "offset": 64,
+    "length": 42241
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "ccb1e65fff42b8e30a5f3e8a3094b73d6ebbc64984bc6678c5aebccac7654f5d"
+      ]
+    ],
+    "path": "references/record/project-sync-1.txt",
+    "original": "skills/ta-rex/references/sync/report-2026-11-17-tooneye.md",
+    "title": "2026-11-17 ToonEye 方案 A 整理与覆盖报告",
+    "sha256": "ccb1e65fff42b8e30a5f3e8a3094b73d6ebbc64984bc6678c5aebccac7654f5d",
+    "offset": 42378,
+    "length": 4079
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "9b8d21739531a7cf2eee7245a55f3ef3184e84f932168daaa5d495b769d15534"
+      ]
+    ],
+    "path": "references/record/project-sync-1.txt",
+    "original": "skills/ta-rex/references/sync/report-2026-11-17-toonhair.md",
+    "title": "2026-11-17 ToonHair 方案 A：详细归档与旧插件退役",
+    "sha256": "f793f0bd0ee6d4ea0c9215d0a750876f836b5bbdf133ab6a315497b95c7e5bce",
+    "offset": 46531,
+    "length": 5587
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "80de3e5668392558cc27e80c21dcd915cf84836e56d18edfc55f4b91856b5ba3"
+      ]
+    ],
+    "path": "references/record/project-sync-1.txt",
+    "original": "skills/ta-rex/references/sync/report-2026-11-17-toonskin.md",
+    "title": "2026-11-17 ToonSkin 方案 A 整理与覆盖报告",
+    "sha256": "80de3e5668392558cc27e80c21dcd915cf84836e56d18edfc55f4b91856b5ba3",
+    "offset": 52192,
+    "length": 4581
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "9fd64d5b63eda5f50a8fd41d25448f1ecc1f49fb8add23bbf95abef46d58f275"
+      ]
+    ],
+    "path": "references/record/project-sync-1.txt",
+    "original": "skills/ta-rex/references/sync/report-2026-11-18-hair-env.md",
+    "title": "2026-11-18：ToonHairCard背光环境响应提交与经验整理",
+    "sha256": "9fd64d5b63eda5f50a8fd41d25448f1ecc1f49fb8add23bbf95abef46d58f275",
+    "offset": 56847,
+    "length": 2473
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "4fd64a390767ffb536065602f5c2936de81cec986fc3627553bca2bbdfeaf430"
+      ]
+    ],
+    "path": "references/record/project-sync-1.txt",
+    "original": "skills/ta-rex/references/sync/report-2026-12-11-toonskin-multilight.md",
+    "title": "2026-12-11 ToonSkin 多光源试验同步记录",
+    "sha256": "475a81c708bdd9610887f4c5519933c00e57bf5675d46ff4ffd2b5ffbdc7ffc5",
+    "offset": 59405,
+    "length": 1570
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "6ad4f23cb94c68e3e618aaa1896c5883a8e3ac95167c3786e9735f23f0e5cfa4"
+      ]
+    ],
+    "path": "references/record/project-sync-semantic-coverage-2026-10-29-1.txt",
+    "original": "skills/ta-rex/references/sync/semantic-coverage-2026-10-29.json",
+    "title": "semantic-coverage-2026-10-29",
+    "sha256": "a8f60c167d0bc6e37f2406178dfd5c8cb3b2ec54cb5bdd4d14816cca093662f5",
+    "offset": 77,
+    "length": 73978
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "c6c1b22ced31ce5081a4bab36149fbcf402d59072be847d662fd67addfdc0266"
+      ]
+    ],
+    "path": "references/record/project-sync-snapshot-2026-10-29-1.txt",
+    "original": "skills/ta-rex/references/sync/snapshot-2026-10-29.json",
+    "title": "snapshot-2026-10-29",
+    "sha256": "15d9d68fd3f1d039f0a11db18476493105f2f8b600ab17c9ba7034c356b51e58",
+    "offset": 68,
+    "length": 87977
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "3c80893558b5ac0e9b6dc6820d92d882cbd831182307f920d045b1637bf3f1ca"
+      ]
+    ],
+    "path": "references/record/project-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/synchronization.md",
+    "title": "全工作区经验同步",
+    "sha256": "3c80893558b5ac0e9b6dc6820d92d882cbd831182307f920d045b1637bf3f1ca",
+    "offset": 30159,
+    "length": 5181
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "367550149759689525090673a3b3473cefa1f5a4383bd2d71837ec09b9b61aef"
+      ]
+    ],
+    "path": "references/record/project-ta-rex-1.txt",
+    "original": "skills/ta-rex/references/validation.md",
+    "title": "本轮知识与分发验证",
+    "sha256": "8835ea400d250998fcba3eae19cd583cbfbac9c1c707225a4081b1bd4212ddd5",
+    "offset": 35393,
+    "length": 10277
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "3766537681ad127bcc87e15fd213f9c2d045b36a82d10876d011cd0a8c5ec6ba"
+      ]
+    ],
+    "path": "references/record/project-ta-rex-1.txt",
+    "original": "skills/ta-rex/SKILL.md",
+    "title": "TA-Rex",
+    "sha256": "3766537681ad127bcc87e15fd213f9c2d045b36a82d10876d011cd0a8c5ec6ba",
+    "offset": 45707,
+    "length": 4493
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "9cb2f57cc6778e93754bc302bdd4e2ca4678b01fd40ea9af8e776314e89b7a63"
+      ]
+    ],
+    "path": "references/record/project-ExcludeSelfDynamicShadow-1.txt",
+    "original": "docs/rendering/ExcludeSelfDynamicShadow/dsh-configuration-and-review.md",
+    "title": "DSH 当前配置与优化复核",
+    "sha256": "b44040016c31ee301bb7e90e12ba3dd179acc19d5356f27f7d197f4185c7aeb7",
+    "offset": 85,
+    "length": 16436
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "ae84ad107bf360fd454dd9cdfc7890e0832e2a12c327781ac294d4b721d30738"
+      ]
+    ],
+    "path": "references/record/project-evidence-1.txt",
+    "original": "docs/rendering/ExcludeSelfDynamicShadow/evidence/README.md",
+    "title": "证据、源码快照与完整性说明",
+    "sha256": "e424408ad766b14433d40680d0787f4de8dbdee78023d04b0454df908a3b43f5",
+    "offset": 72,
+    "length": 7642
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "1f98413f426967f3e7bfef991d23285f5107a89cf96fec7d07de5f64bc5e429f"
+      ]
+    ],
+    "path": "references/record/project-ExcludeSelfDynamicShadow-1.txt",
+    "original": "docs/rendering/ExcludeSelfDynamicShadow/explanation.md",
+    "title": "如何解释这个特性是怎样开发的",
+    "sha256": "1f98413f426967f3e7bfef991d23285f5107a89cf96fec7d07de5f64bc5e429f",
+    "offset": 16590,
+    "length": 8866
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "f5f82c24593a62c44f7e912de4b327271671b870baf6f2f45d7862103a83884c"
+      ]
+    ],
+    "path": "references/record/project-ExcludeSelfDynamicShadow-1.txt",
+    "original": "docs/rendering/ExcludeSelfDynamicShadow/migration-and-standards.md",
+    "title": "迁移手册与开发标准",
+    "sha256": "f5f82c24593a62c44f7e912de4b327271671b870baf6f2f45d7862103a83884c",
+    "offset": 25537,
+    "length": 21033
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "91601cb23bdc5503bcee539b9b71798e539e56b3805780949626da3c4a0a6ea9"
+      ]
+    ],
+    "path": "references/record/project-ExcludeSelfDynamicShadow-1.txt",
+    "original": "docs/rendering/ExcludeSelfDynamicShadow/native-hair-shadow-configuration.md",
+    "title": "原生 Toon 头发轮廓影",
+    "sha256": "0b39670daf199e4f31c4aa49cdd2e838b2b783aa8348c5d6833147b306649b02",
+    "offset": 46660,
+    "length": 11335
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "39be4c9e3727cd59a8813c14d8b03318c6ffb869a3cf6a5bcbb869d71aa4ab25"
+      ]
+    ],
+    "path": "references/record/project-ExcludeSelfDynamicShadow-1.txt",
+    "original": "docs/rendering/ExcludeSelfDynamicShadow/README.md",
+    "title": "ExcludeSelfDynamicShadow：设计、实现与迁移档案",
+    "sha256": "ea227122e07d8ca5421006e57738552e5ba75d88fc6a1eb3cc83f88a2cbde03c",
+    "offset": 58059,
+    "length": 9387
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "913d5497dde7f9fccd36d0d70d357646579a8c9dc13af742ada2a085155214cb"
+      ]
+    ],
+    "path": "references/record/project-ExcludeSelfDynamicShadow-1.txt",
+    "original": "docs/rendering/ExcludeSelfDynamicShadow/screen-space-hair-shadow-design.md",
+    "title": "NPR 屏幕轮廓发影：管线整理与待讨论细节",
+    "sha256": "27f569ad6211def3c8c9577f5058c587d821a420270744c1336cb71e68b5d1b0",
+    "offset": 67535,
+    "length": 17422
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "d0f58d8b8468256c81f9890a26537dd1fce328766a4d049334dd2b1f81e7545e"
+      ]
+    ],
+    "path": "references/record/project-2026-11-18-asset-slot-defaults-1.txt",
+    "original": "docs/rendering/ToonHair/evidence/2026-11-18-asset-slot-defaults/README.md",
+    "title": "资产槽默认角色与组件自动覆盖：2026-11-18证据",
+    "sha256": "d0f58d8b8468256c81f9890a26537dd1fce328766a4d049334dd2b1f81e7545e",
+    "offset": 87,
+    "length": 1899
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "2f9670d949c64ef1924f03ea3eb7564cc6a8cb280ad37e35751384ac0abb8351"
+      ]
+    ],
+    "path": "references/record/project-2026-11-18-env-response-1.txt",
+    "original": "docs/rendering/ToonHair/evidence/2026-11-18-env-response/README.md",
+    "title": "ToonHairCard 环境响应：2026-11-18 提交增量",
+    "sha256": "2f9670d949c64ef1924f03ea3eb7564cc6a8cb280ad37e35751384ac0abb8351",
+    "offset": 80,
+    "length": 1885
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "7e5c9e9cfc67853e23d24ad3a91a3dae83ff0cce9243c536e59844a8bc572808"
+      ]
+    ],
+    "path": "references/record/project-2026-11-18-material-slot-roles-1.txt",
+    "original": "docs/rendering/ToonHair/evidence/2026-11-18-material-slot-roles/README.md",
+    "title": "同SkeletalMesh材质槽角色：源码/编译证据",
+    "sha256": "ab73a4011142af6fd0db867620dea302a6dd2292dc3da49582e5bd01382b25df",
+    "offset": 87,
+    "length": 2272
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "94cb14c8aa741a6a7c0a67a43eaae7706fb51430a357826d5beb5df23ff83975"
+      ]
+    ],
+    "path": "references/record/project-evidence-1.txt",
+    "original": "docs/rendering/ToonHair/evidence/README.md",
+    "title": "源码与证据读取方法",
+    "sha256": "300780bcb401200609c8dd688dbdf8e55e5c2ac11212852d04e5d242b396c76a",
+    "offset": 7771,
+    "length": 2925
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "dfd3b620976603ef6d3110ad774b8504a0a592f8101d5e247f5f0e7233cae88d"
+      ]
+    ],
+    "path": "references/record/project-ToonHair-1.txt",
+    "original": "docs/rendering/ToonHair/README.md",
+    "title": "ToonHair 方案 A：源码与迁移证据",
+    "sha256": "7df725c165376c0a354c87d45d753606b2ae2c0225b46f4e301f806bb95ebdc5",
+    "offset": 47,
+    "length": 1177
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "21e7c3801658afc3af077e8c899470e9461a92317fd54e09ce687b00eaa3cae9"
+      ]
+    ],
+    "path": "references/record/project-ToonHair-1.txt",
+    "original": "docs/rendering/ToonHair/source-map.md",
+    "title": "ToonHair 方案 A 源码地图",
+    "sha256": "3245eeecb2d245bf14827090a6677a098ce0200845943d22ba025ced613e872d",
+    "offset": 1276,
+    "length": 29495
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "2b72a01c53742f78dcfea1fce825a29f7d87e0796197386f70966114accbe7d9"
+      ]
+    ],
+    "path": "references/record/project-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/01-principles.md",
+    "title": "设计原理、职责和长期不变量",
+    "sha256": "2b72a01c53742f78dcfea1fce825a29f7d87e0796197386f70966114accbe7d9",
+    "offset": 59,
+    "length": 6124
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "5296c1eab74f9911661a58b99ae7131bb3bbfceaca80d12dedd49b90581c4946"
+      ]
+    ],
+    "path": "references/record/project-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/02-character-external-shadow.md",
+    "title": "组件、身份与外部动态阴影",
+    "sha256": "5296c1eab74f9911661a58b99ae7131bb3bbfceaca80d12dedd49b90581c4946",
+    "offset": 6258,
+    "length": 10675
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "f83c45cf2fb7cae4ffd557b452fc764a189f70083ab058b2815e71368c053c03"
+      ]
+    ],
+    "path": "references/record/project-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/03-main-light-consumers.md",
+    "title": "主光、独立相机补光和材质消费者",
+    "sha256": "1ff85996ada1d070ac197cb32b2917706720c1a5e8293a2ce42a0e2988d3b0f7",
+    "offset": 17003,
+    "length": 11046
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "68881596a0fcc1bcb59d05f9f8ce46a972e89ae98d951907ca8ef58bff6c3d9f"
+      ]
+    ],
+    "path": "references/record/project-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/04-silhouette-pipeline.md",
+    "title": "相机轮廓算法与完整帧连接",
+    "sha256": "68881596a0fcc1bcb59d05f9f8ce46a972e89ae98d951907ca8ef58bff6c3d9f",
+    "offset": 28118,
+    "length": 11862
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "8cd0610bad7d7e71f0728140a4148fe56243d5ae5ed1314ff1a882420baa398d"
+      ]
+    ],
+    "path": "references/record/project-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/05-migration-and-configuration.md",
+    "title": "配置、迁移、回退与验收",
+    "sha256": "a937a2d9ade769b302ef024bd080c0c8099bc8c4901c0a1fe6bb784ac63e6b17",
+    "offset": 40057,
+    "length": 14922
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "a0c9747f9c49e3fd99adf752102f084d3c4fc5dd1bb9ba1744a7403421098d82"
+      ]
+    ],
+    "path": "references/record/project-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/06-history-and-verification.md",
+    "title": "演进、失败原因、排障与证据等级",
+    "sha256": "818c67eabb0ec1b0bf9c48c08a5bd029c199d4821a543b4f34e7a1bffa44137e",
+    "offset": 55053,
+    "length": 11408
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "4843501be58a455e74458745833929d71708ca7fd0ca93f5c22d140524e8849e"
+      ]
+    ],
+    "path": "references/record/project-evidence-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/evidence/README.md",
+    "title": "证据、源码快照和完整性",
+    "sha256": "2ab1422fa6bb4193ef26b8c5a0c8f1f6ae7962cb57047b583ee8a8766ada99da",
+    "offset": 10758,
+    "length": 4579
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "ad5934c6a7382c1e3fce57017dfd3d9417e9537768ce243827cf56fa99073c9b"
+      ]
+    ],
+    "path": "references/record/project-ToonNPRShadow-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/README.md",
+    "title": "Toon Main Light / Toon Character：NPR 阴影完整迁移方案",
+    "sha256": "042ff7d1b32ddad9f9875342cd4f37cc98dc14998d375f6051170378ca0543e7",
+    "offset": 66514,
+    "length": 6805
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "6ce824e67d00a7b521cfaacf00807d2b681125a1f56e51a272b3281c9ba3ee41"
+      ]
+    ],
+    "path": "references/record/project-ToonNPRShadow-source-map-1.txt",
+    "original": "docs/rendering/ToonNPRShadow/source-map.md",
+    "title": "当前源码地图与迁移文件清单",
+    "sha256": "98812fcd6955a929d047ea2fbc552597f9ae615940f62da7ae92e216d32ef7ca",
+    "offset": 56,
+    "length": 85269
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "6edc7cf9afc2a25ef3aa59195152de2054f258145549927dc8790b761df8eebe"
+      ]
+    ],
+    "path": "references/record/project-ToonEye-1.txt",
+    "original": "docs/rendering/ToonEye/README.md",
+    "title": "ToonEye A 源码迁移档案",
+    "sha256": "6edc7cf9afc2a25ef3aa59195152de2054f258145549927dc8790b761df8eebe",
+    "offset": 46,
+    "length": 3443
+  }
+]

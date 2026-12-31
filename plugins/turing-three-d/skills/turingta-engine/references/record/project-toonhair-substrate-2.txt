@@ -1,0 +1,895 @@
+
+===== skills/toon-development/references/toonhair-substrate/06-validation-debug.md =====
+# ToonHairCard：失败、debug 过程、验证证据与迁移门槛
+
+2026-11-18新增实际Editor诊断：[HC-DEBUG-ENV-20261118](09-backlight-env-20261118.md)。本次背光过亮定位于环境响应，已热编/逐张对照并修正；与以下历史TT和Direct散射事故分别记录。
+
+记录日期：2026-11-17；方案定位与完整时间线见[历史和提交](01-history-decisions.md)。本文维护 Hair-based ToonHairCard / M_Player_Hair_PBR 的可复用失败档案，区分9月背光爆亮、11月宽辉光、真实发影形状、外物投影回归与线程事故。相似外观不是同一根因，历史成功也不认证后续源码。
+
+本章debug档案整理分工只读已有会话投影、恢复资料、Git、源码和 `dev/Saved/Codex/MaterialJobs` 文件并撰写文档，没有执行测试、UE构建、Editor诊断或资产修改，也未重新逐张视觉验收历史图片。主任务实际执行了旧插件/接口删除、正常构建和NullRHI关卡加载，证据见[第13节](#13-旧插件清理的验收边界)；这里的分工范围不否定主任务已执行的操作。截图文件存在性、JSON参数与历史视觉反馈分别记录。以下 H Lxxxx 为[Hair主线](codex://threads/01a0c30a-7930-7870-a52f-716991d6edae)源 JSONL 行锚；所列目录均相对关联游戏工程 `dev`，不是未来项目的固定机器路径。
+
+## 1. 证据纪律及快速索引
+
+| 证据层 | 本档使用方式 | 不能替代 |
+|---|---|---|
+| 用户决策/纠正 | 保留原时序、目标和撤回边界 | 源码已经实现或后续所有版本验收 |
+| Git/源码 | 提交、祖先关系、最终工作树与具体符号 | 当前加载DLL、资产图、运行效果 |
+| C++/UHT/链接日志 | 精确目标与结果；NoLink和完整链接分开 | Shader已完成、视觉正确 |
+| Shader/材质报告 | compiler错误、真实原生节点、任务结束标记 | 全部消费者和生产场景都通过 |
+| 图/实例读回 | 真实pin、parent、override、预览绘制副本 | 只按名字查询不存在参数得到的默认值 |
+| 截图与用户反馈 | 绑定场景、相机、showflags、编译版本 | 其它角度/材质/平台、后续清理树 |
+
+本轮父任务采集205线程/209来源/4327可见消息、0解析错误；这是全范围机器采集覆盖，不是本档对全工作区逐字语义深审。主线593条完整可见投影与旧1.1.0/11月恢复审读记录可供追溯；关键失败/用户纠正定向回查原文，未读取无关私人聊天或凭据。恢复资料的截止状态与来源细节见历史章第1节。
+
+## 2. HC-DEBUG-NORMAL：表面法线、纤维切线与“断开仍一样”
+
+**触发**：H L1531询问 pin该传WS还是TS，用户L1594说明已将VertexNormal转TS，但连接与断开一样。
+
+**失败原因**：助手用WorldNormal标签推断绝对WS，忽略 `CompileWithDefaultNormalWS` 随材质Tangent Space Normal变换。断开默认顶点法线，接回同一法线自然等价；并非节点不工作。Hair shared basis的normal槽存纤维tangent，直接替换会破坏R/TT/TRT方向。
+
+**有效方案**：保留独立surface normal及其pack/unpack；输入空间由材质设置和Legacy/MIR helper确认，内部统一WS。用ShadowIntensity=0建立新增遮蔽中性基线，与1对照；不使用零向量测试normal，也不将“断开”当关闭。对ShadowIntensity跟踪真实pin值，历史图还出现 `saturate(TwoSidedSign)` 上游乘数，背面可能被置零，scalar参数不等于最终输入。
+
+**证据**：`Saved/Codex/MaterialJobs/inspect-hair-pbr-20260921/shader-worldnormal-smoke-result.json` 当前仍存在，记录factory storage、octahedral round-trip、Direct wrapper `compile_errors=[]`、未保存。它证明当时临时Shader编译，不证明完整deferred或全部消费者运行。`native-node-smoke-result.json`记录真实UCLASS加载、1个原生节点、9 expressions、7-input接线、FrontMaterial编译、dirty前后为空，不等于已迁移生产master。
+
+**迁移边界**：保留normal/tangent双合同、Legacy/MIR及typed Hair预算；原生Hair、Slab ToonHair不能误走HairCard decoder。9月12/16-byte资料不能覆盖10月以后20-byte非blendable closure数据。
+
+## 3. HC-DEBUG-VALIDATOR：编译/工具曾给出假阳性
+
+H L2322–L2574保留了以下独立事故，不能用“静态检查通过”合并掩盖：
+
+- 前序“四个C++单元检查通过”曾误用旧日期JSON；WindowsApps `python.exe` alias没有实际执行脚本。后续真实MSVC重跑才纠正。必须核对解释器/编译器路径、输出mtime、命令、退出状态和内容，不将旧结果当本次检查。
+- 注释改变 `GENERATED_UCLASS_BODY` 行号而UHT header未更新，引发语法检查失败。根因是生成头与当前源不同步，不能归为散射数学错。
+- 临时材质把普通Custom输出直接接FrontMaterial不合法；修为Custom→HairCard BaseColor→FrontMaterial。编译验证对象必须真的走目标原生表达式与permutation。
+- 初次VectorParameter接BaseColor需要RGB输出，连接API失败不能直接推断C++ pin缺失。
+- 历史10,005组CPU参考、4 TU及SM6临时材质检查只验证相应数值/编译边界，不证明动态画面无突变。
+
+**操作原则**：拿到“命令返回”后继续检查脚本是否执行、报告是新生成还是旧文件、真实错误和实际目标。UBT零actions不是Shader重编。历史 `RemoveUnusedInputs` 优化警告与真正材质编译失败分开，不将有警告日志称为“零错误零警告”。
+
+## 4. HC-DEBUG-ANGLE：角度突变/裁切是用户暂停项
+
+H L2581后已经核对重启、global Shader更新、PDO=0，L2732/2733明确ShadowIntensity=0仍有突变和截断。故新增normal mask不足以解释所有现象。早期Env的OutL由V在tangent垂直平面投影，接近退化时方向翻转，数值分析曾在很小角差下复现遮蔽跳变；这是算法风险，不能据此宣称截图根因已唯一证实。
+
+H L2806/L2808用户判为已知问题并要求不用修。其后Backlit、AO、NPR发影的成功不自动关闭它。候选的真实影/VSM屏幕射线、Env、dither/opacity/PDO独立对照没有完整运行结果；仅在用户重开该项时再按当前源码和场景验证。
+
+## 5. HC-DEBUG-BACKLIT：9月多次修正无效的真实顺序
+
+1. 9/23确认 `bUseBacklit=false`，导致R/TT未按预期使用输入；Toon wrapper开启，原生Hair调用维持中性默认。用户随后仍反馈无效。
+2. 发现TRT按原式独立累加，新增Toon专用BacklitTRT权重候选。9/29用户一度说解决，不能跳过下一反馈。
+3. 按用户要求隔离HairCard动态影接收后，背光重现；显式ToonBacklit、恢复整段Direct normal mask等尝试仍未关闭目标。
+4. 曾过早将粉白爆亮归给Kajiya，或用 `Specular*2>1` 断言能量异常，后续明确撤回。单个乘数不是完整能量证明。Env中 `min(1,2π*HairShading)` 限制权重，不限制最终辐亮度，不能据此排除Env。
+5. 9/30改为用户要求的逐轮编译/截图隔离，才形成下面有效因果链。
+
+### 真实执行的 T0 / T1 / T2 / T3 / T4-R / T4-TT / T4-TRT
+
+| 实际阶段 / H源行 | 临时改变，替代上轮插桩 | 编译与截图反馈 | 有效结论 |
+|---|---|---|---|
+| T0，L4480–L4516 | 重新编译当时基线 | 用户粉白背光截图 | 确认目标现象；不以选中橙边断言几何裁切 |
+| T1，L4521–L4637 | ToonHairCard Direct入口返回0，Env不变 | 用户确认高光消失、整体明显暗、粉白爆亮消失 | 本轮重点转Direct，尚不能归到某lobe |
+| T2，L4640–L4765 | 恢复Direct，局部GBuffer Metallic=0去Kajiya Scatter权重 | UTC 06:28:18全局重编完成，145.49秒；用户截图仍粉白亮 | Kajiya不是9月该爆亮出现的必要条件，不证明零贡献 |
+| T3，L4770–L4887 | 关闭MULTISCATTER，跳过其多次散射与Kajiya，仅留R/TT/TRT | UTC 06:33:34返回，约145秒；两张反馈图仍爆亮 | MULTISCATTER非必要条件；两图在T4-R前收到，不能算T4结果 |
+| T4-R，L4892–L4967 | component mask仅R | UTC 06:42:51完成，140.73秒；“淡了，但是依然有”，偏灰白 | R有剩余反射，不证明R公式错误 |
+| T4-TT，L4972–L5053 | 仅TT，其他分支关闭 | UTC 06:47:23完成，148.25秒；粉色亮斑出现 | TT是该有色背光的明确贡献项 |
+| T4-TRT，L5056–L5141 | 仅TRT，其他分支关闭 | UTC 06:54:55完成，160.76秒；用户“现在没有了” | 本镜头TRT单独未重现大块爆亮；不推广至任意场景 |
+
+上述时间是历史回执/日志锚，不是本次重新编译。T4-R替代原计划“仅Kajiya”，按T2/T3结果收敛。没有证据的T5/T6不标执行；T4-TRT临时版本也不是最终修复。每轮应绑定真实编译结束后的截图，不能按文件接收顺序猜当前shader。
+
+### 实际输入错误与有效收尾
+
+H L5184/L5192真实Editor枚举显示Backlit pin连Constant.r=1、hair_mtl parent为目标master；此前不存在Backlit scalar parameter时getter返回0被误解为pin=0。ShadowIntensity Param≈.3，normal visibility仅衰减至.7，不足以关掉强TT。实例Roughness≈.273947、Specular≈.668118、Scatter=.5属于当时状态，不是通用默认。
+
+用户批准后恢复R/TT/TRT/MULTISCATTER、去掉临时component mask；master增加HairFeature组Backlit scalar、默认1，hair_mtl override=.1，实际读回约.10000000149。保留旧常量/既有图/dirty内容，只保存两目标包。后续用户把live值调为.0176，再后磁盘读回.5，不回写成助手最初推荐值。
+
+现存证据目录 `Saved/Codex/MaterialJobs/hair-backlit-isolation-20260930/`：`inspect_backlit.py`、`fix_backlit.py`、`save_verify.py`、`fix-result.json`、master/instance before/after T3D、磁盘备份。该目录不独自承载全部T0–T4历史Shader编译日志；隔离反馈仍需绑定H行锚/当时NextGame.log。这轮新增参数的连接/保存读回成立，不等于当时已完成独立卸载重载或全角度视觉验收。
+
+**迁移边界**：先查instance parent→master pin→表达式类型/常量→override→实际preview；缺失参数/数值默认/节点常量不能混同。保留原生Hair中性默认和R/TT/TRT，不将诊断mask或“删TRT”带入生产。
+
+## 6. HC-DEBUG-RANGE：BacklitRange 的编译、保存与真正范围
+
+用户在参数修正后提出只在视角边缘透光，先固定.15/.5，再将范围参数化。H L5316–L5671：只TT乘 `ViewEdge*BackLight`；surface normal不替换纤维tangent；abs保持双面一致。Range=0关闭TT，默认.5，Range增大向内部扩展；这不是严格屏幕轮廓，发片法线会在中间产生局部边缘。
+
+| 现存证据 | 已证明 | 未证明 |
+|---|---|---|
+| `hair-backlit-range-20260930/result.json` | master编译错误空、saved=true、其他输入/参数保留、Range=.5、dirty前后空 | 所有视角已验收 |
+| 同目录 `verification.json` | `independent_disk_reload=true`；master默认/instance=.5；Legacy和MIR临时原生材质均 `compile_errors=[]` | PT/Env均重现专用TT范围 |
+| `apply.log` / `verify.log` / `verify-console.log` | 脚本、材质操作与独立进程读回的完整历史日志 | 进程总退出0；当时因既有NxItem AssetManager ensure退出1 |
+| 历史NextGameEditor构建回执 | UHT与正常构建成功，32 actions/约53.9秒；此前默认UnrealEditor目标主动中断后改项目目标 | 所有插件/平台构建通过 |
+
+当前表面法线范围数学和presence fallback见历史章。迁移时Compile/Build、GetInputValueType、promoted/unpromoted、MIR、factory、budget、pack/WriteHair/unpack都要一致。继承输入顺序不可用旧硬编码索引猜类型；当时已改按FExpressionInput地址判断。
+
+## 7. HC-DEBUG-AO：从“只压Scatter”到Direct/Env分工
+
+**需求变化**：H L5687用户否定只压Scatter；L5770批准AO软化后与normal取min、L5776要求取消单独Scatter压暗；L6120要求全阴影或间接光中也看见AO层次，L6141批准Env独立调制。
+
+首版将AO合为 `A=lerp(1,lerp(saturate(Floor),1,saturate(AO)),saturate(Strength))`，默认1/1/.25；不再额外通过ScatterShadow压一次。Direct保留min；Env原也min，但normal低于A时AO纹理对比被遮掉，因此后改 `nativeEnv*A`，取消Env额外normal mask与ShadowIntensity。AOFloor不保证画面最低亮度，不抬真实外物阴影，无光也不能自发可见。
+
+**构建/材质证据**：`Saved/Codex/MaterialJobs/hair-ao-compose-20261106/NextGameEditor-build.log` 有 `Result: Succeeded`、103.53秒；`compile-result.json` 记录UE5.8.4目标master、新AO/AOStrength/AOFloor输入、错误空、统计155 vertex/339 pixel instructions/3 samplers，磁盘before/after SHA相同、`disk_unchanged=true`。这些统计仅为当时材质，不是性能benchmark。后来Env修改、pin重排各有自己的时间点，不能被这次前序构建跨阶段认证。
+
+**现场失败与纠正**：
+
+- hair_mtl的AOIntensity(UV1)=0，送新AO pin恒1；BaseColor中的AOIntensity(UV0)=.512是另一条路径。只调引擎AO公式无法修这个输入关闭状态；重复底色AO会造成额外染暗。
+- 当前打开LoginLevel没有角色，球体预览只能证明AO开关参与，不能证明发片atlas/UV效果；后来用 `/Game/Test/role/hair_fapian` 实际两槽材质做0/.5/1纯环境对照。
+- 材质编辑器有transient PreviewInstance，改源MI不保证真实绘制副本刷新；必须核对组件材质与parent身份。
+- 一个Custom输出连多个pin时，`get_input_node_output_name_for_material_expression` 曾误报Tangent；T3D OutputIndex才区分真实BaseColor/Tangent输出。不能把工具字符串直接当图合同。
+- 数据贴图开启sRGB与Masks/LinearColor采样不一致，属于记录中的输入警告，本轮没有修纹理。
+
+**证据**：`hair-ao-live-20261106/asset-inspection.json`、`material-graph.json`、`live-state.json`、`preview-controls-*-ambient.json`、`hair-env-ao0.png`/`hair-env-ao05.png`/`hair-env-ao1.png`、`cleanup-result.json`。H L6607汇报实际发片环境AO变化；L6615用户确认“我验证完效果了”。这是特定环境预览/用户反馈，不关闭正式关卡Lumen、RT/PT或所有背光问题。
+
+**迁移**：AO controls以1-AO编码保证旧零位中性；AOStrength/Floor先在材质侧折叠，不能漏Legacy或MIR。保持Direct与Env差别，不恢复对Scatter额外AO乘数，也不靠AOFloor冲淡真实投影。
+
+## 8. HC-DEBUG-GLOW：只放开TRT不够，11月宽辉光隔离
+
+H L6687用户称“TRT泛光不见”，第一候选只把TRT从normal mask中补回，保留AO、Backlit和实际灯影。延迟Shader热编后，L6903确认两图分别强度1与0，宽粉带仍变窄/暗，L6946明确未达目标。用户的现象命名不能替代lobe隔离。
+
+H L6955授权自主验证，真实顺序与文件名见 `Saved/Codex/MaterialJobs/hair-trt-normal-shadow-20261106/`：
+
+| 阶段 / 原记录 | 结果及归因 |
+|---|---|
+| `before-n0`、`before-n1` | 同相机建立强度0/1对照 |
+| `isolation-results.json`：`isolate-none`、`isolate-r`、`isolate-tt`、`isolate-trt`、`isolate-scatter`、`candidate-n1` | 固定AO/真实影、分量隔离。宽辉光主要在Scatter，当前TRT很小；先不认定全部Scatter都是Kajiya |
+| 进一步 `isolate-kajiya.png`、`isolate-local.png` 及 `scatter-results.json` | H L7366确认主因Kajiya-Kay，增加R保留帮助小；比较过不同Scatter过渡宽度后选中档 |
+| `backlight-results.json` 与 `back-fixed-*` | 第一批错误曝光/相机状态不用于正反光定论，后固定状态检查反向背光 |
+| `final-results.json`：`final-n0`、`final-n1`、`final-n05`、`final-back-n1`、`final-back-n0`、`final-front-restored` | 历史固定镜头0/.5/1及反向背光复验，宽亮带恢复、背面层次保留、该角度未整片爆亮 |
+
+这里沿用已有真实case名，不给11月实验凭空追加9月T编号。最终采用总响应一次求值，加TRT及Scatter各自可见度差额，公式见历史章第6节。R/TT仍受原normal过渡，TRT仍受A，Scatter用-.6到.2过渡且深背面仍消退；真实外层投影不删除。
+
+**工具失败**：直接关闭自动曝光导致场景过曝，后台节流使异步截图迟到；曝光/参数恢复后再落盘的图会属于另一状态。小文件或成功创建截图请求不构成有效画面。固定手动曝光、确认视口继续渲染，并等文件真正写出后才切下一个变量。
+
+**编译证据**：`final-shader-compile.log` 有 `HAIR_TRT_COMPILE_BEGIN`、`RecompileShaders /Engine/Private/DeferredLightPixelShaders.usf`、SingleShader约69.22秒及END；该END文字只是command returned，还需结合编译器记录判定。它与前一候选约74秒是不同轮次，不混成同一计时。
+
+**收尾证据**：`session-cleanup.json`中dirty_before/after都是hair_mtl2；结合历史恢复回执说明生产材质未另存。`glow-cleanup.json`只有cleanup请求，不能独自当成功；`final-front-restored.png`及记录用于确认恢复后的前视状态。本轮未重新开图做视觉验收，保留H L7411/L7429的历史运行结论。
+
+**迁移边界**：9月去Kajiya仍爆亮与11月Kajiya主导宽辉光属于不同目标和输入，互不推翻。不要把所有粉色亮度都归TT、TRT或Bloom；分量已经带相关遮挡因子，补回时不得再加一次LocalScattering或绕过真实影。
+
+## 9. HC-DEBUG-SHAPE：真实投影清晰了，NPR走向仍未解决
+
+H L7441起指定Role001；L7566只处理hair→face投影，鼻侧黑块与脸部明暗不动。Role001和hair_1_是独立Actor，不能用同角色视觉概念代替self owner。
+
+**第一处误判**：Lighting Only会关闭原材质/覆盖法线，不足证明Lit下ToonSkin自定义法线失败。实际图仍可能以VertexNormal做翻转和IsFace混合，但用户明确本轮不改脸部风格。
+
+**第二处验证失效**：自动截图切Game View，DynamicShadows实际被隐藏。H L7992–L8003纠正之前“关闭hair cast差别很小”的批次无效；不能用这批图宣布投影不是问题。显式开启后才有效确认关hair cast使额头异常消失，关闭SSS/PDO、清偏移未消除。
+
+**部分有效但偏离目标的方案**：方向灯Shadow Resolution Scale 1→4、external预算2M→8M使细束分离、拖尾改善；收窄PCF出现锯齿，已撤回。历史四角对照与`role001-hair-shadow-20261110/valid-base.png`、`delivered-editor.png`证明清晰度改善，关卡灯光未保存、预算写盘、多角色性能未验证。L8365用户红线与L8388助手承认：没有解决眉骨附近曲面弯折的走向。
+
+**原因与有效方向**：真实光源深度图+相机SceneDepth的接收点重建，会让影落在真实凹凸脸部；照明normal不提供发脸距离，也不压平接收几何。用户L8396提出相机轮廓+统一二维偏移，L8435批准，这才改变形状产生机制。不能再用提高分辨率声明该设计目标完成。
+
+**迁移边界**：旧11/6静态head/hair_fapian的DeepScatter 10→1改善SSS外泛，属于另一个材质/场景且当时未保存，不能当Role001走向解法或新项目默认值。深度仍用于可见性，禁止逐脸像素几何重投影重新扭曲轮廓。
+
+## 10. HC-DEBUG-THREAD：Background Worker 调 RT-only provider 的assert
+
+**原始事故**：H L9218，`Assertion failed: IsInRenderingThread()`，历史 `Engine/Private/ToonHairShadowViewData.cpp:103`；堆栈 `QueryToonHairShadowData → ResolveToonHairShadowPairs → CreateCharacterExternalShadows → CreateDynamicShadows → FGatherShadowPrimitivesPrepareTask::DoTask`，Background Worker #7。
+
+**已确认根因**：family快照缺失时，Renderer在异步阴影准备任务里回退调用只能RT访问的provider。普通视图、材质预览或初始化时无快照是合法情况，不能在worker上临时访问UObject/provider补数据。
+
+**有效修复**：消费端只读该帧不可变family snapshot；无snapshot就返回无pairs、保留普通阴影；保留provider接口的RT assert和并行阴影。插件在安全阶段发布数据，不能把同步责任推给worker。11/17原生管线进一步改为SceneProxy/场景数据，不再依赖此provider。
+
+**历史验证与提交**：H L9274 NextGameEditor Win64 Development编译/Renderer链接成功；L9339打开OldLibraryTest_SunLGK、并行阴影仍开、无再现assert。但场景无PairComponent，覆盖的是空pair/回退，不证明正pair发影。`toon-hair-shadow-crash-20261114/inspect.py`仍存在，目录中不能假装有独立完整crash验证报告。H L9401和commit `fa85eed40561`记录修复及必要未提交DSH依赖共20文件，不是只含一行fix。
+
+**迁移边界**：不要删除assert、关闭并行shadow作为修复；若仍用快照方案需验证发布、生命周期、缺失回退、多个view family、组件销毁和正pair。最新用户已授权退役旧插件/ViewData，此章节保留历史根因，不要求迁移已淘汰provider。
+
+## 11. HC-DEBUG-EXTERNAL：外物→头发漏光回归的排除链
+
+H L9593用户截图：顶棚下头发仍亮，“之前好的，现在改坏”。初期怀疑CameraLight只收同角色caster，源码上存在该限制，但最初现场已经没有原遮挡板，不能据相似画面确认本次根因。用户L9828恢复场景后才继续有效A/B。
+
+| 真实记录目录/临时条件 | 历史结果 | 排除或定位 |
+|---|---|---|
+| `hair-external-shadow-20261117`：CameraLight、DSH单独/共同关闭 | 没有恢复目标遮挡 | 初步补光假设不足；保留场景条件问题 |
+| `hair-external-shadow-20261117-blocker`：同一遮挡板、关闭CameraLight/DSH | 无关键改善 | 不是简单关掉能量或轮廓分支即可 |
+| 同blocker：`r.Shadow.PerObject=0` | 头顶亮光消失，遮挡恢复 | 原生影能遮，问题在用于self排除的external替换 |
+| `hair-external-shadow-20261117-filter/transition-tight`：TransitionScale 60→100000 | 恢复遮挡 | 外部图过渡深度尺度过宽；仅诊断极值，非交付配置 |
+| 同filter `receiver-bias-off`：CSMReceiverBias .9→0 | 恢复遮挡 | 接收端NoL调制参与漏光 |
+| 同filter `transition-and-receiver` | 恢复遮挡 | 两者共同对照，不替代各自单变量结果 |
+| 同filter `caster-bias-off`：directional depth/slope 10/3→0 | 没改善 | 不是靠全局清caster偏移就解决 |
+
+**有效修复**：`FProjectedShadowInfo::ComputeTransitionSize` 对 `bCharacterExternalShadow && bDirectionalLight`按世界texel尺度、灯bias、扩展后DepthRange归一；`ShadowProjectionPixelShader.usf`在相应external directional分支旁路NoL相关接收过渡调制。普通阴影不套此特殊分支。保留材质normal阴影、TRT、TT范围、AO，不为外物回归改BRDF。
+
+**阶段分层**：H L10078/L10089 Shader热编后与native-reference对照接近，C++仅ShadowRendering.cpp单文件编译通过，旧Editor尚没链接/加载新C++。`hair-external-shadow-20261117-fixed/results.json`保存shader-fixed与perobject=0 native-reference条件、error=null和CVar恢复；不能把这一刻写成完整模块已加载。后来原生迁移正常构建/新Editor才跨到完整加载阶段。
+
+**本轮源码核对**：当前工作树已有external专用ComputeTransitionSize和PCF transition分支。11/13恢复文档“当时没有该修复”与现在不冲突；all-refs旧fix `4ad93b4f449e`及revert `d0e11ab7b3a0`均非观察HEAD祖先，不能推导当前已应用哪一个。最终改动依赖工作树/清单，不能只看HEAD。
+
+**再次核对发现的历史概括差异**：旧 `4ad93b4f449e` 除NoL旁路，还将 `Settings.ProjectionDepthBiasParameters` 改为external时传0；本轮当前树并没有后一行，仍为 `float2(MaterialShadowBias,0)`。`SUBSTRATE_GBUFFER_FORMAT==1` 的上述opaque PCF分支中该变量初始化0、未在该分支赋非零；另一个GBuffer分支遇Toon材质仍可能计算非零值。因此当时场景恢复可与当前源码相容，但不能宣称所有GBuffer格式已显式解除材质接收bias。需要父任务/后续维护者按目标permutation核对，本文只归档差异，不改Shader。
+
+## 12. HC-DEBUG-NPR：DSH原型失败、原生修正及历史运行矩阵
+
+以下是已发生的源码审查问题及替代方向，不是凭空命名的运行用例：
+
+| 原型失败 / 风险 | 原因 | 原生处理与验证边界 |
+|---|---|---|
+| face/body整组去掉hair caster | 发现face后过滤整个receiver组，身体也丢真实hair影 | receiver root+pair拆组；身体运行矩阵仍待验 |
+| 局部光也去hair但只方向光能合成 | 不支持路径先删旧影，没有替代 | caster exclusion与选定MainLight资格一致，其他灯保留原行为 |
+| 用WorldToView.GetUnitAxis取right/up | 行/列约定不符，相机转动方向错 | `GetViewRight/GetViewUp`；第二有效视角已记录，非全旋转连续性验收 |
+| 写线性visibility到编码attenuation | 下游再平方导致过暗 | sqrt/EncodeLightAttenuation后写B；保留A透射 |
+| 每pair复制同一原mask再覆盖 | 后pair擦掉前pair | 原位B-only Min累积；多角色结构存在不等于多角色实测 |
+| 单个pair放行host全部receiver | 身体/无pair角色获得额外图并争预算 | host特例限制匹配face |
+| attachment优先于Owner选择唯一key | 同Owner仅一方有group时被拆开 | Owner和显式attachment关系并集，self身份仍独立 |
+| 原材质ShaderMap暂缺就跳过hair | 原生DepthPass有fallback，新轮廓却为空 | hair使用DepthProcessor fallback；face仍需有效原材质接收资格 |
+| 忘记Mesh.CastShadow | 关闭section投影仍画轮廓 | 每mesh检查cast，最终Renderer链接记录含此修订 |
+| 固定device-Z容差判断可见性 | 远距离对应世界误差过大 | 转线性深度后.01cm比较；远距动态矩阵仍待验 |
+| 插件配对数组/Stencil配置笨重 | 全局ID、描边冲突、注册时序及资产维护成本 | Primitive role→Desc/Proxy，专用camera DepthStencil，不再读取provider |
+
+### 正常构建证据，不能抹掉失败轮
+
+- `hair-external-shadow-20261117-filter/pipeline-compile.log`：7目标文件单文件检查，NoLink；不代表新DLL加载。
+- 同目录 `native-pipeline-build.log`：首轮3771 actions，Wwise AudiokineticTools、DLSS NGXVulkanRHI输出LNK1104。重试成功，具体写出失败原因未确定，不武断归磁盘/Editor占用，不伪称首轮全通过。
+- `hair-native-shadow-20261117/final-build.log`：NextGameEditor Win64 Development，最后6 actions、`Result: Succeeded`、14.96秒，包含最后section CastShadow修订的Renderer链接。
+- 同目录 `editor.log`：新Editor启动与FToonHairShadowCompositePS编译；`source-manifest.json`、`inspection.json`、`configured.json`、`captures.json`、`final-state.json`绑定源码/配置/读回。该manifest里的HEAD是历史锚，不固定为清理后的当前HEAD。
+
+### 截图、条件与不可推广项
+
+| 历史截图 / JSON | 有效观察 | 限制 |
+|---|---|---|
+| native-blocked / native-unblocked | 顶棚CastShadow开关影响头发明暗，外物影保留 | 仅当时角色/主光/场景 |
+| native-unblocked / native-strength0 | Strength开关对应额头/刘海额外遮蔽差异 | 不是AO/所有阴影都关闭 |
+| original-enable0 | 恢复几何影，与Strength0不同 | Enable0是原行为回退，不等于新分支零强度 |
+| native-customdepth0 | 新轮廓不依赖全局CustomDepth | 不证明旧插件/旧资产引用已退役 |
+| native-offset0、native-filloff、strength0-filloff | Offset和主光/补光对照成立 | 相机补光环境遮挡策略未因此重设计 |
+| angle-native / angle-strength0、angle-captures.json | **无效**，只拍到天空 | Rotator构造错，不算渲染成功或失败 |
+| angle-corrected-native / angle-corrected-strength0、angle-captures-corrected.json | 第二yaw≈170.1535时拍到角色，轮廓/强度差异成立 | 仅两有效视角，不是分屏/VR/全角度 |
+
+**Rotator失误**：历史 `unreal.Rotator(4.8,170,0)` 实际被解释为roll=4.8、pitch=170、yaw=0。改用 `pitch=.../yaw=.../roll=...` 明确关键字后重拍。坏角度图必须保留失效标签，不能靠文件已存在或任务error=null升级为有效验收。
+
+**资产持久化边界**：Role001与hair_1_起初未配置原生role。hair为Static，不能直接挂Movable骨骼组件，验证时改Movable再挂接；这些是内存场景修改。`final-state.json`有FaceReceiver/HairCaster、Enable1/Strength1/OffsetScale≈.05/Max64/Softness2、顶棚cast恢复、材质dirty空，地图仍dirty，`saved=false`。不能把历史截图当作磁盘关卡已迁移。
+
+### MinOffsetPixels 的后续补丁
+
+`hair-shadow-offset-limits-20261117/live-coding-evidence.log`记录Renderer单文件patch加载/链接成功，同时有.voltbl诊断，不称零错误日志。`runtime-readback.json`记录registered=true、临时Min=12、后恢复0，Scale≈.005保留用户当前值，Max64。它证明加载/注册/读回，不证明Min/Max各边界全视觉通过或新的正常完整主DLL已重建。
+
+源码按向量长度clamp，Scale=0/近零投影保持零，Min>Max按Max；Min>0在近轴退化阈值附近可能引入最小距离与零之间的变化，连续性要另测。当前没有独立角度旋钮，偏移方向来自主光投影，旋转主光也改变真实光照。
+
+## 13. 旧插件清理的验收边界
+
+最新用户决策为**移除旧ToonHairShadow插件及废弃ViewData，保留ToonCameraLight、ToonCharacter和原生Renderer**。旧“保留类让旧关卡加载”是迁移阶段状态。主任务已完成清理并提供新的构建/加载证据，本章整理分工只读复核并归档，没有执行删除、构建或撤销他人改动。
+
+迁移/退役需查旧PairComponent、Subsystem、ViewExtension、provider/ViewData引用，关卡/蓝图旧类、项目插件依赖与正常模块构建。`ToonHairShadowRendering.cpp/.h`与`ToonHairShadowComposite.usf`仍是原生渲染核心，不在“删插件”语义里。删除前的11/17构建/截图不能替清理后的新树背书；本次已有如下独立删除后证据。
+
+### 删除后实际证据：toonhair-plugin-removal-20261117
+
+证据目录 `Saved/Codex/MaterialJobs/toonhair-plugin-removal-20261117/`；源码归档由父任务维护于项目文档 `Docs/Rendering/ToonHair`。HEAD仍只是Git锚，删除和原生改动要与最终工作树/源清单一起读取。
+
+| 文件 / 操作 | 实际结果 | 精确边界 |
+|---|---|---|
+| `pre-removal.log`、`audit_references.py` | 首版发生 `TypeError: 'NoneType' object is not iterable`；返回空引用的API需 `or []` 再迭代，修正后重跑 | 首次日志失败不能算审计通过；空返回本身也不能无正对照直接解释为扫描成功 |
+| `pre-removal-r2.log` / `pre-removal-r2-stdout.log`、`asset-reference-audit.json` | AssetRegistry统计73,488 assets；`/Script/ToonHairShadowRuntime` referencers为空、live_pair_components为空；`/Script/Engine`正对照1,032；assets_saved=false | 只证明当次Registry引用审计；live_pair_components为空是脚本占位、未枚举，不作无活体对象证据，不证明所有未索引包、外部项目或任意序列化字符串全无旧引用 |
+| `removal.json` 与当前Git状态 | 插件10个tracked文件、Engine旧ToonHairShadowViewData.h/.cpp删除，assets_modified=0 | 原生Renderer文件保留；报告的git_index_modified=false描述删除脚本自身，之后共享index状态推进可使当前状态为D，未核实其写入者，不能混为同一时刻 |
+| `protected-files-before.json`、`removal.json` | 18个保留文件（包括CameraLight源码/描述、原生HairShadow Renderer及组件头文件）前后SHA一致，protected_files_verified=18 | 保留ToonCameraLight和ToonCharacter/原生角色系统；不是声称全Engine文件都未变 |
+| `build.log`、`build-result.json` | 正常NextGameEditor Win64 Development，9 actions，Engine/Renderer重新链接，Result Succeeded，37.38秒，exit_code=0 | **删除后新增构建证据**；不同于早先原生迁移6 actions/14.96秒，也不是MinOffset的Live Coding补丁记录 |
+| `post-removal.log` / `post-removal-stdout.log`、`post-removal-readback.json`、`verify_removed.py` | 新进程NullRHI加载OldLibraryTest_SunLGK，267 actors；role枚举None/HairCaster/FaceReceiver仍在；Enable=1、MinOffsetPixels=0、CameraLight=1；assets_saved=false | 是commandlet加载/注册/读回，不是角色具体配对已保存或图形运行验收 |
+
+**当前可宣布的层级**：旧插件与废弃接口已在工作树清除，删除后正常构建及指定关卡NullRHI加载/读回通过，ToonCameraLight受保护文件一致；**没有新的视觉回归**。前述Role001有效双视角仍是删除前历史证据，不将NullRHI写成重新截图通过。目标工程迁移仍需其自身旧资产引用、实际图形加载与投影/外物遮挡回归。
+
+## 14. 后续迁移的可观察门槛（目标工程逐项复验）
+
+| 层 | 下次需要的实际证据 |
+|---|---|
+| 节点与编译ABI | 目标UE版本真实原生节点，TS/WS normal默认，Legacy/MIR同合同，pin序列/类型/保存重开 |
+| controls/ToonPayload | pack/budget/unpack/WriteHair/debug一致，旧零位AO=1，Range presence回退.5，当前permutation字节预算 |
+| Direct | ShadowIntensity 0/.5/1；AO 1/0、Strength0/Floor1；R/TT/TRT/Scatter真实命名隔离；无重复加分量 |
+| Env/Lumen/RT/PT | 环境AO对比、无额外normal压暗、ToonPayload消费、summary与fallback分别记录，不承诺视口同像 |
+| 阴影身份 | 同Owner/跨Actor显式group、两个角色同材质仍不串影，外物→hair/face及hair→其它物体保留 |
+| NPR轮廓 | Enable0/Strength0/Strength1，face/body，局部光回退，animation/WPO/masked section/LOD，屏幕边缘与遮挡 |
+| 数值/方向 | near-axis光方向、多个有效相机、Min/Max/Scale含退化阈值、内部像素单位/动态分辨率 |
+| 并行与生命周期 | 无快照/空pair/正pair、多view family、组件销毁重建；禁止worker回退到RT-only接口 |
+| 退役与持久化 | 清理后正常构建/启动，旧关卡/蓝图引用处理，角色配置保存重载，不借旧dirty场景截图 |
+| 性能与平台 | 多角色预算退化、CPU/GPU/显存、目标RHI/设备；未测项明确保留 |
+
+排查时先固定真实Editor/工程/地图、加载模块、相机/FOV/太阳/曝光/showflags与材质父链；确认目标特性在画面中启用，再做单因素隔离。异步截图必须写盘完成后再恢复参数。保留原dirty状态，不自动保存生产资产；反射/布局/构造更改需正常构建加载，纯cpp实现补丁与全量正常DLL验收分开。
+
+相关归属：[自阴影排除](../../../../project-documents/Docs/Rendering/ExcludeSelfDynamicShadow/README.md)、[NPR轮廓历史验证](../../../../project-documents/Docs/Rendering/ToonNPRShadow/06-history-and-verification.md)、[共享Profile/载体](../toon-profile-pipeline.md)、[Hair历史与commit表](01-history-decisions.md)。
+
+
+===== skills/toon-development/references/toonhair-substrate/08-source-evidence.md =====
+# 08 源码、证据与可迁移资料
+
+2026-11-18增量：提交`1486bb47e85b`的[环境响应补丁与运行证据](../../../../project-documents/Docs/Rendering/ToonHair/evidence/2026-11-18-env-response/README.md)已独立归档，包括精确Git patch、单文件源码ZIP、前后原图、隔离/恢复报告与SHA清单。下方11/17主快照维持历史身份；迁移时按顺序叠加此增量，不将旧哈希改写成新源码。算法及验证边界见[09](09-backlight-env-20261118.md)。
+
+本专题的源码资料归档于 [ToonHair 源码证据入口](../../../../project-documents/Docs/Rendering/ToonHair/README.md)。归档以当前工作树为准，保留 HEAD、index、worktree 三层边界（主快照93文件、补充上下文17文件、退役插件10文件，合计120条）；源码与日志的 SHA 记录在 `evidence/manifest.json`。不得将旧阶段中保留插件的快照当成清理后的最终代码。
+
+## 源码职责地图
+
+| 层次 | 主要文件/符号 | 为什么必须一起迁移 |
+|---|---|---|
+| 材质节点 | `Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h`；`Private/Materials/MaterialExpressionSubstrate.cpp`；`UMaterialExpressionSubstrateToonHairCardBSDF` | 反射引脚、类型、默认值、Compile/Build、拓扑 |
+| 编译接口 | `MaterialCompiler.h`；`HLSLMaterialTranslator.h/.cpp`；`MaterialExpressionsToMIR.cpp` | Legacy/MIR 参数顺序和 shared basis 一致 |
+| 布局预算 | `SubstrateTranslatorCommon.cpp`；`SubstrateMaterialShared.h`；`SubstrateDefinitions.h` | feature、状态、写入尺寸必须对齐 |
+| Shader factory / buffer | `Substrate.ush`、`SubstrateTree.ush`、`SubstrateRead.ush`、`SubstrateExport.ush` | 构建、pack、unpack、summary 和公共 accessor |
+| Hair 算法 | `SubstrateToonHairCardBSDF.ush`、`HairShadingCommon.ush`、`HairBsdf.ush` | 真实文件名与符号详见机器源码地图；分清 Direct 包装和原生 Hair 路径 |
+| 光照消费者 | `SubstrateEvaluation.ush`、`SubstrateDeferredLighting.ush`、`SubstrateForwardLighting.ush`、`SubstrateMobileForwardLighting.ush` | 每灯求值和路径边界 |
+| 环境/GI | `ReflectionEnvironmentPixelShader.usf`、`AmbientCubemapComposite.usf`、`DiffuseIndirectComposite.usf`、`Lumen/ToonLumen*` | AO、摘要遮蔽和 payload 在不同阶段使用 |
+| Profile / payload | `ToonProfile.h/.cpp`、`ToonProfileCommon.ush`、`BasePassPixelShader.usf`、Substrate pack/read | 闭环与缺 payload 的降级 |
+| RT/PT | `RayTracingMaterialHitShaders.usf`、PathTracing Hair 材质与 sampling | 不能从 Deferred wrapper 推断完整支持 |
+| 原生角色影 | `PrimitiveComponent`、`PrimitiveSceneProxyDesc`、`PrimitiveSceneProxy`、`SceneTypes.h` | Role、ToonCharacter 与身份数据传递 |
+| shadow setup | `ShadowSetup.cpp`、`ShadowRendering.cpp/.h`、`SceneRendering.h` | external map 分组、预算、排程、合成连接 |
+| 轮廓图 | `ToonHairShadowRendering.cpp/.h`、`ToonHairShadowComposite.usf` | 相机 raster、屏幕位移、depth visibility、filter、mask 编码 |
+| 保留的主光/补光 | `ToonCameraLightRendering.cpp/.h`、`ToonCameraLightViewData`、`Engine/Plugins/ToonCameraLight` | 主光选择与相机补光仍有实际消费者，不能随旧插件删除 |
+| 删除项 | `Engine/Plugins/ToonHairShadow`、`ToonHairShadowViewData.h/.cpp` | 最终 worktree 已移除；历史 HEAD/index 内容只用于解释退役 |
+
+每个条目的准确路径、当前行号和 SHA 在归档 `source-map.md` 生成；迁移时以符号定位，不能要求其他版本保持相同行号。
+
+## 本轮来源与覆盖
+
+TA-Rex 本次全范围采集：1,067 候选来源、209 入选来源、205 唯一线程、4,327 可见消息，解析错误 0；8 个指定线程和引用闭包均无缺失。主快照 122,320 行，另 4 个不同本地副本独立解析；完整原文/机器 Git 图只在本地 `TA-Rex/sync/toonhair-2026-11-17`，不进迁移包。
+
+本轮语义复核聚焦 Hair 主线、相关角色管线、既有领域经验、关键源码和实验记录，不声称重新逐字审读全部 205 线程或所有工具大输出。Hair 主线在固定快照中有 593 条可见消息；活动线程和子 agent 在快照后继续增长，最新删除与验证用本次独立日志补充。历史不可见附件与口头结论不补写成已确认事实。
+
+主要聊天定位：[头发开发](codex://threads/01a0c30a-7930-7870-a52f-716991d6edae)、[角色整体开发](codex://threads/01a143c4-aced-7521-bf48-bb872931dd99)。原始 `CodexContext/README.md` 当前引擎根已不存在；恢复使用已保存投影与现有 recovery 文档，不能声称本次读到了不存在的文件。
+
+## 运行与构建证据的边界
+
+| 资料 | 能证明什么 | 不证明什么 |
+|---|---|---|
+| 历史 Backlit 隔离、参数保存日志 | 当时 lobe/参数对照和材质状态 | 当前全部消费者画面 |
+| `hair-native-shadow-20261117/final-build.log` | 原生管线正常构建 | 后续未包含实现的编译 |
+| Role001 两机位 native/Strength0、blocker A/B | 此角色/机位轮廓与外物遮挡对照 | 多角色、边屏、身体可见区或所有平台 |
+| `angle-native.png` / `angle-strength0.png` | 错误 Rotator 用法导致天空截图的失败过程 | 不是有效视觉验收，未作为成功截图收录 |
+| offset-limits Live Coding/readback | 当时补丁和 CVar 注册有效 | 当时正常主 DLL 已更新 |
+| 本次移除后的 `build.log` | 正常 Engine/Renderer 链接成功，含当前偏移限制实现 | 不同配置/Shipping/Shader 全矩阵 |
+| 本次 asset-reference-audit.json | 当前已扫描资产的 script package 引用查询为零，并有正对照 | 其他项目、未知/外部未挂载资产无引用 |
+| 本次 post-removal-readback.json | 无旧插件情况下指定关卡加载和接口保留 | 清理后像素级视觉与性能回归 |
+
+本次未改生产资产，未执行游戏自动测试。完整启动日志含项目既有 warning；后置 Wwise shutdown 的 `ProjectDatabase not loaded` 日志不应被隐去，也不能误归因于删除旧阴影插件。进程退出、Python 成功标记、关卡读回与日志错误分别核对。
+
+## 如何使用归档
+
+先读算法正文，再查 `source-map.md` 的符号，最后按 manifest 解压有限源码快照。先比较目标引擎接口和 ABI，再选择迁移单元；不自动应用旧 patch，不恢复旧插件，不覆盖生产资产。三套 diff 要分别阅读：删除脚本未修改index，但归档阶段共享暂存状态已推进；本次冻结的所选路径HEAD→index与HEAD→worktree相同，index→worktree为空。不能把删除前20文件暂存快照误当最终28文件暂存状态；本执行者未回退或改写他人的index变动。
+
+复审修正：首版采集使用git ls-files，遗漏已从index删除但仍在HEAD中的10个旧插件路径；主快照93文件保持冻结，另用retirement-manifest.json/retired-plugin.zip补齐HEAD、当前index（缺失）、最终worktree（缺失）和删除前恢复备份原文，及完整12项退役diff。采集脚本改为HEAD树与index路径并集，避免相同遗漏。未保存的pre-removal-unstaged.patch在清单标注缺失，不伪造为已有证据。
+
+
+===== skills/toon-development/references/toonhair-substrate/09-backlight-env-20261118.md =====
+# HC-DEBUG-ENV-20261118：Role001 背光时头发与脸亮度不统一
+
+状态：源码已提交，指定Deferred/Lumen视口热编译与运行对照通过；用户2026-11-18回复“OK”并要求提交与归档，按当前场景接受记录，不扩大为全部平台验收。UE 5.8.4，`ue-5.8-dev`，提交 `1486bb47e85b9db64da05d29ed39d6e37dcae1e2`，标题 `[ToonHair]: 修正背光下头发环境光响应过亮`；修改前基线 `6e1909f2b23a`。本文覆盖Hair-based ToonHairCard，不适用于原生Hair或Slab ToonHair。
+
+## 现场与证据
+
+关联游戏工程 `dev`；关卡 `/Game/Test/OldLibrary/Maps/OldLibraryTest_SunLGK`；脸部 Role001，头发 `hair_1_`，实际实例 `/Game/Test/role/hair_mtl2`，父材质 `/GameMaterials/Material/Character/M_Player_Hair_PBR`。
+
+原始运行输出位于游戏工程 `Saved/Codex/MaterialJobs/hair-backlight-20261118/`，包括 `inspection.json`、`lighting-isolation.json`、`candidate-verification.json`、`diffuse-verification.json`、`final-controls.json`、`compile-result.json`、截图和 `display-metrics.json`。完整现场输出不自动携带；1.6.2起另收录[提交补丁与选定运行证据](../../../../project-documents/Docs/Rendering/ToonHair/evidence/2026-11-18-env-response/README.md)，含单文件源码ZIP、前后原图、设置/恢复报告及哈希清单，不包含生产资产或自动测试用例。
+
+- 相机固定：位置 `(-1088.082279,-576.719666,607.463793)`，旋转 `(-19.200105,140.153513,0)`。
+- Toon Main Light：原始旋转 `(-24,153,0)`、强度15000、IndirectLightingIntensity=2；背光对照仅将 yaw 加180。太阳方向和全部临时设置在各批完成后恢复。
+- 头发 Scatter≈.498、Specular≈1.39014（实例原始值）、Roughness=.356、ShadowIntensity=1、Backlit≈.128588。WorldNormal、BacklitRange、AOStrength、AOFloor 未接；Emissive 未接。Tangent Space Normal=true，Masked、TwoSided。
+- ShadowIntensity 实际输入还乘 `saturate(TwoSidedSign)`；不能把实例scalar直接等同最终pin。但此连接不是本轮间接光发白的主要原因。
+- AOIntensity(UV1)=1；同一AO信号既乘材质BaseColor，又接AmbientOcclusion。这是实际资产既存连接，本次保留；因此将AOIntensity(UV1)降为0的截图同时改变底色和AO，不能当作独立AOStrength/AOFloor验收。
+- CameraLight开启、强度1；当前无有效角色LightingBalanceProfile override。`r.Substrate.StochasticLighting.Active=0`。Lumen开，`r.Toon.GI.Preset=1`，continuity plane开启。
+- 大部分可比较截图固定 `r.EyeAdaptation.MethodOverride=3`；最终另拍原曝光设置 `-1` 的前/背光图。不得把显示RGB测量称为HDR或场景线性能量。
+
+用户等待的正常NextGameEditor构建完成：UBT日志 `Result: Succeeded`、3624 actions、2063.31s。随后在用户启动的真实Editor检查，无重启或强关。修改仅HLSL，无需再次构建引擎。
+
+## 隔离结果与根因
+
+| 对照 | 实际操作 | 观察 |
+|---|---|---|
+| CameraLight | `r.Toon.CameraLight=0` | 头发大片偏亮几乎不变 |
+| 仅间接/环境 | 另设 `ShowFlag.DirectLighting=0` | 大部分发白保留，排除本次由直接TT/TRT独自导致 |
+| 仅主灯 | CameraLight=0，Lumen.DiffuseIndirect.Allow=0，SkyLighting/ReflectionEnvironment show flag=0 | 整片变暗，只保留直接高光/边缘；脸也变暗 |
+| 仅关Toon GI风格 | `r.Toon.GI.Enable=0` | 不等于关闭Lumen；头发仍亮，脸稍变亮 |
+| Scatter=0 | 临时MID | 头发明显变暗；仅作为定位，不保存实例 |
+| Backlit=0 | 临时MID | 宽区域偏亮基本不变 |
+| Specular=0 | 临时MID | 有减弱，但整片偏亮仍存在 |
+
+旧 `SubstrateToonHairCardEvaluateEnv` 调原生 `EvaluateEnvHair`：选 `normalize(V-T*dot(V,T))` 作为虚拟灯向，再用 `min(1,2*pi*HairShading(...))` 生成环境权重。它含纤维R/TRT与Kajiya的sqrt(BaseColor)散射，不只是作者底色。Hair环境分支把整个结果作为 **DiffuseWeight**；`DiffuseIndirectComposite.usf` 再乘Lumen入射光。在当前NPR肤色/头发组合里，背光头发仍得到较高、较浅的环境响应，脸部暗下后差距更显著。
+
+这不是证明原生Hair物理算法有通用错误，也不是本轮动态轮廓shadow map形状错误。本轮证据定位的是HairCard低频环境响应不符合当前美术目标。
+
+## 最终修正与算法边界
+
+只改 `Engine/Shaders/Private/Substrate/SubstrateToonHairCardBSDF.ush::SubstrateToonHairCardEvaluateEnv`：
+
+```text
+OutL = WorldNormal
+EnvWeight = saturate(BaseColor) * saturate(Scatter) * saturate(EffectiveAO)
+```
+
+调用方 `SubstrateEvaluation.ush` 已将HAIR_SCATTER放入临时GBuffer.Metallic；这里不是引入金属度。该值是NPR低频反照率权重，无需再乘NoL或除PI。EffectiveAO仍由factory的AOStrength/AOFloor折叠产生；不恢复额外normal min-mask，不改直接光Scatter遮蔽。
+
+- 保留Direct的R/TT/TRT/Scatter、ShadowIntensity、TRT恢复、Backlit视角边缘门控及真实灯影；没有用Backlit=0永久掩盖问题。
+- 环境光不再生成虚拟纤维高光；Specular、Roughness、Backlit不再改变这一低频环境权重。Scatter=0会关闭本项；美术需知道该语义，不等于关闭Emissive或所有其它光照。
+- 仅HairCard分支调用此wrapper，原生Hair仍使用EvaluateEnvHair；无C++、pin、Legacy/MIR、pack/ABI或生产资产修改。
+- OutL返回表面法线，供消费该法线的环境路径使用。**Lumen composite明确忽略Env DiffuseNormal**；LumenMaterial仍把HairCard作为Hair球面域，shared basis仍为纤维轴。此次仅修正最终材质权重，没有声称已实现表面半球GI。
+- Hair环境分支既存只写DiffuseWeight、未写DiffuseColor的摘要缺口保留；本次不扩大为stochastic/MegaLights/预计算AO行为修改。将来修复DiffuseColor应区分不含AO的反照率与含AO的最终权重。
+- Lumen Card capture、HWRT fully-rough摘要、预计算/Sky等源码调用同一Env evaluator，未来重新编译会继承新语义；本轮只运行当前Deferred/Lumen视口，不认证Forward、Mobile、RT、PT、烘焙或全部material permutation。PT仍独立原生Hair fallback。
+
+## 无效候选与工具纠错
+
+最初保留EvaluateEnvHair，再以BaseColor亮度限制Env结果。固定曝光局部hair/face由1.374降到1.245，仍偏亮；该候选已移除，不能迁移为最终补丁。最终使用上述作者底色×Scatter，未叠加任意暗化系数。
+
+曾考虑Lumen的bIsHair球面采样与表面法线/半球契约；当前最小Env修正已解决指定表现，未改这些元数据，避免混入追踪可见性、position bias与stochastic摘要变化。
+
+NxUE工具须从实际游戏根执行，才能找到正确instance/token；从引擎根执行曾返回401，不通过打印凭据排障。首次误写 `RecompileShaders /Engine/Private/SkyLightingDiffuse.usf`，命令返回不证明目标存在；后已核对注册路径并重编真实ReflectionEnvironment根。`viewmode unlit`经SystemLibrary没有实际切换当前Editor视口，生成的`albedo-unlit.png`是无效albedo证据，禁止引用为底色结果。
+
+## 本轮编译、画面与恢复
+
+在真实Editor执行并核对日志：
+
+```text
+RecompileShaders /Engine/Private/DiffuseIndirectComposite.usf
+RecompileShaders /Engine/Private/ReflectionEnvironmentPixelShader.usf
+```
+
+最终版本对应日志UTC04:40:55–04:41:23，实际recompile约12.6s与15.4s；没有发现本次shader编译错误。不是只有console command returned的断言。
+
+固定曝光、同相机ROI：额前头发 `(450,445,510,500)`，脸颊 `(435,605,475,630)`。表中为显示RGB的Rec.709加权均值，仅作局部复现指标，不证明所有角度两材质应同亮。
+
+| Case | 头发 | 脸颊 | 比值 |
+|---|---:|---:|---:|
+| 原版背光全部光照 | .7569 | .5509 | 1.374 |
+| 原版仅环境 | .7516 | .5486 | 1.370 |
+| 亮度上限候选，已撤销 | .6786 | .5451 | 1.245 |
+| 最终背光全部光照 | .5113 | .5428 | .942 |
+| 最终仅环境 | .5045 | .5413 | .932 |
+| 原版仅直接光 | .1348 | .1332 | 1.012 |
+| 最终仅直接光 | .1347 | .1332 | 1.011 |
+| 最终前光 | .8439 | .9313 | .906 |
+
+已逐张查看最终背光、仅直接光、前光、侧光90/270截图：大片发白消退，直接高光/边缘亮度保留；侧向直接照亮头发而脸在暗部时仍允许亮度不同，不通过强制hair/face相等破坏直接光。原曝光背光与前光另有`final-back-live.png`、`final-front-live.png`。
+
+临时Scatter=0/1环境对照验证了环境权重的开关/增强；AOIntensity(UV1)=0对照使纹理层次消失，实际1时层次保留，受上述底色+AO同源边界限制。没有声称已逐项实测未暴露的AOStrength/AOFloor输入。
+
+所有截图批次完成后恢复原太阳旋转、CVar、MID替换和后台节流；dirty maps/content前后均空，材质还原为hair_mtl2，未保存生产资产。新增的是诊断脚本/输出，不新增或运行游戏自动测试用例。
+
+## 迁移
+
+该补丁适合需要将Direct纤维效果与低频作者底色分开的ToonHairCard；不作为所有Hair项目的默认物理改良。目标版本先复核HairCard flag、Scatter在临时GBuffer.Metallic中的映射、AO折叠与Env消费者，再按目标渲染路线编译全部受影响shader。至少复查固定曝光的仅直接/仅环境/前背侧光、实际Scatter范围、深色头发、彩色环境和AO；本轮未完成彩色环境、多角色、HDR、性能和全消费者矩阵。旧2026-11-17主快照不改写历史哈希；迁移时继续叠加2026-11-18增量补丁。新归档记录Git LF源与本机CRLF源两个SHA，内容等价按换行归一化核对。
+
+
+===== skills/toon-development/references/toonhair-substrate/10-material-slot-roles-20261118.md =====
+# 同一个 SkeletalMesh 的头发/脸部分槽阴影
+
+经验 ID：TOONHAIR-MATERIAL-ROLES。日期：2026-11-18，UE5.8.4。基线提交 `1486bb47e85b` 加本轮源码。**状态：正常 NextGameEditor 构建、反射读回、新Shader编译、Role001单角色合并/拆分及外部遮挡检查通过。**多LOD、全身非脸接收区、多角色/多视图和性能仍待验证；恢复后map/content均干净；中途Python引用泄漏崩溃见后文。
+
+## 用户目标与旧限制
+
+保留组件级 HairCaster / FaceReceiver，并支持同一个普通 SkeletalMeshComponent 内不同材质槽分别承担角色。用户确认脸和头发有独立槽。旧枚举只能给一个 Primitive 一个角色，不能仅让该 Primitive 同时进入两个数组：原有轮廓绘制和 external caster 排除都是整个组件，身体也可能错误进入脸部替换范围。
+
+不按材质实例指针猜槽位，不增加混合枚举，不改 Substrate closure、ToonPayload 或 GPUScene 数据布局。新模式显式配置槽位，旧模式默认不变。
+
+## 配置合同
+
+在 Lighting 中启用 Toon Character，然后：
+
+| 模式/属性 | 配置 |
+|---|---|
+| 旧组件模式 | Use Toon Hair Shadow Material Roles=false；Toon Hair Shadow Role 仍按组件设置 |
+| 新分槽模式 | Use Toon Hair Shadow Material Roles=true；组件级 Role 停用 |
+| Toon Hair Shadow Material Roles | 数组下标对应材质槽；槽值为 None、FaceReceiver 或 HairCaster |
+| 缺失/越界数组项 | None；不自动猜测角色 |
+| 脸部接收资格 | 对应材质仍须 Opaque/Masked 且开启 Exclude Self Dynamic Shadow |
+| 头发投影资格 | 组件 Cast Dynamic Shadow、Section Cast Shadow；不能 Self Shadow Only |
+
+角色分组仍沿用 Owner / 显式 lighting attachment group；单个组件本身可同时提供两种角色。一组仍要求恰好一个 FaceReceiver Primitive，可有多个头发 Primitive。多个脸部槽属于同一 Primitive，不算多个 FaceReceiver；两个独立脸部组件仍不满足此规则。
+
+当前只接入普通、非 Nanite、非 instanced SkeletalMesh。StaticMesh 继续使用旧组件模式，不能把新数组当作其 Section 支持。不要在不支持的代理上启用新模式并期待其旧 Role 生效。
+
+## 数据生产与线程
+
+`UPrimitiveComponent` 新增 bool、角色数组及 Blueprint setter。setter 值变化后 MarkRenderStateDirty；Editor 属性修改和数组 MemberProperty 修改都会刷新。`FPrimitiveSceneProxyDesc` 复制，`FPrimitiveSceneProxy` 持有独立快照，不让工作线程读取组件数组。
+
+`FSkeletalMeshSceneProxy::GetStaticMeshBatch` / `CreateBaseMeshBatch` 用 `FSectionElementInfo.UseMaterialIndex` 给新增 CPU 字段 `FMeshBatch.ToonHairShadowRole` 赋值。UseMaterialIndex 已包含 LODMaterialMap remap；不能使用 RenderSection.MaterialIndex 直接索引，也不能依赖 SegmentIndex 或材质代理指针。Overlay 清为 None，external receiver stencil 在分槽模式额外拒绝 overlay。
+
+HasToonHairShadowRole / HasToonHairShadowNonFaceReceivers 按 MeshObject 当前 LOD 查询有效 Section：排除隐藏材质、disabled/零三角形 Section、无有效渲染 LOD，角色来自映射槽。GT 构造时缓存每 Section 的 opaque/masked + self-shadow-exclusion 接收资格，Morph fallback 替换材质时同步更新；查询不访问材质 UObject。并行调用须在 MeshObject 更新之后，不能用只准渲染主线程的断言限制 ShadowSetup worker task。
+
+## 消费顺序
+
+1. ResolveToonHairShadowPairs 独立判断 Hair / Face，一个 Primitive 可同时进入两张列表；配对身份与主方向光筛选不变。
+2. CreateCharacterExternalShadows 给匹配脸部建 Face map。只有当前 LOD 确有合格非脸接收 Section 才追加非脸 map，避免占用空 map 预算；CameraLight 保留既有 Face 范围。
+3. 主光 Face map 的接收 stencil 只画 Face 槽；非脸 map 排除 Face 槽。其余材质接收条件和 Owner/group 自阴影排除不变。
+4. 对需要排除的配对 HairCaster，在 slot mode 按 FMeshBatch 角色排除 Hair，旧模式仍整体排除。静态缓存/建命令与动态 subject 路径均过滤，动态过滤后重算元素数。External map 不使用普通缓存 MDC。
+5. 角色相机 DepthStencil 依次加入 Hair=1、Face=2 的有效批次，以深度保留最近角色表面，再将平移头发轮廓合成到 Face 像素。材质法线不参与轮廓方向/形状。
+
+## 合并模型的偏移尺度
+
+原先 OffsetScale 乘脸组件投影 bounds 高度；合并成全身组件后，这个高度可能成为全身高度，不能继续直接用于脸部偏移。
+
+新模式在角色 raster 后增加 `FToonHairShadowReceiverBoundsCS` / `ToonHairShadowReceiverBounds.usf`。只在 receiver scissor 内扫描 stencil=2 的像素，8×8 group 共享内存归并，再更新 uint[2] 的 MinY/MaxY；初始化 `{0xffffffff,0}`，RDG 负责 raster→compute→composite 依赖，无 CPU readback。
+
+`Height = MinY<=MaxY ? MaxY-MinY+1 : 0`
+
+`RawOffset = (dot(L,ViewRight), -dot(L,ViewUp)) * OffsetScale * Height`
+
+非零位移按原 MinOffsetPixels / MaxOffsetPixels 限制长度，保持方向。没有 Face 像素时位移为0。旧组件模式保留原 CPU bounds 高度。合成 shader 的 buffer 参数需真实或初始化空 buffer，不能传空 SRV。
+
+这是**当前 pair 角色图内部可见 Face stencil 的高度**，不是完整解剖头高，也不是从场景法线估算的距离。归并不比较 SceneDepth，场景遮挡物只在最终合成可见性中排除；头发遮挡、侧面、裁屏、LOD 会改变尺度，可能影响偏移稳定性，当前未运行验证。Scissor 仍可来自整个合并组件 bounds，安全但扫描面积可能较大。新增 compute 每 pair/view 一次；角色图仍逐 pair/view 分配全场景尺寸 DepthStencil，可能有不可见角色空清理/归并。存在合格非脸接收者时可能多一张 external map，需检查每灯预算、显存和GPU性能，不能宣称无额外成本。
+
+## 源码定位
+
+| 文件（相对引擎根） | 改动 |
+|---|---|
+| Engine/Source/Runtime/Engine/Classes/Components/PrimitiveComponent.h | 反射开关、数组、Blueprint API |
+| Engine/Source/Runtime/Engine/Private/Components/PrimitiveComponent.cpp | 默认值、刷新与 setters |
+| Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxyDesc.h、Private/PrimitiveSceneProxyDesc.cpp | GT 描述数据复制 |
+| Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxy.h、Private/PrimitiveSceneProxy.cpp | 快照、能力与角色查询 |
+| Engine/Source/Runtime/Engine/Public/MeshBatch.h | CPU 批次角色字段 |
+| Engine/Source/Runtime/Engine/Public/SkeletalMeshSceneProxy.h、Private/SkeletalMeshSceneProxy.cpp | LOD/材质槽到批次、接收资格缓存 |
+| Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp、ShadowRendering.h | Face/非Face 分组，caster/receiver 过滤 |
+| Engine/Source/Runtime/Renderer/Private/ToonHairShadowRendering.cpp、.h | 双角色配对、raster筛选、RDG bounds |
+| Engine/Shaders/Private/ToonHairShadowReceiverBounds.usf | Face高度归并 |
+| Engine/Shaders/Private/ToonHairShadowComposite.usf | 新模式偏移尺度 |
+
+## 实际证据、失败预防与待验
+
+两次 NextGameEditor Win64 Development `-NoLink -SingleFile=...`，6个核心cpp真实编译通过，耗时32.47s和29.25s；第二次含当前LOD筛选修订。日志显示运行中的 Editor 有 Live Coding session，输出被重定向到临时位置。它们**不是正常构建、不是链接完成、不能证明新 Engine UHT 反射生成完成**。
+
+日志位于关联工程 Saved/Codex/MaterialJobs/hair-material-roles-20261118/compile-nolink.log 与 compile-nolink-final.log。[源码证据](../../../../project-documents/Docs/Rendering/ToonHair/evidence/2026-11-18-material-slot-roles/README.md)已归档。独立agent复审未发现必须阻断构建的确定性问题，确认RDG上传复制、barrier/UAV→SRV、shader参数、双角色和线程边界；正常构建与运行证据见下文，不继承之前 Env 修复的画面验收。
+
+本轮静态审查补齐两个遗漏：overlay 即使 CastShadow=false 仍可被 depth receiver 绘制，故显式拒绝；只按数组含有非脸槽就建图会浪费 map，故以当前实际合格 Section 查询。材质原 ShaderMap 缺失时 external stencil 与轮廓 Face fallback 资格差异属于旧待验问题，本轮未宣称解决。
+
+当前 Editor 中 Role001 资产已有槽：0眼、1脸、2头发；组件2号槽覆盖为 M_Hide，另有独立 hair_1_。运行验证应临时接回其头发槽，设 `[None,FaceReceiver,HairCaster]`，隐藏独立头发避免重叠；不要保存生产修改，记录并恢复 override、visibility、角色/主光/CVar及 dirty 基线。
+
+尚需：全身非脸接收区、LOD remap/隐藏/切换、边屏/视角稳定性及预算性能。新 UPROPERTY、虚表和 MeshBatch 布局变化不能用 Live Coding 或仅热编材质加载；不要在旧进程热编依赖新C++绑定的 composite shader。
+
+## 正常构建与真实 Editor 验证
+
+用户保存并关闭旧Editor后，正常执行 `Build.bat NextGameEditor Win64 Development -Project={WORKSPACE}/Project/dev/NextGame.uproject -WaitMutex -NoHotReloadFromIDE`。3,586 actions 全部成功，2,574.37s。公共 Primitive/Proxy/MeshBatch 结构触发广泛重建，并非仅链接6个文件。已检查 Engine UHT 生成文件存在新 bool、数组和setter；新进程 PID21476 实际读回属性、setter，旧资产默认开关false、数组空。
+
+新进程日志确认 FToonHairShadowReceiverBoundsCS / CompositePS 各实际编译一次，未见本功能Shader错误、assert或崩溃。关卡为 OldLibraryTest_SunLGK；Role001 临时设 `[None,FaceReceiver,HairCaster]`，接回2号头发槽，并隐藏/撤销独立 hair_1_ 的caster角色。
+
+| 检查 | 证据与结果 |
+|---|---|
+| 原拆分模式 | 固定临时相机，Strength0/1脸部区域出现明确遮蔽差异；旧配置保留 |
+| 合并模式 | 相同机位Strength0/1有明确遮蔽差异，确认角色列表、Section raster和合成生效 |
+| 偏移量 | 0.05 / 0.2有边界变化；不是完整Min/Max或时序稳定性验收 |
+| 光照方向 | 主光yaw相对现场0/90/180/270截图；不是全部视角/灯型验收 |
+| 外部遮挡 | 临时Cube在来光侧开启后，头发和脸部都明显压暗；external接收未因合并角色消失 |
+| LOD | 实际资产只有1个LOD；源码含remap筛选，但没有多LOD运行验收 |
+| 生产资产 | 无保存；材质override、roles、独立头发可见性、主光、CVar均按每轮report恢复 |
+
+量化只作为屏幕8-bit图像辅助：脸部ROI `(375,525)-(540,685)`，拆分Strength0→1平均RGB变化约(-7.09,-6.39,-5.21)，合并约(-3.33,-3.95,-3.38)，原配hair_mtl1的合并约(-3.47,-3.90,-3.10)。不同模式不要求幅度相等，原算法CPU组件高度与新GPU Face高度不同。外部Cube约(-95.30,-80.18,-70.34)。这些不是线性能量、自动测试断言或性能结果；原图与reports见evidence。
+
+## 本轮运行排障与边界
+
+1. 首轮活动视口/机位发生变化，截图中包含了其他区域，不能用来宣称严格对比。改用临时CameraActor传给take_high_res_screenshot，FOV20且关闭aspect约束；C++截图实现会临时锁定相机、关闭该视口输入，任务结束解锁。正式证据只用固定相机对照。
+2. 未显式设置showflags时Strength0/1几乎只有双向噪声。显式将Lighting、DirectLighting、DynamicShadows置1后，external map调度日志出现，脸部强度差异明确。三项一起隔离，未单独锁定原视口哪个flag导致不参与；不归因为C++新算法失效。它们结束后恢复原值2（继承视口状态）。
+3. 不存在 `r.Shadow.CharacterExternal.Enable`；Python查询未知CVar也可能给0。不能据该返回值判断external关闭。真实开关/边界看PerObject、ShadowQuality、showflags、材质ExcludeSelfDynamicShadow及调度日志。
+4. 把静态头发hair_mtl2临时放在Skeletal头发上出现较明显块状AO。实际读取发现该MI的AOIntensity(UV1)=1，Skeletal原配hair_mtl1为0；换原配MI后块状压暗消失。这里只确认这组资产对照，不声称修复了UV/法线；验证同资产时优先使用其原配MI。
+5. 临时CameraActor即使以transient=True通过EditorActorSubsystem创建，也使当前关卡标脏。临时Camera和Cube已删除，生产配置已恢复，content packages干净；map仍标脏，未保存。EditorAssetSubsystem.SetDirtyFlag明确拒绝ContainsMap，不能作为清理此标记的通用入口。已向用户询问是否重载；不能无授权重载而丢弃可能产生的用户改动。后续答复和清理结果追加，不把它报告成dirty基线已完全恢复。
+
+本轮没有改测试用例或运行NxTests；这里是开发所需的可恢复Editor视口诊断。
+
+
+## 用户授权恢复与Python引用清理事故
+
+用户明确允许丢弃当前关卡未保存内容并重新加载。第一次调用遇到LevelEditorSubsystem camera-info API需要viewport_config_key，尚未加载关卡；改用已知EditorLevelLibrary接口后，LoadLevel进入旧World GC，但触发EditorServer.cpp:1951的`World Memory Leaks: 1 leaks objects and packages`，Editor PID21476退出。
+
+引用链明确为 `GCObjectReferencer → FPyReferenceCollector::AddReferencedObjects(Package /Game/Test/OldLibrary/Maps/OldLibraryTest_SunLGK)`。这是诊断Python强引用清理遗漏；此前inline查询曾保存Package变量，且异步诊断也持有对象状态，具体幸存Python变量未在崩溃前枚举。不能把调用栈中的TrajectoryAnalyzer预览Tick当作已确定插件根因，也不能归因为HairShadow渲染线程错误。
+
+已重新启动Editor PID36828，直接打开已保存的OldLibraryTest_SunLGK，检查map/content dirty均为空，临时CameraActor_0/StaticMeshActor_15均不存在。Role001恢复组件FaceReceiver、分槽开关false/数组空、2号槽M_Hide；hair_1_恢复HairCaster且可见。没有保存生产资产，没有为此修改引擎或插件源码。用户请求的恢复结果已达到，但不能把中间LoadLevel操作报告为无崩溃成功。
+
+后续诊断须避免在Python持久globals、unreal模块或回调闭包保留Package/World/Actor wrapper；结束时先注销回调并释放自己的状态，再从安全Editor阶段加载地图。优先将只读检查放入函数局部作用域，报告只存路径/数值。不要全局清空用户Python变量或用关闭GC泄漏检查来绕过问题。通用排障与迁移经验见[工具经验](../../../ta-rex/references/experience/tooling-plugins-debug.md)。
+
+恢复证据：evidence中的recovery-inspection.json、recovery-cleanup.json、reload-crash-excerpts.log。此次恢复不扩展上一节视觉/性能覆盖范围。
+
+
+===== skills/toon-development/references/toonhair-substrate/11-asset-slot-defaults-20261118.md =====
+# Skeletal Mesh 资产槽默认角色与组件覆盖
+
+本章保留早期下拉枚举、重导入与持久化过程。恢复后的编辑与接收规则见[槽投影与自动接收](12-slot-projection-20261123.md)，当前归档合同见[重放后的资产读写合同](#重放后的资产读写合同)。
+
+经验 ID：TOONHAIR-ASSET-SLOT-DEFAULTS。日期：2026-11-18，UE5.8.4。承接[组件分槽实现](10-material-slot-roles-20261118.md)。用户已确认组件分槽有效，本轮要求把默认角色放到 Skeletal Mesh 资产材质槽中，并让组件覆盖枚举数量自动匹配材质槽，禁止手动增删。
+
+当前状态：源码接入、正常NextGameEditor Win64 Development构建、新Editor反射/接口与瞬态槽元数据检查通过。Role001旧分槽配置已正确迁移并保持原值，生产资产/关卡无保存且dirty均空。本轮未做新画面对比、保存重载、导入与Cook专项验收。
+
+## 配置合同
+
+每个 `FSkeletalMaterial` 新增运行时字段 `ToonHairShadowRole`，默认 None。2026-11-19 起，Skeletal Mesh Editor 在 Material Slots 下方、LOD Picker 上方的独立 Toon Hair Shadow 分类集中显示每槽角色下拉框；眼睛/身体通常 None，脸 FaceReceiver，头发 HairCaster。它是槽位语义，不属于材质实例；组件替换 MI 不改变槽的角色。
+
+组件用 `ToonHairShadowRoleSource` 显式选择来源：
+
+| 来源 | 语义 |
+|---|---|
+| Asset / Inherit Skeletal Mesh | 从资产所有材质槽读取角色；新 SkinnedMeshComponent 默认 |
+| Component / Whole Component | 保留旧整组件 ToonHairShadowRole；StaticMesh 默认 |
+| MaterialSlots / Override Material Slots | 使用该组件的固定长度覆盖数组；None 明确禁用该槽 |
+
+来源之间不逐槽混合：覆盖模式是完整的实例配置，首次创建覆盖时以资产默认值初始化；以后改资产默认值不会覆盖已存在的实例配置。切回 Asset 即恢复读取资产。保留 Toon Character、主光、CastShadow、Face 材质 ExcludeSelfDynamicShadow 等既有参与条件；资产标签不自动把所有实例归为 ToonCharacter。
+
+## GT 数据生产与既有渲染消费者
+
+`FPrimitiveSceneProxyDesc` 只在 Whole Component 模式携带整组件角色，只在 Override 模式复制组件数组。`FSkinnedMeshSceneProxyDesc` 对 ToonCharacter 的 Asset 模式，在 GT 从 `USkeletalMesh::GetMaterials()` 复制槽角色；所有值均 None 时不启用分槽渲染。工作线程不读取资产/组件 UObject。
+
+此后复用上一章：UseMaterialIndex（含 LODMaterialMap）→ FMeshBatch 角色→角色配对→Section级 external map 过滤→角色 DepthStencil→Face高度归并→相机轮廓位移合成。资产配置没有引入第二套发影算法、Substrate布局或法线方向算法。
+
+## 自动覆盖列表
+
+`USkinnedMeshComponent::SynchronizeToonHairShadowMaterialRoles` 按资产 Materials 数量生成/收缩数组。保存槽名以尽量在重排时匹配已有覆盖；唯一槽名可重映射，重复或空槽名只允许明确的同索引保留，无法确定时用新槽资产默认值。不能把 MI 指针当槽位身份。槽名重命名仍可能使旧覆盖失去匹配，需独立验证，不能声称任意重命名都保留。
+
+调用点覆盖 PostLoad、注册前、SetSkinnedAsset、属性修改与 Undo。Blueprint 数组 setter 同样归一化，不能靠传短数组永久留下缺项。没有模型时没有槽；新槽填资产默认值，删除槽移除对应覆盖项。
+
+资产编辑的组件重注册早于 Details 的 OnMeshChanged 回调，事务记录不能只放在面板刷新中。实际同步在改写数组前检查 GUndo/!GIsTransacting 并 Modify，保留删除/改名槽后的 Undo 原覆盖。FTransaction::Apply 先反序列化全部记录，再调用 PostEditUndo，因此正常事务中的资产与组件都已恢复后才进行槽同步；此结论为源码复核，仍需运行验收。
+
+Editor 使用原生数组属性句柄维护事务和 reset，每行显示“槽号: 槽名”，保留 EditFixedSize / EditFixedOrder，不暴露 +/-。继承模式只读展示资产值。多选编辑须槽数量、名称与顺序一致，避免把相同索引写到不同语义槽。
+
+## 序列化与导入边界
+
+`FSkeletalMaterial` 通过自定义二进制 operator<< 保存，单独加 UPROPERTY 不足以保证资产持久化。新增 `FToonHairShadowCustomVersion`，GUID `D672B49B-7BEA4E23-A95CE81D-5F82C076`；SkeletalMaterialRoles=1，ComponentRoleSource=2。
+
+新资产/cook写入角色；旧版本不读取额外字节，默认 None。`DeclareCustomVersions` 必须包含新 GUID，避免优化保存路径遗漏。保留 FSkeletalMaterial 原来以材质接口为依据的 operator== 语义，不能为新增角色改变导入去重规则。
+
+旧组件加载迁移：旧分槽 bool=true → MaterialSlots；否则旧整组件 Role 非 None → Component；旧 None 则 Skinned→Asset、其他→Component。新版本已存来源时不重复迁移，允许保留旧整组件值但明确选择 Asset。旧 SetUseToonHairShadowMaterialRoles API 保留，true选择 MaterialSlots，false选择 Component；SetToonHairShadowRole 选择整组件来源。
+
+旧 None 来源的迁移显式区分 Skinned→Asset、其他→Component，不能只依赖构造值，因为Blueprint archetype可能已覆盖该值。迁移目标若有原生C++直接写旧Role/bool字段的构造代码，也须改用setter或明确设置新来源；不能假定字段赋值会调用setter。
+
+FBX Save/Restore 与 Interchange 材质数组设置接入角色恢复，按唯一 ImportedMaterialSlotName、再按唯一 MaterialSlotName 匹配；不能按新旧数组位置或共享材质接口盲目复制。重导入可替换材质接口，但美术设置的槽角色仍须独立保留。新槽/歧义槽默认 None。
+
+资产 UI 通过事务、PreEditChange、包含 Materials 成员与槽索引的 PropertyChangedEvent 更新。仅角色改变时跳过 SkeletalMesh 几何 Build，刷新引用组件与 OnMeshChanged；Undo仍走既有组件重注册流程。
+
+## 源码定位与迁移顺序
+
+| 文件 | 职责 |
+|---|---|
+| Runtime/Engine/Public/SceneTypes.h | 既有角色枚举与新增来源枚举 |
+| Runtime/Engine/Public/ToonHairShadowCustomVersion.h、Private/ToonHairShadowCustomVersion.cpp | 版本 GUID 与注册 |
+| Runtime/Engine/Classes/Engine/SkinnedAssetCommon.h、Private/SkinnedAssetCommon.cpp | 资产槽字段、二进制序列化、按槽名恢复 |
+| Runtime/Engine/Classes/Components/PrimitiveComponent.h、Private/Components/PrimitiveComponent.cpp | 来源、旧数据迁移、兼容 setter、固定长度元数据 |
+| Runtime/Engine/Classes/Components/SkinnedMeshComponent.h、Private/Components/SkinnedMeshComponent.cpp | 默认继承、自动槽数和覆盖映射 |
+| Runtime/Engine/Private/PrimitiveSceneProxyDesc.cpp、SkinnedMeshSceneProxyDesc.cpp | GT解析来源与独立快照 |
+| Runtime/Engine/Private/SkeletalMesh.cpp | 槽角色改变只刷新组件 |
+| Editor/Persona/Private/PersonaMeshDetails.cpp、.h | Skeletal Mesh Editor材质槽UI |
+| Editor/DetailCustomizations/Private/SkinnedMeshComponentDetails.cpp、.h | 按槽显示、来源只读/覆盖与刷新 |
+| Editor/UnrealEd/Private/ImportUtils/SkeletalMeshImportUtils.cpp | FBX重导入保留 |
+| Plugins/Interchange/Runtime/Source/Import/Private/Mesh/InterchangeMeshHelper.cpp | Interchange重导入保留 |
+
+迁移时先完整接入上一章批次角色/接收过滤，再加资产字段和版本、GT解析、组件同步，最后加编辑器与导入。新增反射/对象布局/虚表要求关闭Editor后正常构建，不能Live Coding加载。默认只构建 NextGameEditor。
+
+## 待验收
+
+用户已保存并关闭Editor，正常NextGameEditor Win64 Development构建已启动，3,599 actions。首轮在槽名匹配lambda发现C3487/C2440：INDEX_NONE是枚举常量，和int32返回值的自动推导不一致；已显式声明`-> int32`。失败日志与后续修正构建须分别保留，不能把修正代码写入等同构建通过。
+
+首轮处理2,681/3,599个独立任务后因上述唯一错误退出，耗时2,029.26s；修正后正常增量构建920 actions全部成功，102.81s，包含SkinnedAssetCommon.cpp、补齐事务记录的SkinnedMeshComponent.cpp重编与Engine/Renderer/Persona/DetailCustomizations/Interchange/NextGame模块正常链接。新Editor PID59124打开目标OldLibraryTest_SunLGK。日志位于关联工程Saved/Codex/MaterialJobs/hair-asset-slot-defaults-20261118，首轮和成功日志分开保留。
+
+新Editor的`inspect_asset_slots.py`仅只读正式Role001，并在无Owner/未注册的瞬态组件上检查接口，29项读回结果匹配：新组件Asset默认、首次覆盖自动3项、短数组补齐/长数组截断、三种来源切换保留已有覆盖、旧整角色setter与无Mesh重置/重新赋Mesh。原始Role001 Source为MaterialSlots，角色仍`[None,FaceReceiver,HairCaster]`，证明用户保存的旧bool/数组正确迁移。资产3槽的新字段均None，加载旧资产没有越界读或非零垃圾值；本轮没有把这些默认字段保存到生产文件。
+
+Python宿主没有`unreal.duplicate_object`；首脚本明确回退只读原网格，没有用不受控资产复制或扩大生产修改范围。补充`inspect_slot_metadata.py`用`new_object`创建无渲染几何的瞬态SkeletalMesh和未注册组件，使用标准`PropertyAccessChangeNotifyMode.NEVER`写入这个临时对象的Materials，避免为无几何元数据触发Build。5组读回均匹配：非None资产默认播种、唯一槽名重排、3→4槽新增项默认值、4→2槽收缩保留、重复新槽名不把旧角色复制两遍。它只验证元数据与组件映射，不是有几何的渲染或保存重载验证。
+
+两份报告前后map/content dirty均空，正式Role001读回完全一致；没有Actor创建、资产保存、关卡重载、强制GC或跨回调持有生产UObject。私有槽名缓存没有向Python开放编辑，首脚本记录的property_unavailable是可选内部观察缺失，不算新公开接口失败；面板直接使用C++只读getter。
+
+[本轮证据](../../../../project-documents/Docs/Rendering/ToonHair/evidence/2026-11-18-asset-slot-defaults/README.md)保存31个相关源码（包括前轮暂存管线）、补丁、SHA-256、失败/成功构建日志与读回报告。源文件哈希对应最终正常构建代码；没有修改既有暂存区，没有提交。
+
+仍待：资产保存重载；资产修改实时刷新多实例；注册组件/模板在资产增删/重命名时自动同步与面板交互；多选与Undo/Redo；FBX/Interchange重导入（含重置材质接口）；Role001新Asset来源与Override的画面对比；Cook与多LOD/性能。没有新增或运行游戏自动化测试。
+
+## 2026-11-19：独立资产分类与热编失败恢复
+
+分槽管线与资产默认/覆盖实现已提交 `2455482a5a2f`。用户随后要求将资产角色枚举从材质行移入下面的折叠分类，提交 `9b0ba1fe485b` 只修改 PersonaMeshDetails.cpp：Material Slots → Toon Hair Shadow → LOD Picker；headerless FDetailArrayBuilder 直接以 Materials 属性为来源，每项显示 Slot 索引与槽名，枚举修改仍复用原事务 setter。没有新增独立数组或改变角色持久化/渲染算法。数组数量变化由原生属性树重建通知驱动，槽名和值读取保持绑定，静态审查覆盖编译期读、索引、弱委托生命周期与排序；本轮没有实际增删生产槽或运行 Undo UI 验收。
+
+本轮先尝试实现级 Live Coding，但它实际编译16个任务，包含 Engine/Renderer 等多个模块，不是仅 Persona。提交使 adaptive-unity 工作集发生变化是解释这次编译范围的调查方向，未独立证明其为崩溃根因。热编报告多处 contributions ambiguous 和镜像节查找错误，随后 PID59124 在 Engine.patch_0 的 USkinnedMeshComponent::UpdateLODStatus_Internal:4796 空地址读取崩溃，调用来自 TrajectoryAnalyzer 预览世界 Tick。该行是既有静态 CVarSkinnedMeshSyncStreamingLODClamp 的读取，不能直接归因于空 Mesh、插件缺陷或新角色下拉；补丁链接成功也不代表应用可靠。
+
+保留失败日志、CrashContext，并备份当时的 PackageRestoreData.json 和 OldLibraryTest_SunLGK_Auto1.umap，没有由代理覆盖生产关卡或选择自动保存恢复。关闭后的正常 NextGameEditor Win64 Development 构建30个任务成功，38.93s。新 PID38296 打开原关卡，bridge可用，首次只读检查 map/content dirty 均空；随后打开正式 Role001 资产，截图确认独立分类位于正确位置且预览可显示。之后用户继续操作编辑器，因此不将该首次 dirty 结果扩大为最终工作区状态，也不把正常启动等同热编底层根因已修复。
+
+证据保留在关联工程 Saved/Codex/MaterialJobs/hair-shadow-category-20261119（build-editor.log、live-coding-build.log、live-coding-failure.log、CrashContext.runtime-xml、asset-panel.png、autosave-backup）。未运行自动化测试，未重新验收保存重载、动态槽操作、Undo、导入或 Cook；不扩大前文验证范围。
+## 2026-11-23 资产兼容性修正
+
+## 重放后的资产读写合同
+
+本次上游序列化基线为 `7513e3b6ddca`，其后是 Slate RHI 修正 `3a62531c3374`、本地持久化修复 `de55b5ee90a2` 和复选框功能 `06381bd32e13`。上游移除了编辑器临时注册 `GRegisterLegacyToonHairShadowVersion`，并恢复按唯一槽名匹配的重导入函数 `FSkeletalMaterial::RestoreToonHairShadowRoles`。当前只在编辑器的旧包读取路径用 GUID 查询实际 load linker 的包头，UE 原生版本声明与 `UPrimitiveComponent::Serialize` 沿用原实现。新保存的槽角色由具名属性写出。
+
+旧包可按显式路径走 linker 的 v1/v2 读取。启用版本兼容检查的 Asset Registry 冷扫描可能因旧 GUID 未注册而跳过旧包，故应分别记录路径加载、冷索引发现及重存副本读回。
+
+| 归档路径 | 角色数据的来源 |
+|---|---|
+| 编辑器读取旧网格 | 同时满足持久加载、非事务、非 cooked、有效 load linker、带版本的包头，且该包头显式记载历史 GUID 的值为 1 或 2 时，逐槽读回原生布局末尾的一个角色字节。父提交只消耗这个字节，重放后的实现把值还给对应槽。 |
+| 编辑器保存或 Cook 新网格 | `USkeletalMesh::Materials` 标记了 Transient 和 DuplicateTransient，序列化显式写材质数组。新槽角色由 `USkeletalMesh::SerializedToonHairShadowMaterialRoles` 随对象属性写出。材质元素沿用无角色尾字节的原生布局。 |
+| 复制、事务和当前格式的加载 | 由反射属性传递槽角色。序列化进入父类前按槽快照，返回后按有效的共同槽数恢复；作用域结束恢复临时数组。旧原生流的加载绕过此覆盖，保留刚读到的历史值。Cooked 或 unversioned 流使用当前归档合同，旧 cooked 发布物应从其兼容源内容重新 Cook。 |
+
+纯引用收集和内存统计绕过角色快照。持久保存时的属性名收集与写包采用相同槽值。进入 `Super::Serialize` 前按当前槽填充，包括显式 None，加载省略具名属性时以已有模板槽值为起点。临时成员由 `TGuardValue` 还原，只有加载成功才将结果按材质和角色数组的共同长度应用到活动槽。
+
+### 当前重放的加载与双来源重存
+
+`06381bd32e13` 的 NextGameEditor Win64 Development 完成 5 个构建动作，耗时 28.81 秒。Editor PID 64772 按路径加载原测试世界，NxUE 读回当前世界。地图与旧 v2 网格在加载时给出未注册版本警告，随后世界可用。此项验证的是指定路径的实际加载，冷扫描能否发现资产应单独检查。
+
+最终二进制分别从原 v2 网格和先前的具名属性网格保存副本，再各用新进程重开。两份副本按眼、脸、发均读回 `[2,2,1]`，包头均无历史 Toon 条目。输入与输出的 Core 4、Editor 40、FortniteMain 268、Rendering 49 一致。生产网格和地图 SHA-256 与验证前相同。
+
+本地证据在关联工程 `Saved/Codex/MaterialJobs/toon-projection-resume-20261123`。构建见 `build-origin-final.log`，原世界为 OldLibraryTest_SunLGK，旧 Role001 网格的警告见 `role001-origin-final.log` 第 3312 行。双来源包头对照见 `persistence-205815/result.json`，槽值见两份 `reload.json`。
+
+### 首轮重放的双来源重存
+
+本节实测组合 `5224781fcc06` 含资产修复 `a8c0b1a30524`，基于旧上游 `5df433d81149`、`999ce89b4dc4`，当时编辑器仍注册旧 GUID。此前 `8d7f9b8db966` 对应更早一次重放。NextGameEditor 构建完成 104 个动作，耗时 151.49 秒。两份输入分别用独立进程保存副本，再启动另一进程重新打开并按槽名核对。
+
+| 输入 | 输入包头 Toon 条目 | 输出包头 Toon 条目 | 独立进程读回，按眼、脸、发排序 |
+|---|---|---|---|
+| 历史 v2 网格 | v2 | 无 | FaceReceiver (2)、FaceReceiver (2)、HairCaster (1) |
+| 先前保存的具名属性网格 | 无 | 无 | FaceReceiver (2)、FaceReceiver (2)、HairCaster (1) |
+
+两条路径均保留四个已核对的原生版本值：Core 4、Editor 40、FortniteMain 268、Rendering 49。本轮报告记录生产网格与地图的 SHA-256 和验证前一致。实际 Slate 点击、跨进程组件覆盖读回和受控光照的脸部像素结果见[投影运行验证](12-slot-projection-20261123.md#实际编辑器操作)。
+
+本地运行记录见关联游戏工程的 `Saved/Codex/MaterialJobs/toon-projection-resume-20261123/build-final.log` 和同目录的 `persistence-203342/result.json`。两项输入另有各自的 `reload.json`。
+
+### 前一修订的验证
+
+`6378810c04d5` 对应重放前的证据。旧 v2 网格副本重存后在独立进程读回三槽值 `[2, 2, 1]`，副本包头已无 Toon 条目。Core、Editor、FortniteMain、Rendering 的版本分别为 4、40、268、49，源件与副本一致。早期冷扫描跳过旧包的日志来自当时的注册状态。重放版冷发现、载入和后续投影画面的验证需对应各自实际运行的引擎修订。
+
+### 早期修复与运行记录（6378810c04d5）
+
+前文的 CustomVersion 方案已经撤回，仅供追溯。提交 `2455482a5a2f` 在 `UPrimitiveComponent::Serialize` 无条件声明 Toon 版本，带有普通 Primitive 组件的 Blueprint 和地图也可能把它写进包头。接收端未注册相同版本时，启用兼容检查的 Asset Registry 可返回 `CustomVersionMissing`。
+
+早期提交移除了 Toon 注册、保存声明和 Primitive 的版本迁移。两次上游重放的注册差异见上方读写合同。对比功能引入前的源码，`UPrimitiveComponent::Serialize` 恢复原有版本调用。新保存的 `FSkeletalMaterial` 使用原生字节布局。虽然槽角色有 UPROPERTY，`USkeletalMesh::Materials` 本身是 transient，磁盘实际走 `Ar << GetMaterials()`。因此槽角色通过普通具名属性 `USkeletalMesh::SerializedToonHairShadowMaterialRoles` 持久化，与材质槽按序号对应。以后项目功能禁止新增或更改资产版本 GUID、CustomVersion 或注册值。
+
+**旧网格的只读兼容。** 单纯删除旧版读写会令已保存的 v1/v2 网格每个材质槽少读一个 uint8。正式 Role001 在 FLinkerTables::Imp 断言，栈从 USkeletalMesh::Serialize 经 FSkeletalMaterial 读取下一个对象引用。LegacyToonHairShadowSlots.h 仅在持久加载且非事务时用 UE 原生 Ar.CustomVer 查询包内退役标记。SkinnedAssetCommon.cpp 在旧槽末尾消费角色字节，SkeletalMesh.cpp 跳过新反射数组对旧值的覆盖。保存路径不查这个标记，也不登记或写入它。AssetRegistry、Linker、通用 Archive 和包头版本策略均未改动。旧地图冷扫描仍可能因 unknown custom version 跳过索引，本机日志实际记录了该关卡的跳过；按路径加载成功与内容浏览器冷发现是两个独立检查。
+
+**实测。** NextGameEditor Win64 Development 正常构建后直接打开 /Game/Test/OldLibrary/Maps/OldLibraryTest_SunLGK。场内 Role001 与 Role2 引用 /Game/Test/role/Role001。资产眼/脸/发槽为 FaceReceiver、FaceReceiver、HairCaster；Role001 组件的 MaterialSlots 覆盖为 None、FaceReceiver、HairCaster，Role2 继承资产。将该网格原文件复制到 Saved 下的临时挂载点后另进程加载并保存副本，再起独立进程读回相同三项。解析包头确认原件 Toon v2，副本无 Toon 条目，Core、Editor、FortniteMain、Rendering 四个原生版本值相同。正式网格和地图的 SHA-256 前后一致。独立三槽网格的创建、跨进程重载、清空和重载清空四阶段通过，覆盖资产、整组件与分槽配置。该轮没有做画面逐像素或 Cook 验证。
+
+**启动故障须另查。** 早先 Windows 在生成 UE 日志前返回 0xC0000130。以原生 SEC_IMAGE 检查定位到 MoviePlayer 和 ControlRig 两个 DLL 缺失有效 PE 签名，时间与中断链接吻合。定向重链后 3,021 次映像检查全部通过。后续由地图触发的 Linker 断言才是上述槽数据问题。保留失败产物并完成定向重链，避免在链接中强停后只凭 UBT up-to-date 判断二进制完整性。
+
+
+
+===== skills/toon-development/references/toonhair-substrate/12-slot-projection-20261123.md =====
+# 角色材质槽投影与自动接收
+
+此章记录 UE 5.8.4 分支在 2026-11-23 对原生轮廓投影的修改。旧版 HairCaster / FaceReceiver 的资产默认值见第 11 章。
+
+## 配置
+
+- Skeletal Mesh 资产面板的 **Cast Toon Projection** 按材质槽生成勾选行。勾选指定该槽提供屏幕轮廓。组件可覆盖资产默认值。原有 Static Mesh 装备使用整组件投影开关。
+- 接收取决于当前网格 section 实际使用的材质是否启用 **Exclude Self Dynamic Shadow**，以及是否参与不透明或遮罩深度绘制。替换材质实例后按替换后的材质求值。启用接收的头发或装备也可以勾选投影。
+- 投射组件需启用 Toon Character、Cast Shadow 且可投动态阴影。接收组件也需为 Toon Character。同角色分组沿用 owner 或有效的 lighting attachment root，独立 Actor 装备挂到角色时检查父组件 **Light Attachments as Group**。轮廓位移、强度及软化沿用 `r.Toon.HairShadow.*`。
+- 底层继续读取旧枚举值。旧 HairCaster 对应勾选，None 和 FaceReceiver 对应未勾选。材质接收条件独立求值。
+
+| 同一角色内的部位 | Cast Toon Projection | 材质 Exclude Self Dynamic Shadow | 预期效果 |
+|---|---|---|---|
+| 脸 | 关 | 开 | 接收头发与帽檐的轮廓投影 |
+| 头发 | 开 | 开 | 投到脸、接收帽檐，排除头发自身同槽 |
+| 帽檐 | 开 | 关 | 向脸和头发提供投影轮廓 |
+
+选择骨骼网格组件后，在 Lighting 的 **Cast Toon Projection Source** 原生下拉框中选择设置来源。
+
+| 菜单选项 | 投射设置 |
+|---|---|
+| **Inherit Skeletal Mesh** | 使用资产的逐槽勾选值。要恢复继承，选回此项。 |
+| **Whole Component** | 用组件上的 **Cast Toon Projection** 勾选框控制整个网格。 |
+| **Override Material Slots** | 用组件各材质槽的 **Cast Toon Projection** 勾选框分别控制投射。 |
+
+直接点击继承中的组件槽勾选框会复制当前全部生效槽值，切换到 **Override Material Slots** 并只改动所点的槽。单独的 Static Mesh 装备在组件上勾选 **Cast Toon Projection**。
+
+### 来源下拉框的面板实测
+
+NextGameEditor Win64 Development 常规构建成功，共 6 个动作，耗时 21.22 秒。在独立的 Role001 测试副本中（Editor PID 12132），展开原生 Slate 菜单后可见上述三个选项。实际点击顺序与读回如下。三列勾选状态来自该副本，1 表示勾选，0 表示未勾选。
+
+| 点击顺序 | 选中的菜单项 | 组件 source 读回 | 眼 | 脸 | 发 |
+|---|---|---|---:|---:|---:|
+| 1 | Whole Component | `COMPONENT=1` | 0 | 0 | 0 |
+| 2 | Override Material Slots | `MATERIAL_SLOTS=2` | 1 | 0 | 1 |
+| 3 | Inherit Skeletal Mesh | `ASSET=0` | 0 | 0 | 1 |
+
+Whole Component 模式下，三个槽行之外还显示独立的整组件 **Cast Toon Projection** 勾选框，此次为未勾选。本次验证范围为面板交互与来源读回。
+
+本地证据见关联工程 `Saved/Codex/MaterialJobs/toon-projection-resume-20261123/UI/runs/source-enum/`。菜单展开、整组件、分槽、恢复继承的快照依次为 `menu.slate.txt`、`whole.slate.txt`、`slots.slate.txt`、`restored.slate.txt`。
+
+## 渲染顺序
+
+1. `ResolveToonHairShadowGroups` 搜集候选。针对每盏灯与每个接收组件，`FindOrAddToonHairShadowPair` 过滤受光照影响的投射组件。同一组内可有多个接收体。
+2. `FSceneRenderer::CreateCharacterExternalShadows` 按物理阴影根与轮廓投影组复用 external map，保留场景外部物体遮挡。勾选的来源由屏幕轮廓替换。普通直接光强度、Substrate closure 和材质作者法线沿用原路径。
+3. `RasterizeToonProjection` 按当前视图的可见静态或动态 mesh batch 采集材质。读取槽用 `Proxy->GetToonProjectionMaterialIndex(Mesh)`，以 `INDEX_NONE` 表示无有效槽。`Mesh.SegmentIndex` 标识 section。Skeletal 的来源槽使用 LOD section 的 `UseMaterialIndex`，Static 使用该 LOD section 的解析槽。对参与的 StaticMesh 保留原始 section 深度和投影标记。Overlay 不参与。
+4. `ToonProjectionStencil.h` 共享 stencil 合同。高两位分别表示接收、投射，余下六位保存相对于当前接收组件的局部槽号。外部投射组件用 0，因此共用同一个材质实例的两个组件仍可互投。每页编码 62 个本地槽，溢出槽在后续页接收。无法解析槽的接收面仍可接收其他组件。
+5. `ToonHairShadowComposite.usf` 对中心接收像素与偏移采样点做场景深度可见性检查。每个源 texel 在双线性和软边滤波之前剔除同组件同槽，避免自投影从软边重新混入。各页通过最小值混合写入每灯的 screen shadow mask。
+
+| 源码位置（相对 Engine） | 迁移时一起检查的接口 |
+|---|---|
+| `Source/Editor/Persona/Private/PersonaMeshDetails.cpp` | 资产槽读写、撤销和资产编译状态 |
+| `Source/Editor/DetailCustomizations/Private/{PrimitiveComponentDetails,SkinnedMeshComponentDetails}.cpp` | 整组件开关、槽继承、首次写入与多选 |
+| `Source/Runtime/Engine/Private/{PrimitiveSceneProxy,StaticMeshSceneProxy,SkeletalMeshSceneProxy}.cpp` | 可见 section 对应的槽序号、LOD 重映射、整组件与分槽投射 |
+| `Source/Runtime/Renderer/Private/{ShadowSetup,ToonHairShadowRendering}.cpp` | 受光配对、external map 移除的来源、stencil 绘制与合成顺序 |
+| `Shaders/Shared/ToonProjectionStencil.h` 与 `Shaders/Private/ToonHairShadow{Composite,ReceiverBounds}.usf` | C++ / HLSL 共用的位布局、接收高度估计、逐 texel 排除自影 |
+
+## 验证与迁移
+
+对拆分组件测试头发投脸及装备投头发，对合并网格测试两个 LOD section 的有效材质槽。相同资产、同材质的另一个组件应能投影。同一组件中多个 section 共用同槽时应统一排除自影。用固定相机、灯光和曝光比较 Strength=0/1，另取一张零强度帧确定图像噪声。
+
+当前轮廓路径针对桌面延迟、透视、非 Nanite 的普通可见栅格网格，以及使用 shadow map 的灯光。屏幕外或被遮住的来源不能产生相机可见轮廓。新增视图和投影 pass 的开销随可见接收组件、不同投射集合和溢出页数变化。
+
+## 恢复来源与实测版本
+
+2026-11-24，原生来源下拉框已并入引擎功能提交 `9867f276c6b4`。相对原提交 `06381bd32e13`，仅 `PrimitiveComponentDetails.cpp` 有变化。下方保留各轮实测时的提交号，便于复现。
+
+复选框工作流由 `eca1e6866749` 的工作树恢复，共享头 `ToonProjectionStencil.h` 来自其第三父树。1.6.10 记录的引擎提交链为上游序列化修订 `7513e3b6ddca`、Slate RHI 修正 `3a62531c3374`、本地资产修复 `de55b5ee90a2` 与复选框功能 `06381bd32e13`。与下述 Slate 和图像实测的 `5224781fcc06`（资产修复 `a8c0b1a30524`）逐文件比较，唯一差异是 `SkinnedAssetCommon.cpp` 删除临时编辑器 GUID 注册及两行注释。渲染与 Slate 源码相同。当前二进制完成 5 个动作的构建（28.81 秒），经 NxUE 核对原世界，并重新通过双来源跨进程重存。以下 Slate 操作与三轮画面来自首轮实测树。该树完成 Win64 Development Editor 构建，104 个动作，151.49 秒。历史 v2 和先前具名属性两种输入经独立进程重存、重开，按眼、脸、发均读回 `[2,2,1]`。两个新包均无历史 Toon GUID。[资产读写合同](11-asset-slot-defaults-20261118.md#重放后的资产读写合同)
+
+### 实际编辑器操作
+
+以下 Slate 与图像结果沿用 1.6.10 的实测记录。当时来源行使用覆盖勾选框，表中“清除 Override Material Slots”是旧界面的操作。原生下拉框的点击与读回见[来源下拉框的面板实测](#来源下拉框的面板实测)。
+
+同一构建的三个独立进程在资产和测试地图副本上通过验证。鼠标点击经过 Slate，撤销使用 Ctrl+Z。下表各数组按眼、脸、发排序。
+
+| 阶段 | 操作与读回 |
+|---|---|
+| edit · PID 61660 | Persona 中取消头发勾选、撤销、再次点击并勾回保存。点击继承中的组件眼槽后自动启用材质槽覆盖，只修改眼槽。撤销恢复继承，再次点击并保存。 |
+| reopen-override · PID 33392 | 重开后资产头发仍勾选，组件来源为 Material Slots，生效值为 `[1,2,1]`。清除 Override Material Slots 后眼槽恢复继承。撤销、再次清除并保存。 |
+| reopen-cleared · PID 1756 | 重开后组件来源为 Asset，生效值为 `[2,2,1]`，眼槽显示未勾选。停用的覆盖数组仍存 `[1,2,1]`。 |
+
+另一次单独的资产编辑将眼槽从 FaceReceiver 勾为 HairCaster。PID 49888 保存资产副本，PID 64044 重开后仍显示勾选，三槽读回 `[1,2,1]`。
+
+### 图形与像素对照
+
+每轮固定相机与光照，八种场景各采集 Strength 0、1、0 三帧，分辨率为 1280×960。每像素用两张零强度帧的 RGB 绝对差均值估计噪声。强度 1 帧的 RGB 均值相对两张零强度帧均降低超过 `max(8, 噪声 + 4)` 时计为稳定变暗。固定脸部皮肤区域有 1,551 像素。表内双数按投射槽未勾选 / 勾选排列。
+
+| 运行 | 拆分头发与脸 | 合并模型分槽 | 脸材质无接收资格 | 全局开关关闭 |
+|---|---:|---:|---:|---:|
+| 原灯光 `20261123-203755-4b88822d` | 2 / 1 | 0 / 1 | 0 | 0 |
+| 受控灯光 `20261123-204329-4979eac3` | 3 / 189 | 1 / 566 | 0 | 2 |
+| 相同区域独立复测 `20261123-204614-e90a93ad` | 2 / 200 | 1 / 556 | 0 | 1 |
+
+对两轮受控测量取同坐标稳定暗像素的交集，拆分投脸为 **173**，合并投脸为 **528**，装备投头发为 **74**。装备使用 132 像素的独立区域，每轮各测到 77 个稳定暗像素。拆分关闭、合并关闭、脸无接收资格、全局关闭和仅单槽自投的交集均为 **0**。合并网格的 528 个重合点也全部落在换用脸部对照材质后发生可见变化的像素上。
+
+原灯光下，通道已调度，脸部皮肤区域几乎没有稳定变暗像素。受控灯光保持俯仰 −24°，方位从 −83° 调至 −157°，相机 FOV 20°。沿用旧的大脸框（26,400 像素），受控轮拆分为 125 / 3,820，合并为 110 / 3,794。这个区域也包含脸以外的几何。
+
+- 三轮中，拆分开启、合并开启、脸材质无资格和装备投头发四种场景的 CharacterRaster、ReceiverBounds、Composite 均各执行一次。拆分关闭、合并关闭、全局关闭和仅单槽头发自投时三项均为零。脸材质被替换后，记录中该 section 的 `eligible=false`，同组件仍有其他合格接收面，与脸部区域零稳定变暗相符。
+- 装备场景隐藏骨骼身体，将薄立方体帽檐挂在独立 Masked 头发上。帽檐启用投射且材质不接收，头发材质具备接收资格。画面可见帽檐投影，受控轮在旧大脸框计到 2,179 个稳定变暗像素，固定发内与头顶两个小框均为零。单槽自投对照保留头发、隐藏帽檐并关闭其投射，三项通道均未调度。
+- 每轮均记录 24 张输入帧。三份恢复报告逐项确认原世界、视口、选择、设置、CVars 和生产地图、网格 SHA-256，结束时地图与内容脏列表均为空。
+
+### 运行覆盖与迁移检查
+
+本轮运行覆盖 Win64 Development Editor 的桌面延迟透视视图、普通非 Nanite 网格。Cook、Shipping、Nanite 运行，以及专门的多 LOD、超过 62 槽、Blueprint 子模板继承和重导入场景均未在本轮执行。
+
+| 源码已复核的路径 | 独立运行时需观察的结果 |
+|---|---|
+| Blueprint 传播 | 在未启用 OverridableManager 的模板上沿 archetype 链核对网格、角色来源、槽值与槽名，只向仍匹配的实例传播。用父模板、已有覆盖的子模板与实例，分别核对编译、重载和恢复继承后的结果。上述 Slate 测试覆盖地图组件。 |
+| LOD、同槽与跨页 | 在不同 LOD 交换 section 与材质槽的对应关系，再令同组件两个 section 共用一槽，确认解析的实际槽和同槽排除。超过 62 个本地槽时核对分页和接收次数。用共享 MI 的两个组件检查身份按组件区分。 |
+| 接收高度 | 每个完成光栅化的接收体与视图在第 0 页保留各页的接收位，从该页归约 MinY、MaxY，所有页共用有效高度 MaxY − MinY + 1，无接收像素时为 0。两轮受控实测记录了拆分与合并的发影。高度数值一致性、空接收和裁屏需另作定量检查。 |
+
+本地证据位于关联项目 `Saved/Codex/MaterialJobs/toon-projection-resume-20261123`。UI 三阶段分别见 `UI/runs/final02/{edit,reopen-override,reopen-cleared}/result.json`。上表三个运行目录各有 `captures.json`（几何与配置）、`role001-metrics.json`（像素和 RDG）、`restored.json`（场景与文件回读）。资产眼槽另存与重开见 `UI/runs/final02/{asset-change,reopen-asset-change}/result.json`，两轮同坐标交集见 `20261123-204614-e90a93ad/role001-repeat-assessment.json`。像素口径见同一任务的 `role001_pixels.py`。
+
+
+===== skills/toon-development/references/toonhair-substrate/README.md =====
+# ToonHair 方案 A：Hair-based Substrate ToonHairCard
+
+2026-11-23 更正：骨骼网格的槽角色改用具名属性持久化。当前上游移除了旧 GUID 注册，编辑器按实际包头显式 v1/v2 读取，旧包的冷扫描仍受版本兼容检查约束。新包使用具名属性，Primitive 公共序列化采用原实现。见[资产槽兼容性修正](11-asset-slot-defaults-20261118.md#2026-11-23-资产兼容性修正)。
+
+经验 ID：TOONHAIR-SUBSTRATE-A。复核日期：2026-11-17。实际引擎 UE 5.8.4，`ue-5.8-dev`，HEAD `a6de8fd99abe94557f96ab06600d9bddb466dde0` 加最终工作树；可迁移源码以证据清单的 SHA-256 为准。
+
+这是设计 ToonHair 的**一种可选路线**：以原生 Hair BSDF 为底座，为发片增加作者法线明暗、分层散射控制、局部背光透射、AO 和 NPR 头发投脸轮廓影。它与保留的 Slab-based 独立 ToonHair 并存，也不等价于 Groom 的完整纤维渲染系统。选择此路线意味着接受 Hair 散射与艺术控制相结合，以及不同光照消费者存在近似和降级的边界。
+
+本专题是头发材质、算法、开发过程与迁移的权威专题；共享 Substrate 机制仍归 `ue-substrate`，跨角色阴影机制详见 [Toon NPR Shadow](../../../../project-documents/Docs/Rendering/ToonNPRShadow/README.md)。旧 [HairCard 开发记录](../toon-hair-card.md) 保留按日期的实验和资产操作证据。
+
+2026-11-18增量：[Role001背光环境响应修正](09-backlight-env-20261118.md)。HairCard环境权重改为BaseColor×Scatter×有效AO；保留Direct纤维高光。真实Editor已热编和固定曝光隔离对照，用户接受当前结果；提交`1486bb47e85b`。旧11/17快照保留，新增11/18提交补丁、单文件源码与前后图，见[增量证据](../../../../project-documents/Docs/Rendering/ToonHair/evidence/2026-11-18-env-response/README.md)。
+
+## 阅读顺序
+
+2026-11-18续：[资产材质槽默认角色与组件覆盖](11-asset-slot-defaults-20261118.md)。用户确认组件分槽有效后，要求资产槽承担默认配置、组件按需覆盖，覆盖数量自动匹配材质ID；本轮实现与验收状态独立记录。
+
+2026-11-18：[同一SkeletalMesh分槽角色](10-material-slot-roles-20261118.md)保留组件模式，新增显式材质槽数组、Section级caster/receiver筛选与Face高度偏移。正常NextGameEditor构建3,586 actions、新Shader/反射、Role001合并/拆分与外部遮挡检查通过；多LOD/全身非脸区/多角色和性能待验。用户授权恢复后已重新打开已保存关卡，map/content均干净；中途Python Package引用遗漏导致的重载崩溃见本章。
+
+| 文档 | 解决的问题 |
+|---|---|
+| [01 历史与决策](01-history-decisions.md) | 为什么引入此路线，用户纠正、算法演进、历史提交和已淘汰机制 |
+| [02 材质与法线](02-material-normals.md) | 当前 pin 顺序、空间合同、默认值、ShadowIntensity、材质迁移 |
+| [03 散射、Backlit 与 AO](03-scattering-backlit-ao.md) | R/TT/TRT/多散射、公式与顺序、泛光保留、非死黑 AO |
+| [04 编译、存储与消费者](04-compiler-storage-consumers.md) | Legacy/MIR、Hair 状态、pack/unpack、预算、ToonPayload、Direct/Env/GI/RT/PT |
+| [05 阴影与插件退役](05-shadow-pipeline.md) | 作者法线明暗、外部几何遮挡、相机轮廓影、配置、退役证据 |
+| [06 验证与排障](06-validation-debug.md) | 失败方案、隔离测试、编译/运行/用户反馈的真实证据与缺口 |
+| [07 跨项目迁移](07-migration.md) | 依赖顺序、最小接入、平台边界、验收矩阵和性能优化 |
+| [08 源码与证据](08-source-evidence.md) | 源码快照、分阶段 diff、提交索引、证据指纹与覆盖范围 |
+| [09 背光环境响应修正](09-backlight-env-20261118.md) | Role001间接光发白的隔离、最终算法、画面对照与迁移边界 |
+| [10 同模型分槽角色](10-material-slot-roles-20261118.md) | 一个 SkeletalMesh 同时提供脸与头发、Section过滤、Face高度与历史运行证据 |
+| [11 资产槽默认角色](11-asset-slot-defaults-20261118.md) | 资产配置、组件来源/覆盖、按槽覆盖、具名属性、旧包读取与重导入 |
+| [12 槽投影与自动接收](12-slot-projection-20261123.md) | 勾选投影、实际材质接收、同槽排除、Slate 操作与三轮画面对照 |
+
+## 数据与执行总览
+
+```mermaid
+flowchart TD
+  A[ToonHairCard 节点与材质设置] --> B[Legacy HLSL / MIR 与共享 basis]
+  B --> C[Hair closure / Toon 状态 / 预算]
+  C --> D[Material Buffer 与 ToonPayload]
+  D --> E[Direct Hair 散射与艺术法线遮蔽]
+  D --> F[Env 与间接光摘要 / ToonLumen]
+  D --> G[RT / PT 各自支持与降级]
+  O[AO 输入与强度/下限] --> B
+  H[主光 + 组件 HairCaster / FaceReceiver] --> I[原生角色配对与 external map]
+  I --> J[相机角色 DepthStencil / 平移轮廓]
+  J --> K[编码的屏幕阴影 mask]
+  K --> E
+  I --> K
+  E --> L[直接光与间接光合成 / 曝光]
+  F --> L
+```
+
+不要把这些机制当成同一层：ShadowIntensity 是材质作者法线的光照权重；AOStrength/AOFloor 是材质 AO 合同；`r.Toon.HairShadow.Strength` 是头发投到脸上的轮廓影强度；真实 shadow map 和场景深度仍负责几何遮挡和可见性。
+
+## 本次最终状态
+
+- 已按用户授权移除旧 `Engine/Plugins/ToonHairShadow` 及无人调用的 `ToonHairShadowViewData.h/.cpp`。**ToonCameraLight 插件、ToonCharacter、Toon Main Light、原生 Renderer 轮廓影均保留。**
+- 移除前 Asset Registry 扫描 73,488 个资产，旧 script package referencers=0；Engine 对照查询为 1,032，验证查询有效。未保存、修改或删除生产资产。
+- 移除后 NextGameEditor Win64 Development 正常构建成功，9 actions；此构建也将此前仅 Live Coding 的 MinOffsetPixels 改动链接入正常 Renderer DLL。
+- 新进程通过 NullRHI commandlet 加载 `OldLibraryTest_SunLGK`，267 Actor，原生 Role 和 HairShadow/CameraLight CVar 可读。它只证明加载与接口保留，不是清理后的视觉回归。
+- 原生轮廓影此前有 Role001 单角色、两机位截图；多角色、身体可见区、边屏及性能仍待验收。历史原图和新清理日志在证据档案中分别标识。
+
+本专题不把“源码存在”“正常编译”“关卡加载”“画面通过”“全部平台通过”合并成一个完成状态，也不把被用户暂停的旧动态预览裁切问题写成已修复。
+
+额外静态待验：原材质ShaderMap缺失时，轮廓Face与external接收fallback的资格条件可能不同，存在替换已生效而新轮廓未绘制的窗口；见05。该项未复现、未修复，不将它列入已保证的回退范围。
+

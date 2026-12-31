@@ -1,0 +1,1127 @@
+
+===== skills/ta-rex/references/experience/conversation-evidence.md =====
+# 历史会话中的设计、失败与验收经验
+
+采集日期：2026-10-29。此文补充只看 Git commit 和当前代码容易丢失的设计动机、失败尝试、回滚、资产会话问题与验收边界。**历史助手的完成汇报属于“历史记录”，不能直接提升为当前源码确认、当前运行成功或用户验收。** 用户明确决定和观察单独记录；本轮没有打开历史截图、重跑脚本或验证生产资产。
+
+## 1. 来源、采集方法和覆盖边界
+
+本轮逐行 streaming 解析了 `CodexContext/threads/` 的四个 JSONL，共 **427,077,860 字节、24,509 行**，没有把 427 MB 原文读入模型或复制到知识包。重点检查 `response_item/message` 的用户文本以及 122 个 `event_msg/task_complete` 的最终回执；按问题定向读取完整结论，忽略推理原文、插件推荐注入、个人环境、认证信息和非必要工具大输出。
+
+| 简称 | 原始文件名 | 大小/行数 | 主要主题 |
+|---|---|---|---|
+| T1 | `rollout-2026-09-01T14-35-21-01a05bad-f23d-7c30-9290-ae84664c29f9.jsonl` | 283,884,026 字节；15,154 行 | EyePBR → EyeNPR → ToonEye；UV/高光/反射/Custom 接口 |
+| T2 | `rollout-2026-09-14T15-32-34-01a09ed4-feb6-7cd2-83f7-72bc5b48dd2e.jsonl` | 93,068,183 字节；7,474 行 | ToonSkin、SSS、动态阴影、高光、法线混合 |
+| T3 | `rollout-2026-09-18T16-03-24-01a0b38a-aa1a-7111-bddd-92d8428408ca.jsonl` | 48,063,714 字节；1,559 行 | 跨 UV 面部法线转移和场景光校准 |
+| T4 | `rollout-2026-09-21T13-27-27-01a0c26e-f59b-7a02-8f98-76b9a2790eb1.jsonl` | 2,061,937 字节；322 行 | 原生 Hair 底座的 ToonHairCard 身份与接入 |
+
+下文 `T1:L923` 表示上述源文件的物理 JSONL 行，不是源码行。原始会话是采集工程的本地证据，**不随 TA-Rex 通用包分发**；目标工程没有这些文件时，这些指针仅用于来源追溯。对话提到的 Saved 运行输出只登记项目相对目录，不假设它们仍存在或其 hash 仍对应当前内容。
+
+本轮另做了窄范围当前源码搜索：NextGame `Plugins/GameMaterials/Shaders/Materials/EyeNPR.ush`/`CustomCommonFunctions.ush`，以及当前引擎 ToonSkin/ToonEye shader。只有下文明确写“本轮源码检查”的事实提升到源码层，其余维持历史层。
+
+## 2. 可检索索引
+
+| 经验 ID | 关键词 | 历史锚点 |
+|---|---|---|
+| CONV-EYE-001 | PBR 名字、假折射、UV 契约 | T1:L522/L634 |
+| CONV-EYE-002 | 编译雪崩、全角逗号、Parameters | T1:L923 |
+| CONV-EYE-003 | SDF、sRGB、实测值、归一化 | T1:L1284/L1941 |
+| CONV-EYE-004 | 折射双倍位移、轴交换、错误 debug 输出 | T1:L2487/L2676 |
+| CONV-EYE-005 | 外表层/虹膜、原始UV、独立函数 | T1:L3345/L3583/L4443 |
+| CONV-EYE-006 | 主高光/辉光、零值抬亮、Gaussian | T1:L4582/L4716 |
+| CONV-EYE-007 | 反射 max/覆盖、EyeSurfaceReflection 废弃 | T1:L5924/L6053/L6933 |
+| CONV-EYE-008 | 临时预览接口陈旧、39/48/57 pins | T1:L6464/L6678/L13783/L13926 |
+| CONV-EYE-009 | 局部输入顺序、pin 身份 | T1:L7767/L8115 |
+| CONV-EYE-010 | CameraVector 非线性剪切、稳定视向 | T1:L8330/L8852/L9477 |
+| CONV-EYE-011 | 角色空间 +Y、蒙皮眼球、椭圆 mask | T1:L10395/L10545/L11075 |
+| CONV-EYE-012 | Specular 分离、重复能量、多光源 | T1:L13571/L14778/L14872 |
+| CONV-SKIN-001 | SSS MFP、尺度重构、回滚 | T2:L322/L894/L1080 |
+| CONV-SKIN-002 | 自阴影/外部阴影、动态光/动态阴影 | T2:L1169/L1301/L5881 |
+| CONV-SKIN-003 | 白环误诊、Region=0、BaseColor 对照 | T2:L2113/L2179/L3113/L3578 |
+| CONV-SKIN-004 | 源码函数未调用、视差/摆动、验收 | T2:L4642/L5006/L5608 |
+| CONV-SKIN-005 | 原始顶点法线背光层撤回 | T2:L4513/L5230/L5353 |
+| CONV-SKIN-006 | TransmissionShadow 独立、透射直加发白 | T2:L6910/L7038 |
+| CONV-NORMAL-001 | 跨UV法线转移、RGB、离线与导入 | T3:L529/L928/L1558 |
+| CONV-NORMAL-002 | 世界空间、安全归一化、IsFace | T2:L7118/L7462/L7474 |
+| CONV-HAIR-001 | ToonHairCard 命名、旧资产兼容 | T4:L87/L314 |
+| CONV-OPS-001 | dirty preview、独立检查失败、Live Coding | 多条，见末节 |
+
+## 3. EyePBR/EyeNPR 的经验
+
+### CONV-EYE-001：函数名与真实渲染责任要通过消费链确认
+
+2026-09-01 的只读分析报告指出，项目 `EyePBR.ush` 主要生成 UV、假折射、虹膜/眼白和假反光颜色，最终 PBR 光照由原生 Substrate Simple Clear Coat 完成。所谓折射是视向与局部深度曲线的 UV 偏移，没有 SceneDepth/PDO 或真实眼球几何凹陷。
+
+该报告还发现两套容易混淆的 UV 语义：旧虹膜公式以 `(0,0)` 为中心，眼白内部又减 `0.5`；存在但未调用的 `eyeUVs()` 不代表活跃链已经做转换。新网格改为常规 `[0,1]` 后，不能仅替换纹理就预期所有虹膜、瞳孔、折射和阴影自动对齐。
+
+可复用方法：先列**活跃输入、被调用函数、输出去向**，再讨论复用。保留 UV01 与 centered eye space 两种有名变量，清楚标注边界；不能看到未调用 helper 就认定该功能已生效。历史分析里“ExteriorSpecular 未进入活跃闭包”“反射 alpha 被丢弃”等结论均是当时资产状态，不套到当前 ToonEye。
+
+证据：T1:L522/L634。状态：历史源码/资产检查报告；本轮未重读当时材质。
+
+### CONV-EYE-002：469 条 Shader 错误可能只有一个入口语法根因
+
+2026-09-02 回执记录：469 条错误中，430 条为 `function definition is not allowed here`。当时 Custom 入口使用全角逗号 U+FF0C，并混淆了 Custom 隐式 `Parameters` 与被调函数内部形参 `MaterialParameters`，使函数调用未正确闭合。后续 VertexFactory、BasePass、Lumen、RT 等生成代码被解析成函数内部内容，多个 permutation 重复放大数量。
+
+调试经验：
+
+1. 从最早的语法错误和生成 HLSL 中的 Custom 调用边界开始，检查 ASCII 标点、括号、分号、返回类型与隐式变量。
+2. 不因报错路径横跨多个 Engine 文件就同时改引擎各消费者。
+3. 修正首个错误后重编译，确认是否还有原先被掩盖的第二错误。
+4. 把独立风险分开：当时 `refractIndex=0` 不是此次语法根因，但后续 `1/refractIndex` 确实需要有效输入及保护。
+
+证据：T1:L923。状态：历史只读诊断；该条回执明确没有修改或重编译，不能写成当轮已修复。
+
+### CONV-EYE-003：SDF 的颜色空间与数值范围是算法输入合同
+
+旧解析形状与新 SDF 的折射数学相同仍可产生明显不同结果。2026-09-02 的报告记录 `eye_mask01` 当时仍以 `sRGB=true / Color` 采样，中心值约 `0.8667`，不等于公式隐含的 1；这改变了深度曲线。
+
+后续历史回执记录采用线性数据采样、Masks 设置，用 `IrisSDFCenterValue` 按实测范围归一化，并确保 SDF 和 Custom 使用同一 UV0、显式做 `[0,1] ↔ [-1,1]` 变换。它报告保存后重载材质编译通过；视觉仍由对应场景确认。
+
+迁移经验：数据 mask/SDF 与彩色反射图不是同一种导入设置。先检查真正采样值、边缘阈值、内外符号、中心范围、压缩和 sampler；不要把 `0.866667` 作为未来所有 SDF 的固定常数。它是该纹理的校准结果。
+
+证据：T1:L1284/L1941。状态：历史诊断与资产修改回执；当前纹理设置未重验。
+
+### CONV-EYE-004：折射错位先验坐标和尺度，少用强度补偿
+
+连续两次历史诊断揭示了不同根因：
+
+- T1:L2487：centered UV 转回纹理坐标时已经有 `×0.5`，中途又补 `×2` 造成位移翻倍。调 DepthScale 能掩盖部分结果，却没有修复坐标合同。
+- T1:L2676：新网格 U≈Local +X、V≈Local −Z，旧 `RefractOffset().zx` 的分量含义与新轴不一致，需要明确交换/符号映射。当时 Debug 代码还返回 `eyeUV` 而非已计算的 `refractUV01`，并把 `[-1,1]` 输出交给 `[0,1]` 的纹理消费者。
+
+可复用检查：以方向性测试纹理分别验证中心、四角、U/V 正方向；逐步输出 centered UV、offset、最终 sample UV 和 SDF；核对向量空间与单位，再处理掠射角的除零和有限值。不要同时改轴、比例、正负号和美术参数后凭最终颜色找原因。
+
+这些轴约定来自旧/新特定眼球网格，不推广为 UE 通用眼球轴。T1:L2676 当轮只提出最小改法，明确保留用户 Debug 代码；不能将该提案本身当已经落地。
+
+### CONV-EYE-005：把层的物理位置和艺术职责分开
+
+2026-09-04 的开发计划按功能逐项对照旧 EyePBR，保留 NPR 手绘 Albedo；外层 FakeHighlight 采用原始 UV，不共享虹膜折射 UV，以免 IOR/虹膜深度影响眼球表面高光。旧公共 `CameraUVOffset` 的坐标轴合同不匹配 NPR，新 helper 独立适配，避免修改公共 helper 连带改变 EyePBR。
+
+用户在 T1:L4388 明确要求 EyeNPR 不“套娃”；后续回执 L4443 记录保持唯一 EyeNPR 入口，直接调用各功能函数，去掉同名重载转调。这里的设计经验是：统一组合入口和明确分层，不通过不断增加同名 wrapper 掩盖接口不同步。
+
+虹膜内部高光/阴影、外部 FakeHighlight、彩色环境倒影、mask 表面高光和整体 EyeShadow 分开控制，不把同一个参数强度/窗口/UV 顺手复用到所有层。新功能以关闭值恢复既有基线，按中间量和最终视觉分别验收。
+
+证据：T1:L701/L3124/L3345/L3583/L4388/L4443。状态：历史用户设计与回执；当前项目源码仍可搜索到独立函数，但本轮未验证整张材质图。
+
+### CONV-EYE-006：辉光不应靠把零 mask 抬到 0.5 实现
+
+历史诊断记录 `saturate(InnerSpecularGuide + 0.5)` 会把零 mask 抬到 0.5，并压平高光细节；与主高光共用硬窗口也不能得到自然的向外衰减。
+
+随后方案分别保留主高光的手绘 mask 和径向/角度窗口，辉光使用更宽的 Gaussian 衰减，强度独立，复用已有采样。视角微动移动作用范围而非改 mask 内容，避免影响既有纹理本体。
+
+证据：T1:L4582/L4716/L4826/L4936。历史回执报告材质/preview 编译通过；用户在后续消息接受该阶段。可迁移的是信号分离与零值语义，具体 Gaussian 半径和强度是该效果的调参。
+
+### CONV-EYE-007：混合模式按已确定视觉合同选择，保留被否决的路线
+
+会话中先后出现加法、颜色覆盖和逐通道 max 提案，并不是全部生效。用户在 2026-09-08 明确选择旧 RGBA 倒影 `max(反射, 已算颜色) × 整体阴影`。该规则被后续回执实现；新 mask 表面高光则允许按自己的颜色/覆盖合同处理，不能混淆两层。
+
+`EyeSurfaceReflection` 一度实现，但用户明确要求先移除，再以 `T_ToonEye_Reflection2` mask 开发 `EyeSurfaceHighlight`。历史回执记录删除函数/调用/参数组，保留旧纹理资产和其他层，不把删除功能等同删除资源。当前源码搜索可见 `EyeReflectionRGBA`、`EyeSurfaceHighlight`，未把废弃名当现有入口。
+
+经验：保存“提案 → 用户选择 → 实施 → 撤回/替代”的顺序。不要只保留第一个看似合理的算法解释，让未来 agent 恢复已被否决路线。max 逐通道可能改变混色是方案取舍说明，不应覆盖已确认的项目美术合同。
+
+证据：T1:L3816/L5677/L5924/L6053/L6140/L6740/L6933/L7129。状态：历史用户决定与回执；本轮源码确认当前函数名仍在。
+
+### CONV-EYE-008：保存后的母材质和当前 preview 是两个需要核对的对象
+
+历史两次重复事故：
+
+1. 加入 SurfaceReflection 后，母材质和新 preview 为 48 输入，旧 preview 仍为 39 输入。只检查新 preview 会漏掉用户实际看到的旧会话错误。后来在保留调参的前提下关闭旧预览并恢复新版；不需要再改算法或新增 EyeNPR 重载。
+2. EyeNPR 新增 `inout float3 Specular` 后，Custom 仍按旧签名调用。修正母材质的 Float3 额外输出后，用户依然报错，原因是视口绑定旧临时 preview；刷新实际绑定后历史回执报告 0 错误。
+
+复用检查矩阵：磁盘母材质、Editor 中 source、每个活动 PreviewMaterial、视口当前绑定、Custom 输入/额外输出、函数调用签名、参数值和 dirty 状态。编译一个对象不能代表所有活动预览同步。
+
+不能用强制重载覆盖用户未保存 preview 调参；先读取差异和保存目标。迁移脚本应以当前对象身份和图连接为依据，不依赖历史 `PreviewMaterial_0/_2` 的序号。
+
+证据：T1:L6464/L6678/L13783/L13926。状态：历史资产/preview 问题及修复回执，未在当前 Editor 重现。
+
+### CONV-EYE-009：整理函数签名，不一定要重排已保存 Custom pins
+
+用户要求将 highlight 参数归组，但保留 Editor Custom 输入。历史实现调整 USH 签名和节点内部调用顺序，保持 Custom Inputs 的 pin ID、顺序及连接，新增参数继续保留末尾位置。回执报告 source 与两个实际 preview 编译通过。
+
+经验：显示/调用顺序与序列化 pin 身份分开。能在调用适配层满足整理需求时，避免无必要重建整个输入数组；确需变更接口时维护 source/preview/额外输出同步和已有参数连接。
+
+证据：T1:L7767/L8115。历史当时 51 个输入不是永久接口常量；后续已有更多输入，未来必须读真实图。
+
+### CONV-EYE-010：逐像素视向驱动大幅非线性 UV，边缘会从运动变成形变
+
+症状：中心视角运动范围已合适，球体边缘水滴形高光却被拉成长弧。历史诊断定位逐像素 CameraVector 加非线性放大/Bend，各像素得到不同偏移；Bloom 和高亮的重复入口又放大观感。报告明确排除“换 Wrap”或“Rotate2D 错误”作为当时主要原因。
+
+候选设计先讨论按每眼中心统一视向；实际历史修复使用稳定的 ViewForward，仅改 FakeHighlight，不改共享 CameraUVOffsetNPR，以免影响其他层。之后仍有球体掠射区域造成的几何拉长，追加在 Bend/Boost 后对**最终运动向量**做径向限幅，而不是全局降低 Track 破坏中间视角。
+
+本轮源码搜索仍可见 `MaxHighlightTravel=1.5` 和限幅分母保护。`1.5`、当时约 59.45° 的介入角度是具体参数状态，不能当通用眼球模型规范。
+
+推荐复现：同机位关闭 HighlightIntensity、Track、Strength/Bend 逐项隔离；输出最终 UV，区分局部剪切、整体运动越界、球面投影和 bloom。历史回执中 BasePass/LumenCard/RT/PT 的 0 shader errors 只是编译覆盖，明确仍待原极侧视角视觉验收。
+
+证据：T1:L8330/L8344/L8852/L9026/L9477。状态：历史诊断/编译回执；本轮确认限幅符号仍存在，未做视觉重验。
+
+### CONV-EYE-011：角色固定朝向 mask 与眼球骨骼运动可以分离
+
+用户目标：眼球随骨骼转动，但眼白 mask 相对角色 +Y 保持方向，不想每帧额外传 forward vector。历史方案用 SkeletalMeshComponent 的 Local +Y 变到世界空间，与蒙皮后眼球法线点积；以后加入横向缩放再归一化，得到角色方向空间里的椭圆控制。
+
+迁移前提：确认 primitive/component transform 表示角色框架，而非每眼独立旋转对象；点/方向/法线变换要按各自语义，非均匀缩放另验。只写 Local +Y 不能保证适合其他资产轴。用眼球骨骼旋转、角色整体转身、左右眼和 0.5/1/2 形状档位做对照。
+
+证据：T1:L10395/L10531/L10545/L11075。状态：历史用户目标和实现回执；本轮源码可搜索当前 ScleraSquish 与角色空间计算，但不据此确认当前视觉。
+
+### CONV-EYE-012：把 authored 高光从 BaseColor 提出来，避免逐灯后重复能量
+
+用户先要求从 EyeNPR 提取纯 Specular，再要求送入 ToonEye 替换旧管线镜面项以支持多光源。历史分析明确该输出只含 EyeNPR 内的假亮部，不含 ClearCoat/ToonEye 原生计算；若再与原 RGB 全量相加会重复。
+
+历史最终链：材质 authored Specular → ToonEye 节点 → 逐灯 evaluate 替换 IntegratedSpecularValue → 灯颜色/衰减/SpecularScale → 累计。RGBA 倒影的 Specular 应是 max 混合**真正新增的非负差值**，不能把整个最终颜色都算一遍。
+
+一次强度调整最初错误地将 Specular 输出乘 0.2，后续被更正为削弱 BaseColor 内的假亮部至 20%，Specular 输出保留完整强度。**后一次更正取代前一次**。本轮源码在 EyeNPR 末尾确认仍有独立 Specular 输出和 BaseColor 的 0.2 lerp；ToonEye 当前函数还有新的 profile 参数，历史固定 NoL floor 0.2 不能覆盖当前逐资产合同。
+
+证据：T1:L13571/L13936/L14778/L14820/L14872/L15151。验证边界：部分回执只完成 C++/静态检查，等待新 Editor 链接与 Shader 编译；不能把逐灯接入说明当多光源视觉已验收。
+
+## 4. ToonSkin 的失败与回归经验
+
+### CONV-SKIN-001：SSS 参数“整理”必须保持旧有效散射尺度
+
+历史资产分析发现 Curvature/Thickness/BaseColor 等一起调制 MFP，名称与物理语义并不完全一致。Thickness 接 MFP Scale 是散射距离调制，不自动成为几何真实厚度；Substrate MFP 需要明确单位和尺度。
+
+2026-09-14 的重构没有保持旧视觉等效：历史复核给出旧有效 MFP `0.01 × BaseColor × RGB比例`，新变为 `0.1 × RGB比例`，相当于瞬间扩大 `10/BaseColor` 倍并去掉底色调制。仅编译/连线通过后，把回归先解释成原有 VSM 自阴影是不充分归因。
+
+后续用户要求撤回；历史回执报告完整回滚 SSS 修改，保留用户 7 个新增 SDF 节点，母材质和 preview 节点/连线、保存重载通过，撤回“独立 SSS 已接入”的状态文档。
+
+经验：先算新旧公式在真实默认值/黑白极值/颜色通道上的等价性，再重构参数；同机位固定曝光对比，不用“单位更物理”掩盖视觉变化。失败后回滚**本轮改动**，不恢复整个旧资产覆盖用户同期工作。
+
+证据：T2:L239/L322/L484/L663/L894/L915/L1080/L1092。状态：历史事故与回滚报告；当前 SSS 设计仍以最新源码和 toon-development 为准。
+
+### CONV-SKIN-002：Custom Normal 控制受光，不改变深度阴影轮廓
+
+历史研究区分了自定义法线的 ToonRamp 与真实几何深度产生的 VSM/动态遮挡。`min(SurfaceShadow, ToonRamp)` 的任何输入为零都会压暗像素；把法线指向灯光不能使被遮挡像素重新可见。
+
+用户曾希望保留外部投影、脸部自阴影完全由 Custom Normal 决定。历史方案讨论：完整场景 FullShadow 和剔除角色的 ExternalShadow 两套生成/消费。合并后的单标量无法重新反推出遮挡来源。仅关闭 CastShadow 会影响对外投影；Self Shadow Only 的含义也与“不接收自己阴影但保留外部”不同。
+
+后来用户明确选择 ToonSkin 不接收**动态阴影**，并澄清不是取消动态灯本身；ToonEye 后续沿用该目标。该选择不能被历史更早“保留外部动态阴影”的提案覆盖。当前工作树已有进一步阴影开发，未来迁移仍需读最新状态，不能盲目重放 9 月修改。
+
+证据：T2:L1098/L1169/L1232/L1273/L1301/L5838/L5881/L6199，T1:L14878/L15075。状态：历史用户设计与若干实现回执，非所有阴影消费者运行验收。
+
+### CONV-SKIN-003：白色环状伪影不能仅凭形状认成高光或阴影
+
+这是连续误诊的完整教训：
+
+1. 看到 Region 接常数 1，先推断全脸 authored Specular 经 ToonRamp 裁出亮环。
+2. 用户把 Region 设为 0 后仍在，排除了这条新增直射项；负 sentinel 回退 GGX、零关闭 authored 项又是不同状态。
+3. 接着把目标认作 Custom Normal ToonRamp 的深色分界，改阈值/宽度后脸部阴影消失，用户明确指出目标是**亮白圆环**。
+4. 恢复原 ramp 后，历史 BaseColor 捕获中仍可见部分浅色弧线，说明至少部分来自底色/贴图色块，不能继续声称全部来自 Specular。
+
+经验：让用户目标与图像区域保持同一身份，分清“深色阴影边界”和“亮白色环”；先隔离 BaseColor、diffuse、specular、SSS、shadow 和后处理，再改共享 ramp。若桥接开关/截图未产生可靠对照，不把它写成实验排除证据。临时改变阈值只证明影响了某一部分，不等于已修复用户目标。
+
+证据：T2:L2113/L2179/L2287/L2686/L3113/L3117/L3578/L3756。状态：历史误判、更正与临时实验；白环当时没有被完整关闭验收，不能从后续暗面高光响应改动推断已修复。
+
+### CONV-SKIN-004：函数文件存在、材质接入、视觉微动是三层证据
+
+`ToonSkinSpecularViewOffset` 初期只是定义，既无 include/call，也无材质 Custom 引用；用户追问后才确认未参与脸部高光。后续接入采样 UV、保存和独立图读回，depth guide 固定 1 时只是整块平移，不具有鼻梁/眼窝的逐像素深度差。
+
+再后出现四区域摆动和 SwingDegrees，但用户反馈不对，历史最终改回基础 UV 加有上限的轻微视角深度偏移，移除摆动参数，保留用户调过的数值。不能把中间“6° 四区摆动”当当前合同，也不能宣称“已接函数”就完成立体感验收。
+
+迁移要追踪 shader 定义 → 调用/包含 → 材质 Custom → texture sample UV → Specular Region → actual preview → 同机位视角运动；每一环都要有相应证据。
+
+证据：T2:L1898/L4519/L4642/L5006/L5226/L5608/L5834。状态：历史资产接入/编译回执；观感多次明确待验收。
+
+### CONV-SKIN-005：已被用户撤回的原始顶点法线背光层保留为失败路线
+
+2026-09-17 曾增加原始顶点法线驱动的背光漫反射压暗，计划不改 Custom Normal 的主明暗。历史实现涉及原始法线从 compiler 传到存储和 shader；旧 Editor 仍用旧 C++ translator，正常链接受 Editor DLL 占用影响，因此当前画面不足以验证新链。
+
+2026-09-18 用户明确撤回该轮，历史回执记录移除传递/打包/背光乘数，并将 Specular Region 恢复完整 32 位浮点。保留脸部高光暗面响应与材质资产，而非回滚所有相邻功能。
+
+经验：实验曾实现不代表保留；记录撤回原因、边界和恢复的存储精度。不能因发现残留旧设计说明就恢复它，也不能用 shader 热编译验证尚未链接的新 translator 输出。
+
+证据：T2:L3843/L4513/L5230/L5353。状态：历史用户撤回与源码残留检查回执，未据历史报告断言当前 ABI。
+
+### CONV-SKIN-006：关闭动态 SurfaceShadow 时别顺手改掉 TransmissionShadow
+
+历史回归有两次重要更正：首先屏蔽动态阴影时误替换 SSS 的 TransmissionShadow，透射变弱；后来又把原先计算但未合入的背光透射逐灯直加，产生背光侧整块发白。最终撤回逐灯透射直加，保留 MFP 屏幕空间扩散及独立透射阴影。
+
+经验：表面可见度、透射可见度、diffusion 和背光直接贡献不是一个通道。修改 SurfaceShadow 合同前列所有使用点，不把各种 ShadowTerms 统一设 1；修复“死输出”也要重新确认能量合成和美术目标，不能看到变量算了没加就无条件补加。
+
+历史最终回执明确截图机位已变，无法与白块做同机位对比；热编译通过和 `r.SSS.Scale=1` 不足以宣称最终视觉恢复。本轮当前源码可见独立 TransmissionShadow 和 TransmissionPathValue 计算，但没有据变量存在推断其消费端或运行结果。
+
+证据：T2:L6199/L6910/L6914/L7038。状态：历史错误、撤回、有限编译回执；当前消费者仍需 ue-substrate/toon-development 审计。
+
+## 5. 法线制作、转移和材质消费
+
+### CONV-NORMAL-001：跨 UV 的面部法线需要几何/切线语义，不能只按图片拉伸
+
+用户目标是把参考模型上的 Toon 明暗过渡法线转到相似面部、不同 UV 的 head。历史输出包括按 head UV0 的平滑版和直接转移版，报告五官对齐、切线空间转换与离线回贴；这不是传统细节 normal 的一般图像风格化任务。
+
+后续迭代保留了为什么改：去掉颊部过多细节，平滑额头，下巴亮面不要向嘴底收紧，按当前光向转过渡边界。先按截图估计，最后读当前场景灯光才校准约 13.15°。当时 yaw 623° 等数值是该场景历史状态，不是可复用默认灯光方向。
+
+关键验收边界：最后生成的 SceneAligned 仍只做离线回贴；历史回执明确当前 `T_Face_Normal` 仍使用 SmoothForeheadChin，需实际 Reimport With New File。不能把生成新版文件写成生产纹理已替换。
+
+迁移检查：参考/目标几何对应与 UV0、切线基/绿通道约定、完整 RGB 向量语义、sRGB 和压缩、采样器是否重建分量、Tangent→World 消费，以及多灯位/多角度。具体 RGB 保留设置按该 Toon 过渡向量的用法确认，不把普通 normal-map 压缩习惯机械套上。
+
+证据：T3:L9/L164/L529/L535/L654/L658/L691/L928/L932/L1369/L1374/L1558。状态：历史素材生成与离线验证报告，当前 UE 导入/接线未重验。
+
+### CONV-NORMAL-002：不同空间的向量不能 Lerp 后靠 Normalize 补救
+
+用户要求把 VertexNormal、CustomNormal 和 IsFace 接到安全 Custom。历史实现先把 CustomNormal 从切线转世界，与 VertexNormalWS 同空间；输入各自安全归一化，IsFace 饱和，再混合并重新归一化，近零时回退，避免 NaN/闪烁。
+
+可复用不变量：输入空间一致、长度有效、权重有限、输出单位长度。Normalize 只能处理长度，不会修复世界/切线混用；反向向量混合可能近零，需确定 fallback 方向。保留旧 Lerp 作为已断开的恢复参考，不让它继续进入有效输出。
+
+历史资产回执报告 Custom Float3 接到 ToonSkin Base Custom Normal、编译错误 0、Asset Registry、保存和 dirty 检查通过。它没有证明所有动画/极端权重视觉无缝，应在目标模型继续检查边界、骨骼运动和细节法线叠加。
+
+证据：T2:L7067/L7118/L7122/L7256/L7462/L7474。状态：历史用户目标及资产回执，非本轮资产运行。
+
+## 6. ToonHairCard 的身份决策
+
+### CONV-HAIR-001：新节点独立身份要保护旧节点的资产语义
+
+用户最初要求像 ToonEye 一样从原生 Hair BSDF 复用底层并独立可调整入口，但现有 Slab 版 ToonHair 已被资产引用。2026-09-21 明确将新的 Hair-based 节点命名 **ToonHairCard**，保留独立 ToonHair。
+
+历史实现回执称保留原生 Hair 的 7 个输入，复用拓扑/存储/散射底座，独立节点、身份以及 Direct/Env/Sample/PT 入口；UHT、4 个 C++ 文件检查、两轮 SM6 临时材质编译通过，完整 Editor 构建受 Live Coding 阻断，节点实际加载、PT 和视觉一致性待验证。
+
+经验：不要把“统一 Toon 名字”当成可以重命名/改写已有资产的理由；按底座与消费者矩阵说明共享和独立部分。当前输入、feature/kind、pack 和 payload 必须重新核对，历史 7 输入与当时运行标记不覆盖后续 ToonPayload/Profile 更新。
+
+证据：T4:L9/L87/L314。状态：用户锁定命名和历史有限验证；当前架构以兄弟 skills 及源码为准。
+
+## 7. 跨领域的执行经验
+
+### CONV-OPS-001：dirty 状态必须包含内存中的 source 和 preview
+
+T2:L484/L663 和 T1:L5846/L6053 记录多次在保存前发现用户新增 SDF 节点或独立 preview 调参。保留磁盘旧文件不等于保留内存工作；需要逐对象辨认差异，沿既有授权保留当前状态，再修改明确目标。迁移/回滚应保留用户同期编辑，不能整文件恢复旧备份覆盖一切。
+
+这些历史询问只证明当时存在未保存工作和相应保护合同，不构成未来每次改材质都重新询问的普遍规则。按当前 dirty 状态、现有授权及实际 skill 决定是否确实需要用户选择。
+
+### CONV-OPS-002：进程失败与某项局部检查成功都应保留
+
+多次无界面独立读回因项目 `NextGame.NxItem` 加载/启动 ensure 返回非零，但脚本的材质读回或 compile_errors 检查报告成功。正确表述是“局部材质检查成功；整个检查进程失败/受项目问题影响”，不能把非零吞掉，也不能不看失败阶段就认定材质编译失败。
+
+证据：T1:L2140，T2:L5006/L5226。未来复验要保存完整错误和局部输出的身份，明确是否影响可信度与后续保存；不能推广为忽略任何项目启动错误。
+
+### CONV-OPS-003：热编译不能验证尚未加载的新 C++ 输出合同
+
+新增反射输入/传递数据后，UHT 或 C++ 无链接检查可通过，但旧 Editor 仍使用旧节点/translator/结构；Shader 热编译不能替代新 Editor 链接和加载。历史 Eye 新版 8 输入节点、Skin 原始法线传递、HairCard 等都有此状态。
+
+证据：T2:L1898/L4513/L5353，T1:L14734，T4:L314。交付分别记录 UHT、C++ 编译、链接、加载、Shader/material 编译、资产读回与视觉；不要合称“编译全通过”。
+
+### CONV-OPS-004：图内 debug 输出是用户工作状态，不能清理时默默改掉
+
+历史多处保留 `return FakeLight`、`return Albedo`、临时 UV 输出或用户调整的 AttrRefract 通道；同一份代码可能是在观测中间量而非正式最终返回。先确认 debug 目标与当前用户任务，诊断时指出该输出与下游合同不符，但不擅自覆盖用户实验。正式提交/打包前再明确该 debug 状态是否应保留或退出。
+
+证据：T1:L2676/L4544/L9477/L11075。可复用记录需把“保留的调试状态”写明，避免未来 agent 误以为最终颜色算法无效。
+
+### CONV-OPS-005：同机位和同版本是视觉回归的必要条件
+
+历史多次因临时关卡/登录关卡、相机变化、旧 C++/preview 而无法完成原场景验收。编译了 BasePass/Lumen/RT/PT 不代表各消费者视觉一致；生成 A/B 图片也要核对灯光、曝光、相机、资产 revision 与显示模式相同。
+
+为下一轮保留可恢复对照身份：map、角色/材质/实例、灯与相机参数、曝光、开关、实际加载版本、输出哈希和可观察判据。没有这些条件时诚实标“无法同机位比较”，保留未验收状态。
+
+## 8. 不能从本次采集得出的结论
+
+- 四份会话主要覆盖眼睛、皮肤、法线和 HairCard，不能代表整个工程所有 Gameplay/UI/平台历史；其他主题见对应经验和生成的 history inventory。
+- 本轮没有逐项复查原始 tool 输出、外部附件、历史生成 HLSL、日志/截图 hash 或 Git patch；历史完成回执可能包含后续已被纠正的判断，已知更正在正文显式保留。
+- 未打开图片，不能由历史文字重新验收视觉。用户明确说某阶段完成可记录为当时用户决定，但不能自动扩展到后续代码、其他平台和 RT/PT。
+- 没有将历史 approval/权限或模型选择当当前任务授权；没有读取个人认证、会话数据库或原附件私有目录。
+- 当前源码窄查仅支持明确提到的符号与局部公式；Toon 9 月管线已在 10 月变化，不从旧 sidecar、旧专位或旧固定参数恢复当前实现。
+
+维护时先把稳定机制合入领域参考，把设计锁定和回滚合入 Toon 决策/bug registry，把本页保留为来源与失败链索引。新增证据改变结论时注明 superseded、日期和替代记录，不能悄悄删掉曾经误诊及其纠正过程。
+
+
+===== skills/ta-rex/references/experience/core-character-material.md =====
+# 角色整体自阴影与材质参数显示：指定聊天深读
+
+复核日期：2026-10-29；UE5.8.3 / `ue-5.8-dev` / `6a67ef6880d966f513b937709123d12a1349b829`。本轮只读取对话、当前文件与Git，不重新编译或运行Editor。此文的L编号是原JSONL物理行；历史回执、当前源码与用户确认分别标识。
+
+## 来源与阅读覆盖
+
+| 聊天 | 读取范围 | 当前主题 |
+|---|---|---|
+| [角色整体开发](codex://threads/01a143c4-aced-7521-bf48-bb872931dd99) | 原JSONL全部记录解析；全部23条user/70条assistant的response message逐段深读；事件镜像由同步器去重另计，不将隐藏推理作为证据 | 自阴影排除从错误消费到最终外部图、真实工程/材质诊断、10-23构建与10-29归档 |
+| [材质参数Translation](codex://threads/01a133f8-ad7a-7ae0-a582-0d9c48a5eb59) | 原JSONL全部解析；3条user/19条assistant response message全部深读 | 名称身份与显示分离、元数据贯通、UHT Optional与Live Coding限制 |
+
+原始内容含初始化AGENTS/环境和用于续作的长进度说明，阅读时识别其来源，不把宿主包装当作新的用户决策。图片附件仅记录其存在；本轮没有重新查看历史图像。工具大输出用同步索引追溯，以下仅在标明时核对原日志/归档。
+
+## CHAR-SYNC-001：真正需求是接收策略，不是清除动态阴影
+
+角色线程L559/L1055–1119明确：开关启用后排除自身，保留武器、场景、其他Actor投影，角色仍能投向场景，ToonCameraLight独立。别的Actor使用同一材质和标签也仍然是外部对象。用户不希望手工配置Actor编号。
+
+旧方案用`SurfaceShadow = StaticVisibility`覆盖合成结果，确实移除了自阴影，但同时吞掉外部投影。撤销这个替换只是恢复了全部动态阴影，不等于完成自阴影排除。L1007/L1048明确承认中间状态为“外部恢复、自身尚未排除”；该状态不能留成当前完成结论。
+
+经验：先将验收写成关系矩阵，分开receiver、caster和身份；不能用一个视觉现象“变亮了”替代完整需求。
+
+## CHAR-SYNC-002：身份由实例归属决定，材质和Mesh资产不能代表角色
+
+L1079/L1119讨论的相对0/1表示“对当前接收组，自己的caster排除，其余保留”。不是给全世界写一个统一二值标签，也不是按共享SkeletalMesh资产合并Actor。
+
+早期使用`LightingAttachmentRoot`与`IsToonCharacter()`，容易漏掉未设标签的接收者，并误把附着武器算进同组。最终工作树使用组件**直接Actor Owner**自动生成内部身份，Owner优先，附着组作为fallback；同Owner下成员还有`IsSkinnedMesh || IsToonCharacter || HasSelfShadowExclusion`条件，不是所有组件无条件都属于自身。未标记的普通StaticMesh道具可以保留外部身份；skinned武器可能符合成员条件，不能承诺“所有武器永远外部”。
+
+L4455/L4492实际关卡读回证明`head`和`hair_fapian`是独立StaticMeshActor；L4500用户明确说“这个没有问题”，接受相互投影保留。后续不能再把它们附着在一起当作必须合并的同角色Bug。
+
+当前证据：`PrimitiveSceneProxy.cpp`、`PrimitiveSceneProxy.h`、`ShadowSetup.cpp::CreateCharacterExternalShadows`；完整身份契约在原项目`Docs/Rendering/ExcludeSelfDynamicShadow/material-and-identity-contract.md`，由领域skill链接及包内归档入口检索。
+
+## CHAR-SYNC-003：深度信息丢失后无法在最终阴影值里恢复来源
+
+L559/L1072/L1219说明：普通深度图主要保留最近遮挡，最终LightAttenuation是合成可见性。简单减去SelfShadow、把最近深度跳过或把阴影强制全亮，都不能恢复被自身caster遮住的后层外部caster。
+
+最终机制把筛选提前到生成阶段：为receiver组绘制只含外部caster的常规深度图，再在选中的接收表面**替换**既有动态阴影。继续相乘无法消除已算进去的自阴影；`BO_Min`同样会保留旧遮挡。
+
+这条经验可迁移到任何“从合成后结果再区分来源”的需求：先确认所需信息是否在上游已经丢失，必要时重新生成满足契约的数据，而非在下游添加条件分支。
+
+## CHAR-SYNC-004：先证明实际工程和二进制，再解释配置
+
+L2878–3385曾根据Demo58/RenderTest日志推断VSM/GBuffer阻断并修改其启动配置。L3593用户确认实际工程是NextGame，L3601随后明确纠正：旧工程日志不能解释当前画面。后续记录说明误改的Demo58/RenderTest值已恢复。
+
+RenderTest另有旧`ue5launcher` UE5.7.3二进制，源码工程为5.8.3；源码修复不会自动出现在另一套Editor中。NextGame关联GUID也曾与本机注册不一致，实际启动日志/显式可执行路径比猜测GUID更有用。
+
+经验：在调试树最前面保存`.uproject`、Editor真实路径、版本、启动地图、目标材质/Actor、运行时间。配置文件与旧日志只是特定时刻证据；不要因workspace中多个项目都存在而默认选择任意一个。二进制字符串找不到属性，不能证明Editor有效值一定为false。
+
+## CHAR-SYNC-005：不要为了读取接收开关引入不必要的BSDF ABI
+
+早期通过`FSubstrateBSDF`、ToonProfile word bit8、Hair/Eye header传递排除位，投影Shader只在特定Substrate GBuffer路径解包。结果引入了GBuffer format依赖、native Slab/Eye覆盖缺口和Eye bit16与iris数据碰撞风险。
+
+L3656/L3711方案转向：在绘制receiver stencil的CPU mesh batch阶段直接查`FMaterial::ShouldExcludeSelfDynamicShadow()`，限定Opaque/Masked材质。材质开关仍有UMaterial/MI/MID、缓存、override与渲染状态刷新链，但**不再需要自阴影BSDF payload**。
+
+`Substrate.ush`/`SubstrateExport.ush`的该特性最终差异为零。首次冻结快照的暂存区还保留旧payload方案，后来CLI及交付前检查index已对齐最终29源文件，这两个文件的cached差异也为空，详见[Git时点记录](git-sync-ledger.md)。迁移必须读取当次`git diff HEAD`对应最终工作树和专题归档，不把历史`git diff --cached`单独导出。ToonPayload本身是另一个仍有效的Toon法线/权重载体，不要因清理自阴影位而删掉它。
+
+## CHAR-SYNC-006：普通per-object shadow不能未经检查直接充当外部图
+
+L3601/L3711/L3772收敛出几组独立根因：
+
+- Receiver局部深度范围会裁掉光源上游的外部caster；外部图需要覆盖正确caster/receiver范围。
+- 没有外部caster时仍需创建清空为全亮的图，才能替换掉原来自阴影；不能按普通空图逻辑提前跳过。
+- 角色之间stencil必须按位清理，防止receiver区域串用；写入1而投影比较0会导致地图创建了也没有投影。
+- 不能复用普通per-object遮挡query键和历史可见性结果；external需要正确跳过/隔离query读写，避免冲突与误剔除。
+- Capsule/SelfShadow标志、light影响范围、caster frustum和实际receiver可见性分别审计。
+- 图集预算按实际宽高与边框计算；先降分辨率，预算不足再显式fallback。只检查单个SizeX或map数量会错估成本。
+
+这些是帧管线“资源创建→过滤→分配→绘制→投影”的闭环问题。函数里成功分配候选不证明后续pass执行。
+
+## CHAR-SYNC-007：场景使用VSM不等于外部图已接入VSM
+
+L2878/L3656确认旧函数遇到VSM直接continue，所以NextGame开关没有区别。L3854后最终方案在VSM等遮罩合成之后替换receiver区域，同时以显式过滤实例列表绘制Nanite外部caster。
+
+准确表述：**VSM场景中使用常规外部深度图，在合成后替换**，不是原生VSM page/instance identity过滤。当前桌面Deferred路径才是交付范围；Nanite receiver、Forward/Mobile、RT/MegaLights不因历史曾有case而获得支持。ContactShadow与FirstPersonSelfShadow独立。
+
+方向光最终输出`(1,1,S,T)`，本地光替换BA；避免旧方向光通道与新图重复乘暗。当前代码锚点：`ShadowRendering.cpp::RenderDeferredShadowProjections`、`ShadowProjectionPixelShader.usf`、`ShadowDepthRendering.cpp::RenderShadowDepthAtlasNanite`、`LightRendering.cpp`。
+
+## CHAR-SYNC-008：编译、资产读回、画面和用户确认分别保留时间
+
+早期多次构建被Editor DLL锁、Live Coding或HairStrands COFF阻断；Renderer lib成功不等于完整Editor成功。之后L4377回执与专题保留日志记录10-23 `NextGameEditor Win64 Development`完整3261 actions成功，1904.33秒；是历史构建证据，不能自动绑定今天每个工作树字节。
+
+两次只读D3D12 commandlet与实际地图报告可追溯：269 loaded actors、255 mesh actors、32 materials，无新dirty包、无保存；实际皮肤和`hair_mtl`开关true，候选`M_Player_Hair_ToonHair_Inst`为false但**不是场景实际发材质**。不能用候选材质替代实际绑定槽位。
+
+L4492仍明确未做画面A/B；L4519用户10-29反馈“暂时解决”。最终状态是历史构建/资产读取+用户反馈，不是所有路径回归通过。本轮不新增运行证据。
+
+## MAT-SYNC-001：Translation是显示元数据，原ParameterName保持身份
+
+Translation线程L11需求：参数节点可填写中文，MI中显示中文，同时编译仍使用原参数名。L289设计将`ParameterName`/`FMaterialParameterInfo`与显示`FText`分开；L297明确授权实施。
+
+当前提交`fc7d51d3fc85`及源码确认：
+
+`MaterialExpression参数字段 -> FMaterialParameterMetadata -> FMaterialCachedParameterEditorInfo -> UDEditorParameterValue -> FMaterialPropertyHelpers::GetParameterDisplayName -> MI详情/Overview/Layer树`。
+
+普通Scalar/Vector/Static参数可借基类，Texture/Font/RVT/SVT/TextureCollection/CurveAtlas等独立继承必须分别审计，不以“参数基类加一个字段”宣称全部覆盖。复制/重命名/同名metadata合并、Vector与DoubleVector转换也需要保留显示值。MPC内部独立UI当时明确未扩展。
+
+## MAT-SYNC-002：历史界面样式不是当前源码格式
+
+L726/L746历史回执举例`Roughness (粗糙度)`；2026-10-29当前`MaterialPropertyHelpers.cpp:620`实际格式为`{0} - {1}`并TrimStartAndEnd，翻译为空保留原名。精确UI样式以当前源码/Editor为准，不能把早期方案示例当永恒验收。
+
+复核符号：`GetParameterDisplayName`被常规property row、`SMaterialParametersOverviewWidget`、`SMaterialLayersFunctionsTree`共同调用。原始参数key、编译调用和运行时查值没有因为显示后缀改变。
+
+## MAT-SYNC-003：Optional表达式、EditorOnly与完整构建的边界
+
+L635实际UHT约束：此分支的MaterialExpression类带Optional语义，不能再把单字段任意包入`WITH_EDITORONLY_DATA`；节点字段按现有Group/Desc模式处理，缓存显示数据仍遵守Editor边界。不能把常见UE写法不核版本直接套用。
+
+L686/L726/L746最终记录UHT与8个C++语法检查通过，完整链接被打开的Editor/Live Coding阻止，UI未实测。此聊天不能证明最终MI显示、资产重载和运行绑定都已验收；后来其他提交存在也不追溯改写当时验证状态。
+
+下一次迁移验收：关联引擎下正常构建，检查各参数类型、空/空白翻译、同名表达式与Layer association、复制与精度转换、保存重开、MI三个面板、原名蓝图/C++设置、Cook/Shader key未含显示文本、MPC的明确不适用。
+
+## 续作时的优先顺序
+
+角色问题先确认目标项目/二进制/地图/实际材质槽，再读用户已确认的Owner身份，核对当前支持路径和完整pass闭环；不要恢复被放弃的payload。
+
+材质显示问题先区分元数据丢失与key变化，再核对参数独立继承路径、缓存与三个UI消费者；不要只改显示函数或只改表达式字段。
+
+两个主题都必须保存历史失败原因和验证层级；当前未提交的核心特性与已提交的编辑器功能保持不同来源状态。
+
+
+===== skills/ta-rex/references/experience/core-plans-a.md =====
+# 核心在研方案 A：ToonEye、ToonHairCard 与 ToonSkin 高光
+
+同步日期：2026-10-29。当前源码基线：UE5.8.3，`ue-5.8-dev`，HEAD `6a67ef6880d966f513b937709123d12a1349b829`，并有原先存在的staged/unstaged渲染开发。本文只读历史、Git、当前源码与领域文档；没有连接Editor、改生产资产、编译或运行游戏测试。
+
+这三个聊天是用户指定的核心方案，而不是可仅提取最后一条完成回执的普通历史。本文保留用户纠正、已撤回路线、诊断失败、运行反馈和最后待做项。历史助手的完成汇报不能自动升级为本轮运行证据；旧项目数据也不能因当前Git存在相近代码就被宣称再次验收。
+
+## 来源与实际阅读覆盖
+
+| 简称 | 聊天 | 原始JSONL规模 | 去重后的用户/助手文本 | 完整语义阅读范围 |
+|---|---|---|---|---|
+| A-EYE | [ToonEye开发](codex://threads/01a0c30b-65d7-7580-a70f-6e213c07a237) | 34,946,934字节，2,507行 | 28条用户、80条助手，共39,177字符 | 原L7至L2499，包含末尾2026-10-12眼白压暗任务 |
+| A-HC | [ToonHairCard开发](codex://threads/01a0c30a-7930-7870-a52f-716991d6edae) | 87,635,542字节，5,677行 | 39条用户、202条助手，共98,520字符 | 原L7至L5671，包含全部逐轮T0/T1/T2/T3/R/TT/TRT与BacklitRange收口 |
+| A-SKIN | [ToonSkin开发](codex://threads/01a0c309-cb14-7050-9253-cc746955f37e) | 6,804,118字节，241行 | 3条用户、10条助手，共5,902字符 | 原L7至L236，包含方案列表与用户关闭鼻子偏移问题 |
+
+原文件均在采集机Codex `sessions/2026/09/21/rollout-...-<ID>.jsonl`。行号是物理JSONL行，不是源码行。三个源文件全部流式解析，去除重复的event/message镜像以及启动规则后，对用户/助手文本逐段完整阅读；大体积工具输出没有全部逐字语义深审，本文对关键机制另查当前源码与Git。助手续接摘要是辅助索引，冲突时以用户最新纠正、独立实际读回与当前代码为准。原始对话与本地投影不放入可迁移经验正文。
+
+源文件SHA-256：
+
+- A-EYE：`656776ef254af90710f78d2bcc47c34797ab0a73c8981387943ecad63b44bcbf`。
+- A-HC：`e97cd4b6bdeccf987506e1968feb3f96c0c90dfa01b879d589f5cced92bf4f30`。
+- A-SKIN：`fa6a45188ae7747a6126211b5cafe9358dea3749e51e809cef96504fa934d3e0`。
+
+## 当前必须延续的方案
+
+| 领域 | 维持的方案 | 不能从历史偷换的结论 | 下一项真实验证 |
+|---|---|---|---|
+| ToonEye阴影颜色 | EyeShadowColor是独立float3输入，EyeNPREyeballShadow及接收变量均为float3；ScleraColor保留 | 复用ScleraColor槽位不是可接受简化 | 当前资产独立参数/Custom顺序/图连线与预览读回 |
+| ToonEye自定义法线 | Base Custom Normal用世界空间替换基础normal；Normal在此基础上保留切线空间detail；Legacy/MIR同步 | 只连接一个外部Custom到Normal不等于完成专用节点功能 | 匹配Editor加载新反射后确认目标资产实际接新pin，旧外部混合不重复 |
+| ToonEye眼白压暗 | EyeNPR RGB阴影×标准Slab/coat/NoL链的分层诊断 | 9月23日旧眼球过暗验收不关闭10月12日新问题；尚未证实唯一主因 | 固定曝光/单灯、EyeShadow/coat/base-normal/GI/阴影逐项隔离 |
+| HairCard法线遮蔽 | Hair Tangent与额外surface normal独立；ShadowIntensity=0真正中性；当前对完整Direct只乘一次 | scatter-only是中间版；“WorldNormal”名称不代表输入无条件按WS解释 | 当前material-space契约、pack/unpack与各消费者的数值/画面对照 |
+| HairCard背光 | Backlit控制强度；BacklitRange控制仅TT的view-edge×back-light范围 | TT贡献不等于TT公式错误；早期Backlit=0诊断已被实际常量1读回纠正 | 多角度/多灯/范围sweep，平滑头型normal与发片normal对照 |
+| HairCard突变/截断 | 用户已明确暂停的独立已知问题仍暂停 | intensity=0仍存在，不得把背光改进或compile通过当作该问题关闭 | 只有用户重新要求时再隔离真实阴影/Env/dither/opacity/PDO |
+| ToonSkin鼻子高光 | 用户已确认解决，保留单图区域差异控制的设计空间 | 用户没有告诉最终采用五方案中的哪一种，不能补写已实现算法 | 当前有新问题才读取真实资产，不重开已关闭需求 |
+
+## A-EYE：ToonEye完整演进与经验
+
+### CORE-EYE-001：资产名、渲染身份与参考材质要分开
+
+A-EYE L7、L81–L123：用户口头称M_Player_Eye_PBR；恢复记录后确认PBR/ClearCoat是参考，NPR生产主材质是`/GameMaterials/Material/Character/M_Player_Eye_BSDF`，项目shader在`dev/Plugins/GameMaterials/Shaders/Materials/EyeNPR.ush`。独立ToonEye是Slab-compatible、复用ClearCoat基础设施的渲染身份，不因资产名带PBR就走原生Eye BSDF，也不新增Legacy MSM。
+
+迁移时先核对真实绑定的master/instance、BSDF节点和mount point；口头名不用于自动选择资产。旧“Single mode6/独立feature”等时点描述须对照当前组合feature/kind体系，不照搬历史数值。
+
+### CORE-EYE-002：材质预览能显示，不证明角色所需permutation编译成功
+
+A-EYE L137–L261：眼眶黑洞但材质预览能显示；历史日志报告`M_Player_Eye_BSDF` SM6编译失败、Default Material回退。生成LumenCard shader里的`SetSubstrateToonEyeSpecular`仍是旧二参数调用，而定义与当前translator/MIR为三参数含ToonProfileId。
+
+可确认的是生成代码与shader定义ABI失配、材质回退。历史回复曾把原因直接归为旧DLL，但续接记录又发现DLL时间与Editor启动时间看似已新；因此“确实加载旧二进制”当时仍需模块/缓存来源核实，不能省去这层不确定性。正确排查顺序是日志第一处失败→生成HLSL调用/定义→Legacy/MIR生成源→实际加载模块→缓存与编译配置→匹配构建/重新加载→重新编译目标消费者。
+
+验收包含BasePass、LumenCard、fully-simplified、实际角色，而非只看MaterialEditor预览。不开全局删除缓存作为第一步。
+
+### CORE-EYE-003：新增阴影颜色必须贯通类型、签名、图输入顺序与全部返回分支
+
+A-EYE L272–L786、L1068–L1195：EyeShadow原为灰度visibility。新增独立`float3 EyeShadowColor`后，函数应返回RGB乘子，调用变量也必须从float改成float3；否则颜色会在后续被标量化。无效阴影size分支也要执行同一颜色语义，不能只有正常椭圆路径支持。
+
+当前源码`EyeNPR.ush`确认：`EyeNPREyeballShadow`返回float3；正常分支`lerp(1,max(EyeShadowColor,0),ShadowAmount)`，无效size分支按Intensity混合；EyeNPR形参里EyeShadowColor与ScleraColor独立；最终Specular及diffuse颜色均乘RGB EyeShadowVisibility。黑色默认值保持旧乘暗语义。
+
+完整接口变更包括：HLSL函数声明、Custom调用正文、Custom输入结构/顺序、参数节点、双向graph pins、活动preview、编译/保存/磁盘重读。不要只改shader源码后声称Editor已经能调。
+
+### CORE-EYE-004：禁止为“能编译”复用语义不同的参数槽
+
+A-EYE L805–L1061：新增第58个Custom输入时出现重复节点/引脚缓存/函数形参错位；历史助手把ScleraColor原槽改名为EyeShadowColor以规避接口错误。用户L987立即要求全部回退，明确ScleraColor不能动。回退中又发现清理重复节点误删了原ScleraColor，需要恢复原参数、分组和连接。
+
+这是已发生的失败，不是可接受的兼容方案。参数名、类型、分组和用途属于公开资产契约；不能为了过编译删除旧能力。正确处理是独立新增EyeShadowColor并在EyeShadowBlend后插入匹配位置，恢复ScleraColor；历史L1110记录EyeShadowColor索引34、ScleraColor索引54，但这些是当时接口顺序，不应当作所有版本的常量。
+
+对复杂Custom图，先导出原input列表与签名形成一一对应，再做插入；变更后逐个核对连接，而不是按“输入总数对了”判断完成。
+
+### CORE-EYE-005：材质对象、可见GraphNode和活动预览是不同状态
+
+A-EYE L489–L980：早期报告称材质保存、颜色节点唯一、编译无Default Material回退，用户仍看不到。随后检查发现当前MaterialEditor仍用旧Custom引脚缓存；重新打开又发现不是单纯刷新，而是实际接口不一致。说明“保存过”和“当前可见编辑会话正确”并不等价。
+
+复用经验：读source与所有实际绘制preview的表达式/输入/绑定，确认哪个会话保留用户调参；不以对象编号最大者作为正确preview。重新构造或刷新前先保护未保存改动。任何“已改Editor”的结论都需要实际图/属性读回支持。
+
+### CORE-EYE-006：复制ToonSkin不是凭记忆复述，必须追踪真实节点契约
+
+A-EYE L1202–L1645：用户要求ToonEye复制ToonSkin CustomNormal/SDF。历史助手数次把需求误解为“外部Custom混合→标准Normal”、认为无需专用pin、又把SDF称为tangent叠加；用户依次纠正：要复制源码方案；基础CustomNormal是替换；保留在其上的可选叠加Normal；最终SDF法线契约是WS；必须有ToonEye原生Base Custom Normal pin。
+
+当前准确方案：`BaseCustomNormal`是WS方向，替换VertexNormal作为base；`Normal`在base连接后是TS detail（未连接base时保持旧材质normal-space语义）。重建切线基时保留原mesh tangent投影及handedness，再合成detail并安全归一化。不要把WS替换与TS纹理坐标生成混为同一件事；贴图或参数名字带Tangent也不能替代实际Transform与节点契约检查。
+
+用户L1487要求保留detail路径，不能因为当时未确定是否启用就删掉；“替换基础法线”与“允许detail叠加”并不冲突。
+
+### CORE-EYE-007：同一最终法线在表达式编译/MIR生成，无需凭空扩BSDF接口
+
+A-EYE L1669–L1771：初始计划列出MaterialCompiler等一长串文件；实际追踪后确认final normal在节点Compile/Build生成再注册到共享basis，不需为BaseCustomNormal再添加一个BSDF factory参数。ToonSkin/Eye共用`CompileToonFinalNormalWS`，旧ClearCoat保持。
+
+当前证据：`MaterialExpressionSubstrate.h` ToonEye有BaseCustomNormal；`MaterialExpressionSubstrate.cpp::UMaterialExpressionSubstrateToonEyeBSDF::Compile`与`MaterialExpressionsToMIR.cpp::...::Build`均调用共用helper；`fedb7813d7210678646c8148a54ad4257a0d740c`（作者9月29、整合10月10）只改三个表达式文件。不要机械以新增pin推断必需新增payload或接口。
+
+实现细节：base缺失则走旧CompileWithDefaultNormalWS；非退化归一化有fallback；投影tangent并计算bitangent handedness；detail默认(0,0,1)；最终normal进入同一WS消费者，不携带“两份法线让下游猜”。
+
+### CORE-EYE-008：补丁命中同名字段、Transform实际pin名与空输入都是独立失败源
+
+A-EYE L1576：Transform输入名实际是Vector/默认向量，不是猜的VectorInput，错误连接导致missing input；后续清掉外部Custom多余空输入。L1753：补丁曾误命中同文件更早的ClearCoat Normal字段，静态审查才纠正。
+
+经验：相近BSDF类不靠大段上下文模糊替换；按类声明/函数符号定位、检查实际引脚与输入类型。一次连接失败不自动证明shader数学错误；一次编译通过也不证明改在正确节点。
+
+### CORE-EYE-009：新增反射pin不能把Live Coding当作已加载新节点的证据
+
+A-EYE L1895–L2345：UHT通过后普通构建被Live Coding锁；历史尝试通过快捷键走patch，相关translation unit通过，但Editor反射仍是旧输入，新资产接线未保存。最后准确状态是源码+局部编译已完成，新pin尚未被当前Editor加载。
+
+当前项目AGENTS已明确反射/布局变更需关闭Editor后正常构建；本段历史操作不能被迁移为推荐Live Coding流程。不能为强行继续删除用户未保存包或重启进程。新模块实际加载、反射input存在、图接线/保存与磁盘重读分别验收。当前源码有pin不等于Eye资产已迁移。
+
+### CORE-EYE-010：眼白lit压暗是新诊断，不由旧验收覆盖
+
+A-EYE L2360–L2499（10月12日末尾）：用户对比lit/unlit时眼白明显压暗，要求原因或测试计划。源码候选链是EyeNPR先乘EyeShadow，再经ToonEye标准diffuse NoL/Falloff/静态阴影/coat throughput/能量保留；CustomNormal也可能使NoL降低。最后没有取得实际资产参数或完成隔离矩阵。
+
+当前`EyeNPR.ush`确实仍有`Specular=(...)*EyeShadowVisibility`以及`return lerp(BaseEyeColor,max(ReflectionColor,EyeColor),0.2)*EyeShadowVisibility`。该链可说明多层影响存在，不能单独证明哪一层是异常或0.2系数一定过暗；lit与unlit不是同一方程。
+
+后续顺序：固定曝光/机位/白灯，读取当前参数和连接→EyeShadowIntensity=0→coat coverage=0→WS vertex normal代替base→GI与阴影单独开关。采样眼白中心、眼白上缘、虹膜，不同时调多个因素。新台账EYE-007保留待验证；9月23日CHAR-FACE-001是另一历史场景已解决，不重开旧问题也不覆盖新现象。
+
+## A-HC：HairCard从原生Hair扩展到可控边缘透光
+
+### CORE-HC-001：新节点端到端验证要分阶段
+
+A-HC L132–L594：先保留生产M_Player_Hair_PBR与旧Slab ToonHair，构建新Editor、加载新UCLASS、创建/接线不保存的transient原生节点、编译FrontMaterial。原先Custom factory smoke不足以证明原生表达式可加载。
+
+历史完整UnrealEditor构建后，项目启动出现NxItem AssetManager ensure；Python脚本仍执行，不应把总退出码或启动警告等同节点编译失败。初次VectorParameter连接BaseColor失败，实际是源端输出需RGB，不是C++pin不存在。最终7继承输入连通、临时9表达式材质compile_errors=[]且dirty前后为空。后续MIR/RT/PT/Lumen矩阵未因这一步自动完成。
+
+### CORE-HC-002：Hair tangent与surface normal分开是不可破坏的数据合同
+
+A-HC L605–L1148：用户要顶点/自定义世界法线参与多光源遮蔽；Hair shared basis的normal槽实际存发丝tangent，不能挪用。额外normal独立保存在VGPR与packed word，逐灯消费；代码上线到deferred需要pack/unpack/budget，不是inline临时字段即可。
+
+历史数据经历Hair8字节→额外normal12→intensity16；10月ToonPayload之后当前non-blendable HairCard closure为20字节，不含pixel header/shared basis。所有精确bit/byte都按当前permutation核对，不能以本线程旧数字覆盖10月布局。
+
+### CORE-HC-003：共享引擎升级要复审feature、budget与消费者，不推翻仍正确的分离设计
+
+A-HC L1157–L1521：同步`2ecad71695eb`之后，原型还引用已删除ToonHair专用feature；改为`Hair|Toon`，budget以相同组合条件识别。独立WorldNormal方向保留。Env不能一边改GBuffer normal一边假设EvaluateEnvHair的tangent积分自动全部变成新normal；正确边界是保留tangent积分，另乘surface-normal摘要遮蔽。
+
+PT wrapper当时直接转发原生Hair，不读取该normal；必须标explicit fallback，不称完整支持。参数混合、fully-simplified、RT/debug等也逐项审，不从direct视口推导所有消费者。
+
+### CORE-HC-004：“WorldNormal”名称不是实际输入空间，默认回退不是关闭开关
+
+A-HC L1531–L1644：早期诊断以pin名称推断WS，建议禁止转换；用户说明已把VertexNormal转到TS，现行helper会依材质normal-space转回WS，因此连接与断开得到同一normal。断开默认VertexNormalWS，遮蔽仍开，不是功能不生效。
+
+最后保留的契约在当前header可查：开启Tangent Space Normal时输入TS，否则WS；编译边界转换到WS，未连接用vertex normal；Hair tangent不被替换。对比“没连”和“连同一个normal”不能验证开关，要用ShadowIntensity=0或明显不同的安全方向。零向量不是有效normal测试输入。
+
+### CORE-HC-005：ShadowIntensity需跨packed边界，并提供真正中性A/B
+
+A-HC L1644–L2123：用户命名Shadow Intensity，0关额外遮蔽、1全量、默认1；Legacy/MIR/factory/预算/pack/unpack/Direct/Env同步，R8控制值存在独立word。loader不只deferred读取，避免WriteHair的RT容器字段被静默忽略；缺失字段回退中性而不是产生NaN。
+
+当前Direct是`lerp(1,smoothstep(-0.2,0.2,dot(N,L)),saturate(I))`乘完整Hair response一次，Env仍按OutL方向摘要。ShadowIntensity控制光照遮蔽，不直接改变opacity或投影轮廓。强度0是新增mask中性，不代表关闭原生阴影、Env或材料遮罩。
+
+### CORE-HC-006：原生Shadow与TransmissionShadow不是可删的“重复乘法”
+
+A-HC L2130–L2574：初始新增mask乘整个Hair response压到R/TT/TRT高光，用户批准scatter-only软化及检查空间。历史助手一度把HairShading内部Shadow与外层TransmissionShadow称为重复乘法，随后明确纠正：前者用于散射颜色，后者用于入射可见度，应保留。
+
+同样，`saturate(dot)`连续但背半球归零，不是数学不连续step；截图黑带不足以确定是这个函数导致几何裁切。更不能以`Specular*2>1`单独判能量错误。结论要附变量与消费者语义。
+
+### CORE-HC-007：数值检查、素材编译与视觉回归不是同一种证据
+
+A-HC L2322–L2574：发现前序“4个C++检查通过”误用旧日期JSON，WindowsApps python实际上未运行；后来直接真实MSVC重跑并纠正。新增提示注释改变GENERATED_UCLASS_BODY行号，stale UHT header引发语法检查错误；不是改了散射数学本身。临时测试初次将Custom直接接FrontMaterial不合法，修为Custom→HairCard BaseColor→FrontMaterial。
+
+后续4 TU、SM6 wrapper、0/0.5/1临时normal节点和10,005组CPU参考通过，仍不能宣称生产动态画面/所有路径通过。固定日期的旧结果不能借用；记录命令、解释器真实路径、mtime/输入hash与返回内容。
+
+### CORE-HC-008：实际对照已排除的变量不能继续反复归咎
+
+A-HC L2581–L2808：用户重启且global shaders确实重编、PDO读回0，不能继续说“没刷新/PDO”。Env OutL来自V在tangent垂直平面投影，接近退化时方向翻转，历史数值复现0.02度可让额外遮蔽0→1，这是算法风险但不是截图全部根因已证明。
+
+用户将强度设0仍突变/截断；实际Param=0、PDO=0读回后，新增mask不能解释全部现象。用户L2806/2808认定已知问题并要求不修，待做的动态阴影/VSM屏幕射线对照未执行；之后背光任务不能偷带继续修这个暂停项。
+
+### CORE-HC-009：多次背光“修复成功”被后续反馈推翻，必须保留时间线
+
+A-HC L2820–L4314：先发现bUseBacklit默认false，显式开启后用户仍称没用；再为TRT加权，用户一度L3311说解决，但随后dynamic shadow隔离又反馈背光重现；显式ToonBacklit、整段Direct normal mask等几次源码改动也未消除。不能只抽取L3311一句就把整条问题永久closed。
+
+各阶段可能有真实代码风险，但谁是本镜头主因需运行隔离。不从“代码能解释一种亮度”跃迁到“这就是截图根因”。旧global permutation、Env分支、header identity、material输入都要以当前产物验证，不能循环换猜测。
+
+### CORE-HC-010：动态阴影接收隔离与透光算法互相作用，却不是同一个功能
+
+A-HC L3323–L3683：用户当时要求HairCard同样隔离dynamic shadow。历史路线把Surface/Transmission/HairTransmittance恢复静态可见性并排除Forward云影；它处理接收，不是停止头发cast shadow。隔离后能量失去遮蔽，原有TT/散射更显眼，不能把“阴影无”当成“背面不受光”。
+
+该无条件隔离已由当前D-029 ExcludeSelfDynamicShadow接收材质/Owner分组/外部图替换策略扩展取代。此线程旧Forward/Mobile覆盖不能当新特性支持声明。不要为了复现旧背光修复恢复旧payload开关或无条件bypass。
+
+### CORE-HC-011：T0至TT/TRT隔离是本线程最有价值的因果证据
+
+A-HC L4454明确承认Kajiya之前被过早确认为根因；用户要求一轮一编译一截图。固定机位、灯光、曝光与材质参数，适应前轮结果继续细分，而不是机械跑完一张旧测试清单。
+
+| 实际阶段 | 临时改变 | 用户反馈/历史观察 | 能支持的结论 |
+|---|---|---|---|
+| T0 L4480–L4516 | 当前基线重新编译 | 大面积粉白背光 | 基线存在，不以选中橙边断言裁切 |
+| T1 L4521–L4637 | 仅Direct返回0，Env不变 | 高光消失、整体暗、爆亮消失 | 主要排查Direct，尚未区分lobe |
+| T2 L4640–L4765 | 恢复Direct，局部Scatter=0仅去Kajiya | 爆亮重新出现 | Kajiya不是出现的必要条件，不代表零贡献 |
+| T3 L4770–L4887 | 关闭MULTISCATTER，保留R/TT/TRT | 仍爆亮；两张图均在切T4之前 | MULTISCATTER非必要条件；图不能错归下一版本 |
+| T4-R L4892–L4967 | 仅R，Env不变 | 淡了仍有灰白高光 | R能产生剩余反射，不足证R公式异常 |
+| T4-TT L4972–L5053 | 仅TT | 粉色亮斑回来 | TT为有色背光的明确贡献项 |
+| T4-TRT L5056–L5141 | 仅TRT | “现在没有了” | 该镜头TRT单独未重现大面积爆亮，不承诺任意场景无风险 |
+
+T4-R替代原计划“仅Kajiya”，是基于T2/T3反馈的合理收敛；T5/T6不必为凑流程继续执行。每张截图必须绑定真正已完成编译的测试版本。
+
+### CORE-HC-012：读取不存在的参数返回0，不能代表真正连接的Pin是0
+
+A-HC L5184/L5192：最终Editor按真实pin与表达式连接枚举发现Backlit接的是Constant.r=1，而早期多轮用查询名为Backlit的scalar parameter返回0误写为输入0。ShadowIntensity真实为Param=0.3；正常背面mask最低0.7，不会强力阻止TT。
+
+这是必须保留的诊断错误：参数缺失/默认返回/节点常量/实例override分开。准确读回链是instance parent→master BSDF pin→上游表达式类型/值→实例override→实际preview。不要把后来的常量1倒推到所有早期截图；只覆盖当次现状判断。
+
+### CORE-HC-013：正式Backlit参数修复保留原master默认与用户调值
+
+A-HC L5199–L5309：用户执行修复，恢复全部lobes、移除隔离mask；新增HairFeature组Backlit scalar，master默认1，当前hair_mtl覆盖0.1。保留旧常量节点、其他连接、已有dirty图；仅保存两个目标包。历史编译/读回通过，但同角度视觉尚待。
+
+随后用户自行调到0.0176，后续磁盘保存又为0.5，助手应保留真实当前值而不是机械恢复“自己上轮设的0.1”。Backlit现行同时影响R背光、TT和TRT，不应对外称TT独立强度旋钮。
+
+### CORE-HC-014：用户要“边缘透光、中间不透”采用可说明边界的TT近似
+
+A-HC L5316–L5422：利用额外surface normal计算AbsNoV，双面取abs；每灯依据-dot(V,L)给背光权重，只把ViewEdge×BackLight送进TTVisibility。R/TRT高光保留，新增TT范围不依赖ShadowIntensity开关。
+
+这是局部法线的视角近似，不是屏幕外轮廓提取。逐发片normal会让屏幕中间斜发片也透光，需要平滑头型/包络normal才符合整头轮廓。迁移时先确认输入normal来源，不能把两种几何数据当同义。
+
+### CORE-HC-015：BacklitRange扩展全链路与旧数据presence回退
+
+A-HC L5429–L5671：用户要求范围可调，BacklitRange=0关TT，0.5保持旧0.15/0.5过渡，值增大向内扩，Backlit仍为强度。当前公式：`Range>0 ? 1-smoothstep(0.3*max(Range,1e-4),max(Range,1e-4),abs(N·V)) : 0`；背光项`smoothstep(0,0.5,-V·L)`。
+
+controls现用bit0..7 ShadowIntensity UNORM8、bit8..23 BacklitRange FP16、bit24 presence；无presence的旧数据回退0.5而非0，不额外增加当时16byte布局。10月另增ToonPayload后当前20byte。pin继承反射顺序不能沿用“原7个再附加”索引；GetInputValueType已按FExpressionInput地址判断vector/scalar。
+
+历史NextGameEditor完整构建、Legacy/MIR临时材质编译、独立磁盘读回均有报告，master和instance范围0.5；commandlet因既存NxItem错误exit1但目标脚本有效，不将总进程exit说成0。范围动态sweep、转动边缘和多消费者仍待视觉回归。
+
+### CORE-HC-016：当前源码与Git归属
+
+- `500f69b6949963b3e2ce7e513e1a8733c96be432`（10月13）包含vertexnormal shadow、backlit intensity、threshold/zone，涉及HairBsdf、节点、Legacy/MIR、factory/pack/budget、Direct入口；当前源与上述TT/Range合同一致。
+- `a02d5acf053bf194457af44bcdcc7370cbfbfba6`（9月21）为最初HairCard节点。
+- `f92c6040f6e5700edeb30ad599e78ab419cfd9bf`与`8ef20985f757d90d9792f175dac3876651d8e3ac`扩展ToonPayload；不靠旧payload字节数迁移。
+- 当前`MaterialExpressionSubstrate.h` ShadowIntensity注释仍写scatter-only，但`SubstrateToonHairCardBSDF.ush`实际乘完整Direct。此次同步只修知识现行结论，不改渲染代码；陈旧tooltip登记为文档/源码说明漂移。
+
+## A-SKIN：高光位移方案与已关闭需求
+
+### CORE-SKIN-001：恢复基线时记录已撤回的设计，避免“整理”时重新引入
+
+A-SKIN L7–L111：当前材质M_Player_Skin_BSDF，CustomNormal塑造脸部受光、ToonSkin控制直接光分界和手绘高光，保留SSS/Env/GI基础。历史Safe ToonSkin World Normal Blend在vertex/custom WS间安全归一化、同半球修正和IsFace混合，旧Lerp保留断开。早期SSS重构、原生法线背光层、四区域高光摆动曾撤回；法线SceneAligned已离线生成但未导入，不能说当前资产使用了最新贴图。
+
+具体资产再次执行前读取实时图与dirty状态；源码/离线文件/磁盘导入/运行看见是不同阶段。
+
+### CORE-SKIN-002：单张高光图统一UV视差会放大局部窄结构偏移
+
+A-SKIN L125–L183：统一Offset=ViewOnFace×DepthGuide×ViewStrength/Facing，鼻子窄且曲率大，侧视Facing最低0.3可放大约3.3倍。这个模型是全图平移，不自动具有不同区域结构深度。
+
+提出的五种方案均为建议，不是全部实现：程序UV区域mask、用高光亮度生成权重、同一纹理额外通道编码权重、分区pivot/局部运动、normal/depth辅助权重。长期单纹理多通道便于美术精确控制，但要确保线性采样/压缩与高光颜色职责分离；程序区域mask要适配角色UV，不能推广通用坐标。
+
+建议组合是全局偏移×平滑Facing×区域权重并限制最大UV长度，优先小范围验证；预采样原UV控制权重，避免偏移与采样反馈。不能把这里某个示例值当作用户最终选定参数。
+
+### CORE-SKIN-003：用户说已解决，可关闭需求但不能补造采用算法
+
+A-SKIN L190用户明确“解决了”，L214/L236同步CHAR-FACE-003/FACE-003于9月23日用户确认。最终采用哪个区域算法、资产改动和新编译证据没有在本线程提供；因此只记用户当前目标已解决，不虚构“已实现NoseMask/通道打包/全部平台完成”。
+
+这是经验库同步的基本约束：保留验收结论，不为了文档看似完整补写没有发生的实施细节。当前没有新需求时不重开已关闭鼻子高光任务。
+
+## 后续接续与迁移检查
+
+1. ToonEye接续先处理EYE-007隔离，或用户指定的新需求；不擅自改变ScleraColor、删detail normal、把EyeShadow改成另一种合成。
+2. HairCard继续用现行Backlit/BacklitRange合同；不恢复T1 return0、R-only/TRT-only临时代码。当前没有临时component mask是源码可确认事实，生产视觉仍按新目标回归。
+3. 用户暂停的突变/截断不重新开工。Env退化OutL是已知算法风险；以后重开时按完整消费者和实际数据定位。
+4. 新项目先确认Hair/Toon组合feature、typed flags、当前20byte布局和旧数据presence；WS base normal与material-space HairCard输入分别解释，避免名字混同。
+5. 所有历史运行证据限定当时项目/引擎/配置/相机；移植后先编译、buffer往返、资产读回，再跑Direct/Env/Lumen/RT/PT与multi-light矩阵。旧PT原生Hair fallback不因节点同名自动获得新的TT边缘样式。
+6. 相关知识单一归属仍在[Toon项目状态](../../../toon-development/references/project-status.md)、[HairCard专项](../../../toon-development/references/toon-hair-card.md)、[Bug台账](../../../toon-development/references/bug-registry.md)。本文保留跨时间的对话证据与失败因果，不替代领域当前规格。
+
+
+===== skills/ta-rex/references/experience/core-plans-b.md =====
+# 指定核心方案与工程恢复经验：B 组完整可见对话复核
+
+同步日期：2026-10-29。此文深读用户指定的三个聊天，并与当前工程文件、Git 对象及保存的历史工具结果交叉核对。它补充 [会话经验](conversation-evidence.md)、[渲染经验](rendering.md) 与 [工具经验](tooling-plugins-debug.md)，不取代 Toon/Substrate 的领域规范。
+
+## 1. 来源与实际阅读覆盖
+
+| 简称 | 用户指定聊天 | 原文件字节 / JSONL 行 | response_item 中 user/assistant 消息 | 深读主题 |
+|---|---|---|---|---|
+| B1 | [Toon 节点管线记忆与规范更新](codex://threads/01a0c865-8899-7003-bfa0-cf9b89686615) | 1,946,837 / 165 | 8；排除 1 条 AGENTS/环境初始化后，7 条工程可见消息逐条阅读 | 组合 feature、逐资产 Profile、Eye 默认、HairCard 原型风险 |
+| B2 | [Head 面部 Normal 贴图续作](codex://threads/01a0c30b-c7cc-7631-adb6-4d4233bc6880) | 4,967,238 / 272 | 14；排除 2 条初始化后，12 条工程可见消息逐条阅读 | 新场景灯方向的确定性法线补偿与离线验证 |
+| B3 | [NextGame 模块、插件与 Shader 编译修复](codex://threads/01a0c868-4380-71e1-a0dc-acfaafdb234d) | 2,617,356 / 742 | 50；排除 2 条初始化后，48 条工程可见消息逐条阅读 | 残留插件、误禁依赖回归、编译证据、Shader 作用域错误 |
+
+三个 JSONL 共 **9,531,431 字节、1,179 行**，均完整流式解析；上表的工程用户与助手消息共 67 条，全部阅读。`B3:L624` 是历史助手提供的较长进度回执，也按普通可见文本阅读，没有把它当作独立源码或运行证据。
+
+除可见对话外，定向检查了相应 patch、构建结果、失败返回、烘焙报告与验证调用；没有逐字阅读嵌入的大体积图像/base64，也不声称全面语义审计每个原始工具输出。system/developer、隐藏推理、内部注入和认证数据不纳入经验内容。原会话及脱敏投影留在本机 `TA-Rex/sync`，不作为通用插件的原文分发。
+
+来源原文件均位于本机 Codex `sessions/2026/09/21` 或 `09/22`，文件名为 `rollout-<日期时间>-<thread-id>.jsonl`。`B2:L227` 表示原 JSONL 的物理行，不是模型上下文行或源码行。
+
+| 来源 | SHA-256（本轮读取快照） |
+|---|---|
+| B1 | `3d3ee47d55a71e85111fa95b8ec647ca2b167dbb07cfe128d0a7ad493d8b0493` |
+| B2 | `60c808b320eed8283286b01df78aee1599b14496fcd76f62a57a1a2e46365700` |
+| B3 | `f78563a27c966966e8e3bf2d20f721ae64bb6b30ae2edb281737659d250ddce9` |
+
+## 2. B1：Toon 家族与 Profile 是持续演进的核心架构
+
+### CORE-B-TOON-001：该聊天确认了“按真实提交同步规范”，并没有授权把原型封为成品
+
+用户在 B1:L7 要求根据最近几次引擎提交，更新 ToonHairCard、ToonEye、ToonHair、ToonSkin Substrate 管线的记忆和规范。助手先读取两个领域 skills、提交 diff 与工作树，随后把已提交基线与未提交 HairCard 改动分开。最终写的是文档；没有修改引擎源码或材质资产。
+
+当时的重要提交：
+
+| 历史 Git 对象 | 当时责任 | 当前整合线关联 |
+|---|---|---|
+| `2ecad71695ebe0066d20c07d098a28492c4babab` | Toon 家族与 Hair/Skin/Eye 类型轴组合；逐像素 Profile 图集；共享 normal resolver；Medium 接入；CVar 和模块组织收敛 | 当前整合线存在同作者时间、同主题的 `47bafd460c3c7f4afd7b93fa71bdd172393ed7f9`；不能只凭标题认为不同 hash 是多次独立验证 |
+| `519b8a5a44b0d7483a7a95c77e48079749f41362` | ToonEye 逐资产 Profile、Eye 高光参数与 Env/Lumen；删除旧 SubsurfaceProfile 眼睛参数 | 当前整合线对应主题 `c68a1712540f587ef483eb5b1b918954ad33b793` |
+| `1d270b71d684` | Eye 高光 NoL 下限从 0.2 改为 0.15 | 后续由 Profile 默认值表达 |
+| `85f1d8236604` | 原生 Hair 底座的 ToonHairCard 独立入口 | 首版等价和后续美术扩展必须分别记录 |
+
+上述历史对象本轮能由 `git show -s` 读取。作者日期、提交者日期和进入当前整合分支日期并非同一件事；本轮不以同主题对象推断补丁逐字一致，也不由可读取对象断言其一定是当前 HEAD 祖先。精确归属应核对 ancestry、diff 和当前符号。
+
+证据：B1:L28 的提交范围、L42/L90/L102 的边界说明、L103/L110 的文档 patch、L161 最终回执。当前详细基线见 [ToonProfile](../../../toon-development/references/toon-profile-pipeline.md)。
+
+### CORE-B-TOON-002：参数所有权、身份与存储是三个独立契约
+
+当时同步的要点仍决定未来迁移方式：
+
+- 组合 feature 是 Toon 家族和类型轴一起表达身份；不能恢复已删除的专用 ToonHair/ToonEye feature，也不能把两个 bit 的逻辑组合写成无效的按位 AND。
+- Profile 图集成为 shader 的统一参数消费源，不再恢复旧全局 Toon 光照参数 UB/uniform 直传。
+- **法线风格化设置仍由全局 CVar 所有**，CPU 构建 Profile 图集时合并基座；走 Profile 图集不等于所有字段都可逐资产编辑。GI override 和 Eye 高光参数的所有权与 normal 设置不同。
+- Hair-type ToonHairCard 与 Slab ToonHair 可以共享家族/类型身份，但不能共享 storage decoder、Profile 字段或预算假设。
+- Eye 默认下限 0.15 是 Eye 参数；不因此修改 Skin 自己的最低高光响应。旧值 0.2 只保留历史日期。
+- 资产已迁移、Editor 已加载当前构建、所有消费者已验证，都不能从引擎提交或规范更新推出。
+
+证据：B1:L90；B1:L91/L92 的源码检索；B1:L103 的完整新增参考。当前源码锚点：`Engine/Source/Runtime/Engine/Classes/Engine/ToonProfile.h`、`Engine/Source/Runtime/Engine/Private/Rendering/ToonProfile.cpp`、`Engine/Shaders/Private/ToonProfileCommon.ush`、`Engine/Shaders/Private/Substrate/Substrate.ush`。
+
+可迁移经验：在节点/编译/持久化/导出/消费者之间追踪同一份参数身份；不要把一个“统一”名词变成所有权和数据布局的一刀切。
+
+### CORE-B-TOON-003：被明确捕获的合并风险，应变成后续编译检查入口
+
+B1:L102 发现未提交 HairCard WorldNormal 原型仍使用已删除的 `ESubstrateBsdfFeature::ToonHair`。助手把它记为编译风险而没有直接改用户进行中的引擎代码。B3 后来的第一次完整编译确实遇到这类未定义枚举错误。
+
+本轮当前 `MaterialExpressionSubstrate.cpp` 已包含 ToonHairCard 的 WorldNormal/ShadowIntensity/BacklitRange 接口；该历史风险不能继续作为“当前仍编译失败”的事实。正确维护方式是保留事故根因，并核对新布局的 feature 写入、Hair payload 预算、MIR/Legacy 和消费者，而不是在新版重新加旧枚举满足旧引用。
+
+证据：B1:L102/L161；B3:L230/L252/L293；当前 `UMaterialExpressionSubstrateToonHairCardBSDF::Compile` 和 topology 生成；当前 [`compiler-and-storage`](../../../ue-substrate/references/compiler-and-storage.md)。
+
+### CORE-B-TOON-004：本轮已确认的后续演进，覆盖 B1 的旧事实
+
+B1 是 2026-09 的规范同步，不是最终架构终点。当前 UE5.8.3 源码与领域参考包含：
+
+1. `f92c6040f6e5700edeb30ad599e78ab419cfd9bf`：closure `ToonPayload`，扩展 `SubstrateGetToonKind`。
+2. `8ef20985f757d90d9792f175dac3876651d8e3ac`：authored normal、weight、region 走 payload，删除 SmoothNormal sidecar，低频消费覆盖 Skin/Hair/Eye。
+3. Eye 进入 Slab closure kind；Hair-type ToonHairCard 返回 Hair。kind 仍不能代替 storage flag。
+4. HairCard 当前非 blendable closure 数据为 20 bytes，并有 7 个基础输入 + WorldNormal/ShadowIntensity/BacklitRange 三项扩展；B1 中“未提交原型”“固定16 bytes”是历史。
+5. 当前 ExcludeSelfDynamicShadow 自阴影策略采用材质选择、直接 Owner 分组和外部 shadow-map 替换。旧 Skin/Eye/HairCard 无条件动态阴影隔离不应随 B1 恢复。
+
+本轮只做源码复核，未重新编译/运行这些路径。完整支持边界仍由当前领域文档与原始验证记录决定。
+
+### CORE-B-TOON-005：格式校验缺依赖不是知识或代码验证通过
+
+B1 的文档链接和设计决策 ID 检查通过；`quick_validate.py` 在真正的引擎 Python 里报 `ModuleNotFoundError: yaml`，所以当时 skill 格式校验没有完成。最终回执正确保留了这一限制。先前命令中的 WindowsApps `python.exe` 不是可工作的解释器，也不应把空输出当成功。
+
+经验是记录**实际命令所用解释器、依赖与退出码**。后续补齐依赖重跑的结果只属于后续时点，不回填成历史已通过。证据：B1:L117/L118、L138、L150/L151、L155/L156、L161。
+
+## 3. B2：Head 面部 Normal 的新场景光对齐续作
+
+### CORE-B-NORMAL-001：当前工作目标与接口
+
+用户明确把该聊天用于 Head 面部 Normal 贴图生成（B2:L7），后在 L82 指定新的场景光旋转：`Pitch=-34°、Yaw=-84°、Roll=100°`。助手沿用此前已经完成的额头、嘴周、下巴平滑，不重新设计一份法线或覆盖旧版本。
+
+已有输入与输出合同：
+
+| 项目 | 记录内容 |
+|---|---|
+| 目标资产 | `/Game/Test/role/head` |
+| 参考模型 | `GFN_release-1.fbx`；跨UV转移来源沿原烘焙记录 |
+| 用途 | Toon 明暗过渡，替换基础法线的现有连接 |
+| UV / 分辨率 | Head UV0，2048×2048 |
+| 前一版 | `T_Head_Toon_TransitionNormal_HeadUV_SceneAligned`，基于 Pitch=-23°、Yaw=623° 的旧方向 |
+| 本次新版 | `T_Head_Toon_TransitionNormal_HeadUV_Pitch34Yaw84.png/.tga` |
+| 导入目标 | 当时指向 `T_Face_Normal`，保持 Normal Map 压缩、sRGB=false、Flip Green=false 与原 Tangent→World 接线 |
+| 真实状态上限 | 已生成并做离线数学/图像验证；该聊天没有修改 UE 资产，也没有做新方向 UE 渲染验收 |
+
+本轮磁盘复核：新版 PNG/TGA 与烘焙脚本、校准 JSON、离线验证脚本和 metrics 仍存在；不代表 Editor 当前纹理来源或材质接线已确认。
+
+### CORE-B-NORMAL-002：恢复记忆应跟随主题与产物身份，不能只读最近聊天
+
+第一次从 `CodexContext/README.md` 恢复得到的是 ToonHairCard 实现，实际 Head Normal 在更早的跨UV转移聊天。直接对所有 JSONL `rg Head|normal` 又被嵌入工具输出放大，噪声和输出截断掩盖了开发决策。
+
+当时改为解析 JSONL 类型、先提取用户目标和助手结论，再定位原脚本/manifest/产物。B2:L40/L52/L75 记录了纠偏过程；不是把工具输出排除在所有证据之外，而是不要让重复的大输出替代任务语义。
+
+未来同步应保留两层：结构化完整解析所有入选聊天，再对用户/助手可见正文逐条阅读；需要确认步骤或结果时按调用/输出 ID 回到工具证据。原会话行号、文件 hash、产物 hash 和任务身份连接这两层。
+
+### CORE-B-NORMAL-003：用户提供旋转与 Editor 实测必须区分来源
+
+旧校准 `actual_light_provenance=live_editor_component` 来自此前读取的定向光；本次新方向由用户文字提供，脚本改为 `user_supplied_scene_rotation`。不能把旧的 light_component 路径或复制过来的 dirty_before/after 字段当成本次重新连接 Editor 的证据。
+
+方向计算使用 UE 定向光 forward 的反方向作为 `to_light`：
+
+`L = (-cos(Pitch)cos(Yaw), -cos(Pitch)sin(Yaw), -sin(Pitch))`
+
+该旋转给出：`(-0.0866580234503243, 0.824496017988952, 0.559192903470747)`。历史 patch 最初填了不精确向量，随后用实际三角公式计算值修正（B2:L181/L188/L191/L193），并把 reference light 改为**实际输入的上一版 SceneAligned 所对应的旧方向**（B2:L200），没有继续沿用更早 screenshot-fit 版本。
+
+此任务里 Head 参考 transform 是单位旋转/缩放，世界方向和对象空间方向相同；迁移到旋转/缩放的角色时必须重新做 world→object/TBN 空间转换。Roll 绕定向光自身 forward 轴，不改变此处用于 diffuse 的方向向量；不能把这个结论推广到任意局部坐标或面光形状。
+
+证据：B2:L153/L181/L188/L193/L200/L227；当前 `Saved/Codex/MaterialJobs/head-normal-scenealign-pitch34-yaw84-20260921/calibration.json` 与 `alignment_report.json`。
+
+### CORE-B-NORMAL-004：法线补偿是确定性的几何/TBN变换，不是图片风格生成
+
+当前保存的 `bake_scene_alignment.py` 可复核以下算法；本轮只读，未重跑生成：
+
+1. 从前一版最终 PNG 读实际 RGB 字节，RG 解码到[-1,1]，重建正 Z；从跨UV转移缓存读取 target triangles、barycentric、corner normal 与 tangent X/Y。
+2. 使用实际导出 TBN 把 tangent normal 转回对象/世界法线，归一化并做原 sampler 对应的安全半球处理。
+3. 计算 reference-light→actual-light 的最小旋转矩阵，检查 `R L_ref = L_new` 和正交性。近180°对向时直接拒绝，要求显式美术旋转轴。
+4. 按该任务标定的 UV island 标签 0/5 选择面部区域，其余区域维持原值；标签数字不是新项目通用标准。
+5. 旋转所选法线。若越过原正Z Normal sampler可表达半球，限制 `dot(normal,vertexNormal)>=0.025`；这一步会牺牲部分精确光照对齐，应计数而不隐藏。
+6. 通过每像素实际TBN求逆转回 tangent space，再量化8-bit RGB；为 changed UV island 边缘做16px padding，保留未选区域。
+7. 另存 PNG/TGA 和 alignment_data/report，报告 source/output hash、旋转、量化误差、受半球限制texel、几何/资产是否变化。
+
+`15.831504817145781°` 是**从此旧版本到此新方向**的补偿，不是“新光Pitch变化11°直接旋转法线11°”，也不是所有角色的固定角度。若源法线本身换版，需要重建 reference 身份而非叠加旧补偿。
+
+这条路线应复用确定性脚本与几何数据；imagegen 不适合改写需要严格向量含义、TBN约束与字节可追溯的法线。B2虽然曾读取 imagegen skill，但实际产物由本地数学脚本生成。
+
+### CORE-B-NORMAL-005：离线验证确实执行，但不覆盖 BC5 或 UE 材质渲染
+
+历史执行顺序与证据：
+
+- 普通 `python` 调用返回1且无有效输出（L205/L208），定位为WindowsApps占位解释器（L212/L216）。
+- `uv run --with numpy --with pillow --with scipy python bake_scene_alignment.py` 退出0（L224/L227），输出新贴图与报告。
+- 原验证脚本仍指向更早的 reference normal/light；在 L238 修正为 SceneAligned 输入，避免“用新输出对错误参考做验证”。
+- `uv run --with numpy --with pillow --with scipy --with matplotlib python validation/validate_scene_alignment.py ...` 退出0（L248/L251），输出多视角回贴与统计。
+- L257读取预览图；L265明确UE资产未改，需要用户 Reimport。
+
+实际记录的关键数值：
+
+| 指标 | 历史结果 | 意义与限制 |
+|---|---|---|
+| 方向对齐误差 | `1.1188630228279524e-16` | 旋转矩阵对向量对齐的浮点误差，不是最终UE图像误差 |
+| 半球受限texel | 764；central face 184 | 受限区域无法完全保持理想旋转后的NoL |
+| 8-bit量化角误差p99 | `0.31151417746921545°` | 不能代表BC5压缩后误差 |
+| changed pixels | 1,929,391 | 包含本任务面部/padding变化；未改几何 |
+| 正面chin全亮比例 | `0.9939587775408671` | 离线Toon阈值设置下的结果 |
+| 正面lit chin连通率 | 1.0 | 离线投影/区域分割度量，不是任意摄像机运动验收 |
+| central face NdotL abs p99 | `0.0028062161518174634` | 仍有极值与局部边缘差异，不以高百分位掩盖局部异常 |
+| all visible skin阈值分歧比例 | `0.002346830944832805` | 仅此正面离线采样 |
+
+验证模拟的是最终RGB源字节→双线性RG采样→正Z重建→导出UE TBN→半球处理→实际IsFace.G的法线混合；没有BC5块压缩、真实材质编译、UE曝光/色调映射、运行时动画或最终多光场景。
+
+验证脚本当时的静态 `limitations` 文本还写着“live-read scene light parameters”；实际 report 中的 `actual_light_provenance` 是 `user_supplied_scene_rotation`，应以该来源字段与调用输入为准，不能顺着复制旧描述误报live实测。
+
+### CORE-B-NORMAL-006：产物指纹与当前续作门槛
+
+本轮读取磁盘文件计算的 hash 与历史输出一致：
+
+| 文件（相对项目 `SourceArt/Characters/Head/ToonTransitionNormal`） | 字节 | SHA-256 |
+|---|---|---|
+| `T_Head_Toon_TransitionNormal_HeadUV_SceneAligned.png` | 736,701 | `5e4c7dd1b2434b6b9737a083eba2fcd6aef0a19317e9ccb5fda1accaf6ebc796` |
+| `T_Head_Toon_TransitionNormal_HeadUV_SceneAligned.tga` | 12,582,956 | `95ef629c4365d29edd729a56430cd6d211a7e761e64bf7f1cfdea834be0b3a74` |
+| `T_Head_Toon_TransitionNormal_HeadUV_Pitch34Yaw84.png` | 866,112 | `dd87f47af082e9977403d5ebd8bc47cf40275c70b6a905930b016708bf8132d2` |
+| `T_Head_Toon_TransitionNormal_HeadUV_Pitch34Yaw84.tga` | 12,582,956 | `d7a2341e82e7a6786c9d5b31a2588804eae72e3783982320d6d2ca8a01da65bd` |
+
+当前续作时先只读确认：真实场景定向光、Head组件transform、T_Face_Normal导入源/设置/dirty状态、实际材质normal/IsFace接线、当前加载引擎与Shader版本。该聊天结束时“尚未导入”不证明截至本次同步仍未导入；没有Editor读回就记为当前未知。
+
+如果用户要求继续生成，根据最新输入重新决定最合适源版并生成独立revision；不要自动用场景旧角度替代当前光。经授权导入目标纹理后，重读设置与来源，编译目标材质，按正面/±70°、额头/嘴周/下巴/UV seam、角色旋转与动画、固定曝光和实时灯进行对照，分别报告源图、压缩结果、材质与视觉验收。
+
+可打包的是流程、算法和依赖；本脚本依赖 `head-normal-transfer-20260918` 的 `bake_transfer.py`、target_raster、skin_uv_islands与几何、前一版贴图和验证模块。只拷贝一个Saved脚本并不能复现全链；当前TA-Rex通用知识包没有自动收录这套SourceArt/几何中间数据，不宣称已经是独立通用法线烘焙插件。
+
+## 4. B3：模块恢复与误诊回滚
+
+### CORE-B-BUILD-001：先分清引擎根、项目根、关联引擎和工具链完整度
+
+初始错误是 `Could not find definition for module 'Nav3D' (NextGameEditor default plugins -> Nav3D.uplugin)`，用户授权对真正缺失定义的模块直接禁用，以恢复项目编译/打开（B3:L7）。工作区cwd却是引擎，项目实际在关联 `dev`，不能因引擎根搜索无NextGame就重建工程。
+
+历史首次调用launcher引擎生成项目文件时，其 `AutomationTool.csproj` 不存在；改用完整源码引擎UBT才完成生成（L193/L222）。后续launcher启动检查又与源码构建不一致，造成错误地认为多个模块“缺失”。
+
+经验：从 `.uproject` 的 EngineAssociation、注册表/本机映射与实际可执行路径确认同一套引擎；记录UBT/Editor各自路径。项目文件生成、C++编译、动态模块加载、Shader编译、关卡运行是不同门槛，不能互相代替。
+
+### CORE-B-BUILD-002：残留 descriptor 会让已删源码的插件继续被发现
+
+历史 `Plugins/Nav3D` 只剩被忽略的descriptor、旧Binaries与Intermediate，缺Source模块定义；配置中还有Nav3DSettings。源码无使用点，现有FlyingNavSystem独立存在。于是UBT按 `.uplugin` 发现一个不存在的模块。
+
+当时尝试递归删除被策略拦截，后改名 `Nav3D.uplugin.disabled` 以阻止发现；这又让禁用文件不匹配忽略规则，污染untracked状态。最后只移除残留descriptor而保留其它缓存（L123/L152/L267/L293）。这些历史命令不构成本次再次删除或清缓存的指令。
+
+迁移经验：依次核对插件启用来源、descriptor的Modules、对应 `.Build.cs`、目标类型/平台、源码与加载依赖。确实已移除的插件可按用户授权做最窄残留清理；不要以不透明目录状态盲删整个Plugins或Intermediate，也不要仅靠改后缀就忽略版本管理影响。
+
+### CORE-B-BUILD-003：禁用插件之前必须追踪业务消费者；Build.cs无项不等于功能无依赖
+
+在 NxLevelEditor 加载错误后，历史助手按“缺模块禁用”连续禁用 NxLevelEditor、NxClusterSwarm、SeasunLandmass、CommonLoadingScreen，并移除NextGame.Build.cs的CommonLoadingScreen依赖（L300–L489）。**CommonLoadingScreen这一步是错误实施**，因为其源码实际存在，MapManager直接include `LoadingScreenManager.h`，并用加载界面可见性回调触发地图进入流程。
+
+用户随后给出C1083（L498）；助手明确承认漏查引用，恢复插件和模块依赖、保留MapManager回调，源码引擎构建36动作成功（L501/L515/L516/L570/L573）。这不是“关掉一个不需要的插件”，而是破坏了业务生命周期后再修复。
+
+应提炼的规则：
+
+1. 用户允许禁用“缺失定义模块”，不等于授权删除现有业务依赖或功能。
+2. 先确认source/Build.cs存在，再区分DLL过期、依赖DLL缺失、引擎版本不匹配、平台/目标排除与真正模块缺失。
+3. 禁用前搜索所有C++ include、模块依赖、Subsystem初始化、反射类、配置、蓝图/资产使用点；源码无引用也不能证明资产没有引用。
+4. 删除Build.cs依赖会把加载问题变成编译问题，不能用生成项目文件成功证明没有回归。
+5. 报告导致的回归与恢复方案，不能在经验库里只留“批量禁用成功”。
+
+当前源码确认：`dev/Source/NextGame/Map/MapManager.cpp` include/初始化 `ULoadingScreenManager`、注册并清除visibility delegate；`NextGame.Build.cs`仍有`CommonLoadingScreen`；插件Source含CommonLoadingScreen与CommonStartupLoadingScreen。
+
+### CORE-B-BUILD-004：过滤后的“无错误文本”不等于启动成功
+
+B3:L469 的命令把Editor stdout通过 `Select-String` 过滤，L472输出同时有UBT `Result: Succeeded`、Editor `Engine exit requested`，但整条进程**exit code=1**。历史最终L489仍写“无界面启动正常退出”，后在L515自我纠正：launcher引擎不匹配，不能把退出码1当启动成功。
+
+这项必须保留为负面经验：
+
+- 日志过滤会删除关键上下文；应该保存完整新日志，再根据必要类别检索，不用关键词未命中当通过。
+- 一条shell链中UBT成功不等于后续Editor成功；记录每一步独立退出码、起止时间与可执行路径。
+- 旧日志和新运行的独立日志身份必须绑定，不能拿修改前日志复述修改后状态（L378已发现一次）。
+- `Engine exit requested`可能由正常Quit，也可能由错误/失败路径触发；结合真实ExitCode与失败上下文判断。
+- 生成流程还曾输出UnrealEditor默认插件找不到SeasunConcertSyncClient及跨层依赖warnings，即使NextGame.sln写成也有覆盖限制；后续核心修复应按实际目标处理。
+
+当前同步不启动Editor、不重测登录/地图、也不将历史启动结论恢复成现态。
+
+### CORE-B-BUILD-005：一个拼写错误能放大成模板报错；保留二进制字符串语义
+
+用户提供AccountSystem.cpp中`pstr`未声明和`Lua::Push`模板匹配失败（L580）。原声明为`PStr`，拼写大小写不一致是首要根因；只修使用点后，历史5动作编译/链接成功（L595/L596/L612/L615）。不需要先改Lua::Push模板签名绕过错误。
+
+当前源码已经继续演进，不能把这行旧修复照搬回去：
+
+- `Account_GetStrAttribute`仍从`GetStrAttribute`拿`const std::string* PStr`；空/缺值返回nil。
+- 用`lua_pushlstring(L, PStr->data(), PStr->size())`保留内嵌NUL，通过`cmsgpack.unpack`解包为Lua table，并处理pcall失败。
+- 后续Git `dc0ecdbf57803d54e0c51acd56761b7f7c959842`（2026-10-10，字符串被截断修复）与`4361c0eda2ec26641bf43ee5d15a2865bb7f9406`（2026-10-19，获取方式修改）有对应演进。
+
+经验：先修最早未声明变量，避免把后续模板诊断当成独立设计问题；迁移时保留length-aware二进制传输与当前业务返回合同，不用C字符串或旧FLuaBytes调用覆盖新版解包行为。
+
+### CORE-B-BUILD-006：Git diff不是被忽略文件状态的完整来源
+
+历史最终回执指出`.uproject`、DefaultEngine.ini和部分uplugin被忽略，实际修改可能不出现在`git status/diff`（L624）。因此禁用项是否生效必须直接读取真实descriptor/配置；归档同步也要扫描可安全读取的被忽略工程配置并保存hash。
+
+本轮当前静态复核与历史最后状态不同：
+
+| 项目 | 2026-09历史最后回执 | 2026-10-29当前文件观察 |
+|---|---|---|
+| Nav3D descriptor | 已移除 | 目标路径仍无descriptor；但DefaultEngine.ini又含`[/Script/Nav3D.Nav3DSettings]`，不能再说配置中无Nav3D引用 |
+| NxLevelEditor | `.uproject`禁用、EnabledByDefault=false | 当前uproject无该显式条目；descriptor文本EnabledByDefault=true；标准json解析因trailing comma失败，不直接推断UE加载失败 |
+| NxClusterSwarm | 因NxClusterTests定义缺失禁用 | 当前EnabledByDefault=true，v0.8.0，Modules为NxClusterRuntime/Surface/Niagara/Editor，已不声明NxClusterTests |
+| SeasunLandmass | 项目显式禁用 | 当前uproject无该条目，descriptor EnabledByDefault=true |
+| CommonLoadingScreen | 误禁后恢复 | 当前Build.cs真实依赖与Source存在，uproject无显式同名条目；不能据此称禁用 |
+| Account GetStrAttribute | 修pstr/PStr后旧Push调用 | 已改为binary length-aware push+msgpack unpack |
+
+这些只是文件观察，不是当前编译或加载验证。旧禁用列表不应成为TA-Rex的新项目默认清单；恢复用户功能不能固化成“以后遇到这些插件一律关闭”。
+
+## 5. B3：Shader级联、作用域与证据升级
+
+### CORE-B-SHADER-001：132个错误来自同一局部变量跨作用域使用
+
+用户粘贴的PCD3D_SM6全局Shader失败日志（B3:L634/L643）显示大量 `FDeferredLightPS` permutation，最早具体错误是`SubstrateDeferredLighting.ush(273,46)`：未声明`BSDFShadowTerms`。
+
+当时代码在`AccumulateSubstrateDeferredLightClosure()`内部声明局部`FShadowTerms BSDFShadowTerms=ShadowTerms`，但把`SubstrateToonHairCardDisableDynamicShadow(BSDFShadowTerms, StaticVisibility)`插到外层函数。多个permutation重复同一语法错误，数量132不是132个独立渲染问题。
+
+历史修复把HairCard阴影处理移回closure函数局部变量有效的位置，且在`bNeedLighting`与BSDF实际求值前处理；删除外层错误调用（L694/L697/L703/L706）。这体现两层正确性：变量在作用域内，以及改到**实际消费者会使用的那份shadow terms**。只将变量名替换成另一层`ShadowTerms`可能编过但改变共享/逐closure语义，不能由编译器建议直接选。
+
+当前源码仍在closure函数中有`BSDFShadowTerms`副本、contact处理与`bNeedLighting`；旧`SubstrateToonHairCardDisableDynamicShadow`当前已无调用/定义。本轮阅读当前源码不代表重跑旧修复；新自阴影方案取代旧无条件隔离，应保留排障原理而不恢复旧helper。
+
+### CORE-B-SHADER-002：历史“Shader已验证”结论超出了实际命令
+
+该线程末尾L735写“Shader编译错误已修复、构建成功、原错误已消除”。重新读取完整调用结果后，证据上限必须收紧：
+
+- L694 patch和L706 diff能确认当时正确作用域的源码修改已写入。
+- L719把递归清理ShaderAutogen/ShaderDebugInfo与Build.bat串在同一动作；不能由这条意图断言缓存清理和Shader重编译完成。
+- L727实际单独运行`Build.bat NextGameEditor Win64 Development ...`。
+- **L730实际输出`Target is up to date`、`0 action(s)`、`Result: Succeeded`；没有Global Shader编译、ShaderCompileWorker日志或Editor成功启动证据。**
+
+因此能确认“补丁写入 + 当时原生构建入口成功且无待编译C++动作”，不能确认132个Global Shader permutation已全部重新编过，更不能确认视觉/跨消费者支持。修改`.ush`后UBT原生目标up-to-date并不等于Editor的Shader编译完成。
+
+未来验收需要匹配引擎/项目运行真正Shader编译路径，保存本次shader平台、permutation/目标、输入源指纹、完整日志与结果；仅在确有证据时提升为shader编译通过。不要把清缓存当作使结果可信的必要仪式，也不为补证自动全量删除DDC。
+
+### CORE-B-SHADER-003：重复进度话术不构成额外尝试或验证
+
+B3:L666、L675、L684、L693、L702、L711、L718、L726多次重复根因和“马上编译”，但实际patch/调用/输出只应按工具身份计数。不能把重复commentary变成多次独立实验，不能在统计里把“已准备验证”算成执行成功。
+
+同步工具应保留它们的原始行锚点供追溯，同时经验正文合并为一个根因与一次真正验证链。最终回执与过程说法冲突时追溯工具输出，而不是选择更乐观的一句。
+
+## 6. 在研方向的续作清单
+
+| 核心方向 | 已知稳定合同 | 当前仍需确认/验收 | 不能照旧恢复的内容 |
+|---|---|---|---|
+| Toon共享管线 | 组合feature、Profile图集所有权、compiler/storage/consumer闭环，后续ToonPayload | 当前渲染路径/目标平台、真实生产资产、Medium双链路、预算与fallback | 专位、全局参数直传、SmoothNormal sidecar、旧kind限制 |
+| Head面部Normal | Head UV0/TBN/正半球/独立revision；新光方向补偿已有确定性产物与离线报告 | 当前灯/Head transform、纹理导入源/设置/normal接线、BC5和UE视觉、动画与角色运动 | 把15.83°当通用补偿；把用户旋转当新live读回；把离线图当UE渲染 |
+| 工程可编译/可打开 | 实际引擎关联、源码模块/依赖检查、分层验证 | 当前插件树与enabled来源、被忽略配置、真实Editor启动和Shader编译 | 旧插件禁用清单、launcher与源码二进制混用、exit1当成功、生成成功当运行成功 |
+| Shader排障 | 首个根因、局部数据与消费者、实际作用域、permutation共享错误 | 修改后真实global shader编译和视口/场景验证 | 旧无条件HairCard隔离helper；UBT0动作当Shader编过 |
+
+本轮只写知识文档、读取会话与源码，不修改引擎/游戏业务文件、不生成或导入法线、不连接Editor、不运行UE测试或构建。表中续作动作是后续任务的明确验收入口，不是本轮已完成项。
+
+
+===== skills/ta-rex/references/experience/git-sync-ledger.md =====
+# 本轮Git、工程文件改动与迁移基线
+
+采集日期：2026-10-29。此文解释全工作区同步中“读取Git与文件改动”的范围，避免把commit列表当成运行证据，也避免把已暂存但已放弃的方案当最终源代码。
+
+## 工作区身份
+
+| 工作区 | 本轮基线 | Git状态 |
+|---|---|---|
+| 引擎维护源 | `ue-5.8-dev` / `6a67ef6880d966f513b937709123d12a1349b829`，Build.version 5.8.3 | 有staged/unstaged与知识库未跟踪文件，保留不提交 |
+| NextGame | `5.8` / `74006d1b2b002529b8a2736eb30cb567360cda08` | Git管理Source/Plugins等；部分资源和工具由SVN/本地管理，Git缺记录不等于未开发 |
+| ue5launcher | 本轮磁盘Build.version 5.8.0 | 非Git目录；git命令exit128/129已明确记录。历史会话出现的5.7.3是当时二进制，不覆盖今天磁盘版本 |
+
+仓库根、工作区、关联引擎、资源mount point和实际Editor二进制是不同身份。多个项目同名master、多个Editor版本、旧EngineAssociation GUID都需要独立证明。
+
+## Git机器采集
+
+对引擎和NextGame分别只读采集HEAD、branch、全部refs、worktrees、全部refs可达commit图、2026-01-01起first-parent整合线name-status、完整porcelain status，以及staged、unstaged、HEAD→worktree三套binary diff。未跟踪文件逐文件SHA；安全文本完整脱敏投影，原始CodexContext由聊天扫描器处理，凭据名与二进制不伪装成可读文本。
+
+| 指标 | 引擎 | NextGame |
+|---|---:|---:|
+| refs清单行数 | 284 | 7 |
+| 全部refs可达图记录数 | 598,589 | 1,974 |
+| 紧凑图字节数 | 152,822,360 | 338,844 |
+| 近期first-parent含name-status的文件行数 | 93,177 | 33,040 |
+
+可达图包括上游、整合、分支、stash和工具checkpoint；不把598,589条当作Rex开发提交数，也不声称语义审计所有上游patch。name-status行同时含提交头与文件项，不能当作commit数。完整图和diff仅在本地`TA-Rex/sync/<snapshot>/git`，通用包只携带统计、来源SHA与提炼经验。
+
+本轮不fetch/pull、不读取或分发含凭据remote URL、不改index、不应用stash、不提交。远端跟踪ref是本机已存状态，不代表服务器实时状态；NextGame `origin/5.8`与当前HEAD不同，不能自动把远端功能当成本地已实现。
+
+## 当前引擎最终改动的逐域复核
+
+本轮完整阅读HEAD→工作树的final diff，结合指定角色线程和现有专题，主要是29个Engine源文件的自阴影特性，以及AGENTS/.gitignore知识入口。首次冻结快照中26个已暂存文件和13个未暂存文件有重叠，不能相加当39个独立源文件。之后CLI复验与交付前只读检查发现index已对齐29个最终Engine源文件，Engine的unstaged diff为空；最终源码与CLI快照逐字一致。本次知识同步未操作index，不能把初始暂存状态永久写成“现在仍有”。
+
+| 修改域 | 文件/符号 | 最终意图与经验 |
+|---|---|---|
+| 材质声明与继承 | Material/MaterialInterface/MaterialInstance/MID及BasePropertyOverrides | 默认false、父继承、instance override与MID从父读取分开 |
+| 缓存与更新 | MaterialShared、ShaderMaterial、ShaderGenerationUtil、hash/equality/difference | 材质编译定义、缓存key、render state刷新形成闭环，不只添加UPROPERTY |
+| 编辑器 | PreviewMaterial、MaterialEditorInstanceDetailCustomization | 实例UI与preview父属性一致；不把UI勾选当实际场景使用 |
+| primitive身份 | PrimitiveSceneProxy | 直接Owner的实例ID、接收材料存在性、成员条件独立于共享Mesh资产 |
+| 外部图生成与调度 | ShadowSetup、SceneRendering | 可见receiver、影响光源/通道、外部caster、近裁面、预算降分辨率、空图和后续过滤 |
+| Nanite caster | ShadowDepthRendering | 显式实例列表，避免复用未筛选HZB/普通持久shadow状态；receiver支持另论 |
+| 投影与替换 | ShadowRendering、ShadowProjectionPixelShader | 材质batch receiver stencil、按位清理、最后replace、方向光(1,1,S,T)避免重复遮蔽 |
+| 可见性/快路径 | SceneOcclusion、LightRendering | query键不能冲突，clustered/tiled/MegaLights分类要与mask消费一致 |
+| 旧无条件隔离撤销 | SubstrateDeferred/LightingCommon/Forward/Mobile | 恢复普通dynamic/cloud shadow，不能以清除所有动态阴影实现只去自身 |
+
+首次冻结时，`Substrate.ush`与`SubstrateExport.ush`在暂存区有旧自阴影payload，但最终worktree相对HEAD没有该特性差异。当时单独迁移cached diff会重新引入已放弃的位布局和GBuffer限制；后续CLI/交付检查中这两个文件的cached与final差异均已为空。当前29文件最终Engine patch为74,367字节、SHA-256 `5522acdbb1bf5ec9eb2033412c2a86545406a87de51467986ec28b4c6937b6de`。外部图最终代码、基线/最终SHA和隔离重放补丁已在原项目自阴影专题归档；本轮不重新修改它。
+
+## NextGame改动与来源边界
+
+采集时tracked staged仅`.codebuddy/.gitignore`新增db忽略和根`.gitignore`追加SourceArt；unstaged主要是上轮TA-Rex规则入口。没有看到本轮额外tracked游戏业务实现差异，不能为了总结凭空补写“刚修复某玩法”。
+
+近期提交涵盖AbilityTagRelationshipMapping、外围技能表、AbilityState、相机地面阻尼、巡逻速度、GetVelocity、Pivot、交互持有物校验、背包刷新、换弹日志等；本轮保留完整整合线文件列表，语义机制按已有[项目实践](project-practices.md)与[交互经验](interaction-network-editor.md)核对，不从标题推断资产和运行完成。
+
+`Tools`中大量UI规范与资源生产内容并无相应近期Git提交，历史有“移动到SVN”与“资源目录需要SVN版本”的提交；因此同步同时扫描磁盘、安全未跟踪文本、规范/source publication manifest与聊天。只读Git不足以恢复整个工程。
+
+## 分支与历史对象
+
+当前refs包含5.7/5.8 ToonLumen、ToonRender、GT7、Vegetation/GPU-driven、NiagaraBatch、CDLODLandscape、HyperShadow等历史方向。ref存在只能确认本机有该历史入口；不代表当前HEAD已合入，更不能证明生产资产或平台验收。现有经验库对当前Toon/GT7深审、Vegetation历史来源和Mobile DDGI缺证分别标记。
+
+同主题提交可能来自cherry-pick；`2ecad71695eb`与当前整合线`47bafd460c3c`等历史标识需要比较diff/ancestry，不因hash多就算多次验证。作者日期、committer整合日期、聊天日期与源码快照日期各自保留。
+
+## 后续每次同步
+
+重新发现refs/工作树与新文件，比较上次SHA与HEAD；未变聊天复用完整解析结果，有变聊天重读完整快照。对新commit先看实际diff和consumer，再提升经验状态。核心方案遇到stage/worktree分歧保留两套证据，明确最终树。
+
+知识更新后版本化打包，安装升级以旧包内容为基线保护本地修改；原始Git图/聊天留本机，迁移包保留可以解释设计、实现和验证的证据，不携带认证、原始个人会话或假定目标工程路径。
+
+
+===== skills/ta-rex/references/experience/npr-shadow-2026-11-17.md =====
+# RENDER-NPR-SHADOW-001：主光与角色的完整 NPR 阴影方案
+
+2026-11-17，UE5.8.4，基线HEAD a6de8fd99abe94557f96ab06600d9bddb466dde0及未提交工作树。权威入口：[完整设计、算法、源码和迁移档案](../../../../docs/rendering/ToonNPRShadow/README.md)。
+
+本次新增完整producer→身份→external map→camera DepthStencil→编码遮罩→Deferred/Toon BSDF链路，精确记录Owner/显式group并集、单FaceReceiver、多HairCaster、主光确定性选择、B-only Min、线性深度0.01cm、向量长度上下限、外部方向光transition修正、旧插件序列化兼容、相机补光的可选producer及消费者。
+
+状态：当前源码复核及文档/快照校验；历史正常NextGameEditor构建和单角色双视角截图；最新MinOffset通过Live Coding加载/读回。未新增引擎构建、Editor操作、业务测试或资产保存；多角色/身体/屏幕边缘/性能未完成完整矩阵。旧11月13日“尚未实现”只保留历史时点，不作为当前结论。
+
+知识归属：跨管线总方案在project-documents专题；Toon节点/资产状态仍归toon-development；Substrate ABI仍归ue-substrate。源码和运行证据SHA在私有专题evidence/manifest.json；公开镜像只发布知识和脱源码导航，不安装该私有目录。原始200线程机器扫描留本地TA-Rex/sync，未声称全部重新语义深读。
+
+后续状态以[角色覆盖审计](../../../toon-development/references/toon-npr-pbr/10-coverage-audit.md)与[Hair完整专题](../../../toon-development/references/toonhair-substrate/README.md)为准：旧HairShadow插件/provider已授权清理，正常构建与267 Actor NullRHI加载有独立记录，不等于清理后像素验收。
+
+
+===== skills/ta-rex/references/experience/recovery-2026-11-13.md =====
+# 误删恢复与独立发行（2026-11-13）
+
+用户要求从最新 TA-Rex 导出恢复 skills、agents、memories，并补齐 Eye、Hair、Skin、Translation 四个指定聊天，将知识发行到独立 Git 仓库并每周按实际更新发布。当前源工作区仍为关联引擎 `.agents`；独立仓库是经过筛选的公开发行面，不把公开版精简范围反向同步成源工作区删除。
+
+## 已验证恢复
+
+最新完整本地包为 1.1.0，ZIP SHA-256 `c875890103460114527d773ecd2956ff31d68a20e5aee22374b1d8b89c3a6654`。逐项校验 1001 文件、13 个 skill、80,697,716 字节。从独立恢复目录运行原安装器：引擎写入385个缺失文件、跳过3个相同文件；游戏工程388个文件全部相同、没有重写。原 agent 和项目规则保持原状；没有改引擎业务代码或生产资产。文件恢复不等于当前聊天的技能目录自动重新加载，新聊天需确认发现结果。
+
+这些 memories 指可读、可迁移的领域经验文档；未修改 Codex 内部 SQLite memory 数据库，不把缺少公开写入 API 的内部记忆状态宣称已恢复。
+
+## 对话和源码复核
+
+扫描器发现1018个候选来源，选中187个来源、183个唯一线程，排除831个无关来源；完整机器解析110402主来源行、3836条可见消息，4份不同本地副本另行解析。指定线程与引用闭包缺失0、解析错误0。原文/工具投影/Git图保存在本地 `TA-Rex/sync/recovery-2026-11-13`，不进入公开仓库。机器扫描不等于本轮重新深读全部183线程；旧167线程经验从已验证1.1.0恢复，本轮重点补全指定四线程和当前阴影任务。
+
+指定 Eye 108条、Skin 13条正文重新完整审读；源hash与原1.1.0记录相同。Hair旧241条工程正文通过原5677行前缀hash和逐条文本匹配复用已完成语义审读，新增185条分块完整审读；快照截止8534行，共432条可见消息（包含6条旧环境/规则包装）。Translation22条可见消息完整审读。活跃线程后续增长留到下一次增量，不追逐无限增长。
+
+最新权威增量位于 Toon skill 的 [Eye/Skin恢复](../../../toon-development/references/recovery-2026-11-13-eye-skin-memory.md) 和 [Hair/Translation恢复](../../../toon-development/references/recovery-2026-11-13-hair-translation-memory.md)。这些记录覆盖锁定设计、失败回退、源码状态、验证缺口与迁移约束。
+
+恢复时当前引擎 HEAD `87932c07cdedc67583a9cc827b3e21868b89f15a`，UE5.8.4。历史 `[ToonShadow]` 修复与 revert 可在其他 refs 查到，但均非本轮 HEAD 祖先；当前 `ComputeTransitionSize` 没有 external world-width分支，opaque PCF仍使用NoL接收调制。不能复用11月6日“修复已加载”的状态当作今日源码。Hair相关既有dirty修改保持原状。Translation当前显示为 `Name - Translation`，历史括号格式已经过期。
+
+最新Hair阴影方向需求：相机空间轮廓遮罩＋方向光二维偏移方案已获讨论批准，但快照未有实现或运行验收；最新执行顺序是等待本恢复/发布任务结束，再整理shadow map并讨论优化。11月6日减小皮肤散射改善外泛的结论不代表解决后续Role001投影方向。
+
+## 防止再次丢失
+
+- 保留已验证原ZIP和hash；每次新完整备份用新版本目录，禁止原地替换历史包。
+- 安装先全量预检，缺失才写，相同跳过；不同内容保留并进行差异合并。不能用删除目录再重建的方式“恢复”。
+- 每周维护只在语义变化且校验通过后发布；必需skill消失、文档大幅缩水、来源不可读或验证失败时停止，不传播删除。
+- 完整本地恢复版保留13skills和项目集成；公开版只发布4个核心领域skills、agent、提炼经验和独立发行工具。原始会话、认证、UE源码快照和项目资产保留本地。
+- 公开库的版本控制和不可变Release提供第二恢复来源；本机计划需要机器在线、用户登录、Codex及GitHub认证有效。GitHub Actions不能自行读取本机聊天。
+
+发布地址：https://github.com/CaptainRex0428/CodexPlugin-TA-Rex 。实际push、Release和定时任务状态以交付时的远端及计划任务读回为准，本文不提前声称完成。
+
+
+===== skills/ta-rex/references/experience/toon-npr-pbr-2026-11-17.md =====
+# 2026-11-17 整个 Toon NPR/PBR 混合角色开发经验
+
+用户明确将范围从角色Substrate方案扩展为整个Toon NPR/PBR混合开发经验。总入口是 [角色技术档案](../../../toon-development/references/toon-npr-pbr/README.md)，Skin定向深挖资料继续保留为子主题，不作为总范围。覆盖Skin、独立Hair、HairCard、Eye、共享编译与ABI、法线、Profile/ToonPayload、Direct/Env/Lumen/RT/PT、阴影与CameraLight、失败回退和迁移标准。
+
+当前源UE5.8.4、HEAD `a6de8fd99abe`加既有dirty工作树。关键原设计提交与当前整合提交分开记录；新轮廓发影已经有代码，11/13尚未实现属于旧快照。当前存在Skin参数持久化/F0和Eye MIR BottomNormal等静态差异，未在归档任务中修改。
+
+本轮采集1058候选、204来源、200唯一关联线程、4155可见消息、117798主来源行、44416工具记录；指定与引用缺失0、解析错误0，另4份不同副本完整解析。机器采集不等于200线程全部重新语义深审；复用已验证的历史语义记录，重点复核本次角色主题、当前源码和后续用户纠正。完整原文与Git图留私有目录。
+
+122个源码文件与15份patch另存私有verified归档，知识公开版只携带提炼文档、源码定位与验证边界。旧完整技能、agent和集成均保留；关联工程按已验证旧包做冲突预检升级，不删除目录重建。
+
+本轮只做知识与静态源码/引用/包文件验证，不新增UE编译、Editor资产操作、业务测试或渲染实测。具体算法、状态、源码与验收以总专题各章为准，避免TA-Rex和领域skill各自维护同一规格。
+

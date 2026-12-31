@@ -1,0 +1,1704 @@
+[
+  {
+    "sources": [
+      [
+        "release",
+        "eac36c4e6a4b5cb2ddc6bfeef38872a5395acfdb2623ab124b27d9261cbd588e"
+      ],
+      [
+        "workspace",
+        "eac36c4e6a4b5cb2ddc6bfeef38872a5395acfdb2623ab124b27d9261cbd588e"
+      ]
+    ],
+    "path": "references/record/release-toon-development-1.txt",
+    "original": "skills/toon-development/SKILL.md",
+    "title": "Character Toon Rendering Development",
+    "sha256": "eac36c4e6a4b5cb2ddc6bfeef38872a5395acfdb2623ab124b27d9261cbd588e",
+    "offset": 46,
+    "length": 9357
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "0d492790f5eea0e1277fc0abf873e10279062ab16d1922d1769e3939d72d0caa"
+      ],
+      [
+        "workspace",
+        "58c1a0dcfeffc68f87ccca92d68699025df83b8d2b0a8a815ae3ff6ba86a9f41"
+      ]
+    ],
+    "path": "references/record/release-toon-development-1.txt",
+    "original": "skills/toon-development/references/asset-inventory.md",
+    "title": "角色 Toon 渲染资产清单",
+    "sha256": "29810b56c079b6ab573fc124bf14a99df367725131d1d7f9063fd08a9a2cb1bb",
+    "offset": 9471,
+    "length": 35260
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "8427966a5bb55543e130a4e1119a70801279144a68697769687dda3b10dc058f"
+      ],
+      [
+        "workspace",
+        "8427966a5bb55543e130a4e1119a70801279144a68697769687dda3b10dc058f"
+      ]
+    ],
+    "path": "references/record/release-toon-development-1.txt",
+    "original": "skills/toon-development/references/bug-registry.md",
+    "title": "角色 Toon 渲染 Bug 台账",
+    "sha256": "3940607b40e4439aa1c3435191228f47054cbcfabbcb606eb071d74f354d3fa3",
+    "offset": 44796,
+    "length": 32829
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "73eafdc5084d203364b8a02f94f9d1178637662a974712facc4bdb8aaa7eebf2"
+      ],
+      [
+        "workspace",
+        "73eafdc5084d203364b8a02f94f9d1178637662a974712facc4bdb8aaa7eebf2"
+      ]
+    ],
+    "path": "references/record/release-toon-development-1.txt",
+    "original": "skills/toon-development/references/design-decisions.md",
+    "title": "Toon 项目设计决策",
+    "sha256": "4fd23a786c18d9439313835365f6eaf33d37c9a2f07bdc072a8d4cd3dfba3960",
+    "offset": 77694,
+    "length": 39100
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "67711c10e20a4a36a9a4ab73215b0751fc705d0a5500fa765b05d48917b19e99"
+      ],
+      [
+        "workspace",
+        "8704e7edcd2359abaa5f1f9758b9d4140df79ed14fd33eb37e7462d0bbf11b2e"
+      ]
+    ],
+    "path": "references/record/release-toon-development-2.txt",
+    "original": "skills/toon-development/references/pipeline-spec.md",
+    "title": "角色 Toon 渲染管线规格与特性",
+    "sha256": "67711c10e20a4a36a9a4ab73215b0751fc705d0a5500fa765b05d48917b19e99",
+    "offset": 65,
+    "length": 16714
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "df0ed989d69ce96c0d47ccefc423fb8e403ffdd1dd35c757a047ab25af6b209e"
+      ]
+    ],
+    "path": "references/record/release-toon-development-2.txt",
+    "original": "skills/toon-development/references/project-status.md",
+    "title": "Toon 项目状态",
+    "sha256": "de254b6115221c850e69bfcd2b02039e03b4863f44fbf215324fa4cf38d69c40",
+    "offset": 16846,
+    "length": 43638
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "8794de7c87da3e6de5ca6a3dfb90c2fd319e7d28b672475ea803e7ebd7365635"
+      ],
+      [
+        "workspace",
+        "646babb3678e1d9c641eac0171e40ea68fd0490fcfc447b64ad5bf1c0abfb2a9"
+      ],
+      [
+        "project",
+        "8794de7c87da3e6de5ca6a3dfb90c2fd319e7d28b672475ea803e7ebd7365635"
+      ]
+    ],
+    "path": "references/record/release-toon-development-2.txt",
+    "original": "skills/toon-development/references/recovery-2026-11-13-eye-skin-memory.md",
+    "title": "Eye / Skin 记忆恢复与当前源码复核（2026-11-13）",
+    "sha256": "8794de7c87da3e6de5ca6a3dfb90c2fd319e7d28b672475ea803e7ebd7365635",
+    "offset": 60572,
+    "length": 14302
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "2075c9283a0a383d1e485c9db98f9ffa9d53e2fbc2d0e77beb698ad8669cebe3"
+      ],
+      [
+        "workspace",
+        "df8fdca7fbe0a00a871c3c85803f23a95dd2e6e916ecad9c631889981f900757"
+      ],
+      [
+        "project",
+        "2075c9283a0a383d1e485c9db98f9ffa9d53e2fbc2d0e77beb698ad8669cebe3"
+      ]
+    ],
+    "path": "references/record/release-toon-development-2.txt",
+    "original": "skills/toon-development/references/recovery-2026-11-13-hair-translation-memory.md",
+    "title": "Hair 与材质参数 Translation 恢复增量（2026-11-13）",
+    "sha256": "2075c9283a0a383d1e485c9db98f9ffa9d53e2fbc2d0e77beb698ad8669cebe3",
+    "offset": 74970,
+    "length": 19826
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "25de635096cd07c2bcf7ce66c72da1ec5f185e7e0050cb97cb27df37dc5b2d24"
+      ],
+      [
+        "workspace",
+        "25de635096cd07c2bcf7ce66c72da1ec5f185e7e0050cb97cb27df37dc5b2d24"
+      ]
+    ],
+    "path": "references/record/release-toon-development-2.txt",
+    "original": "skills/toon-development/references/toon-eye-algorithms.md",
+    "title": "ToonEye A：作者层算法与坐标协议",
+    "sha256": "25de635096cd07c2bcf7ce66c72da1ec5f185e7e0050cb97cb27df37dc5b2d24",
+    "offset": 94868,
+    "length": 11246
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "597373e240465e01341b4a504a138eb7cfd520609e7608fa93c43ec3d78cf0e5"
+      ],
+      [
+        "workspace",
+        "597373e240465e01341b4a504a138eb7cfd520609e7608fa93c43ec3d78cf0e5"
+      ]
+    ],
+    "path": "references/record/release-toon-development-2.txt",
+    "original": "skills/toon-development/references/toon-eye-assets.md",
+    "title": "ToonEye A：材质图、参数与 Editor 工作流",
+    "sha256": "597373e240465e01341b4a504a138eb7cfd520609e7608fa93c43ec3d78cf0e5",
+    "offset": 106182,
+    "length": 9380
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "5a1a34f144ca8c9d4aa698cbb42707b8e70460790bee3e2e80705b4cde00a2e9"
+      ],
+      [
+        "workspace",
+        "5a1a34f144ca8c9d4aa698cbb42707b8e70460790bee3e2e80705b4cde00a2e9"
+      ]
+    ],
+    "path": "references/record/release-toon-development-3.txt",
+    "original": "skills/toon-development/references/toon-eye-engine.md",
+    "title": "ToonEye A：Substrate 引擎实现与源码更改",
+    "sha256": "5a1a34f144ca8c9d4aa698cbb42707b8e70460790bee3e2e80705b4cde00a2e9",
+    "offset": 67,
+    "length": 17536
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "91a2f69d0e25dd1b9834ce8b34eabfb50207f1a0c6d5b3a45833090aa383ab73"
+      ],
+      [
+        "workspace",
+        "91a2f69d0e25dd1b9834ce8b34eabfb50207f1a0c6d5b3a45833090aa383ab73"
+      ]
+    ],
+    "path": "references/record/release-toon-development-3.txt",
+    "original": "skills/toon-development/references/toon-eye-evidence.md",
+    "title": "ToonEye A：开发过程、源码提交与验证证据",
+    "sha256": "91a2f69d0e25dd1b9834ce8b34eabfb50207f1a0c6d5b3a45833090aa383ab73",
+    "offset": 17673,
+    "length": 9468
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "4fa31f3b1133e9622df0c1414f7cc97d30aafe2aff20006df0b919e04cd54a37"
+      ],
+      [
+        "workspace",
+        "4fa31f3b1133e9622df0c1414f7cc97d30aafe2aff20006df0b919e04cd54a37"
+      ]
+    ],
+    "path": "references/record/release-toon-development-3.txt",
+    "original": "skills/toon-development/references/toon-eye-porting.md",
+    "title": "ToonEye A：跨项目迁移、排障和验收",
+    "sha256": "4fa31f3b1133e9622df0c1414f7cc97d30aafe2aff20006df0b919e04cd54a37",
+    "offset": 27210,
+    "length": 11613
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "e7c4a78d3a49cb21d11c5d9cff1c2366076aa4b9d82e8f4e6a0a1d7b08fb4c0a"
+      ],
+      [
+        "workspace",
+        "e7c4a78d3a49cb21d11c5d9cff1c2366076aa4b9d82e8f4e6a0a1d7b08fb4c0a"
+      ]
+    ],
+    "path": "references/record/release-toon-development-3.txt",
+    "original": "skills/toon-development/references/toon-eye-substrate.md",
+    "title": "ToonEye 方案 A：手绘作者层 + ClearCoat-compatible Substrate",
+    "sha256": "e7c4a78d3a49cb21d11c5d9cff1c2366076aa4b9d82e8f4e6a0a1d7b08fb4c0a",
+    "offset": 38894,
+    "length": 5824
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "722a86d05d755bd75dcff1af5eb9ec4d4f1aa604abc66c35d680d54c37fec02d"
+      ],
+      [
+        "workspace",
+        "50fa019394f2b54a5c92e0216b44618735431bf1f29930b7cbf88f92826a48af"
+      ]
+    ],
+    "path": "references/record/release-toon-development-3.txt",
+    "original": "skills/toon-development/references/toon-hair-card.md",
+    "title": "ToonHairCard：Hair BSDF 等价起点",
+    "sha256": "187b411dd96bd1538460d2b1fb73544475d1e8e86a731d3322df958bda743f63",
+    "offset": 44785,
+    "length": 34606
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "2074f54c6feef2871564b893af7d16bb6f469542c018a9e529741a74f9134a94"
+      ],
+      [
+        "workspace",
+        "2074f54c6feef2871564b893af7d16bb6f469542c018a9e529741a74f9134a94"
+      ],
+      [
+        "project",
+        "b1e7bf7f7ddad7c02f1b146dd3343df84f69396f2e1d83a302570c8e42ca824d"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-1.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/01-shared-substrate.md",
+    "title": "01 共享 Substrate：身份、编译、存储与参数所有权",
+    "sha256": "2074f54c6feef2871564b893af7d16bb6f469542c018a9e529741a74f9134a94",
+    "offset": 84,
+    "length": 10413
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "8fb82b1582224badbb98fb69390acca71fbed46935c5dfd2e18479ee9f7868e7"
+      ],
+      [
+        "workspace",
+        "8fb82b1582224badbb98fb69390acca71fbed46935c5dfd2e18479ee9f7868e7"
+      ],
+      [
+        "project",
+        "8fb82b1582224badbb98fb69390acca71fbed46935c5dfd2e18479ee9f7868e7"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-1.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/02-skin-eye.md",
+    "title": "Skin 与 Eye：Substrate 物理基础上的作者控制层",
+    "sha256": "8fb82b1582224badbb98fb69390acca71fbed46935c5dfd2e18479ee9f7868e7",
+    "offset": 10574,
+    "length": 36174
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "223d5267f9938aa92195b7a2c7b025b47d325e78e474747141a52854dddfefef"
+      ],
+      [
+        "workspace",
+        "223d5267f9938aa92195b7a2c7b025b47d325e78e474747141a52854dddfefef"
+      ],
+      [
+        "project",
+        "4c63b794b4c387faabf0141e00e69cf3fb70bf994561697cf4caa2d83e103f11"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-1.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/03-hair-haircard.md",
+    "title": "03 Hair / HairCard：两种不同BSDF的艺术与物理结合",
+    "sha256": "223d5267f9938aa92195b7a2c7b025b47d325e78e474747141a52854dddfefef",
+    "offset": 46830,
+    "length": 8875
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "397170ceee48a817ca86ee43b6cf298177991269f791a33782517357587b6660"
+      ],
+      [
+        "workspace",
+        "397170ceee48a817ca86ee43b6cf298177991269f791a33782517357587b6660"
+      ],
+      [
+        "project",
+        "397170ceee48a817ca86ee43b6cf298177991269f791a33782517357587b6660"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-1.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/04-lighting-consumers.md",
+    "title": "04 光照消费者、GI低频化与角色光平衡",
+    "sha256": "397170ceee48a817ca86ee43b6cf298177991269f791a33782517357587b6660",
+    "offset": 55792,
+    "length": 11944
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "d35957f30479ffa8dd35cdf1402fb574341a65947df223e3aae7eed4cf9e5eb3"
+      ],
+      [
+        "workspace",
+        "d35957f30479ffa8dd35cdf1402fb574341a65947df223e3aae7eed4cf9e5eb3"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-1.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/05-shadow-camera-light.md",
+    "title": "05 阴影与CameraLight：几何可见性、身份和艺术轮廓",
+    "sha256": "d35957f30479ffa8dd35cdf1402fb574341a65947df223e3aae7eed4cf9e5eb3",
+    "offset": 67824,
+    "length": 16806
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "030d743976da16712afe871dc83c8f112229ef419b17471448926af8be663e8f"
+      ],
+      [
+        "workspace",
+        "030d743976da16712afe871dc83c8f112229ef419b17471448926af8be663e8f"
+      ],
+      [
+        "project",
+        "181b7de41c246ce497932f9333cabc79d7968b8692d2ecc9a264c8425995fb7b"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-1.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/06-migration-validation.md",
+    "title": "06 迁移标准、资产合同与验收",
+    "sha256": "030d743976da16712afe871dc83c8f112229ef419b17471448926af8be663e8f",
+    "offset": 84719,
+    "length": 12781
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "caeba8e1e2db4fcd6bbdd0598ba859423991661125ed0bbe0fecbd7be5a5f848"
+      ],
+      [
+        "workspace",
+        "caeba8e1e2db4fcd6bbdd0598ba859423991661125ed0bbe0fecbd7be5a5f848"
+      ],
+      [
+        "project",
+        "caeba8e1e2db4fcd6bbdd0598ba859423991661125ed0bbe0fecbd7be5a5f848"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-1.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/07-history-explanation.md",
+    "title": "07 开发演进、失败原因与解释方式",
+    "sha256": "caeba8e1e2db4fcd6bbdd0598ba859423991661125ed0bbe0fecbd7be5a5f848",
+    "offset": 97588,
+    "length": 14757
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "c6c487634c29a61b999190c6d45ed4e7d1b42edf5ae6f7160024decbc47e91f0"
+      ],
+      [
+        "workspace",
+        "c6c487634c29a61b999190c6d45ed4e7d1b42edf5ae6f7160024decbc47e91f0"
+      ],
+      [
+        "project",
+        "c6c487634c29a61b999190c6d45ed4e7d1b42edf5ae6f7160024decbc47e91f0"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-2.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/08-evidence-source-map.md",
+    "title": "08 证据覆盖、源码清单与本轮边界",
+    "sha256": "c6c487634c29a61b999190c6d45ed4e7d1b42edf5ae6f7160024decbc47e91f0",
+    "offset": 87,
+    "length": 20947
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "ae13ec92b2a708c5efdd77b01459aa446b2b84547bd91ec26c66438ee81a7161"
+      ],
+      [
+        "workspace",
+        "ae13ec92b2a708c5efdd77b01459aa446b2b84547bd91ec26c66438ee81a7161"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-2.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/09-lighting-configuration.md",
+    "title": "09 角色光平衡：资产配置、参与度与帧连接",
+    "sha256": "ae13ec92b2a708c5efdd77b01459aa446b2b84547bd91ec26c66438ee81a7161",
+    "offset": 21125,
+    "length": 13471
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "9d392762cd60283a86568c86207ee0e0222ff75b124a1fec78270ca702914012"
+      ],
+      [
+        "workspace",
+        "9d392762cd60283a86568c86207ee0e0222ff75b124a1fec78270ca702914012"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-2.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/10-coverage-audit.md",
+    "title": "10 Eye、Hair、Skin与角色灯光开发覆盖审计",
+    "sha256": "9d392762cd60283a86568c86207ee0e0222ff75b124a1fec78270ca702914012",
+    "offset": 34679,
+    "length": 10481
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "75a66a9c3bab6baa1cd5f4bc726a714579731d238fd424c53f2582ec8b0347dd"
+      ],
+      [
+        "workspace",
+        "75a66a9c3bab6baa1cd5f4bc726a714579731d238fd424c53f2582ec8b0347dd"
+      ],
+      [
+        "project",
+        "75a66a9c3bab6baa1cd5f4bc726a714579731d238fd424c53f2582ec8b0347dd"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-2.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/11-vsm-receiver-bias.md",
+    "title": "11 逐组件VSM接收阴影法线偏移倍率",
+    "sha256": "75a66a9c3bab6baa1cd5f4bc726a714579731d238fd424c53f2582ec8b0347dd",
+    "offset": 45246,
+    "length": 11279
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "dfeb6b73692b541ddb8a9bbc2e173766336f960005ac02287f865a5cf5113207"
+      ],
+      [
+        "workspace",
+        "dfeb6b73692b541ddb8a9bbc2e173766336f960005ac02287f865a5cf5113207"
+      ],
+      [
+        "project",
+        "dfeb6b73692b541ddb8a9bbc2e173766336f960005ac02287f865a5cf5113207"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-1.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/12-character-fill-light.md",
+    "title": "12 整角色补光与动态投影的两种方案",
+    "sha256": "dfeb6b73692b541ddb8a9bbc2e173766336f960005ac02287f865a5cf5113207",
+    "offset": 112434,
+    "length": 6729
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "8e35384887d612d35deb6d0809e582333a64988848a33f4daf7dac0d82d925df"
+      ],
+      [
+        "workspace",
+        "8e35384887d612d35deb6d0809e582333a64988848a33f4daf7dac0d82d925df"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-2.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/13-section-shadow-face-mask.md",
+    "title": "角色阴影迁移：Section 投影与 ToonSkin 脸部主光",
+    "sha256": "8e35384887d612d35deb6d0809e582333a64988848a33f4daf7dac0d82d925df",
+    "offset": 56618,
+    "length": 8566
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "bc1c4098292973aade41185e9520952e66ce147ce111c2e8fedf3e784078fd88"
+      ],
+      [
+        "workspace",
+        "bc1c4098292973aade41185e9520952e66ce147ce111c2e8fedf3e784078fd88"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-2.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/README.md",
+    "title": "Toon NPR / PBR 混合角色渲染开发档案",
+    "sha256": "bc1c4098292973aade41185e9520952e66ce147ce111c2e8fedf3e784078fd88",
+    "offset": 65256,
+    "length": 7663
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "a1c9bc3297e0477670375f860422303d57cb6f1896791692f87bd4184357f9e8"
+      ],
+      [
+        "workspace",
+        "a1c9bc3297e0477670375f860422303d57cb6f1896791692f87bd4184357f9e8"
+      ],
+      [
+        "project",
+        "855cb7026cab7281754489a9cfd5185f824c2263cd103108adbb048b41c01647"
+      ]
+    ],
+    "path": "references/record/release-toon-npr-pbr-coverage-source-map-1.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/coverage-source-map.json",
+    "title": "coverage-source-map",
+    "sha256": "a1c9bc3297e0477670375f860422303d57cb6f1896791692f87bd4184357f9e8",
+    "offset": 86,
+    "length": 176157
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "e3bc34400b02385983220fe5d8bcaced19451c76897dfc18cec43615018b325b"
+      ],
+      [
+        "workspace",
+        "c57882bc6ca1423e453ee893ab47323356f531349b3104acf391f63b3a60193a"
+      ]
+    ],
+    "path": "references/record/release-toon-development-3.txt",
+    "original": "skills/toon-development/references/toon-profile-pipeline.md",
+    "title": "Toon 家族与 ToonProfile 当前基线",
+    "sha256": "e3bc34400b02385983220fe5d8bcaced19451c76897dfc18cec43615018b325b",
+    "offset": 79465,
+    "length": 16691
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "e54241de3be4985ea8d648cbcdf1787f3332972585da4d9593f5348314fec577"
+      ],
+      [
+        "workspace",
+        "e54241de3be4985ea8d648cbcdf1787f3332972585da4d9593f5348314fec577"
+      ]
+    ],
+    "path": "references/record/release-toonhair-substrate-1.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/01-history-decisions.md",
+    "title": "Hair-based ToonHairCard / M_Player_Hair_PBR：历史、决策与提交",
+    "sha256": "e54241de3be4985ea8d648cbcdf1787f3332972585da4d9593f5348314fec577",
+    "offset": 91,
+    "length": 25713
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "30d4daff119bf788770947296af90cf6ed80e844ce138da742c385f33a466838"
+      ],
+      [
+        "workspace",
+        "30d4daff119bf788770947296af90cf6ed80e844ce138da742c385f33a466838"
+      ]
+    ],
+    "path": "references/record/release-toonhair-substrate-1.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/02-material-normals.md",
+    "title": "02 — 可选方案：Hair-based ToonHairCard 的材质与法线合同",
+    "sha256": "30d4daff119bf788770947296af90cf6ed80e844ce138da742c385f33a466838",
+    "offset": 25895,
+    "length": 17866
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "dd1a64ea317ae35f639fe427467804bed3ea89c4e7b07b69b136fd35e1f2ef11"
+      ],
+      [
+        "workspace",
+        "dd1a64ea317ae35f639fe427467804bed3ea89c4e7b07b69b136fd35e1f2ef11"
+      ]
+    ],
+    "path": "references/record/release-toonhair-substrate-1.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/03-scattering-backlit-ao.md",
+    "title": "03 — 可选 HairCard 方案的散射、Backlit、ShadowIntensity 与 AO",
+    "sha256": "dd1a64ea317ae35f639fe427467804bed3ea89c4e7b07b69b136fd35e1f2ef11",
+    "offset": 43857,
+    "length": 22115
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "0c226f7e8c1068a051643d8763693e6a57b41c185eba170f6c5d63bb17a0f298"
+      ],
+      [
+        "workspace",
+        "0c226f7e8c1068a051643d8763693e6a57b41c185eba170f6c5d63bb17a0f298"
+      ]
+    ],
+    "path": "references/record/release-toonhair-substrate-1.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/04-compiler-storage-consumers.md",
+    "title": "04 — HairCard 的双编译器、存储 ABI 与消费者",
+    "sha256": "0c226f7e8c1068a051643d8763693e6a57b41c185eba170f6c5d63bb17a0f298",
+    "offset": 66073,
+    "length": 32854
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "e17789c4ea8a714c1ac5db4b92e5892b77794ac2a5ea847a5ecd274ead91b733"
+      ],
+      [
+        "workspace",
+        "e17789c4ea8a714c1ac5db4b92e5892b77794ac2a5ea847a5ecd274ead91b733"
+      ]
+    ],
+    "path": "references/record/release-toonhair-substrate-1.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/05-shadow-pipeline.md",
+    "title": "05 阴影分层、原生轮廓与旧插件退役",
+    "sha256": "e17789c4ea8a714c1ac5db4b92e5892b77794ac2a5ea847a5ecd274ead91b733",
+    "offset": 99017,
+    "length": 12626
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "7d5b1fc49e14f08f5a72f9cadbd40aa589e9c7fd3cc42a257e70c3208ffc16b4"
+      ],
+      [
+        "workspace",
+        "7d5b1fc49e14f08f5a72f9cadbd40aa589e9c7fd3cc42a257e70c3208ffc16b4"
+      ]
+    ],
+    "path": "references/record/release-toonhair-substrate-2.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/06-validation-debug.md",
+    "title": "ToonHairCard：失败、debug 过程、验证证据与迁移门槛",
+    "sha256": "7d5b1fc49e14f08f5a72f9cadbd40aa589e9c7fd3cc42a257e70c3208ffc16b4",
+    "offset": 90,
+    "length": 35242
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "b9a1a72f61231cfc5aa94890a4aa31cb0432326fc48e3703884ae44d0d89195c"
+      ],
+      [
+        "workspace",
+        "b9a1a72f61231cfc5aa94890a4aa31cb0432326fc48e3703884ae44d0d89195c"
+      ]
+    ],
+    "path": "references/record/release-toonhair-substrate-1.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/07-migration.md",
+    "title": "07 跨项目迁移标准与优化边界",
+    "sha256": "b9a1a72f61231cfc5aa94890a4aa31cb0432326fc48e3703884ae44d0d89195c",
+    "offset": 111727,
+    "length": 7496
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "866d7e36491987ba3e058edb4a770b5292a50751c6c8f68763481b91619ed9a9"
+      ],
+      [
+        "workspace",
+        "866d7e36491987ba3e058edb4a770b5292a50751c6c8f68763481b91619ed9a9"
+      ]
+    ],
+    "path": "references/record/release-toonhair-substrate-2.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/08-source-evidence.md",
+    "title": "08 源码、证据与可迁移资料",
+    "sha256": "866d7e36491987ba3e058edb4a770b5292a50751c6c8f68763481b91619ed9a9",
+    "offset": 35422,
+    "length": 6974
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "cd3b1d3ee3b02b72cf1808df5f4bef03c1a2a68f0175ffb49baf75e649734f0b"
+      ],
+      [
+        "workspace",
+        "cd3b1d3ee3b02b72cf1808df5f4bef03c1a2a68f0175ffb49baf75e649734f0b"
+      ]
+    ],
+    "path": "references/record/release-toonhair-substrate-2.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/11-asset-slot-defaults-20261118.md",
+    "title": "Skeletal Mesh 资产槽的投影默认值",
+    "sha256": "cd3b1d3ee3b02b72cf1808df5f4bef03c1a2a68f0175ffb49baf75e649734f0b",
+    "offset": 42499,
+    "length": 5628
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "18b3b0714b5f42bc7b0b2610691d2b365ddf1664e676d8f39a109fb0223c1c92"
+      ],
+      [
+        "workspace",
+        "18b3b0714b5f42bc7b0b2610691d2b365ddf1664e676d8f39a109fb0223c1c92"
+      ]
+    ],
+    "path": "references/record/release-toonhair-substrate-2.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/12-slot-projection-20261123.md",
+    "title": "角色材质槽投影与自动接收",
+    "sha256": "18b3b0714b5f42bc7b0b2610691d2b365ddf1664e676d8f39a109fb0223c1c92",
+    "offset": 48226,
+    "length": 12372
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "281713e68c52fcd33c8d726b507f2c61d3f3bb30cfc1ffae63e588e9ba530b15"
+      ],
+      [
+        "workspace",
+        "281713e68c52fcd33c8d726b507f2c61d3f3bb30cfc1ffae63e588e9ba530b15"
+      ]
+    ],
+    "path": "references/record/release-toonhair-substrate-2.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/README.md",
+    "title": "ToonHair 方案 A：Hair-based Substrate ToonHairCard",
+    "sha256": "281713e68c52fcd33c8d726b507f2c61d3f3bb30cfc1ffae63e588e9ba530b15",
+    "offset": 60676,
+    "length": 5014
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "6a1787bbb5a10678d13f9680f505383d6bd92529bafc3417facd31e254f70683"
+      ],
+      [
+        "workspace",
+        "6a1787bbb5a10678d13f9680f505383d6bd92529bafc3417facd31e254f70683"
+      ],
+      [
+        "project",
+        "6a1787bbb5a10678d13f9680f505383d6bd92529bafc3417facd31e254f70683"
+      ]
+    ],
+    "path": "references/record/release-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/01-design-and-history.md",
+    "title": "设计目标、开发过程与失败方案",
+    "sha256": "6a1787bbb5a10678d13f9680f505383d6bd92529bafc3417facd31e254f70683",
+    "offset": 92,
+    "length": 10602
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "949a63dc7c66cfe9c77cf9b28eec17ce1bade77e8d34ed1cc0e72c17ee9256ab"
+      ],
+      [
+        "workspace",
+        "949a63dc7c66cfe9c77cf9b28eec17ce1bade77e8d34ed1cc0e72c17ee9256ab"
+      ],
+      [
+        "project",
+        "949a63dc7c66cfe9c77cf9b28eec17ce1bade77e8d34ed1cc0e72c17ee9256ab"
+      ]
+    ],
+    "path": "references/record/release-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/02-normals-and-material.md",
+    "title": "法线算法与材质图合同",
+    "sha256": "949a63dc7c66cfe9c77cf9b28eec17ce1bade77e8d34ed1cc0e72c17ee9256ab",
+    "offset": 10789,
+    "length": 6731
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "8bc36c4c0fcb8a596ed27816ce83e2baaf2a022f9de8c3b9df99463f9239a6e7"
+      ],
+      [
+        "workspace",
+        "8bc36c4c0fcb8a596ed27816ce83e2baaf2a022f9de8c3b9df99463f9239a6e7"
+      ]
+    ],
+    "path": "references/record/release-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/03-direct-specular-sss.md",
+    "title": "直接光、手绘高光、视角偏移与 SSS 的精确算法",
+    "sha256": "8bc36c4c0fcb8a596ed27816ce83e2baaf2a022f9de8c3b9df99463f9239a6e7",
+    "offset": 17614,
+    "length": 11134
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "e8d6adbf8fa894736f6e974e71c4db2ae04a38751249ed097852525a67bbdba5"
+      ],
+      [
+        "workspace",
+        "e8d6adbf8fa894736f6e974e71c4db2ae04a38751249ed097852525a67bbdba5"
+      ],
+      [
+        "project",
+        "e8d6adbf8fa894736f6e974e71c4db2ae04a38751249ed097852525a67bbdba5"
+      ]
+    ],
+    "path": "references/record/release-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/04-engine-integration.md",
+    "title": "引擎源码接入与存储协议",
+    "sha256": "e8d6adbf8fa894736f6e974e71c4db2ae04a38751249ed097852525a67bbdba5",
+    "offset": 28841,
+    "length": 9904
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "a1ae90e0f1ec3e7ad9b35c377d17e551de5818ab9540ad863bbe0d0d4b5a8fe5"
+      ],
+      [
+        "workspace",
+        "a1ae90e0f1ec3e7ad9b35c377d17e551de5818ab9540ad863bbe0d0d4b5a8fe5"
+      ],
+      [
+        "project",
+        "a1ae90e0f1ec3e7ad9b35c377d17e551de5818ab9540ad863bbe0d0d4b5a8fe5"
+      ]
+    ],
+    "path": "references/record/release-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/05-profile-consumers.md",
+    "title": "Profile、ToonPayload 与渲染消费者",
+    "sha256": "a1ae90e0f1ec3e7ad9b35c377d17e551de5818ab9540ad863bbe0d0d4b5a8fe5",
+    "offset": 38837,
+    "length": 8635
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "bd9c742f5db33403a0c243a8ba77d78d9bb9d72a9d00da1f48a945b6f6149936"
+      ],
+      [
+        "workspace",
+        "bd9c742f5db33403a0c243a8ba77d78d9bb9d72a9d00da1f48a945b6f6149936"
+      ],
+      [
+        "project",
+        "bd9c742f5db33403a0c243a8ba77d78d9bb9d72a9d00da1f48a945b6f6149936"
+      ]
+    ],
+    "path": "references/record/release-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/06-migration-validation.md",
+    "title": "跨项目迁移实施与验收",
+    "sha256": "0be7b8dd87187d05dc732a208fdb464e69576dc048331ad53af44e21d282e498",
+    "offset": 47567,
+    "length": 9061
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "303d054b672d8f380de76d453a8c5e86ab39dcaa6ce4ea85ce07a9fc65d499e1"
+      ]
+    ],
+    "path": "references/record/release-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/README.md",
+    "title": "ToonSkin 方案 A：Slab 基础上的面部法线、Toon 直接光与手绘高光",
+    "sha256": "303d054b672d8f380de76d453a8c5e86ab39dcaa6ce4ea85ce07a9fc65d499e1",
+    "offset": 56706,
+    "length": 5103
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "e2efa52cc9b6744be9992c259568bf795150b13d90c1cc584ad9547eeced7b24"
+      ],
+      [
+        "workspace",
+        "3b55f757977078e9013186ef45edabc7e033a87465d04605f68a87d6bca1251d"
+      ],
+      [
+        "project",
+        "3b55f757977078e9013186ef45edabc7e033a87465d04605f68a87d6bca1251d"
+      ]
+    ],
+    "path": "references/record/release-ue-substrate-1.txt",
+    "original": "skills/ue-substrate/SKILL.md",
+    "title": "UE Substrate",
+    "sha256": "e2efa52cc9b6744be9992c259568bf795150b13d90c1cc584ad9547eeced7b24",
+    "offset": 42,
+    "length": 7318
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "9dc6a23cb4a7b31ee3c0c9bd89f38192933f0876ec381152424e350e8e105b44"
+      ],
+      [
+        "workspace",
+        "40edcb85c47c097f23c5f4ee89be483a717041c6032777efc58a4533e4699d57"
+      ],
+      [
+        "project",
+        "9dc6a23cb4a7b31ee3c0c9bd89f38192933f0876ec381152424e350e8e105b44"
+      ]
+    ],
+    "path": "references/record/release-ue-substrate-1.txt",
+    "original": "skills/ue-substrate/references/architecture.md",
+    "title": "Substrate 架构与“重新拼桌”心智模型",
+    "sha256": "9dc6a23cb4a7b31ee3c0c9bd89f38192933f0876ec381152424e350e8e105b44",
+    "offset": 7421,
+    "length": 6745
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "c0c90c0751a8fc1403bf8b13443b569468e6ff3e5cbf837a54f99822393f9bdc"
+      ],
+      [
+        "workspace",
+        "5f51a0ee5b41104c41c0a037b13f5804f00b8ffcbbb4ecb2a91c1a21ff198467"
+      ],
+      [
+        "project",
+        "c0c90c0751a8fc1403bf8b13443b569468e6ff3e5cbf837a54f99822393f9bdc"
+      ]
+    ],
+    "path": "references/record/release-ue-substrate-1.txt",
+    "original": "skills/ue-substrate/references/coding-conventions.md",
+    "title": "Substrate 编写与评审规范",
+    "sha256": "c0c90c0751a8fc1403bf8b13443b569468e6ff3e5cbf837a54f99822393f9bdc",
+    "offset": 14233,
+    "length": 8460
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "7b46f88216b343cb0bcf52a73f1e8cd34be40767ac625b84bf1c57a6fdf16101"
+      ],
+      [
+        "workspace",
+        "f94c8fd3fd577cb01be633e02f7706b66bd2acebe586c1da496942be493552b3"
+      ],
+      [
+        "project",
+        "7b46f88216b343cb0bcf52a73f1e8cd34be40767ac625b84bf1c57a6fdf16101"
+      ]
+    ],
+    "path": "references/record/release-ue-substrate-1.txt",
+    "original": "skills/ue-substrate/references/compiler-and-storage.md",
+    "title": "编译、拓扑、存储与简化",
+    "sha256": "7b46f88216b343cb0bcf52a73f1e8cd34be40767ac625b84bf1c57a6fdf16101",
+    "offset": 22762,
+    "length": 10818
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "ba02c577c333098d87e31f306e6389796dfaae27c57ea9b7f1aae50498762960"
+      ],
+      [
+        "workspace",
+        "7b9eb3b37581cd25edc5b9945f5908f331251d70590ea64989b4f2f83d01215e"
+      ]
+    ],
+    "path": "references/record/release-ue-substrate-1.txt",
+    "original": "skills/ue-substrate/references/learning-ledger.md",
+    "title": "Substrate 学习账本",
+    "sha256": "ba02c577c333098d87e31f306e6389796dfaae27c57ea9b7f1aae50498762960",
+    "offset": 33644,
+    "length": 15594
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "57680f6aac438b3409239ec84993af74cafaf28a5cdfd2ad57285fe6c5bbb7d8"
+      ],
+      [
+        "workspace",
+        "d46929eadb9b70e8fa6fb5eb6644e10303025493a340483260c3ee2a507b4fef"
+      ],
+      [
+        "project",
+        "57680f6aac438b3409239ec84993af74cafaf28a5cdfd2ad57285fe6c5bbb7d8"
+      ]
+    ],
+    "path": "references/record/release-ue-substrate-1.txt",
+    "original": "skills/ue-substrate/references/new-bsdf-workflow.md",
+    "title": "新 BSDF 设计、实现与审计工作流",
+    "sha256": "57680f6aac438b3409239ec84993af74cafaf28a5cdfd2ad57285fe6c5bbb7d8",
+    "offset": 49304,
+    "length": 9671
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "c4dccc136706963c0228cb964919c3606864222d8bcf1d62002958724e183b4e"
+      ],
+      [
+        "workspace",
+        "b87c1fb07d696042cbcdd45df1d3a7f358c5ad8e6a09c0617a1f157022acc25a"
+      ],
+      [
+        "project",
+        "c4dccc136706963c0228cb964919c3606864222d8bcf1d62002958724e183b4e"
+      ]
+    ],
+    "path": "references/record/release-ue-substrate-1.txt",
+    "original": "skills/ue-substrate/references/pipeline-consumers.md",
+    "title": "渲染消费者与支持矩阵",
+    "sha256": "c4dccc136706963c0228cb964919c3606864222d8bcf1d62002958724e183b4e",
+    "offset": 59042,
+    "length": 10121
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "87cd6b06c8ebb941a2a5eac5183c9e965247a330d6973128f176d1f39308dcab"
+      ],
+      [
+        "workspace",
+        "42c6ebf70812d05f703d55377db3783718986d294c492aba492343a861adec95"
+      ],
+      [
+        "project",
+        "87cd6b06c8ebb941a2a5eac5183c9e965247a330d6973128f176d1f39308dcab"
+      ]
+    ],
+    "path": "references/record/release-ue-substrate-1.txt",
+    "original": "skills/ue-substrate/references/source-map.md",
+    "title": "当前工程 Substrate 源码地图",
+    "sha256": "87cd6b06c8ebb941a2a5eac5183c9e965247a330d6973128f176d1f39308dcab",
+    "offset": 69222,
+    "length": 14308
+  },
+  {
+    "sources": [
+      [
+        "workspace",
+        "8e437829e8553e32c6969287654da9557c8a01ab94598f4d784af9975f770b32"
+      ]
+    ],
+    "path": "references/record/workspace-toon-development-1.txt",
+    "original": "skills/toon-development/references/project-status.md",
+    "title": "Toon 项目状态",
+    "sha256": "e5166f1d4b777f23060d34f76a367e810d6a4897fc76c6474b1b2a4d8641954e",
+    "offset": 66,
+    "length": 43926
+  },
+  {
+    "sources": [
+      [
+        "workspace",
+        "e5b1ed959c72491d6a4677a82bb31e65f259644b46e22da29a2d438fe3ebd15f"
+      ]
+    ],
+    "path": "references/record/workspace-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/README.md",
+    "title": "ToonSkin 方案 A：Slab 基础上的面部法线、Toon 直接光与手绘高光",
+    "sha256": "e5b1ed959c72491d6a4677a82bb31e65f259644b46e22da29a2d438fe3ebd15f",
+    "offset": 77,
+    "length": 5261
+  },
+  {
+    "sources": [
+      [
+        "workspace",
+        "d0d23ee187de8b24578001197fe3039a07bdaaf34f0313ac1581c7f674c84f85"
+      ]
+    ],
+    "path": "references/record/workspace-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/07-equivalent-light.md",
+    "title": "ToonSkin 多光源试验：按物体合成灯位，按像素求光色",
+    "sha256": "9c31c7255a96f33ee88a95d017b51491516ea4b27e09679a417220249f3c7214",
+    "offset": 5429,
+    "length": 10134
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "2a234187db991e3bba1c2276cf63992866945b2f66af5a23f04e33d28695f52b"
+      ]
+    ],
+    "path": "references/record/project-ue-substrate-1.txt",
+    "original": "skills/ue-substrate/references/learning-ledger.md",
+    "title": "Substrate 学习账本",
+    "sha256": "52d46b81a670e6b75a8234a2b0cd2b166f61d00a36af430475005e1ade592b42",
+    "offset": 63,
+    "length": 16246
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "6409cd0452328460701f24f56bba107f0ddd337f2ad7767bd4a6e67e7a67dd17"
+      ]
+    ],
+    "path": "references/record/project-toon-development-1.txt",
+    "original": "skills/toon-development/references/asset-inventory.md",
+    "title": "角色 Toon 渲染资产清单",
+    "sha256": "5b466cf5f15b356d116b3e4574a1ec730e4d2add6e373a391eb805f583dc1a8a",
+    "offset": 67,
+    "length": 35569
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "c4a812985142f22d1fc1f9d1a3abfb03eed704b981f4a1f61249fe711715383b"
+      ]
+    ],
+    "path": "references/record/project-toon-development-1.txt",
+    "original": "skills/toon-development/references/bug-registry.md",
+    "title": "角色 Toon 渲染 Bug 台账",
+    "sha256": "81a5b49642504565144c653d052c5c5c843d1952ce6b0391471407615f8c7e89",
+    "offset": 35701,
+    "length": 38614
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "f46771c99fff0a8351f6d2c1b63cdc55e6bb49bc06f17112a37dd414f590c06c"
+      ]
+    ],
+    "path": "references/record/project-toon-development-1.txt",
+    "original": "skills/toon-development/references/design-decisions.md",
+    "title": "Toon 项目设计决策",
+    "sha256": "914ea15142c4aa8d734cb1ab5fac539c59d92f7d223e25b96c14f310cd6f478e",
+    "offset": 74384,
+    "length": 39261
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "123ccbba37371279797959b64d6d781b267ca825a42a2bf638219250fbfe7634"
+      ]
+    ],
+    "path": "references/record/project-toon-development-2.txt",
+    "original": "skills/toon-development/references/pipeline-spec.md",
+    "title": "角色 Toon 渲染管线规格与特性",
+    "sha256": "ad2fb8f4f0eab2f340f5c5ea42a2bc0f0e25dc23af33c07acf556a458fd7921d",
+    "offset": 65,
+    "length": 16732
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "605e478e8f60167fc5a4c0b21f465677fd37c7a0e4cf69fde78a503f0c66d29b"
+      ]
+    ],
+    "path": "references/record/project-toon-development-2.txt",
+    "original": "skills/toon-development/references/project-status.md",
+    "title": "Toon 项目状态",
+    "sha256": "82a3f490aebc836fa1f71982516d24936dddfa0cdd39dbb83e12434c07a90449",
+    "offset": 16864,
+    "length": 54364
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "948a2a9c5d0a04a6c5630309ecf675ff0bf5604ebe9cb64bd1690370401a7b87"
+      ]
+    ],
+    "path": "references/record/project-toon-development-2.txt",
+    "original": "skills/toon-development/references/toon-eye-algorithms.md",
+    "title": "ToonEye A：作者层算法与坐标协议",
+    "sha256": "948a2a9c5d0a04a6c5630309ecf675ff0bf5604ebe9cb64bd1690370401a7b87",
+    "offset": 71300,
+    "length": 11065
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "65e6974bcae6818737972327a0b3bb66b25290f968354832b0416494a0f4a12c"
+      ]
+    ],
+    "path": "references/record/project-toon-development-2.txt",
+    "original": "skills/toon-development/references/toon-eye-assets.md",
+    "title": "ToonEye A：材质图、参数与 Editor 工作流",
+    "sha256": "65e6974bcae6818737972327a0b3bb66b25290f968354832b0416494a0f4a12c",
+    "offset": 82433,
+    "length": 9199
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "3d2313301a7eb14427a31fd9c83b6dbf759875363f122880a1c4d76473d61c2d"
+      ]
+    ],
+    "path": "references/record/project-toon-development-2.txt",
+    "original": "skills/toon-development/references/toon-eye-engine.md",
+    "title": "ToonEye A：Substrate 引擎实现与源码更改",
+    "sha256": "3d2313301a7eb14427a31fd9c83b6dbf759875363f122880a1c4d76473d61c2d",
+    "offset": 91700,
+    "length": 17377
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "97f667245500f8c9881994fb0f2fbeba3c00534b51bc06564f0f78b8744c9720"
+      ]
+    ],
+    "path": "references/record/project-toon-development-2.txt",
+    "original": "skills/toon-development/references/toon-eye-evidence.md",
+    "title": "ToonEye A：开发过程、源码提交与验证证据",
+    "sha256": "97f667245500f8c9881994fb0f2fbeba3c00534b51bc06564f0f78b8744c9720",
+    "offset": 109147,
+    "length": 9326
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "501e842a747859c5caadfa4199ef6dc2c27084a415314f42ac4a0b4ee2e5e50c"
+      ]
+    ],
+    "path": "references/record/project-toon-development-3.txt",
+    "original": "skills/toon-development/references/toon-eye-porting.md",
+    "title": "ToonEye A：跨项目迁移、排障和验收",
+    "sha256": "501e842a747859c5caadfa4199ef6dc2c27084a415314f42ac4a0b4ee2e5e50c",
+    "offset": 68,
+    "length": 11432
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "5af2deae8a269823fae2bc31887483c97d214accf5ac3232b1d8c14efcd67fd5"
+      ]
+    ],
+    "path": "references/record/project-toon-development-1.txt",
+    "original": "skills/toon-development/references/toon-eye-substrate.md",
+    "title": "ToonEye 方案 A：手绘作者层 + ClearCoat-compatible Substrate",
+    "sha256": "5af2deae8a269823fae2bc31887483c97d214accf5ac3232b1d8c14efcd67fd5",
+    "offset": 113716,
+    "length": 5645
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "21f031f6a224418031a8fc48a0b847a00f45d4261de675735749e94a05efb00a"
+      ]
+    ],
+    "path": "references/record/project-toon-development-3.txt",
+    "original": "skills/toon-development/references/toon-hair-card.md",
+    "title": "ToonHairCard：Hair BSDF 等价起点",
+    "sha256": "d0be52242786b50e1c49aed8d98894e851471ac2b6090c105d33c887ae43f9bc",
+    "offset": 11567,
+    "length": 35044
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "59eb3a90e802435243ccaecd02e8e5e2826772246697d498706c4aac2e2c1fc9"
+      ]
+    ],
+    "path": "references/record/project-toon-npr-pbr-1.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/05-shadow-camera-light.md",
+    "title": "05 阴影与CameraLight：几何可见性、身份和艺术轮廓",
+    "sha256": "0f83181fd2961e1effc0ea215f20edd16111ed2b5277c6b5f6fde94abe559a87",
+    "offset": 87,
+    "length": 16824
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "5892d591a9014200557038c7a32748500b29c925054a37330a3a833dc27b6577"
+      ]
+    ],
+    "path": "references/record/project-toon-npr-pbr-1.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/09-lighting-configuration.md",
+    "title": "09 角色光平衡：资产配置、参与度与帧连接",
+    "sha256": "60fd3f992f150d7113a2e8a39533861e2f4fac1552f25eb1f97fa3baf08632cd",
+    "offset": 17002,
+    "length": 13489
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "bb6ba29a01e63979c91dd50a6c5277ed664dff0203db17c38060cae2bf3a7db2"
+      ]
+    ],
+    "path": "references/record/project-toon-npr-pbr-1.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/10-coverage-audit.md",
+    "title": "10 Eye、Hair、Skin与角色灯光开发覆盖审计",
+    "sha256": "24e3e42faefa00b277068b1d017dce7f4017942229f321bcee4d12c1ad01d803",
+    "offset": 30574,
+    "length": 10499
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "e63c9f3172852628f5d98b184e156dbf9669e582b30ff21837019e8c66679999"
+      ]
+    ],
+    "path": "references/record/project-toon-npr-pbr-1.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/13-section-shadow-face-mask.md",
+    "title": "角色阴影迁移：Section 投影与 ToonSkin 脸部主光",
+    "sha256": "e3cb4d1c44a815eca8351be129965923ec03463ed16f5501b41355bd40f6b4a3",
+    "offset": 41166,
+    "length": 19017
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "aead9e1b2d411598bb0d23c496ccb2ec8a43a5fc7808dedb75a2df200b69c33d"
+      ]
+    ],
+    "path": "references/record/project-toon-npr-pbr-1.txt",
+    "original": "skills/toon-development/references/toon-npr-pbr/README.md",
+    "title": "Toon NPR / PBR 混合角色渲染开发档案",
+    "sha256": "aead9e1b2d411598bb0d23c496ccb2ec8a43a5fc7808dedb75a2df200b69c33d",
+    "offset": 60255,
+    "length": 7868
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "5178fd6f84b9fd09fa5f6de85fc9a19dd4679148f60212b59f591ae02f310b02"
+      ]
+    ],
+    "path": "references/record/project-toon-development-3.txt",
+    "original": "skills/toon-development/references/toon-profile-pipeline.md",
+    "title": "Toon 家族与 ToonProfile 当前基线",
+    "sha256": "508b63176fb9abae3498b518a1e75156bb57f0c25cf81fb0a61f8cd7db3085bf",
+    "offset": 46685,
+    "length": 16709
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "186de39c4b13e05d814ed14e81fe303bdb7be2bc7b0ef234a61683c9d47b211f"
+      ]
+    ],
+    "path": "references/record/project-toonhair-substrate-1.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/01-history-decisions.md",
+    "title": "Hair-based ToonHairCard / M_Player_Hair_PBR：历史、决策与提交",
+    "sha256": "186de39c4b13e05d814ed14e81fe303bdb7be2bc7b0ef234a61683c9d47b211f",
+    "offset": 91,
+    "length": 25568
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "b57577b416cbc358a99e7402ee87cb4fd66e7c6e68130fa44f87d16239e74a20"
+      ]
+    ],
+    "path": "references/record/project-toonhair-substrate-1.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/02-material-normals.md",
+    "title": "02 — 可选方案：Hair-based ToonHairCard 的材质与法线合同",
+    "sha256": "b57577b416cbc358a99e7402ee87cb4fd66e7c6e68130fa44f87d16239e74a20",
+    "offset": 25750,
+    "length": 17685
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "8f66a824a4c9686a3d792ec36c9fef9da3ab8ff6d36e642f834ce719f4b6ad5a"
+      ]
+    ],
+    "path": "references/record/project-toonhair-substrate-1.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/03-scattering-backlit-ao.md",
+    "title": "03 — 可选 HairCard 方案的散射、Backlit、ShadowIntensity 与 AO",
+    "sha256": "8f66a824a4c9686a3d792ec36c9fef9da3ab8ff6d36e642f834ce719f4b6ad5a",
+    "offset": 43531,
+    "length": 22545
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "c29366166ed03c8f83ac53b620874c7b9969a50015947e583ca79c061a92bfc7"
+      ]
+    ],
+    "path": "references/record/project-toonhair-substrate-1.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/04-compiler-storage-consumers.md",
+    "title": "04 — HairCard 的双编译器、存储 ABI 与消费者",
+    "sha256": "c29366166ed03c8f83ac53b620874c7b9969a50015947e583ca79c061a92bfc7",
+    "offset": 66177,
+    "length": 32809
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "1f937681f4722d815eb0f609cb4496025edd41534ed50fc55ddf15dfd097db32"
+      ]
+    ],
+    "path": "references/record/project-toonhair-substrate-1.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/05-shadow-pipeline.md",
+    "title": "05 阴影分层、原生轮廓与旧插件退役",
+    "sha256": "fa6481849004928dbda17cbbca064e5b40988af363ff3a43b69f2f5b1d1f190c",
+    "offset": 99076,
+    "length": 12481
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "7b53ee9502b95081b35935caf0f1f36ea74f3a48ce2eb8fc50c08516891d6ad4"
+      ]
+    ],
+    "path": "references/record/project-toonhair-substrate-2.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/06-validation-debug.md",
+    "title": "ToonHairCard：失败、debug 过程、验证证据与迁移门槛",
+    "sha256": "4243b4f49ce495a3cf63196c7a9ba29581020fbbbd7f18cf8ac69a447843a1e9",
+    "offset": 90,
+    "length": 35321
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "cd7b9a9e0ddca4e21418950c39d5a78d9256a50be5bbf1350f043273452d4e95"
+      ]
+    ],
+    "path": "references/record/project-toonhair-substrate-1.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/07-migration.md",
+    "title": "07 跨项目迁移标准与优化边界",
+    "sha256": "4d1fa32dadac84c72368d874fd30bbbb9ab720bc55066eb50c7efd6c0c3ce3d4",
+    "offset": 111641,
+    "length": 7315
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "087f84eb9ccbfef41a95d560793ce4cdcffe48aab5b23c5d5128df716445d5eb"
+      ]
+    ],
+    "path": "references/record/project-toonhair-substrate-2.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/08-source-evidence.md",
+    "title": "08 源码、证据与可迁移资料",
+    "sha256": "b5212faa19cca031d9a7b0ce05cff88e04f5bcb73c0bc74f7dc3881a7447a748",
+    "offset": 35501,
+    "length": 7274
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "2333d3722ca9451915378180b206881182dc3ba0c1af867f67ccf0bc2e02dc2a"
+      ]
+    ],
+    "path": "references/record/project-toonhair-substrate-2.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/09-backlight-env-20261118.md",
+    "title": "HC-DEBUG-ENV-20261118：Role001 背光时头发与脸亮度不统一",
+    "sha256": "2333d3722ca9451915378180b206881182dc3ba0c1af867f67ccf0bc2e02dc2a",
+    "offset": 42872,
+    "length": 9748
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "14346ec49b7367a0fcc2cb35104fa8d4452fc4bed5e9d8eb6e31cccbae974766"
+      ]
+    ],
+    "path": "references/record/project-toonhair-substrate-2.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/10-material-slot-roles-20261118.md",
+    "title": "同一个 SkeletalMesh 的头发/脸部分槽阴影",
+    "sha256": "8a3785ab0d90439602a9ce5325de04ec1ce0e3649a9138148d42ec17d56ca37f",
+    "offset": 52723,
+    "length": 14910
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "f3876a7cc68990a1a7b0a02bdbe3cd31be6f000ecfd2615c79e9475546f158f9"
+      ]
+    ],
+    "path": "references/record/project-toonhair-substrate-2.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/11-asset-slot-defaults-20261118.md",
+    "title": "Skeletal Mesh 资产槽默认角色与组件覆盖",
+    "sha256": "f3876a7cc68990a1a7b0a02bdbe3cd31be6f000ecfd2615c79e9475546f158f9",
+    "offset": 67736,
+    "length": 21456
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "f8abdb3fdc6db35b22978a2f6963d9ef8aa17c57bbb4709bfd8dfd0124f0738e"
+      ]
+    ],
+    "path": "references/record/project-toonhair-substrate-2.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/12-slot-projection-20261123.md",
+    "title": "角色材质槽投影与自动接收",
+    "sha256": "f8abdb3fdc6db35b22978a2f6963d9ef8aa17c57bbb4709bfd8dfd0124f0738e",
+    "offset": 89291,
+    "length": 13214
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "6683f40d101531678f45ea6ed2e1a0a1478d35fc7704332f3ca2d43694b27511"
+      ]
+    ],
+    "path": "references/record/project-toonhair-substrate-2.txt",
+    "original": "skills/toon-development/references/toonhair-substrate/README.md",
+    "title": "ToonHair 方案 A：Hair-based Substrate ToonHairCard",
+    "sha256": "dcf7b568ff2187f7b7f0db30839ea6943062a13baef71d9ae826ef0d3475b6dc",
+    "offset": 102583,
+    "length": 6802
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "4fe6cf9b1cfcee6bbf17e250d53902574ba5a09b0a1307d66cdb8edc81a23237"
+      ]
+    ],
+    "path": "references/record/project-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/03-direct-specular-sss.md",
+    "title": "直接光、手绘高光、视角偏移与 SSS 的精确算法",
+    "sha256": "4fe6cf9b1cfcee6bbf17e250d53902574ba5a09b0a1307d66cdb8edc81a23237",
+    "offset": 93,
+    "length": 15448
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "fa3419736ee6688db3aae98ca2e6f139e642de2b11fc824c70eba1d2aa2dac31"
+      ]
+    ],
+    "path": "references/record/project-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/07-equivalent-light.md",
+    "title": "ToonSkin 多光源试验：按物体合成灯位，按像素求光色",
+    "sha256": "1b9f369987c7cf501eccaf980825fa59ab6f3e6d81f92e8724a300651e5d55ee",
+    "offset": 15632,
+    "length": 8709
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "8bdfb0cb61212900c5f92a92bac80779bf86064f42986a5269c1bdc9b0277769"
+      ]
+    ],
+    "path": "references/record/project-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/08-face-backlight.md",
+    "title": "ToonSkin 逆光脸部补光与 SDF 分界",
+    "sha256": "8bdfb0cb61212900c5f92a92bac80779bf86064f42986a5269c1bdc9b0277769",
+    "offset": 24430,
+    "length": 13859
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "2c33c09fa4fdbb0f9f32ca90dc3a5fb30384dbb5243089212e54f4a3ae651bfc"
+      ]
+    ],
+    "path": "references/record/project-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/09-face-sun-limit.md",
+    "title": "ToonSkin 强侧光下的脸颊直射与补光保护",
+    "sha256": "2c33c09fa4fdbb0f9f32ca90dc3a5fb30384dbb5243089212e54f4a3ae651bfc",
+    "offset": 38378,
+    "length": 6725
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "525cbabe4be20eeb03468336d533504c3092af6c4c15b5226453cfc6d282296e"
+      ]
+    ],
+    "path": "references/record/project-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/face-main-light-side.md",
+    "title": "ToonSkin 脸部主光左右渐变试验",
+    "sha256": "88f4d7dd75de092defb7489669c92a38b41525f301794c9576da7d79e5086e8e",
+    "offset": 45195,
+    "length": 8431
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "6bfb974000e9dd29142c78d37a0d79553f3d8b51f189b734a0e142349c61e532"
+      ]
+    ],
+    "path": "references/record/project-toonskin-substrate-1.txt",
+    "original": "skills/toon-development/references/toonskin-substrate/README.md",
+    "title": "ToonSkin 方案 A：Slab 基础上的面部法线、Toon 直接光与手绘高光",
+    "sha256": "5e423fc97ecb63d6e752146a0d1f48fa7e9d682477cd7b282f32ed10a641499e",
+    "offset": 53704,
+    "length": 6090
+  },
+  {
+    "sources": [
+      [
+        "project",
+        "d7befb27c48b722bee37c64ca5c324e2a3e4c0c0623ab8f0e5027085a8b402ec"
+      ]
+    ],
+    "path": "references/record/project-toon-development-3.txt",
+    "original": "skills/toon-development/SKILL.md",
+    "title": "Character Toon Rendering Development",
+    "sha256": "29ca10c29fa95baeae51fd5be9f1142f1dcb7acf4746edd46be3858f935f770c",
+    "offset": 63441,
+    "length": 9393
+  }
+]

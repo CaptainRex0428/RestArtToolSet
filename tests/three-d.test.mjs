@@ -82,13 +82,13 @@ test('Gamer owns the gameplay method without inheriting a legacy 3D selection', 
   assert.doesNotMatch(entry,/pluginId=turing-three-d/)
 })
 
-test('3D pack provides seventeen independently selectable skills and only the requested reading path', () => {
+test('3D pack provides twenty-one independently selectable skills and only the requested reading path', () => {
   const pack = JSON.parse(fs.readFileSync(path.join(dir,'pack.json'),'utf8'))
   assert.equal(pack.id,'turing-three-d')
   assert.deepEqual(pack.skills,skillIds(pack.id).filter(id=>!pack.slots.some(s=>s.skillId===id&&s.status==='pending')))
   assert.deepEqual(pack.tools,['f3d','blender','blender-mcp'])
   const index = buildIndex(dir)
-  assert.equal(index.skills.length,17)
+  assert.equal(index.skills.length,21)
   for (const skill of index.skills) {
     assert.ok(skill.files.length >= 3)
     const files = fs.readdirSync(path.join(dir,'skills',skill.skillId),{

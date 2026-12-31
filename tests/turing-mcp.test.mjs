@@ -793,7 +793,7 @@ nativeTest('pending packages never pre-authorize a future skill on this or a sib
   assert.deepEqual(ready.pending,pack.slots.filter(s=>s.status==='pending').map(s=>s.skillId))
   assert.deepEqual(find().items.map(s=>s.skillId),[skill])
   assert.equal(resolve({root:second,projectId:'other'}).status,'approval_required')
-  assert.equal(call('pack_resolve',{...scope,pluginId:'turing-three-d'}).skills.length,17)
+  assert.equal(call('pack_resolve',{...scope,pluginId:'turing-three-d'}).skills.length,21)
   grant(projectId,['mcp','sync'])
   assert.equal(resolve().error,'GRANT_REQUIRED')
   assert.deepEqual(find().items,[])
@@ -1682,4 +1682,46 @@ nativeTest('TA role projections preserve read-only scope, ownership and revocati
   if(ref.agentId==='turingta-render')assert.ok(result.error)
   else assert.equal(result.status,'ready')
  }
+})
+
+nativeTest('TA-Rex archive is paged through MCP with the live skill, digest, root and exclusion checks intact',t=>{
+  const pluginId='turing-three-d', skillId='turingta-history'
+  const {scope,link,grant,configure,call,packages}=fixture(t,[...all,pluginId])
+  link()
+  const assign=id=>{
+    configure({action:'assign',projectId,packages,items:['skill:'+id]})
+    grant(projectId,['sync','mcp','packs'])
+  }
+  assign(skillId)
+  const data={...scope,pluginId,query:'interaction-history',archive:true}
+  const run=extra=>call('skill_find',{...data,...extra})
+  const reply=run({})
+  assert.ok(reply.items?.length,JSON.stringify(reply))
+  const a=reply.items[0]
+  assert.equal(a.skillId,skillId)
+  assert(!a.page&&!a.content)
+  // History contains citations of this chapter. Only engine owns the chapter itself.
+  const chapter='===== skills/toon-development/references/toonskin-substrate/07-equivalent-light.md ====='
+  assert.equal(run({query:chapter}).items.length,0)
+  assert.ok(run({query:'equivalent-light'}).items.every(x=>x.skillId===skillId))
+  const ref={skillId,path:a.path,version:a.version,sha256:a.sha256}
+  let text='',offset=0
+  do{
+    const row=run({reference:{...ref,offset}}).items[0]
+    assert.equal(row.page.offset,offset)
+    text+=row.page.text
+    offset=row.page.next
+  }while(offset!==null)
+  assert.equal(createHash('sha256').update(text).digest('hex'),a.sha256)
+  assert.ok(text.length>12288)
+  for(const change of [{sha256:'a'.repeat(64)},{version:'0.0.1'},{path:'../../other'},{skillId:'turingta-engine'},{offset:1048576}]){
+    assert.ok(run({reference:{...ref,...change}}).error)
+  }
+  assert.ok(run({projectId:'other',reference:ref}).error)
+  assign('turingta-engine')
+  assert.ok(run({reference:ref}).error)
+  assert.ok(run({query:chapter}).items.some(i=>i.skillId==='turingta-engine'))
+  assign('turingta-author')
+  assert.ok(run({query:'ue-5.8-material-python'}).items.some(i=>i.skillId==='turingta-author'))
+  assert.deepEqual(run({query:'equivalent-light'}).items,[])
 })

@@ -96,7 +96,11 @@ function managerDisplayName(n){
   'turingta-transfer':'方案迁移与归档',
   'turingta-trace':'运行时追踪',
   'turingta-ui':'界面绘制与命中',
-  'turingta-vfx':'Niagara 与角色特效'}
+  'turingta-vfx':'Niagara 与角色特效',
+  'turingta-author':'材质资产写入',
+  'turingta-engine':'引擎着色研发',
+  'turingta-history':'项目历史经验',
+  'turingta-recovery':'技能备份与恢复'}
  return Object.hasOwn(skillNames,id)?skillNames[id]:n.displayName
 }
 function localWorkbench({post,act,showPage}){

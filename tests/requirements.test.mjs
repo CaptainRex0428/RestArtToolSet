@@ -92,7 +92,7 @@ test('installed packages and stable direction IDs share eight scenarios without 
       const pack=json(path.join(dir,'pack.json'))
       assert.equal(pack.id,name)
       assert.equal(pack.index,'skill-index.json')
-      const helpers=name==='turing-three-d'?['three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check','toon-sdf-normal-baker','turingta-route','turingta-material','turingta-payload','turingta-lookdev','turingta-shadow','turingta-transfer','turingta-trace','turingta-ui','turingta-vfx']:[]
+      const helpers=name==='turing-three-d'?['three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check','toon-sdf-normal-baker','turingta-route','turingta-material','turingta-payload','turingta-lookdev','turingta-shadow','turingta-transfer','turingta-trace','turingta-ui','turingta-vfx','turingta-author','turingta-engine','turingta-history','turingta-recovery']:[]
       assert.deepEqual(pack.slots.map(s=>s.id),bundleDirections[name])
       assert.deepEqual([...pack.slots.map(s=>s.skillId),...helpers].sort(),[...skillIds(name)].sort())
       assert.deepEqual([...pack.skills].sort(),[...pack.slots.filter(s=>s.status==='active').map(s=>s.skillId),...helpers].sort())

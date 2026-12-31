@@ -1,0 +1,60 @@
+
+===== skills/ta-rex/references/index.md =====
+# TA-Rex 经验库
+
+2026-12-11，[ToonSkin 多光源等效灯位试验](../../toon-development/references/toonskin-substrate/07-equivalent-light.md)记录逐像素光色、物体灯位、视角跳变、透明节点预览和 5R 白区对照。
+
+2026-12-08 当前骨骼网格配置、方向光 Inset 与脸部主光分工见[角色阴影迁移与验收](../../toon-development/references/toon-npr-pbr/13-section-shadow-face-mask.md)。
+
+2026-11-24 整角色视角补光。按目标版本查阅方向光宿主、独立角色灯、动态影方向与验证方法。[两种角色补光方案](../../toon-development/references/toon-npr-pbr/12-character-fill-light.md)
+
+2026-11-23 角色投影恢复。配置、LOD 槽身份与验证状态见[槽投影与自动接收](../../toon-development/references/toonhair-substrate/12-slot-projection-20261123.md)，旧 v1/v2 网格的编辑器读取条件见[资产槽读写合同](../../toon-development/references/toonhair-substrate/11-asset-slot-defaults-20261118.md#重放后的资产读写合同)。
+
+最新完整角色专题：[Toon NPR/PBR 混合开发经验](../../toon-development/references/toon-npr-pbr/README.md)（2026-11-17，UE5.8.4）。包含共享Substrate、Skin/Eye、Hair/HairCard、GI/反射、阴影、算法、源码与迁移标准；旧历史状态按日期阅读。
+
+维护者：Rex / TA-Rex。首次整合：2026-10-29。2026-11-17当前基线：`ue-5.8-dev`，UE **5.8.4**（旧10/29快照为5.8.3）；具体源码与文件指纹见打包清单。此库在每次开发和明确要求经验对齐时持续维护。
+
+当前恢复增量：[2026-11-13 恢复与当前状态](experience/recovery-2026-11-13.md)。先读该记录，再将下方旧版历史作为上下文。
+
+## 阅读入口
+
+本次归档边界见 [2026-11-17角色经验整理](experience/toon-npr-pbr-2026-11-17.md)。
+
+| 需要解决的事 | 文档 |
+|---|---|
+| 开发前如何对齐、开发后记录什么 | [开发规范](development-standard.md) |
+| “同步”时自动扫描所有工作区聊天与Git | [全工作区同步规范](synchronization.md) |
+| 本轮全量经验总览与核心续作 | [全量同步总览](experience/project-experience-overview.md) |
+| 全部167线程的阅读归属与证据边界 | [2026-10-29同步报告](history/report-2026-10-29.md) |
+| 早期Toon/黑AO/回滚/SDK/原生Hair方案 | [早期30线程](experience/workspace-history-early.md) |
+| Eye美术算法、资产持久化与工程工具 | [Eye与工具69线程](experience/workspace-history-eye-tools.md) |
+| Skin/SSS/白环/UV/Eye独立化/阴影演进 | [后期50线程](experience/workspace-history-late.md) |
+| Git历史、全部refs与三套工作树差异的范围 | [Git同步记录](experience/git-sync-ledger.md) |
+| 指定Eye / HairCard / Skin核心方案 | [核心方案A](experience/core-plans-a.md) |
+| 指定Profile迁移 / Head法线 / 编译事故 | [核心方案B](experience/core-plans-b.md) |
+| 指定角色整体 / Translation参数显示 | [角色与材质工具](experience/core-character-material.md) |
+| 记录一次 bug、实验、设计或复盘 | [记录模板与状态](record-template.md) |
+| 调谁、输入输出是什么、工具缺失怎么办 | [调度路由](routing.md)、[已有 skills/agents](experience/existing-agent-inventory.md) |
+| 渲染 / Toon / Substrate / Lumen / GT7 | [渲染经验](experience/rendering.md)；领域原始记录在兄弟 skills |
+| 3D UI / Mover / NPP / GAS / Iris / WP / OFPA / MultiUser | [交互网络编辑器经验](experience/interaction-network-editor.md) |
+| NxLog / debug / 构建 / Android / 材质工具 / 插件 | [工具与插件经验](experience/tooling-plugins-debug.md) |
+| 历史设计取舍、错误诊断、回滚与用户验收 | [会话经验](experience/conversation-evidence.md) |
+| C++/Lua / GM / 测试 / 特效 / 抛射物 / 工具发布与模块覆盖 | [项目实践](experience/project-practices.md) |
+| 跨项目部署、包内容、安装和验证 | [迁移打包](portability.md) |
+| 本次究竟审了哪些、哪些尚无证据 | [覆盖与缺口](coverage.md)、生成的 inventory |
+| 本轮知识复核及分发实际检查 | [验证记录](validation.md) |
+
+## 原有知识保留单一归属
+
+- [ue-substrate](../../ue-substrate/SKILL.md)：架构、编译/存储 ABI、消费者、BSDF 工作流、编码与 learning ledger。
+- [toon-development](../../toon-development/SKILL.md)：角色节点、ToonProfile、资产清单、项目状态、设计决策、Bug registry。
+- TA-Rex：跨领域经验、调度、规范、迁移和覆盖索引。新经验根据归属更新原主题，跨领域联系留在此处。
+- [渲染历史](experience/rendering-history.md) 与 [交互历史](experience/interaction-history.md) 提供完整提交、日期与文件清单，用于从经验反查实现。
+- 打包时保留文件原文和 SHA-256；本库中的旧源码相对路径是**来源定位**，不是目标项目已实现该能力的声明。
+
+先 `rg -n '<现象|符号|经验ID>' .agents/skills`，再读取命中章节。历史状态保留日期并标记 superseded，不静默改写成当前完成状态。
+
+本轮角色开发覆盖复核：[按Eye、Hair、Skin与灯光逐项核对](../../toon-development/references/toon-npr-pbr/10-coverage-audit.md)。
+
+独立专项：[Eye完整六篇](../../toon-development/references/toon-eye-substrate.md)；[NPR主光、角色、阴影完整方案](../../../docs/rendering/ToonNPRShadow/README.md)。
+

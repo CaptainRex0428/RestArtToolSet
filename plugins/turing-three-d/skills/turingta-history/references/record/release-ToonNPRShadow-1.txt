@@ -1,0 +1,1313 @@
+
+===== docs/rendering/ToonNPRShadow/01-principles.md =====
+# 设计原理、职责和长期不变量
+
+> 公开知识版：算法、接口和历史证据说明随本仓库分发；文中源码快照、补丁或“包携带源码”指私有证据包，公开版不附这些原文。
+
+## 1. 要解决的画面问题
+
+传统shadow map按光源视角记录最近遮挡物深度。对屏幕像素重建接收点P，再变换到光源空间，取比较深度确定可见度。接收面的形状、深度、法线偏置、光线方向、发片与脸间距都会影响影子形状。提高分辨率可以改善锯齿，调整bias可以缓解漏光或痤疮，但都不能把几何投影改成固定的屏幕轮廓平移。
+
+NPR脸部往往需要“刘海当前看起来是什么形，就沿画面中主光方向移一小段”，同时保留环境遮挡和可信的其他投影。方案因此分离两个问题：
+
+1. 普通角色阴影：排除同一自身组的动态投影，保留外部caster。用receiver-specific external shadow map解决。
+2. 主光头发→脸艺术投影：在上述匹配脸部的caster集合中排除配对hair，再用相机轮廓生成新的动态可见度，接回同一盏主光的照明。
+
+仅叠加轮廓不移除原发影，会出现双影；先全局关闭头发cast，会丢掉头发向身体、地面及其他角色投影；在最终SceneColor上乘黑，会同时压暗GI/Emissive/其他灯且破坏材质响应。当前选择在每灯动态阴影遮罩、外部替换之后合成。
+
+## 2. 分类、身份、职责、照明必须分开
+
+| 概念 | 实际载体 | 回答的问题 |
+|---|---|---|
+| Toon Character | UPrimitiveComponent::bToonCharacter → Proxy::IsToonCharacter | 哪些Primitive主动参与Toon角色渲染 |
+| 自身身份 | SelfShadowOwnerId，直接组件Owner Actor的运行时GetUniqueID | 普通自阴影排除中的“自己是谁” |
+| 显式光照挂接组 | LightAttachmentsAsGroup、LightingAttachmentRoot | 哪些附件明确按一组接受既有光照/阴影设置 |
+| HairCaster / FaceReceiver | EToonHairShadowRole | 当前组件在轮廓替换中负责来源还是接收 |
+| Toon Main Light | DirectionalLight组件bToonMainLight | 用哪盏实际方向光驱动主光替换与二维方向 |
+| 相机补光 | FToonCameraLightViewData + host上的额外closure计算 | 在相机方向添加多少独立的直接光 |
+| 材质接收开关 | ExcludeSelfDynamicShadow及MI基础属性override | 哪些实际mesh section允许外部图替换 |
+| Toon明暗 | ToonSkin/HairCard等BSDF的direct算法 | 给定光照、法线和可见度如何形成材质响应 |
+
+共享Material/MI、模型、骨架、Toon标签不能定义同一个Actor。普通attachment不等于显式LightingAttachmentGroup。跨Actor配对可以通过明确开启的光照挂接组建立；它不改写原来各组件的SelfShadowOwnerId。光照挂接组还影响原生UE分组阴影，是有行为的设置，不是无副作用的角色标签。
+
+## 3. 三种图和两条光线
+
+**外部光源深度图**：光空间，记录允许的外部caster深度。按接收组/灯生成，用来保留环境投影并去除自身或指定pair hair。
+
+**头发轮廓专用DepthStencil**：相机空间，同pair的头发与选定脸区域共享一张最近深度，内部stencil hair=1、face=2。SceneDepth只判断来源与接收像素是否可见，不求光线交点。
+
+**ToonCharacter/相机补光mask**：已有的聚合角色mask及独立补光几何阴影。R是角色参与标记，BA是补光编码阴影；不是逐角色Hair/Face ID纹理，不能直接作为轮廓pair身份。
+
+主光使用实际DirectionalLight的方向和原本灯光能量。相机补光使用ViewData提供的方向/颜色，通过主光host的Deferred draw额外累加；主光host并不使这两束光拥有同一个shadow term。关闭相机补光不能作为关闭轮廓影的入口。
+
+## 4. 接收端集合思想
+
+记全部有效caster集合为C，普通接收组自身成员为S，当前pair的hair为H：
+
+- 普通自阴影排除：external caster集合近似为 C \ S，仍受灯光影响、阴影资格、视锥、Nanite白名单、预算等筛选。
+- 匹配主光、匹配FaceReceiver的轮廓替换：再从该组排除H。
+- 身体组、其他灯、其他方向光，不因这个pair自动排除H。
+- 新影的可见度Vhair与外部图可见度Vexternal以min合成；两者都以0=全遮挡、1=全可见定义。这个min是艺术组合策略，不是假称独立随机遮挡概率的乘积。
+
+身份不是从shadow texel反推。单个传统深度/VSM值只保存最近深度，不能恢复所有遮挡物的Actor身份；在consumer处把某些像素亮度改为1，无法补回更远的外部遮挡物。因此必须在producer选择caster集合后重新生成图。
+
+## 5. 不变量
+
+1. 环境→头发保持；只关闭发影或误把全部动态shadow置1都违反目标。
+2. 头发→身体/地面/其他接收者保持；hair只从指定脸组、指定主光的external集合中移除。
+3. 外部阴影先完成替换，然后min合成轮廓。反过来轮廓会被覆盖。
+4. 保留attenuation的sqrt编码及A通道光学厚度语义；不能把线性visibility直接写入编码buffer。
+5. 不改ToonSkin受光法线来修轮廓方向；鼻侧明暗、SSS外泛、发丝TRT/Scatter/Backlit另行排查。
+6. 配对缺失、不支持的view、无主光或没有可投射的external map时保留旧图；不要为了避免断言关闭并行渲染。
+7. “准备了纹理”不等于“所有角色/材质在每帧都正确可绘制”。当前fallback入口已收紧，仍须验证shader/PSO未就绪、LOD、异步加载及屏幕外来源。
+8. 编译、启动、单视角截图、完整矩阵、迁移成功是不同证据层级；本方案文档完整并不提升未验收路径的状态。
+
+## 6. 迁移可变部分
+
+可复用的是集合过滤、专用camera role depth、统一方向偏移、可见性检查、编码mask合成、原子回退意图和证据分层。需要适配的是目标UE的Component/Desc/Proxy路径、阴影任务调度、DepthProcessor、Substrate接口、Stencil SRV、SceneTexture resolve、RHI支持及项目角色资源。当前实现并没有把所有NPR风格参数标准化成资产：Strength/Offset/Softness仍是全局CVar，独立角色参数和独立偏移角度尚未实现。
+
+
+===== docs/rendering/ToonNPRShadow/02-character-external-shadow.md =====
+# 组件、身份与外部动态阴影
+
+> 公开知识版：算法、接口和历史证据说明随本仓库分发；文中源码快照、补丁或“包携带源码”指私有证据包，公开版不附这些原文。
+
+## 1. Primitive配置到渲染代理
+
+当前新增/复用链路：
+
+~~~text
+SceneTypes.h::EToonHairShadowRole
+  → UPrimitiveComponent::ToonHairShadowRole / bToonCharacter
+  → SetToonHairShadowRole / SetToonCharacter / PostEditChangeProperty
+  → MarkRenderStateDirty
+  → FPrimitiveSceneProxyDesc复制
+  → FPrimitiveSceneProxy构造存储
+  → IsToonCharacter / GetToonHairShadowRole
+  → Renderer解析pair
+~~~
+
+EToonHairShadowRole为UENUM(BlueprintType)，uint8，None=0、HairCaster=1、FaceReceiver=2。SceneTypes.h已含generated header可容纳该反射枚举。组件属性EditAnywhere、BlueprintReadOnly、Category=Lighting、EditCondition=bToonCharacter，默认None；编辑条件是UI表达，Renderer仍重新检查IsToonCharacter，不能靠Details隐藏保证逻辑有效。
+
+SetToonHairShadowRole仅值变化时写入并MarkRenderStateDirty；ToonCharacter和role在编辑器属性变化时刷新。ProxyDesc默认None，从组件getter复制；Proxy也默认None，由Desc构造并暴露getter。迁移时漏掉Desc中间层会出现Details已改但Renderer仍读None。角色标记不通过材质或Substrate payload传输，不需要新增BSDF bit。
+
+直接组件OwnerId在Desc构造中由Component->GetOwner()->GetUniqueID取得，0表示无Owner；不能替换成Actor::GetOwner()网络所有者、骨架资产ID、Actor Tag、名字或当前parent Actor。Proxy用于帧内实例比较，不是存档/网络/跨进程稳定ID。
+
+## 2. 材质资格和Proxy归约
+
+ExcludeSelfDynamicShadow是Material基础属性，UMaterial和MaterialInstance基础属性override链维护有效值，FMaterial::ShouldExcludeSelfDynamicShadow提供渲染侧查询。需同时迁移：
+
+- UMaterial / UMaterialInterface / UMaterialInstance接口与默认值；
+- FMaterialInstanceBasePropertyOverrides中的override开关和值、有效基础属性缓存、hash及重新编译/更新路径；
+- Material resource / render proxy读取，PreviewMaterial、MI详情定制；
+- Primitive相关材质使用归约、HasSelfShadowExclusion及材质变化时render state更新；
+- 实际projection-stenciling mesh上再次查材质和混合模式。
+
+Primitive级HasSelfShadowExclusion只表示“至少有允许替换的材质”，不能把整个组件所有section都认为开启。真正接收范围按opaque/masked mesh材料筛选。Hair轮廓来源则以Role和CastShadow为准，不要求hair自己开启接收开关；hair若也要排除自身并接收外部物体，可独立开启。
+
+本实现不把排除开关放进ToonProfile、closure header、Eye iris或HairCard payload。ToonPayload中真实存在的法线/权重/区域是另一条有效协议，不能因删除旧自阴影位而一并删掉。
+
+## 3. 普通“自身组”与新的轮廓pair
+
+CreateCharacterExternalShadows的普通成员资格为：
+
+~~~text
+IsCharacterMember = IsSkinnedMesh || IsToonCharacter || HasSelfShadowExclusion
+~~~
+
+先为符合成员资格且OwnerId非零的Primitive选一个OwnerRoots代表。GetGroupRoot先用OwnerRoot；没有时才fallback到有效且明确LightAttachmentsAsGroup的挂接根；再fallback自身Primitive。代表Primitive是谁不是语义重点，同Owner比较的canonical root一致才是重点。
+
+Caster是否自身还要求IsCharacterMember且GetGroupRoot(Caster)==Group.Root。因此同Actor中未标记、非skinned、没有接收开关的普通StaticMesh道具可继续作为外部caster；skinned武器或显式参与Toon/接收开关的武器可能进自身组，不能保证“所有武器永远外部”。
+
+轮廓pair另按Owner与显式Attachment两种关系做并集，见算法章。跨Actor可成为一个hair/face pair，同时在普通自阴影身份上仍保持不同Owner，这种关系是允许且有意的。
+
+## 4. 外部图创建资格
+
+CreateCharacterExternalShadows先要求FeatureLevel>=SM5、非Forward、ShadowQuality非0、r.Shadow.PerObject非0，ShadowDepth尺寸/有效最大分辨率非零。它在普通dynamic shadow准备中执行，先ResolveToonHairShadowPairs。
+
+逐灯要求CastDynamicShadow，至少一个view渲染该灯，GetLightOcclusionType==Shadowmap；RT shadows / MegaLights不在这条创建路径。默认对已选相机光host跳过普通external；原生轮廓给同host增加了严格限定到匹配pair FaceReceiver的特例。
+
+Receiver要求HasSelfShadowExclusion、非Nanite、灯影响bounds且lighting channel相交，至少一个view可见。原canonical group root和PairIndex一起作key；FaceReceiver按匹配主光得到独立组，普通身体保持INDEX_NONE。
+
+## 5. caster集合、投影视锥和范围
+
+对每receiver group遍历Scene.Primitives：非自身成员、CastsDynamicShadow、非SelfShadowOnly、ShouldRenderInDepthPass，且LightSceneInfoCompact.AffectsPrimitive才进入外部caster候选。
+
+通过灯的GetPerObjectProjectedShadowInitializer以receiver bounds创建投影；在光空间考虑所有候选caster上游界限：将bounds原点按PreShadowTranslation和WorldToLight变换，以中心X减SphereRadius保守扩展MinCasterLightW，再更新Initializer.MinLightW。不能只用receiver局部depth range，否则更靠光源的顶棚/场景caster会被裁掉。此处候选阶段可能保守包含随后不进frustum或被pair排除的caster，深度范围可能比最终集合更大，不是最紧范围承诺。
+
+SetupPerObjectProjection后仍按CasterOuterFrustum.IntersectBox筛选；匹配脸组先把配对hair加入ToonHairShadowExcludedCasters，再在添加subject时跳过。非Nanite通过AddSubjectPrimitive，Nanite通过CharacterShadowNaniteCasters显式清单进入独立深度绘制。后者不能退回“画所有Nanite实例”，否则会重新带入自身。
+
+空external caster时仍需有效清空图并投射，以全亮external结果替掉原自阴影。不能照抄普通per-object“没有subject就删除shadow”优化。
+
+## 6. 分辨率、fade与预算
+
+每view用receiver sphere radius、view到bounds距离及shadow projection screen scale计算ScreenRadius，乘r.Shadow.TexelsPerPixel，再按light ShadowResolutionScale及上限clamp；跨views取最大desired resolution。Fade由CalculateShadowFadeAlpha等既有规则并乘light ShadowAmount，至少一个view>1/256才调度。分辨率按源码的power-of-two分档与MinShadowResolution约束，不是任意连续尺寸。
+
+| CVar | 默认 | 计费/0语义 |
+|---|---:|---|
+| r.Shadow.CharacterExternal.MaxGroups | 8 | 每动态灯，0无限制 |
+| r.Shadow.CharacterExternal.MaxTexels | 2*1024*1024 | 每动态灯，0无限制 |
+| r.Shadow.CharacterExternal.Debug | 0 | 输出候选/图数/caster/降级/预算跳过 |
+| r.Toon.CameraLight.PerCharacterShadow.MaxGroups | 16 | 独立相机补光每view，0无限制 |
+| r.Toon.CameraLight.PerCharacterShadow.MaxTexels | 2*1024*1024 | 独立相机补光每view，0无限制 |
+
+external计费为(ResolutionX+2*SHADOW_BORDER)*(ResolutionY+2*SHADOW_BORDER)，不只SizeX²。超texel预算逐步缩小SizeX和ResolutionLimitY，不能再减则跳过；group达到上限停止。候选顺序没有“无限角色都优先保证”的契约。相机补光shadow候选另按resolution降序/root index排序，超预算跳过，不等同external的降分辨率循环。
+
+上述预算只约束对应shadow map，不包括每pair每view的全尺寸camera DepthStencil。不要把2M texels写成全方案总显存上限。
+
+## 7. allocation、depth、stencil、VSM及projection
+
+FProjectedShadowInfo标bCharacterExternalShadow、bPerObjectOpaqueShadow，存CharacterShadowReceivers、excluded casters、pair indices、fade。传统atlas分配及深度绘制复用既有设施，但external必须单独处理：
+
+- ordinary per-object occlusion query/cache不能误复用到不同caster集合，空图也不能被后续过滤掉；
+- Nanite外部caster只使用明确白名单；
+- projection stenciling只画选定receiver与真正开启材质的mesh，和场景深度可见性配合；
+- receiver stencil每次按正确mask清理，不能清全场scene stencil影响其他功能，也不能前一角色泄漏到后一角色；
+- VSM场景先产生原有场景mask，再external覆盖选定接收区域；
+- external是替换，不是Min或Multiply；否则旧自阴影仍存在。
+
+当前方向光external输出逻辑让RG=1，surface/transmission由BA承载，避免RG与B重复相乘。GetBlendStateForProjection对external方向光覆盖RGBA、局部光覆盖BA；普通投影的Min不能拿来替换自身组。轮廓是在这个replacement完成以后才B-only Min累积，两种blend用途不能混淆。
+
+RenderShadowProjections将external图在普通/VSM后执行，然后对携带pair的图调用CompositeToonHairShadowMasks。HairStrands subpixel不是这里的receiver；Contact shadow等后续独立项也不自动受材质排除控制。
+
+## 8. 外部方向光深度精度修正
+
+范围扩展后Z深度跨度变大，如果沿用固定归一化过渡量，相当于把世界空间半影/偏置放大。当前FProjectedShadowInfo::ComputeTransitionSize对external方向光使用：
+
+~~~text
+DepthRange = max(MaxSubjectZ-MinSubjectZ, UE_SMALL_NUMBER)
+WorldSpaceTexelScale = ShadowBounds.W / max(ResolutionX,ResolutionY)
+TransitionSize =
+  PerObjectDirectionalShadowDepthBias
+  * WorldSpaceTexelScale
+  * Light.UserShadowBias
+  / DepthRange
+return max(TransitionSize, .00001)
+~~~
+
+ShadowBounds.W在公式中按源码使用，不能擅自乘2改成直径。floor .00001意味着极端范围仍存在下限，不是无限精度。这里只改external方向光分支，不覆盖所有灯。
+
+ShadowProjectionPixelShader.usf的opaque PCF设置：
+
+~~~text
+TransitionScale = SoftTransitionScale.z
+  * (bCharacterExternalDirectionalShadow
+     ? 1
+     : lerp(ProjectionDepthBiasParameters.z, 1, NoL))
+~~~
+
+这样external方向光不再叠加这项NoL相关receiver transition调制。其他MaterialShadowBias、shadow-depth caster bias、slope bias及PCSS分支按各自现有代码处理；不能宣称“一切bias或法线影响全部移除”，也不能把PCF修正直接推广到PCSS/RT。
+
+现场曾以per-object0、CSMReceiverBias0、TransitionScale极大做诊断，caster depth bias0未恢复；这些是定位手段，生产保留默认全局参数，以专用分支解决根因。
+
+## 9. 接收之外的遮挡边界
+
+材质self-exclusion与轮廓替换针对当前接入的动态shadow-map mask。Contact shadows、FirstPersonSelfShadow、AO、Lumen GI、光追/PT、材质自带图案、Substrate SSS及透射均有独立职责。画面仍黑不说明external没生效，暗面仍亮也不说明mask完全未写；应隔离具体能量/遮挡来源。
+
+
+===== docs/rendering/ToonNPRShadow/03-main-light-consumers.md =====
+# 主光、独立相机补光和材质消费者
+
+> 公开知识版：算法、接口和历史证据说明随本仓库分发；文中源码快照、补丁或“包携带源码”指私有证据包，公开版不附这些原文。
+
+## 1. Toon Main Light不是新的灯型
+
+UDirectionalLightComponent::bToonMainLight默认false，属性位于高级Toon Camera Light分类。SetToonMainLight在允许动态修改且值变化时更新并MarkRenderStateDirty，directional scene proxy复制并override IsToonMainLight；FLightSceneProxy基础虚接口默认不标记。
+
+ToonCameraLightRendering.cpp::FindToonMainDirectionalLight是复用入口：Scene.Lights中Directional、IsToonMainLight、ShouldRenderLightViewIndependent及ShouldRenderLight(View)均满足的候选里，按Guid四个uint32字段A/B/C/D词典序最小，Guid相等再取SceneId较小者。不依赖r.Toon.CameraLight或外部ViewData。原生hair resolver用Views[0]调用，实际方向光仍按原流程照明/投影，不会被替换为朝相机的灯。
+
+ResolveToonCameraLightHosts只在相机补光ViewData有效时调用这个helper选host，同时统计候选，NumCandidates>1有ensure。没有host则关闭补光数据；已解析flag避免重复解析。多个标记的确定性选择是容错，不是多主光轮廓支持。
+
+## 2. 可选相机补光的完整producer
+
+补光独立于NPR hair。只有需要现有补光时迁移Engine/Plugins/ToonCameraLight及Engine ToonCameraLightViewData API；仅迁移轮廓时不需要旧ToonHairShadow插件provider。
+
+插件的World subsystem创建FToonCameraLightViewExtension，WorldSettings挂载的UToonCameraLightUserData提供Intensity、ContributionScale、LightColor、DirectionOffset、SpecularScale、DiffuseScale、LightSourceAngle、LightSourceSoftAngle、bCastShadows及editor启用选项。当前UserData默认bEnableInEditor=true、Intensity=1、ContributionScale=1、LightColor=White、DirectionOffset=0、Specular/DiffuseScale=1、SourceAngle=.5357°、SoftAngle=0、bCastShadows=true。未配置地图的Get返回nullptr，不自动创建/修改数据；它不同于FToonCameraLightViewData默认disabled/Intensity0。
+
+SetupView在游戏线程按GFrameCounter重置/缓存一次数据，要求world/family匹配并ShouldPopulateView：
+
+- GameWorld只主玩家PlayerIndex=0且bIsGameView；
+- Editor只当前活动、透视的LevelEditor viewport并比对view位置/旋转及world；
+- scene/reflection/planar/virtual-texture capture排除。
+
+~~~text
+EffectiveIntensity = UserData.Intensity * clamp(ContributionScale,0,1)
+Enabled = EffectiveIntensity>0 && LightColor非近黑
+          && (GameWorld || bEnableInEditor)
+OffsetRotation = InView.ViewRotation + DirectionOffset
+Lcamera = -normalize(OffsetRotation.Vector())
+FinalLightColor = LightColor * EffectiveIntensity
+SourceRadius = sin(.5 * radians(LightSourceAngle))
+SoftSourceRadius = sin(.5 * radians(LightSourceSoftAngle))
+~~~
+
+FToonCameraLightViewData的LightDirection是“表面指向合成光源”的方向。NPR二维偏移采用实际主光GetDirection光传播方向，不能把两个D混用。
+
+BeginRenderViewFamily在游戏线程将缓存通过PublishToonCameraLightViewData发布成family-owned immutable snapshot。Engine API还保留legacy provider：Register在GT发命令装到RT，Unregister等待RT释放callback；Query仅RT，成功返回disabled仍有权威性，不应再fallback覆盖用户禁用。InitializeToonCameraLightViews先Query再GetPublished。插件卸载和family数据析构的所有权不能悬空；不要把UObject/UserData跨线程直接读取。
+
+当前插件一次主view缓存/按family发布不是完整多玩家独立灯策略；分屏和多个不同镜头要重审真实数据，不据“每view结构”宣称所有view有独立生产者。
+
+## 3. Renderer初始化与门槛
+
+InitializeToonCameraLightViews先重置Data/host/resolved状态。要求：
+
+- Scene、r.Toon.CameraLight!=0、Substrate启用、SM6+、非Mobile/Forward、ShouldRenderView、GBuffers；
+- Lighting、DirectLighting、DeferredLighting开启；
+- 非ReflectionOverride、HitProxies、raytraced overlay、PathTracing、VisualizeLightCulling；
+- 非各类capture；
+- 有有效provider或published数据，bEnabled、FinalColor非黑且有限、各scale/radius有限、方向非零/非NaN，再Normalize。
+
+因此轮廓SupportsToonHairShadowView的SM5条件与补光SM6/Substrate条件是不同支持合同。前者仍受external图资格，后者还受producer和这些showflags制约。
+
+ShouldRenderToonCameraLightShadows额外要求补光实际启用、ViewData.bCastShadows、r.Toon.CameraLight.PerCharacterShadow非0及DynamicShadows。
+
+## 4. 相机补光角色mask与独立几何shadow
+
+BuildToonCameraLightCharacterVisibility筛非Nanite、IsToonCharacter、view可见、main pass draw relevance、Opaque/Masked Primitive；按view缓存候选。ToonCharacterMaskRendering及Toon/ToonCharacterMask.usf绘制相机depth后与SceneDepth确认可见角色像素，写聚合角色参与标记。
+
+它不是pair ID，也不区分hair与face，不能取R=1就认为某个接收像素属于当前角色。相机shadow BA和角色R共存，alpha在不同pass有自己的阴影语义。
+
+CreateToonCameraLightShadows按有效LightingAttachmentRoot分组，GroupRoot->GatherLightingAttachmentGroupPrimitives收root及children。Receiver必须ToonCharacter、非Nanite、可见opaque/masked；Caster要求dynamic cast与depth pass，**并不额外要求IsToonCharacter**。外部环境不在这个attachment集合里，不自动进入补光shadow。
+
+补光shadow是光空间几何图：光传播方向=-ViewData.LightDirection，FInverseRotationMatrix构WorldToLight，PreShadowTranslation=-Bounds.Origin，按bounds球半径设置尺度及投影范围；不是相机透视轮廓图。每view选择候选、resolution/fade、固定Inset scalability512/1024/2048档、group/texel预算，标bToonCameraLightShadow、DependentView、Receivers/Fade再投射到ToonCameraLightMask BA。
+
+预算默认每view16组/2M texels，0无限制；绘制用BA Min、保留R身份，并清理相应scene stencil。若未生成mask，consumer默认补光shadow fully lit。这使“有补光能量但没资格生成角色shadow”的材质可能更亮；属于需明确诊断的独立策略。
+
+## 5. host的Deferred注入
+
+LightRendering.cpp在RenderLights前ResolveToonCameraLightHosts，并使选定host走可注入补光的非批处理Deferred路径；GetDeferredLightParameters只在当前LightSceneInfo==View.ToonCameraLightSceneInfo时创建enabled uniform和绑定真实camera mask，其他light使用disabled uniform及black dummy。shader permutation USE_TOON_CAMERA_LIGHT也只给host。
+
+FToonCameraLightUniformParameters逐字段传bApply、bHasCameraShadowMask、Direction、Color、Specular/DiffuseScale、Source/SoftSourceRadius。迁移须同步C++ uniform struct与.shader引用，不直接假设当前目标生成uniform布局。
+
+ToonCameraLightCommon.ush读取CameraMask：
+
+~~~text
+bCharacterPixel = CameraMask.r > 0
+CameraInput.LightData = 独立补光方向/颜色/scale/radius
+没有camera mask: 默认shadow terms全亮，不评价mask
+有camera mask:
+  LightAttenuation = DecodeLightAttenuation((1,1,CameraMask.b,CameraMask.a))
+~~~
+
+R只标识角色参与，不拿来做主光阴影因子。补光使用BA独立shadow，不复用主方向光的external mask，因此轮廓写入主光B不自动同样遮住相机补光。
+
+## 6. Substrate每closure实际相加
+
+DeferredLightPixelShaders.usf构造FSubstrateCameraLightInput后调用SubstrateDeferredLightingWithCameraLight。SubstrateDeferredLighting.ush：
+
+1. 按主灯light attenuation建立主ShadowTerms。
+2. 若补光有效且bEvaluateShadowTerm，独立GetShadowTermsBase建立CameraShadowTerms；否则补光默认可见。
+3. 解包每个BSDF/closure，按原LightMask累加主光。
+4. 若CameraInput启用，且closure是Toon、ToonSkin、独立ToonHair、ToonEye、ToonHairCard任一种，**或**当前像素bCharacterPixel，则用补光方向重建完整BSDFContext并额外Accumulate。
+5. bCameraLight分支不重复走普通灯的closure shadow重新评价路径，保留独立CameraShadowTerms；它仍会按目标BSDF消费surface/transmission。
+
+主光与补光是两份能量相加，不是补光替换主光，也不是轮廓作为postprocess统一压色。材质是Toon closure即可参与补光，即使Primitive的ToonCharacter=false；但补光几何shadow receiver要求ToonCharacter。因此排查亮发片时不能只看其中一个标记。
+
+## 7. attenuation到surface/transmission
+
+Common.ush DecodeLightAttenuation=Square。DeferredLightingCommon.ush::GetShadowTermsBase按灯型、静态shadow、动态fade等组合R/G与B/A。方向光主mask常见surface基础结果再乘B，transmission亦受B；A还可能在Substrate中携带transmittance/optical thickness语义。完整函数随目标UE变化，必须在迁移时对照，不把四通道都当同一种visibility。
+
+普通external replacement写正确的编码(1,1,S,T)及覆盖blend。轮廓只写编码B=min，保留A。于是SSS等后续能量仍按原算法响应，而不是强迫所有暗处最终RGB变零。
+
+## 8. ToonSkin和HairCard的实际消费边界
+
+ToonSkin的SubstrateToonSkinEvaluateDirectLightingFactor：
+
+~~~text
+width=max(.03,1e-5)
+t=saturate((NoL-(.5-width))/(2*width))
+ToonRamp=t*t*(3-2*t)
+DirectFactor=min(saturate(SurfaceShadow),ToonRamp)
+~~~
+
+NoL沿ToonSkin最终normal和area light方向得到，rect/sphere light还有相应面积光处理。Burley diffuse和普通GGX受DirectFactor；当前authored SpecularRegion>=0的艺术高光允许保留max(DirectFactor,min(SurfaceShadow,.15))，仍尊重实际全遮挡。函数中生成的Backlit TransmissionPathValue使用独立TransmissionShadow及MFP/背光ramp；当前标准Deferred并不因此自动累加该自定义返回项，不能从producer函数的计算推导实际可见背光。原生SSS、其他灯及间接能量另有消费者，因此额头残余亮度也不能直接证明轮廓未合成。
+
+HairCard的ShadowIntensity是基于WorldNormal·L的自身法线明暗权重，含smoothstep羽化、AO、TRT/Scatter独立恢复；实际光源shadow仍通过HairShading及TransmissionShadow等外层参与。当前SubstrateToonHairCardDisableDynamicShadow helper虽存在，没有据此认定它在运行路径调用；迁移不能恢复旧“全动态shadow清零”逻辑。轮廓Strength控制hair→face遮蔽，和HairCard ShadowIntensity完全不同。
+
+Env/Lumen/PathTracer不消费本screen-space主光mask作为统一NPR shadow实现。当前ToonPayload、Profile、shared normal resolver保持原合同；不为该接收策略再新增全家族存储位。
+
+## 多View选择边界
+
+Hair配对通过SceneRenderer.Views[0]选择一次主光；CameraLight按View调用同一FindToonMainDirectionalLight算法。单view同条件下选同灯，不保证不同View的ShouldRenderLight/lighting-channel筛选结果一致；family支持检查没有额外校验主光一致。太阳轮廓的选择不依赖CameraLight CVar、provider、data或host，相机补光仍独立要求有效数据和host。这是静态合同边界，不是已复现的多view故障。
+
+
+===== docs/rendering/ToonNPRShadow/04-silhouette-pipeline.md =====
+# 相机轮廓算法与完整帧连接
+
+> 公开知识版：算法、接口和历史证据说明随本仓库分发；文中源码快照、补丁或“包携带源码”指私有证据包，公开版不附这些原文。
+
+源码主入口：Renderer/Private/ToonHairShadowRendering.cpp/.h；Shader：Engine/Shaders/Private/ToonHairShadowComposite.usf。下文路径默认相对引擎根，精确行与SHA见[source-map.md](source-map.md)。
+
+## 1. 数据与资格
+
+FToonHairShadowPairContext保存 HairPrimitives、FacePrimitives、MainLight，以及每view的FToonHairShadowViewMask。后者含RDG Depth、ReceiverRect、ReceiverHeight。IsValid要求主光存在、hair非空、face数量恰好1。
+
+ResolveToonHairShadowPairs先Reset。Enable=0、Views为空直接返回；family中任意view不支持则整family不配对，避免某view已经移除旧caster而另一view不能补新影。每view要求SM5及以上、非Mobile、非Forward、ShouldRenderView、透视、非instanced stereo、非scene/reflection/planar/virtual-texture capture、Lighting/DynamicShadows开启、非PathTracing。
+
+主光从Views[0]调用FindToonMainDirectionalLight选择。每个候选Primitive还须：
+
+- IsToonCharacter、非Nanite、ShouldRenderInMainPass及ShouldRenderInDepthPass；
+- Role是HairCaster或FaceReceiver；
+- Hair必须CastsDynamicShadow且非CastsSelfShadowOnly；
+- Face必须HasSelfShadowExclusion；
+- 主光AffectsBounds且lighting channel与组件相交。
+
+目前主光按family首view选定；其余view通过资格检查并不代表每个view都有独立主光选择。多view不同可见光集合须单独验收。
+
+## 2. Owner和显式Attachment的并集配对
+
+对候选role primitive创建节点，使用两个不同命名空间的key：
+
+~~~text
+(1, SelfShadowOwnerId)               同直接Actor Owner
+(2, AttachmentRoot.ComponentId)     显式LightAttachmentsAsGroup根
+~~~
+
+组件自身开启LightAttachmentsAsGroup可作根；否则从LightingAttachmentRoot查Scene.AttachmentGroups，只有有效ParentSceneInfo且Parent Proxy明确开启分组才接纳。通过并查集合并两种关系的连通分量；不是“attachment优先否则owner”。后者会把同Owner中只有一方设attachment的face/hair拆开，已经淘汰。
+
+当前FindGroup沿parent查根，没有路径压缩；合并将较大根索引指向较小根，最后归并Primitive数组并RemoveAll无效pair。同Owner和显式attachment可以传递合并，因此两个角色若误放一个显式组，可能出现两个FaceReceiver而整组失效。没有全局持久pair ID或CustomStencil分配。
+
+## 3. 接入external map并拆接收组
+
+ShadowSetup.cpp::CreateCharacterExternalShadows在原分组key外加入PairIndex。只有该light就是Pair.MainLight且Primitive在Pair.FacePrimitives时，接收组才携带有效PairIndex；身体保持INDEX_NONE。
+
+收集caster时从匹配脸组移除Pair.HairPrimitives，记录ProjectedShadowInfo.ToonHairShadowPairIndices。其他方向光、点光/聚光、无pair的receiver不会触发此hair过滤。CameraLight host过去跳过普通external replacement；现在只有匹配有效pair的FaceReceiver获得特例，不能一旦存在pair就放开host下所有角色和身体争用预算。
+
+它仍受传统external map的创建、分辨率、group/texel预算、投射fade和allocation约束。Resolve配对存在不等于图已分配或新影已生效。
+
+## 4. 轮廓图创建与真实材质深度绘制
+
+DeferredShadingRenderer::Render在BasePass后、SceneDepth已可用、角色mask准备之后调用RenderToonHairShadowMasks。先检查对应MainLight的ShadowsToProject中存在关联PairIndex，且shadow.bAllocated、RenderTargets.DepthTarget有效；否则不创建该pair的轮廓图。
+
+对每pair每view：
+
+1. 将face组件bounds的8角投影。任一角投影失败时保守使用整个ViewRect及view高度；正常时取屏幕min/max，ReceiverHeight用未裁剪投影高度。
+2. ReceiverRect向外留2像素，再clamp到ViewRect后转整型；空rect跳过，避免靠近相机平面时float→int溢出。这个2像素是接收绘制范围扩展，并非屏幕外来源guard band。
+3. 创建与SceneTextures.Depth.Target相同extent的PF_DepthStencil，DepthFar清空深度和stencil；每pair每view独立。r.CustomDepth关闭不影响它。
+4. FSimpleMeshDrawCommandPass + FDepthPassMeshProcessor，DDM_AllOccluders，CF_DepthNearOrEqual，DepthWrite和StencilWrite，stencil pass执行SO_Replace。先hair Role=1再face Role=2，最近深度决定最后角色；相等深度仍受绘制顺序影响。
+5. Hair mesh section要求Mesh.CastShadow；随后交给DepthProcessor自己的材质fallback循环，不因GetMaterialNoFallback为空就提前丢弃。
+6. Face mesh只在原Material存在、GetRenderingThreadShaderMap有效且ShouldExcludeSelfDynamicShadow为true时进入，不让fallback材质凭空取得接收资格。
+7. PrimitiveVisibilityMap、main-pass relevance、opaque/masked必须有效；static读取StaticMeshVisibilityMap并应用view-dependent arguments，dynamic读取GetDynamicMeshElementRange / DynamicMeshElements。
+8. 构建GPUScene instance-culling draw参数，在整个ViewRect栅格化。这里复用真实材质深度shader，因此Opacity Mask、WPO、skinning/LOD沿用目标深度路径；不是把整张发片矩形当实心mask。
+
+同一张pair depth同时画头发和脸，可以阻挡配对脸后面的发片；SceneDepth进一步拒绝来自身体、环境或其他角色遮住的像素。没有绘制的部位只能由SceneDepth过滤。当前只收主view可见mesh，离屏发片没有guard band补画。
+
+## 5. 线性深度可见性
+
+Shader HasVisibleRole(Pixel,Role)：
+
+~~~text
+超出 [ViewRectMin, ViewRectMin+ViewSize) → false
+stencil(Pixel) != Role → false
+Dc = CharacterDepthTexture[Pixel]
+Ds = SceneDepthTexture[Pixel]
+Zc = ConvertFromDeviceZ(Dc)
+Zs = ConvertFromDeviceZ(Ds)
+return Dc > 0 && Zc <= Zs + 0.01
+~~~
+
+0.01的单位为引擎默认厘米下的view-space深度。源hair和目标face都调用此函数。它是前后深度判定，不是绝对差；不能解释为Actor身份精确比较，0.01cm内前景仍可能被容差接纳。迁移到其他world-unit/深度约定要重审。
+
+早期固定device-Z的1e-6容差会在远处变成较大世界距离，导致其他角色/身体误收；当前改为线性距离。使用SceneDepth.Resolve仅当IsSeparate且HasBeenProduced，否则用Target，避免读取尚未产生的resolve。
+
+## 6. 主光方向与偏移量级、上下限
+
+D = 实际主方向光Proxy->GetDirection()（光传播方向）；R/U = View.GetViewRight()/GetViewUp()；H = ReceiverHeight；k = OffsetScale：
+
+~~~text
+v = k * H * ( dot(D,R), -dot(D,U) )
+M = max(MaxOffsetPixels, 0)
+m = clamp(MinOffsetPixels, 0, M)
+l = length(v)
+offset = l > UE_SMALL_NUMBER ? v * clamp(l,m,M) / l : (0,0)
+sourcePosition = SV_Position.xy - offset
+~~~
+
+屏幕Y向下所以第二分量取负。View getters提供正确basis，不能替换成WorldToView.GetUnitAxis(X/Y)的行向量。二维投影不归一化：光接近视轴时长度自然趋零；当l足够小保持0，不由Min强行造方向。非零Min会将仍大于阈值的微小投影拉到下限，这是艺术控制，接近退化点的连续性须实测。上下限约束向量长度，逐X/Y截断会改变方向，不可替换。
+
+Scale=0保持0；负Scale反转；Min>Max按Max；负Max变0。H来自投影bounds，受镜头距离、FOV、组件bounds而非真实脸像素高度控制，过大的全身bounds会放大偏移。方向光旋转同时影响实际照明；当前没有单独发影旋转角度参数，也没有逐像素发脸间距。
+
+例如H=600、k=.05、投影=(.6,-.3)，原offset=(18,-9)，长度20.12。设Max=16得到约(14.31,-7.16)；不是将X裁成16而保留Y=-9。现场k=.005不同于源码默认.05。
+
+## 7. 连续覆盖重建与柔边
+
+HairCoverage(Position)先令Texel=Position-.5，Base=floor(Texel)，Weight=frac(Texel)。对Base的四个邻居分别调用HasVisibleRole(...,1)得到二值C00/C10/C01/C11，进行双线性lerp。这不是硬件直接滤波Stencil，Stencil始终整数Load；连续权重在shader中重建。
+
+MainPS先要求当前接收像素HasVisibleRole(...,2)，否则discard。对sourcePosition取四个tap：
+
+~~~text
+tapOffset = {(-1,-1),(1,-1),(-1,1),(1,1)} * .5 * max(Softness,0)
+coverage = .25 * sum(HairCoverage(sourcePosition + tapOffset))
+~~~
+
+这不是高斯卷积、PCSS、距离场或真实半影，Softness只是四组采样跨度，单位内部渲染像素。Softness=0仍保留双线性亚像素边缘；四tap重复，并不变成数学上完全二值硬边。最多一次face角色检查+16次hair角色检查；若每次都通过角色测试，约51次纹理Load，实际可提前返回且不含其他pass开销。
+
+## 8. 阴影编码与原位合成
+
+CPU有效Strength = clamp(CVarStrength,0,1) * ProjectedShadowInfo.FadeAlphas[ViewIndex]；没有view mask、无有效fade或fade<=1/256跳过。
+
+~~~text
+a = DebugVisualize != 0 ? 1 : saturate(Strength)
+Vhair = 1 - a * coverage
+PS output = EncodeLightAttenuation(float4(1,1,Vhair,1))
+Blend = Min，ColorWrite = B only，LoadAction = Load
+~~~
+
+Common.ush中Encode=sqrt、Decode=Square。因为sqrt在[0,1]单调，min(sqrt(Vexternal),sqrt(Vhair))解码后等于min(Vexternal,Vhair)。若把线性Vhair直接写入编码纹理，consumer会再平方，柔边变暗。不能把这一错误归因于ToonRamp或SSS。
+
+只写B，保留R/G场景既有因子和A光学厚度。Deferred shadow-term组装中B参与surface及transmission衰减，但A可能是非普通visibility的量，不能一起min。当前不采样旧mask、不逐pair复制原始mask，blend直接累积，避免后一个pair覆盖前一个的结果。Debug=1忽略Strength显示完整轮廓遮蔽，仍在照明mask中，非独立彩色overlay，也不绕过fade跳过条件。
+
+## 9. 完整帧时序与线程
+
+~~~mermaid
+flowchart TD
+  A[GameThread组件设置及MarkRenderStateDirty] --> B[Desc到Proxy更新]
+  B --> C[视图和主光准备]
+  C --> D[阴影准备worker解析pair]
+  D --> E[创建脸组external shadow及过滤配对hair]
+  E --> F[过滤 阴影目标分配 等待FinishInitDynamicShadows]
+  F --> G[BasePass及SceneDepth]
+  G --> H[专用camera角色深度栅格]
+  E --> I[传统external shadow-depth绘制]
+  I --> J[VSM或场景阴影投射]
+  J --> K[脸部external replacement]
+  K --> L[编码B通道Min合成轮廓]
+  H --> L
+  L --> M[该主光Deferred及Toon BSDF]
+~~~
+
+FinishInitDynamicShadows的完成边界包含shadow allocation；AllocateShadowDepthTargets发生在FilterDynamicShadowsTask.Trigger之前，atlas DepthTarget引用已拷给ProjectedShadowInfo。因而轮廓pass可在shadow-depth raster稍后执行的配置中检查分配状态，不能把“深度尚未画”误判为“DepthTarget尚未分配”。
+
+RDG声明相机Depth/Stencil SRV和mask RT读写建立依赖，pair/view上下文只在本SceneRenderer帧生命周期使用，不可缓存FRDGTextureRef跨帧。合成由ShadowRendering.cpp在对应external projection之后调用。
+
+阴影准备可在EParallelRenderingThread worker执行。新resolver只读Scene/Proxy/view状态，不查询旧插件provider或UObject。CVar的GetValueOnRenderThread允许有正确task tag的并行渲染线程，不等于任意worker都可调用。旧原型在worker调用严格IsInRenderingThread的QueryToonHairShadowData曾触发断言，禁止通过放松断言或关闭并行掩盖。
+
+## 10. 回退的真实范围
+
+Enable=0、不合法pair、没有主光、family不支持、external组预算/分配/投射失败时，没有该external替换，新轮廓也不生成，原场景阴影保留。Strength=0不回退几何集合。
+
+当前绘制基于主view可见mesh和材质深度路径。有效图分配不能形式化证明每个section每帧均已完成shader/PSO；PSO未就绪、材质重编、LOD切换、离屏来源、多view差异仍须运行验证。不能把“原子回退设计”升级为这些情形全部无缝通过的保证。
+
+
+===== docs/rendering/ToonNPRShadow/05-migration-and-configuration.md =====
+# 配置、迁移、回退与验收
+
+> 公开知识版：算法、接口和历史证据说明随本仓库分发；文中源码快照、补丁或“包携带源码”指私有证据包，公开版不附这些原文。
+
+2026-11-17 后续清理（TOONHAIR-PLUGIN-REMOVAL）：用户授权移除旧 ToonHairShadow 插件与无人调用的 ToonHairShadowViewData.h/.cpp；ToonCameraLight、ToonCharacter、Toon Main Light 和原生轮廓影保留。资产注册表 73,488 资产旧模块引用为0、Engine正对照1,032；NextGameEditor 正常构建9 actions成功；独立 NullRHI 进程加载测试地图267 Actor并读回原生Role/CVar。未保存生产资产，未做清理后视觉/性能回归。下文“保留兼容插件”“MinOffset仅Live Coding”等描述属于清理前快照；算法不变，最新退役记录见 [ToonHair退役章节](../../../skills/toon-development/references/toonhair-substrate/05-shadow-pipeline.md#8-2026-11-17-旧插件退役)。
+
+2026-11-17后续清理边界：旧ToonHairShadow插件10文件及Engine的ToonHairShadowViewData.cpp/.h已由另一个任务获授权移除，原生Primitive Role/Owner-attachment/DepthStencil链及ToonCameraLight继续保留。较早“保留序列化兼容类”是删除前阶段。Hair聊天L11749/L11788报告73,488资产引用扫描、NextGameEditor正常构建通过；本轮未重跑。后续私有日志确认267 Actor NullRHI关卡加载与接口读回；保存重载、cook及完整视觉矩阵不在本轮验收范围。最新指纹的210当前/12历史删除状态见[角色覆盖审计](../../../skills/toon-development/references/toon-npr-pbr/10-coverage-audit.md)。
+
+## 1. 原工程最小接入
+
+1. 确认实际加载的Editor来自目标fork、桌面Deferred、透视view、动态阴影及r.Shadow.PerObject有效；建议先用单角色、单主方向光、中性材质、固定曝光建立基线。
+2. DirectionalLightComponent在高级Toon Camera Light分类中开启Toon Main Light，保留Cast Shadows / Cast Dynamic Shadows。这是方向光的bToonMainLight标记，不是创建一盏独立相机光。建议只标一盏；多盏按Guid/SceneId稳定选择，非“最亮优先”。
+3. 头发Mesh组件Lighting开启Toon Character，Toon Hair Shadow Role设Hair Caster，保留CastShadow/Dynamic，不设Self Shadow Only；需要参与MainPass/DepthPass，非Nanite，材质为当前可绘制的Opaque/Masked深度路径。
+4. 独立脸Mesh组件开启Toon Character，Role设Face Receiver；目标脸材质的Exclude Self Dynamic Shadow有效。每组只能一个FaceReceiver组件。若整个人体共用一个SkeletalMesh组件，不能把整组件标FaceReceiver后声称自动只作用脸；需先拆出正确组件或开发可靠的section/区域契约。
+5. 同直接Owner自动配对。跨Actor明确设置Light Attachments As Group根并挂接，参与者不排除该组；普通Attach没有开启分组不够。Movable骨骼父组件不能接受Static子组件挂接，应将头发设Movable再KeepWorld挂接。光照挂接组会改变既有原生分组行为，不能拿整场景/多个角色共用根。
+6. 检查lighting channel、主光影响范围、bounds、mesh section CastShadow及Face材质接收资格。
+7. r.Toon.HairShadow.Enable=1。不需要PairComponent、手填ID、CustomDepth=3或CustomStencil。已有生产CustomDepth设置不自动清除，以免破坏描边等其他功能。
+8. 先对比Enable0 / Enable1+Strength0 / Enable1+Strength1三个状态，分别代表原几何影、撤去目标几何发影但没有新增轮廓、新轮廓影。
+9. 正式配置须在用户要求保存时由正确Editor保存并重新加载核实。2026-11-17现场Role001的role/group/mobility/attachment只在内存，地图未保存；本档案不提供已落盘的角色资产。
+
+配置示例（示意C++，不是完整Actor类，也不代替正确组件创建和注册）：
+
+~~~cpp
+MainDirectionalLight->SetToonMainLight(true);
+Face->SetToonCharacter(true);
+Face->SetToonHairShadowRole(EToonHairShadowRole::FaceReceiver);
+Hair->SetToonCharacter(true);
+Hair->SetToonHairShadowRole(EToonHairShadowRole::HairCaster);
+~~~
+
+Face的接收材质静态属性及显式group/attachment按工程资产/API设置，不能在例子里用MID普通scalar替代基础属性override。
+
+## 2. 参数合同
+
+| 参数 | 源码默认 | 精确含义/边界 |
+|---|---:|---|
+| r.Toon.HairShadow.Enable | 1 | 总资格开关，0整对保留原几何投影 |
+| r.Toon.HairShadow.Strength | 1 | clamp到[0,1]，再乘external shadow的view fade；0仍保留配对hair排除 |
+| r.Toon.HairShadow.OffsetScale | 0.05 | 乘脸bounds屏幕投影高度及主光屏幕投影，不是世界cm；负数反向，0保持零 |
+| r.Toon.HairShadow.MinOffsetPixels | 0 | 非退化向量长度下限，先clamp到[0,max(Max,0)] |
+| r.Toon.HairShadow.MaxOffsetPixels | 64 | 非负长度上限，内部渲染像素 |
+| r.Toon.HairShadow.Softness | 2 | 四组bilinear重建tap的跨度，非阴影图真实半影半径 |
+| r.Toon.HairShadow.Debug | 0 | 非零忽略Strength生成完整遮蔽，仍作用照明mask |
+| r.Toon.CameraLight | 1 | 独立相机补光开关，不控制主光轮廓资格 |
+| r.Toon.CameraLight.PerCharacterShadow | 1 | 相机补光自己的逐角色几何影，不是NPR二维轮廓 |
+| r.Shadow.CharacterExternal.Debug | 0 | 查看external light/group/map/caster/downscale/budget统计 |
+
+现场2026-11-17 19:35读回为OffsetScale≈.005、Min0、Max64；源码默认仍.05。之前对照截图使用.05，不要把.005称为截图参数。当前全部HairShadow艺术控制为全局CVar，没有Profile或逐角色参数资产；控制台修改未必持久化，生产默认需在项目配置中按目标平台决定并读回。
+
+例如量级.02且非零偏移限制4至24内部像素：
+
+~~~text
+r.Toon.HairShadow.OffsetScale 0.02
+r.Toon.HairShadow.MinOffsetPixels 4
+r.Toon.HairShadow.MaxOffsetPixels 24
+~~~
+
+方向仍来自主光，不能用这些长度参数独立旋转角度。动态分辨率改变内部像素与最终显示像素比例，Max/Min/Softness显示大小会受影响；Scale随投影H变化，不代表所有参数自动分辨率无关。
+
+## 3. 目标引擎迁移顺序
+
+1. **冻结来源**：保存Build.version、HEAD、branch、Git三套diff、每文件SHA及当前asset/binary状态；先验本专题manifest和源码ZIP。不要把ZIP整文件覆盖到新版本。
+2. **确认已有基线功能**：若目标没有ExcludeSelfDynamicShadow，先迁移材质基础属性/MI override hash与缓存、Proxy归约、receiver stencil、caster分组、external图创建/分配/绘制/投射、VSM后替换和Nanite caster白名单。仅复制ToonHairShadowRendering.cpp不成立。
+3. **接Component链**：UENUM反射位置、PrimitiveComponent默认None和setter、编辑器变化刷新、ProxyDesc及Proxy拷贝与getter。目标UE可能没有Desc中间层，按真实构造路径适配。
+4. **接主光链**：DirectionalLightComponent默认false和setter → directional Proxy/LightSceneProxy虚接口；共享确定性FindToonMainDirectionalLight独立于相机补光开关。
+5. **接pair与阴影时序**：SceneRenderer保存帧内PairContexts；在external图创建之前解析；按(P原分组Root,PairIndex)拆receiver，只在匹配light/face剔hair；检查host特例范围。
+6. **迁移external方向光精度修正**：世界texel尺度/DepthRange的transition；投影PCF中external方向光不再乘NoL相关receiver transition系数。不要全局改bias/所有PCF。
+7. **接私有相机DepthStencil**：在BasePass后、allocation完成后、lighting前放置绘制；复用目标DepthProcessor/material fallback/GPUScene/skinning；确认stencil SRV格式、ViewRect、深度清除约定、SceneDepth resolve时机。
+8. **接global shader参数与合成**：C++ FParameters与.usf声明必须逐字段对应；内部1/2 role；线性深度检查；View basis；长度上下限；双线性覆盖；sqrt编码；B-only Min；在每张external replacement之后调用。
+9. **保留材质消费者**：动态visibility进入该灯surface/transmission；不额外后乘SceneColor，不改Toon法线或自发光。若没有ToonSkin，仍可接目标材质原有shadow consumer，但不能假称同样ToonRamp视觉。
+10. **处理旧插件迁移**：原工程后续已删除旧插件及provider；无旧资产工程无需引入。目标若有旧PairComponent资产，先核对引用和保存重载，再移除或临时保留兼容类。新Renderer不读取旧数组，也没有自动字段迁移，见末节合同。
+11. **正常构建与冷启动**：本方案新增反射/布局和shader参数。关闭Editor后正常构建匹配的Editor target并启动新二进制，不靠材质热编译或Live Coding完成初次迁移。
+12. **逐项验收并保存事实**：先单角色三态，再环境、身体、多角色、动态、边缘/分辨率、性能及平台。资产保存后重载才算持久化完成。
+
+历史命令中的NextGameEditor与盘符是原工程身份；目标项目应解析自身Target/EngineAssociation，不能复制本机注册GUID。源码内已有Toon/Substrate fork依赖必须逐一带齐；source-map标注的consumer/context文件不代表每个文件都需同样打补丁。
+
+## 4. 支持与回退矩阵
+
+| 情形 | 当前实现 / 结果 | 已有证据边界 |
+|---|---|---|
+| 桌面Deferred、SM5+、透视、非Nanite角色 | 轮廓路径有资格，仍需有效pair及external图 | 源码；原工程单角色运行 |
+| Substrate桌面SM6相机补光 | 独立注入与独立几何影 | 不等于轮廓最低SM5也拥有补光 |
+| VSM场景 | VSM原场景遮罩之后传统external图替换 | 非VSM page内身份过滤 |
+| CSM/传统阴影 | external传统图接入 | 目标版本组合仍需重验 |
+| 配对0脸、多脸、无hair、无主光 | 无pair，保留原投影 | 源码确认 |
+| 任何family view不支持 | 全family无pair | 保守回退 |
+| 外部图预算不足/未分配/未投射 | 保留原场景阴影，不生成该pair新影 | 源码；预算边界未做完整画面矩阵 |
+| Strength=0 | 去掉新轮廓，不恢复已剔除的pair几何发影 | 已有截图 |
+| Enable=0 | 不走pair替换，返回原几何发影 | 已有截图；普通自阴影排除仍可独立工作 |
+| Mobile/Forward/正交/instanced stereo/capture/PT | view资格拒绝 | 无该轮廓原生支持 |
+| RT shadow / MegaLights灯 | external创建不支持 | 不宣称用同mask自动覆盖 |
+| Nanite receiver | 拒绝；hair角色也排除Nanite | external的Nanite外部caster支持不等于本pair支持 |
+| HairStrands/translucent hair | 非本Opaque/Masked mesh轮廓路径 | 不与Masked hair cards混称 |
+| Contact/AO/Lumen/RT/PT遮挡 | 不由此方案自动排除或替换 | 独立consumer |
+| 关卡未保存的role/attachment | 重启可能丢失配置 | 现场确实未保存，不能算持久化资产 |
+
+## 5. 成本和优化边界
+
+当前每有效pair每view使用整个scene extent的DepthStencil，所有相机轮廓先画、lighting时消费，生命周期可能重叠；显存/清屏带宽约随pair×view×内部像素数增长。实际bytes/pixel、压缩和对齐依RHI，不在没有capture时填精确显存承诺。合成虽限face rect，深度纹理和draw viewport仍为全尺寸。
+
+CPU包括Scene primitive遍历、Owner/Attachment并集、每灯/receiver线性查pair、每组external caster遍历和重复mesh命令；并查集没有压缩存在不利输入的理论额外成本。GPU包括external depth atlas、每pair角色depth、每脸区最多17次role检查和51个纹理Load及每灯投射。external预算没有把这些轮廓RT单独折算。
+
+下一步优化必须保持行为：
+
+- 局部pair纹理/atlas，给偏移及滤波预留guard band；同步修改坐标原点、ViewRect、SceneDepth映射、stencil、裁剪和离屏mesh收集。
+- 为mask成本增加独立budget，明确超限时整对回退，不能只删mask保留caster排除。
+- 缓存pair候选时覆盖Owner、attachment、role、材质接收资格、proxy重建、关卡流送、view与main light变化的失效。
+- 更高效滤波/距离场/分辨率档位只能在已保存画面对照后引入；当前四tap不等于最优。
+- temporal/history尚未单独实现。引入时必须处理动画、motion、camera cut、disocclusion、角色换装、LOD及TSR jitter，不能直接跨帧复用FRDGTextureRef。
+
+## 6. 迁移验收清单（未来执行计划，并非本轮已运行）
+
+| 维度 | 必看对照 |
+|---|---|
+| 基础 | Enable0、Strength0、Strength1；CustomDepth0；fill off/on；只有一盏标记主光 |
+| 关系 | 环境→hair、环境→face、hair→body、hair→ground、角色A→角色B；共享MI不能串组 |
+| 分组 | 同Owner、跨Owner显式group、普通attachment不合组、多脸无效、漏role、lighting channel不同 |
+| 几何 | Masked裁切、WPO/骨骼动画、LOD、section CastShadow0、材质编译/加载、Face非目标section不接收 |
+| 视图 | 相机旋转/远近/FOV、主光跨视轴、近裁面、屏幕边缘、分屏、动态分辨率/TSR、camera cut |
+| 参数 | Scale正/负/0，Min0/大于Max，Max0/负值，Strength0/1，Softness0/大值，Debug1 |
+| 阴影 | VSM/CSM、局部光/第二方向光、per-object0、budget耗尽、空external caster、fade阈值 |
+| 平台 | 目标D3D12/Vulkan/SM级别、Editor/开发包/Shipping的真实编译与运行，未支持路径应稳定回退 |
+| 性能 | 每pair与多view GPU capture、RT显存与lifetime、draw/triangles、CPU候选扫描、最坏角色数量 |
+| 资产 | 保存后重启/重载role、attachment、mobility、主光、材质有效override，检查旧插件类引用迁移后不再缺类 |
+
+未要求时不自动运行游戏测试。这里定义未来验收合同；本轮做的是文档、源码/历史复核、快照与分发完整性检查。
+
+## 旧provider移除后的迁移合同
+
+已删除FToonHairShadowSection/Pair/ViewData、FToonHairShadowQuery，以及Register/Unregister/QueryToonHairShadowData、Publish/GetPublishedToonHairShadowData接口。目标项目若仍include或调用会编译失败；序列化旧/Script/ToonHairShadowRuntime.ToonHairShadowPairComponent的资产可能缺类。文本无引用不代表二进制uasset/umap已迁移。先核对资产引用、保存重载及cook，不能直接按源目录缺失认定迁移完成。
+
+旧HairCasters/FaceReceivers数组及Section selector没有自动转为Role。应显式配置Primitive的ToonCharacter/Role和Owner/attachment关系；需要只选择前刘海时，拆组件/几何或核对既有section CastShadow，不能假设旧数组仍被读取。CoreRedirect也不能自动完成字段到Role/attachment语义转换。本次没有资产自动迁移脚本或配套生产资产改动。
+
+Enable=0的普通自阴影边界：它停止轮廓专用配对、caster过滤与合成，回到普通ExcludeSelfDynamicShadow/external管线；同Actor hair仍可能作为self被排除。因此“回原几何影”只描述专用路径退回，不能保证所有身份配置下恢复hair→face几何投影。
+
+
+===== docs/rendering/ToonNPRShadow/06-history-and-verification.md =====
+# 演进、失败原因、排障与证据等级
+
+> 公开知识版：算法、接口和历史证据说明随本仓库分发；文中源码快照、补丁或“包携带源码”指私有证据包，公开版不附这些原文。
+
+2026-11-17后续清理边界：旧ToonHairShadow插件10文件及Engine的ToonHairShadowViewData.cpp/.h已由另一个任务获授权移除，原生Primitive Role/Owner-attachment/DepthStencil链及ToonCameraLight继续保留。较早“保留序列化兼容类”是删除前阶段。Hair聊天L11749/L11788报告73,488资产引用扫描、NextGameEditor正常构建通过；本轮未重跑。后续私有日志确认267 Actor NullRHI关卡加载与接口读回；保存重载、cook及完整视觉矩阵不在本轮验收范围。最新指纹的210当前/12历史删除状态见[角色覆盖审计](../../../skills/toon-development/references/toon-npr-pbr/10-coverage-audit.md)。
+
+## 1. 演进时间线
+
+- 2026-10：材质侧曾以Substrate payload bit携带开关，并以StaticVisibility覆盖动态shadow term。前者引入不必要ABI/GBuffer路径依赖，后者同时删掉外部投影。最终转为mesh材质资格+Owner身份+只含外部caster的传统图，在选定材质区域替换场景mask。详细旧档案继续保留。
+- 2026-11-13恢复：UE5.8.4当时HEAD没有旧external transition/NoL修复；“10月已修”不能作为当前源码证据。新camera silhouette只有设计确认。
+- 2026-11-13/14原型：ToonHairShadow插件PairComponent数组配对、CustomStencil ID、family快照、camera轮廓shader和external过滤。fa85eed40561包含原型及worker-safe快照查询。编译/空pair启动不等于正pair视觉验收。
+- 2026-11-17优先修复外部物体→头发漏光：现场对照排除“只是相机补光”的猜测，定位external方向光transition深度尺度和NoL相关接收调制。相关实际修改与对照见原档案dsh-configuration-and-review.md。
+- 2026-11-17原生迁移：新增Primitive role并接Desc/Proxy；同Owner或显式光照group并集；独立camera DepthStencil；主光face/body拆组；B-only编码Min；旧插件保留类、停止发布/注册副作用。
+- 2026-11-17完整构建/运行：先7文件NoLink检查，再正常重建；首轮依赖链接有LNK1104，最终增量NextGameEditor成功。Role001单角色双视角、外部顶棚、Strength、Enable、CustomDepth、Offset及fill对照留有截图/JSON。配置未存盘。
+- 2026-11-17 19:34/19:35北京时间：新增MinOffsetPixels，Live Coding单文件补丁加载成功，读回12后恢复0；用户现场Scale保留.005。没有把该补丁重做成新的完整正常主DLL构建。
+
+## 2. 关键失败及正确边界
+
+| 失败方案 / 误判 | 根因 | 当前处理或保留结论 |
+|---|---|---|
+| 将SurfaceShadow置StaticVisibility | 同时移除自己和所有外部动态阴影 | 重建外部caster图并按接收材质替换 |
+| 用材质/Toon flag定义“自己” | 多Actor共享资源，信息不是实例身份 | 直接Owner运行时ID；配对另加显式group |
+| 从最终shadow值减去自身 | 最近深度之后的信息已丢失 | 在生成图前筛caster |
+| VSM场景直接跳过external | 材质开关看似无效 | VSM投射后传统图替换 |
+| 仅拉大TransitionScale或关receiver bias | 诊断能恢复外影但全局参数损害其他阴影 | external专用world texel/DepthRange公式与PCF分支 |
+| 先推断相机补光导致头发不收顶棚影 | 第一轮视口已没有遮挡板，A/B无有效对照 | 恢复同一遮挡场景后再单变量排查；本次根因不是该猜测 |
+| 写线性V到编码attenuation | consumer再次平方，柔边错误压暗 | EncodeLightAttenuation=sqrt |
+| 每pair从同一原mask复制再写回 | 后一个pair抹掉前一个 | 原位B-only Min累积 |
+| WorldToView.GetUnitAxis作right/up | 行/列约定不符，旋转视角方向错 | GetViewRight/GetViewUp |
+| 所有灯都移除hair但只有方向光合成 | 局部光丢原影 | pair只匹配选定MainLight |
+| face/body同组时整组移除hair | 身体也丢几何发影 | 原receiver root加PairIndex拆组 |
+| 一个pair放开camera host所有receiver | 身体/无pair角色新增external，争预算 | host特例仅匹配pair的face |
+| attachment优先于Owner选择key | 同Owner一方有group时被拆开 | 两种关系做并集 |
+| hair无原ShaderMap即跳过轮廓 | 正常DepthPass可fallback，新影却空 | hair交DepthProcessor fallback；face仍要求原材质shader和有效接收资格 |
+| 忘记Mesh.CastShadow | 关闭section投影仍画轮廓 | Hair角色逐mesh检查 |
+| 固定device-Z可见性容差 | 远距离世界误差变大，遮挡物误收 | ConvertFromDeviceZ后.01cm比较 |
+| 关闭旧插件默认加载 | 已保存旧PairComponent类可能缺失 | 当时默认兼容加载并停副作用；后续授权扫描/清理删除，见顶部状态 |
+| worker回退查询全局provider | QueryToonHairShadowData仅准RT访问 | 原型改immutable family snapshot；新原生路径不读provider |
+| Python Rotator位置参数误用 | 传成roll/pitch/yaw，视口只见天空 | 显式pitch=/yaw=/roll=重拍；空画面不算有效验证 |
+| UHT/参数布局变更只热更shader | 旧DLL参数布局与新shader不匹配 | 正常Editor构建并重启，后续纯cpp Min可Live Coding |
+
+每项失败保留发生版本，不把原型缺陷继续当当前未修复问题，也不因静态修正就声称所有边界已运行。
+
+## 3. 本次实际复核与历史运行区分
+
+本次归档实际完成：读取规则、现有主题、当前producer/consumer源码与Git差异；三路独立只读分析；采集工作区聊天/Git；核对已有构建/读回/截图；直接查看native-unblocked/native-strength0两图，确认轮廓开关对应的额头遮蔽变化；生成可迁移文档/源码证据及知识包完整性检查。没有新运行Editor诊断、改资产、重编UE或执行游戏业务测试。
+
+历史运行证据根（相对关联游戏工程）：
+
+- Saved/Codex/MaterialJobs/hair-external-shadow-20261117-filter/pipeline-compile.log：7目标文件单文件编译成功，NoLink，不证明模块加载。
+- 同目录native-pipeline-build.log：首轮3771 actions，Wwise AudiokineticTools和DLSS NGXVulkanRHI输出LNK1104。没有可据此确定的源码编译根因，单独重试/增量后恢复；不要推断是磁盘或Editor占用。
+- Saved/Codex/MaterialJobs/hair-native-shadow-20261117/final-build.log：NextGameEditor Win64 Development，6 actions，Result Succeeded，14.96s。包含最后section CastShadow修订的Renderer链接。
+- 同目录editor.log：新模块启动后FToonHairShadowCompositePS编译。运行Actor/材质配置见inspection.json、configured.json、final-state.json；截图设置见captures.json、angle-captures-corrected.json。
+- Saved/Codex/MaterialJobs/hair-shadow-offset-limits-20261117/live-coding-evidence.log：Live coding succeeded、单文件Renderer patch、Successfully linked patch。存在.voltbl诊断，不能称日志零错误。
+- 同目录runtime-readback.json：Min临时12、恢复0，Scale≈.005、Max64，registered=true。只证明注册/读回与加载，没有重拍Min全视觉矩阵。
+
+本专题evidence只携带选定必要日志、JSON与截图，完整聊天、原始tool projection、所有Git图仍留本地TA-Rex/sync，不进分发。source-snapshot.zip绑定本专题首次归档、清理前的源码，历史构建与截图由旧source-manifest和时间范围关联，不能让新manifest替旧运行证据背书。
+
+## 4. 画面对照解释
+
+| 资料 | 能证明的观察 | 不能证明 |
+|---|---|---|
+| native-blocked / native-unblocked | 顶棚CastShadow变化时头发仍收到外部遮挡 | 所有灯、材质和身体关系完整 |
+| native-unblocked / native-strength0 | 新增额头/刘海轮廓遮蔽随Strength消失，发丝高光仍有 | 所有相机方向和动画都无瑕疵 |
+| original-enable0 | 回原几何路径与Strength0不同 | 其他独立AO/SSS/接触阴影一起关闭 |
+| native-customdepth0 | 关闭CustomDepth仍有新轮廓 | 旧插件资产已清理或永久禁用 |
+| native-offset0 | Scale参与轮廓偏移 | 所有Min/Max边界均拍图通过 |
+| native-filloff / strength0-filloff | 关闭相机补光时仍可比较主光轮廓 | 相机补光环境遮挡策略已被重设计 |
+| angle-corrected-native / strength0 | 第二有效yaw下仍有轮廓差异 | 分屏/VR/所有view已验收 |
+| angle-native / angle-strength0 | 只见天空，诊断脚本旋转构造错误 | 不得作为有效画面或功能失败结论 |
+
+源码实现：当前具备多pair隔离/合成结构。运行确认：仅上述单角色范围。未验证：多角色互挡、身体可见区域、屏幕边缘来源、连续运动/LOD/动态分辨率、全部RHI及GPU性能。FACE-004不能仅凭该局部观察宣布所有视觉项关闭。
+
+## 5. 排障顺序
+
+1. 保存实际工程、可执行路径/模块、地图、版本、角色组件、主光、材质有效属性、CVar、相机与未保存状态。旧Demo58/RenderTest或其他UE安装日志不能解释NextGame。
+2. 先固定原始遮挡场景；保持相机、曝光和材质不变，单变量切顶棚CastShadow，确认要诊断的关系确实在画面中。
+3. Enable0、Strength0、Strength1三态区分普通阴影与轮廓；fill0用于排除额外能量，不替代external图诊断。
+4. r.Shadow.PerObject0若恢复外部影，查看CharacterExternal统计、caster集合、预算、transition及projection，不先改BRDF。
+5. 核对role、IsToonCharacter、直接Owner、显式attachment group、单face、lighting channels、HasSelfShadowExclusion；不凭Actor名字识别角色。
+6. 查看external map是否scheduled/allocated、ToonHairShadowPairIndices是否匹配，轮廓DepthStencil是否有hair1/face2、SceneDepth可见性是否通过。
+7. 方向错先查D与R/U、Y符号及sample=target-offset；距离错查投影bounds高度、Scale和向量长度clamp；柔边错查像素单位、四tap覆盖和sqrt编码。
+8. 外部遮挡被抹掉查projection后时序/写通道/Min blend；多pair串结果查是否复制旧mask、receiver图是否独立。
+9. 鼻侧黑块或暗区仍亮时分开NoL ramp、SSS TransmissionShadow、其他灯、Env/Lumen/AO/后处理；不能一律当作轮廓采样失败。
+10. 保留失败日志、截图参数、源SHA和恢复回执；运行结束恢复诊断开关，不保存未授权资产。
+
+## 6. 聊天扫描与阅读覆盖
+
+本轮沿TA-Rex同步器全范围发现：1058候选来源，204入选来源、200唯一线程，854排除；主来源117708行/4151可见消息，另4份不同副本完整解析，错误0、指定线程缺失0、引用闭包缺失0。完整机器解析不是200线程重新逐字语义深读；不作该声明。
+
+重点语义复核：Hair主线程最新原生迁移/外部影诊断/偏移控制正文、相关独立审查线程，以及既有普通阴影归档。早期无关领域沿用已有归档，不因本次NPR专题扩写重新声称全项目穷尽。活跃线程快照后增长留下一次。
+
+来源线程：[头发开发](codex://threads/01a0c30a-7930-7870-a52f-716991d6edae)、[原生迁移独立审查](codex://threads/01a1e8b9-ab0b-7960-9d3e-a304d5f92488)、[角色整体](codex://threads/01a143c4-aced-7521-bf48-bb872931dd99)。Hair原JSONL的L10110用户继续迁移、L10168接入决定、L10385正常构建授权、L11460偏移方向问题、L11472量级/最大最小值要求、L11568最终参数回执是重点锚。原始对话与个人路径不分发。
+
+
+===== docs/rendering/ToonNPRShadow/README.md =====
+# Toon Main Light / Toon Character：NPR 阴影完整迁移方案
+
+> 公开知识版：算法、接口和历史证据说明随本仓库分发；文中源码快照、补丁或“包携带源码”指私有证据包，公开版不附这些原文。
+
+2026-11-17 后续清理（TOONHAIR-PLUGIN-REMOVAL）：用户授权移除旧 ToonHairShadow 插件与无人调用的 ToonHairShadowViewData.h/.cpp；ToonCameraLight、ToonCharacter、Toon Main Light 和原生轮廓影保留。资产注册表 73,488 资产旧模块引用为0、Engine正对照1,032；NextGameEditor 正常构建9 actions成功；独立 NullRHI 进程加载测试地图267 Actor并读回原生Role/CVar。未保存生产资产，未做清理后视觉/性能回归。下文“保留兼容插件”“MinOffset仅Live Coding”等描述属于清理前快照；算法不变，最新退役记录见 [ToonHair退役章节](../../../skills/toon-development/references/toonhair-substrate/05-shadow-pipeline.md#8-2026-11-17-旧插件退役)。
+
+2026-11-17后续清理边界：旧ToonHairShadow插件10文件及Engine的ToonHairShadowViewData.cpp/.h已由另一个任务获授权移除，原生Primitive Role/Owner-attachment/DepthStencil链及ToonCameraLight继续保留。较早“保留序列化兼容类”是删除前阶段。Hair聊天L11749/L11788报告73,488资产引用扫描、NextGameEditor正常构建通过；本轮未重跑。后续私有日志确认267 Actor NullRHI关卡加载与接口读回；保存重载、cook及完整视觉矩阵不在本轮验收范围。最新指纹的210当前/12历史删除状态见[角色覆盖审计](../../../skills/toon-development/references/toon-npr-pbr/10-coverage-audit.md)。
+
+经验 ID：RENDER-NPR-SHADOW-001。整理日期：2026-11-17。维护源：引擎工作区的 TA-Rex；目标是保留可理解、可核对、可重建的方案、源码与证据。
+
+本专题以 **UE 5.8.4 / ue-5.8-dev / HEAD a6de8fd99abe94557f96ab06600d9bddb466dde0 加当前工作树**为基线。实现包含未提交以及仅暂存的改动，必须使用证据清单中的最终文件指纹，不能仅检出 HEAD 或只取 staged patch。最新 MinOffsetPixels 通过 Live Coding 编译加载；此前原生管线有正常 NextGameEditor 构建及单角色双视角截图。两者的验证范围分别记载，未执行新一轮引擎构建、关卡测试或资产保存。
+
+这套方案将角色分类、运行时配对、普通灯外部阴影、主光相机轮廓影、相机补光和材质明暗连接起来。轮廓影的艺术目标是把当前相机看见的头发形状按主光屏幕方向平移到脸部，不让接收面的曲率、法线和发脸几何间距改变这次平移。场景物体对头发、头发对身体/地面的真实投影仍应保留。
+
+## 阅读顺序
+
+| 文档 | 内容 |
+|---|---|
+| [设计原理与不变量](01-principles.md) | 为什么几何投影不能满足目标；分类、身份与角色；多种阴影的职责 |
+| [组件、身份和外部阴影](02-character-external-shadow.md) | Component → Desc → Proxy；Owner / Attachment；材质接收开关；分组、预算、VSM替换与深度精度 |
+| [主光、相机补光和材质消费者](03-main-light-consumers.md) | 主方向光选择；独立的相机光数据源、阴影与Deferred注入；ToonSkin/HairCard消费 |
+| [相机轮廓算法与帧连接](04-silhouette-pipeline.md) | 每段C++/HLSL、坐标、可见性、滤波、偏移上下限、编码与RDG时序 |
+| [配置、迁移与验收](05-migration-and-configuration.md) | 完整操作、默认/现场参数、迁移顺序、平台矩阵、预算、回退与性能检查 |
+| [演进、排障与证据](06-history-and-verification.md) | 已失败方案与根因、历史/本轮验证区别、可执行诊断顺序、聊天与日志范围 |
+| [源码地图](source-map.md) | 所有被携带文件的符号、层级、行号与SHA定位 |
+| [证据与快照](evidence-boundary.md) | manifest、源码ZIP、三套diff、运行资料及完整性核查方法 |
+
+本专题是当前跨系统方案的权威入口；原 [ExcludeSelfDynamicShadow 档案](../ExcludeSelfDynamicShadow/README.md) 保留普通自阴影排除的详细历史、材质链和旧证据，不把2026-10-29或11-13状态当成今天的实现。Toon节点自身的算法与存储仍归 toon-development / ue-substrate 单一维护；本专题只记录它们与阴影的接口。
+
+## 必须记住的边界
+
+- Toon Character 是 Primitive 分类；Toon Main Light 是方向光选择标志；二者都不提供角色唯一身份，也不自动把 HairCard 材质识别为配对头发。
+- 一组当前恰好一个 FaceReceiver 组件，可以有多个 HairCaster；FaceReceiver 组件若包含身体，会使身体进入该角色的接收范围。当前没有按名字或材质自动定位脸部 section。
+- 只在选定主方向光的匹配脸部 external map 中排除配对 hair。关闭 Enable 回退原几何影；Strength=0 保持替换集合，只撤去新轮廓影。
+- 新轮廓图是内部专用 DepthStencil，局部角色值1/2在不同pair纹理中复用，不使用 CustomDepth / CustomStencil 编号。旧插件曾只保留序列化兼容，后续授权清理已移除；不作为当前依赖。
+- 当前桌面Deferred、非Nanite接收者、透视视图有实现；VSM场景使用传统external map替换，并非修改VSM存储。多角色、身体接收区、屏幕边缘、性能、平台组合尚未完成完整验收。
+- 本包保存选定源码，不是完整UE fork或独立可安装的渲染插件。源码ZIP和patch仅供有对应引擎源码使用条件的内部迁移参考；没有自动应用补丁或开启生产资产。
+
+Enable=0的普通自阴影边界：它停止轮廓专用配对、caster过滤与合成，回到普通ExcludeSelfDynamicShadow/external管线；同Actor hair仍可能作为self被排除。因此“回原几何影”只描述专用路径退回，不能保证所有身份配置下恢复hair→face几何投影。
+
+
+===== docs/rendering/ToonNPRShadow/evidence-boundary.md =====
+# NPR阴影证据说明
+
+此公开目录只带知识文档。私有evidence目录的源码ZIP、manifest原始上下文、三套diff和运行资料不在本仓库。公开[source-map](source-map.md)仅列文件、职责、SHA和符号位置，不保留逐行源码摘录。
+
+历史NextGameEditor正常构建、Role001双视角、CustomDepth关闭和外部物体投影对照，以及后续MinOffsetPixels Live Coding加载/读回，分别记录在[开发与验证](06-history-and-verification.md)。多角色、身体可见区、性能和后续工作树变化仍待验收；知识分发不代替这些实验。
+
+
+===== docs/rendering/ToonNPRShadow/source-map.md =====
+# NPR源码地图：公开符号导航
+
+本页仅含路径、职责、SHA与符号名；不携源码摘录。行号绑定11/17快照，迁移时按符号重搜。完整实现留于私有档案。
+
+## Engine/Build/Build.version
+
+职责：engine-pipeline-and-context；SHA-256：`fd2de6c15b12300c4747d4cb7a8af5eef436adde562d4093637368ac4a66e6e1`。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Private/ToonCameraLightEditorModule.cpp
+
+职责：optional-camera-fill-producer；SHA-256：`ea84caef09e3f61fa17a576b74b91e4f94e007cb6749f956c546e970991805da`。
+
+符号：`FToonCameraLightEditorModule::StartupModule`（L11）、`FOnGetDetailCustomizationInstance::CreateRaw`（L24）、`FToonCameraLightEditorModule::MakeDetailsInstance`（L28）、`MoveTemp`（L35）、`FToonCameraLightEditorModule::ShutdownModule`（L38）、`IMPLEMENT_MODULE`（L65）。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Private/ToonCameraLightWorldSettingsDetails.cpp
+
+职责：optional-camera-fill-producer；SHA-256：`36a92226bac07d0998672b6fc9722672a6ba77649ce0569906e04f473f758245`。
+
+符号：`FToonCameraLightWorldSettingsDetails::FToonCameraLightWorldSettingsDetails`（L13）、`AddRaw`（L16）、`FToonCameraLightWorldSettingsDetails`（L19）、`FToonCameraLightWorldSettingsDetails::HandlePrepareToCleanseEditorObject`（L24）、`FToonCameraLightWorldSettingsDetails::MakeInstance`（L33）、`FToonCameraLightWorldSettingsDetails::GetSupports`（L38）、`FToonCameraLightWorldSettingsDetails::CustomizeDetails`（L43）、`Reset`（L68）、`GetAssetUserDataOfClass`（L68）、`UToonCameraLightUserData::StaticClass`（L68）、`Get`（L76）、`Property`（L91）、`EditCategory`（L105）、`TEXT`（L105）、`NSLOCTEXT`（L105）、`GET_MEMBER_NAME_CHECKED`（L109）。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Public/ToonCameraLightEditorModule.h
+
+职责：optional-camera-fill-producer；SHA-256：`7c3c21125f1a7680440d637662019570df53af11ff9afa22aa2449e0ca995ef6`。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Public/ToonCameraLightWorldSettingsDetails.h
+
+职责：optional-camera-fill-producer；SHA-256：`ec6708a44cfe35411094039c891ee8aff6df09db98da15d3e43d7059f231941a`。
+
+符号：`FToonCameraLightWorldSettingsDetails`（L10）。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/ToonCameraLightEditor.Build.cs
+
+职责：optional-camera-fill-producer；SHA-256：`7f14af511fdcc228ece5e1c680db7d25e15028d7d953ff67c6f6378626b3363b`。
+
+符号：`ToonCameraLightEditor`（L5）、`base`（L5）。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightRuntimeModule.cpp
+
+职责：optional-camera-fill-producer；SHA-256：`09c43a8f082ecb2764f34cc9209b52eae340151e3cee725dcf72d39197e0a7cb`。
+
+符号：`FToonCameraLightRuntimeModule::StartupModule`（L7）、`FToonCameraLightRuntimeModule::ShutdownModule`（L11）、`IMPLEMENT_MODULE`（L17）。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightSubsystem.cpp
+
+职责：optional-camera-fill-producer；SHA-256：`860b7b1f4b5f02189767d9e4839e35d2cab38158fc86fc2e05a5fdc98c064eff`。
+
+符号：`UToonCameraLightSubsystem::DoesSupportWorldType`（L7）、`UToonCameraLightSubsystem::Initialize`（L14）、`UToonCameraLightSubsystem::Deinitialize`（L27）。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightUserData.cpp
+
+职责：optional-camera-fill-producer；SHA-256：`f3e2ea4357b64f1b5ff14e425f94d4b7c1f30a910caed08992818898ea396610`。
+
+符号：`UToonCameraLightUserData::Get`（L6）、`GetAssetUserDataOfClass`（L19）、`UToonCameraLightUserData::StaticClass`（L19）。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightViewExtension.cpp
+
+职责：optional-camera-fill-producer；SHA-256：`eb08d2dae0d94458cfd929079883af96eb773b72fedda624c0a7b923a3c4b5d2`。
+
+符号：`FToonCameraLightViewExtension::FToonCameraLightViewExtension`（L42）、`FToonCameraLightViewExtension::ResetGameThreadFrameCacheIfNeeded`（L47）、`FToonCameraLightViewData`（L54）、`FToonCameraLightViewExtension::SetupView`（L58）、`UToonCameraLightUserData::Get`（L69）、`FToonCameraLightViewExtension::BeginRenderViewFamily`（L93）、`PublishToonCameraLightViewData`（L106）、`FToonCameraLightViewExtension::ShouldPopulateView`（L112）。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightRuntimeModule.h
+
+职责：optional-camera-fill-producer；SHA-256：`a7c02817458249f118acdf994c1695655cd47d49f49e33f9c843632f39176edc`。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightSubsystem.h
+
+职责：optional-camera-fill-producer；SHA-256：`3a573bb64e8d16c189af22f05890c611d3edbb34d88d11cf9bbf64dd14534912`。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightUserData.h
+
+职责：optional-camera-fill-producer；SHA-256：`9f829b78770383c616cbdcf240c8c44c6b36161cb7e34922fb8281ef578ce624`。
+
+符号：`UPROPERTY`（L18）、`Get`（L50）。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightViewExtension.h
+
+职责：optional-camera-fill-producer；SHA-256：`96f8c256f5a0b1d741ab31478b6861c5cb78ed5111080ef0ee4ea1a342397d99`。
+
+符号：`FToonCameraLightViewExtension`（L13）。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/ToonCameraLightRuntime.Build.cs
+
+职责：optional-camera-fill-producer；SHA-256：`3afa5b5d1bc23c81ac2028a93e44d41c5dee29738a2f81800dc34e0cdf5591f0`。
+
+符号：`ToonCameraLightRuntime`（L5）、`base`（L5）。
+
+## Engine/Plugins/ToonCameraLight/ToonCameraLight.uplugin
+
+职责：optional-camera-fill-producer；SHA-256：`5fbcd80c9bd850cbf55a5ecbb0710f00b04e89f773a5a7878559cf22186b13e8`。
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowPairComponent.cpp
+
+职责：legacy-compatibility；SHA-256：`d0371b349d7be945d0082d4b988738c30d536240899dd45e90c1746ad12c1f94`。
+
+符号：`UToonHairShadowPairComponent::UToonHairShadowPairComponent`（L5）、`UToonHairShadowPairComponent::OnRegister`（L10）。
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowRuntimeModule.cpp
+
+职责：legacy-compatibility；SHA-256：`fdf26f7745d6424b270fc29e29bb20aa23a4f2f608a99645d5944d0dd5b8d1d0`。
+
+符号：`FToonHairShadowRuntimeModule::StartupModule`（L9）、`FToonHairShadowRuntimeModule::ShutdownModule`（L13）、`IMPLEMENT_MODULE`（L19）。
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowSubsystem.cpp
+
+职责：legacy-compatibility；SHA-256：`507c29c76111b0a12eedd2e2e2e14db05c8d64d3a46a3d108a8ce1bf38456d32`。
+
+符号：`UToonHairShadowSubsystem::DoesSupportWorldType`（L9）、`UToonHairShadowSubsystem::Initialize`（L14）、`UToonHairShadowSubsystem::Deinitialize`（L27）。
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowViewExtension.cpp
+
+职责：legacy-compatibility；SHA-256：`7eff505049aee2bc15b422e8896ec5caa6e3ed9b8099e2ee4a225cdb6353e482`。
+
+符号：`FToonHairShadowViewExtension::FToonHairShadowViewExtension`（L47）、`FToonHairShadowViewExtension::SetupView`（L52）、`FToonHairShadowViewExtension::BeginRenderViewFamily`（L56）、`PublishToonHairShadowData`（L112）、`FToonHairShadowViewExtension::ShouldPopulateView`（L115）。
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowPairComponent.h
+
+职责：legacy-compatibility；SHA-256：`dfa3f1f0fb405dd53a52986d5c72d298d59cc71956a4aaf51e21afd90989785d`。
+
+符号：`UToonHairShadowPairComponent`（L18）、`UPROPERTY`（L21）。
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowRuntimeModule.h
+
+职责：legacy-compatibility；SHA-256：`2a9b4d8863151987c81431be8f1f4edba712e5079348ad1b943412be9d357f47`。
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowSubsystem.h
+
+职责：legacy-compatibility；SHA-256：`7f5fe4ba925c5a4d6b906baf0640ebc0fb55061bfc019aa469013e160648669e`。
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowViewExtension.h
+
+职责：legacy-compatibility；SHA-256：`11ad6d73a3b79b2eb13f40e43477cfe725c0fe91cfef854d45b0d975be872e71`。
+
+符号：`FToonHairShadowViewExtension`（L15）。
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/ToonHairShadowRuntime.Build.cs
+
+职责：legacy-compatibility；SHA-256：`1eb752d14b740b61c3b1040f1ba14b44bc66f0acc7b24db64fee278fadbd7a5f`。
+
+符号：`ToonHairShadowRuntime`（L5）、`base`（L5）。
+
+## Engine/Plugins/ToonHairShadow/ToonHairShadow.uplugin
+
+职责：legacy-compatibility；SHA-256：`ff75e87abadf7e31483e49db93d40ea7219cd90c29d229a3919788d7db6fdfac`。
+
+## Engine/Shaders/Private/Common.ush
+
+职责：engine-pipeline-and-context；SHA-256：`d6d43d5200e269bc38136cf644054e5c0ae372a61dce21d3a97ef6e9450ec8e5`。
+
+符号：`EncodeLightAttenuation`（L1195）、`DecodeLightAttenuation`（L1209）、`Texture2DSampleLevel`（L1323）。
+
+## Engine/Shaders/Private/DeferredLightPixelShaders.usf
+
+职责：engine-pipeline-and-context；SHA-256：`dc039ae55c32e649aae142ed3eb2a45092405a3673b0fd88e4cbeaaa71030d70`。
+
+## Engine/Shaders/Private/DeferredLightingCommon.ush
+
+职责：engine-pipeline-and-context；SHA-256：`2155f50de6b82153f1398e285077a447d4d00509ee6635b089ec2a36877d25b0`。
+
+## Engine/Shaders/Private/ShadowProjectionCommon.ush
+
+职责：engine-pipeline-and-context；SHA-256：`0f0bfd068ddced2f233dbfb02c21e672cd92bf44ed1e13c8b1a57d6718410d35`。
+
+## Engine/Shaders/Private/ShadowProjectionPixelShader.usf
+
+职责：engine-pipeline-and-context；SHA-256：`5b1a1c0247daa64425e4c526bcd5742c5b8fd70ea6310f785892ee27967aea56`。
+
+符号：`EncodeLightAttenuation`（L461）、`half2`（L467）、`half4`（L468）。
+
+## Engine/Shaders/Private/Substrate/Substrate.ush
+
+职责：engine-pipeline-and-context；SHA-256：`807644a8c535bc126e49eeba9cbccda16cdf608c71fbb932d8239795c88d4298`。
+
+## Engine/Shaders/Private/Substrate/SubstrateDeferredLighting.ush
+
+职责：engine-pipeline-and-context；SHA-256：`5e7f1c09450fe7313493b772bfe33ad1dbd57f525497b0bbe72ab1da475fb780`。
+
+## Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush
+
+职责：engine-pipeline-and-context；SHA-256：`927fb4991c7c249835f09cc1336c7d53b0421dbb0d867672238ce4cb877469a4`。
+
+符号：`SubstrateToonHairCardEvaluateDirect`（L1306）、`HAIR_SHADOWINTENSITY`（L1306）。
+
+## Engine/Shaders/Private/Substrate/SubstrateExport.ush
+
+职责：engine-pipeline-and-context；SHA-256：`0c3e3354d6326cb5be29c6f30daf904b82d3c9dfaecbcb225a93cc0ac83866d1`。
+
+## Engine/Shaders/Private/Substrate/SubstrateForwardLighting.ush
+
+职责：engine-pipeline-and-context；SHA-256：`948fcdcefe9544354ca0f58d6a3cb971810317994e48f2dcc5d57749c95be7c8`。
+
+## Engine/Shaders/Private/Substrate/SubstrateLightingCommon.ush
+
+职责：engine-pipeline-and-context；SHA-256：`95c511fe74a38c4a5f11ab3744fdbf13c5c7ce7bb60f1fcc230202ae69222fae`。
+
+## Engine/Shaders/Private/Substrate/SubstrateMobileForwardLighting.ush
+
+职责：engine-pipeline-and-context；SHA-256：`7f424c3561bddf633d58dc8ba52fa3294e1d44d91bc087e8eb9641593b193859`。
+
+## Engine/Shaders/Private/Substrate/SubstrateToonHairBSDF.ush
+
+职责：engine-pipeline-and-context；SHA-256：`705b2abe32e9a48365c6a6900305583113db78c9fefe6b27e344fa3be4954001`。
+
+## Engine/Shaders/Private/Substrate/SubstrateToonHairCardBSDF.ush
+
+职责：engine-pipeline-and-context；SHA-256：`108e1c168cc17f56f382f5a81f2325ff07125791828a3e242220d235990052fd`。
+
+符号：`SubstrateToonHairCardEvaluateDirect`（L15）。
+
+## Engine/Shaders/Private/Substrate/SubstrateToonSkinBSDF.ush
+
+职责：engine-pipeline-and-context；SHA-256：`e9012a932fc7f2a96e16fb1e2d87052aa6d4d612887200e0100adc54c23749a7`。
+
+符号：`SubstrateToonSkinEvaluateDirectLightingFactor`（L64）。
+
+## Engine/Shaders/Private/Toon/ToonCharacterMask.usf
+
+职责：engine-pipeline-and-context；SHA-256：`fc3dce860b7142064c2d7198cb63d007d0a470fefc2dfa59086ad640962f0976`。
+
+## Engine/Shaders/Private/ToonCameraLightCommon.ush
+
+职责：engine-pipeline-and-context；SHA-256：`0c73d9376d265d80d7462955edcc2c35d38217db5769ae3b09279c03b85ee72a`。
+
+符号：`Load`（L15）、`int3`（L15）、`DecodeLightAttenuation`（L36）、`float4`（L36）。
+
+## Engine/Shaders/Private/ToonHairShadowComposite.usf
+
+职责：engine-pipeline-and-context；SHA-256：`ab7c943473beef838661ad4b54f8549050ca233ed086e4f49925143285ed8a34`。
+
+符号：`HasVisibleRole`（L13）、`HairCoverage`（L31）、`int2`（L37）、`EncodeLightAttenuation`（L62）、`float4`（L62）。
+
+## Engine/Source/Editor/MaterialEditor/Private/MaterialEditorInstanceDetailCustomization.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`5335224b738a8071253a75def411919fb4246c4897da90b9845a48bbf99ed360`。
+
+符号：`CREATE_BASE_OVERRIDE_ROW_BOOL`（L1263）、`IMPLEMENT_OVERRIDE_MEMBER_FUNCS_BOOL`（L1383）。
+
+## Engine/Source/Editor/MaterialEditor/Private/MaterialEditorInstanceDetailCustomization.h
+
+职责：engine-pipeline-and-context；SHA-256：`a3b787e771c14061c22cea790093cd1baa557b6dfd4b4b6244ad71c61dad66de`。
+
+符号：`DECLARE_OVERRIDE_MEMBER_FUNCS`（L129）。
+
+## Engine/Source/Editor/UnrealEd/Private/PreviewMaterial.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`852a7e69edf29ea0ae9555027924ece0f3baff99faaa3b7d3110ab459a4d565a`。
+
+符号：`ShouldExcludeSelfDynamicShadow`（L1187）。
+
+## Engine/Source/Runtime/Engine/Classes/Components/DirectionalLightComponent.h
+
+职责：engine-pipeline-and-context；SHA-256：`6e5c96087dad20d4c5423d047cddf5eb580280701f197efaefb0476267e6b926`。
+
+符号：`SetToonMainLight`（L326）。
+
+## Engine/Source/Runtime/Engine/Classes/Components/PrimitiveComponent.h
+
+职责：engine-pipeline-and-context；SHA-256：`35f41d218b0b4597e052f19f2c62b69321d0cc1a61ffea5a2eec3b17a57199d3`。
+
+符号：`SetToonCharacter`（L1999）、`GetToonHairShadowRole`（L2002）、`SetToonHairShadowRole`（L2005）。
+
+## Engine/Source/Runtime/Engine/Classes/GameFramework/WorldSettings.h
+
+职责：engine-pipeline-and-context；SHA-256：`9dfaf77749f8a50a1721da0607e4ae9c9b6e62df8d7657d5ddfb2590df0a45b2`。
+
+## Engine/Source/Runtime/Engine/Private/Components/DirectionalLightComponent.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`f1cfdd9cde2a8398007720fdfad47acf35a3a7ed76e05ce299a6206232baae9b`。
+
+符号：`IsToonMainLight`（L218）、`bToonMainLight`（L318）、`UDirectionalLightComponent::SetToonMainLight`（L1461）、`AreDynamicDataChangesAllowed`（L1463）。
+
+## Engine/Source/Runtime/Engine/Private/Components/PrimitiveComponent.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`ef5852588f7c7b7db7866f300b195cccfd540ff495d6d9cf7602e6805089de59`。
+
+符号：`GET_MEMBER_NAME_CHECKED`（L1554）、`UPrimitiveComponent::SetToonCharacter`（L2256）、`UPrimitiveComponent::SetToonHairShadowRole`（L2265）。
+
+## Engine/Source/Runtime/Engine/Private/LightSceneProxy.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`0ea93deecbe86da8af1a13daeaf632982c7a3b2fbfbeb6b6dba1de645c641fcf`。
+
+## Engine/Source/Runtime/Engine/Private/Materials/Material.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`39939fc6473ed955e0d458f867f2fbad1c73cc30e685dd36f7114ffa9cdb287d`。
+
+符号：`UMaterial::ShouldExcludeSelfDynamicShadow`（L7445）。
+
+## Engine/Source/Runtime/Engine/Private/Materials/MaterialInstance.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`b2c9d06afa6dfeae5e9c5eae37565e0274e99f6cb3ad32f801464197892d48d3`。
+
+符号：`UMaterialInstanceDynamic::ShouldExcludeSelfDynamicShadow`（L2076）、`ShouldExcludeSelfDynamicShadow`（L2078）、`GetPropertyOverrideHash`（L5306）、`TEXT`（L5306）、`Appendf`（L5365）、`UMaterialInstance::ShouldExcludeSelfDynamicShadow`（L5385）。
+
+## Engine/Source/Runtime/Engine/Private/Materials/MaterialInterface.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`d13afced6c0b78009684f392d883c199226832ebee483072ceafcd4eec061788`。
+
+符号：`UMaterialInterface::ShouldExcludeSelfDynamicShadow`（L1838）。
+
+## Engine/Source/Runtime/Engine/Private/Materials/MaterialShared.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`98951c19eca4c521ddbc75327f390fd722ac081b185475d57893621caae5dfc1`。
+
+符号：`FMaterialResource::ShouldExcludeSelfDynamicShadow`（L2128）、`ShouldExcludeSelfDynamicShadow`（L2130）、`SET_SHADER_DEFINE`（L2902）、`bOverride_bExcludeSelfDynamicShadow`（L5483）、`bExcludeSelfDynamicShadow`（L5501）、`COMPARE_BOOL`（L7043）。
+
+## Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxy.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`4966b8a3c37b576ceaa3d2315ab6cf125ade74fadbdd1baa7fe1c28bf97c92dd`。
+
+符号：`bHasSelfShadowExclusion`（L373）、`ToonHairShadowRole`（L442）、`GetUniqueID`（L573）、`IsOpaqueOrMaskedBlendMode`（L585）、`GetBlendMode`（L585）、`ShouldExcludeSelfDynamicShadow`（L585）。
+
+## Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxyDesc.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`465f21820c79d7303805d6ad0bd189712b13f26c56117adbf14c1da82324dd4e`。
+
+符号：`GetToonHairShadowRole`（L116）。
+
+## Engine/Source/Runtime/Engine/Private/SceneView.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`c42aa179ec082dfb4edfa4014f93aa2872f6de8ef21a1e30fa03d21a1fdc4a23`。
+
+## Engine/Source/Runtime/Engine/Private/ShaderCompiler/ShaderGenerationUtil.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`d94a7e77c6058bf8ed07c88a0dfdabd4a5e3b42854288d3e238da91f0091fb20`。
+
+## Engine/Source/Runtime/Engine/Private/ToonCameraLightViewData.cpp
+
+职责：optional-camera-fill-producer；SHA-256：`1e3188132c5c666693f1f8a17591ae5cd2c2e2e8363875cc63f0527b8dc4f455`。
+
+符号：`GetToonCameraLightProviders_RenderThread`（L17）、`TEXT`（L28）、`Publish`（L35）、`GetSnapshot`（L44）、`RegisterToonCameraLightViewDataProvider`（L54）、`ENQUEUE_RENDER_COMMAND`（L62）、`RemoveAll`（L66）、`AddDefaulted_GetRef`（L71）、`UnregisterToonCameraLightViewDataProvider`（L77）、`QueryToonCameraLightViewData`（L99）、`FToonCameraLightViewData`（L102）、`PublishToonCameraLightViewData`（L114）、`GetPublishedToonCameraLightViewData`（L120）。
+
+## Engine/Source/Runtime/Engine/Private/ToonHairShadowViewData.cpp
+
+职责：legacy-compatibility；SHA-256：`41f371f23f1df6bce67fc07368babe72b2a653ce94e249c2b52f4d66ef05b8f5`。
+
+符号：`GetToonHairShadowProviders_RenderThread`（L19）、`TEXT`（L30）、`Publish`（L37）、`GetSnapshot`（L46）、`RegisterToonHairShadowDataProvider`（L56）、`ENQUEUE_RENDER_COMMAND`（L64）、`RemoveAll`（L68）、`AddDefaulted_GetRef`（L73）、`UnregisterToonHairShadowDataProvider`（L79）、`QueryToonHairShadowData`（L101）、`FToonHairShadowViewData`（L104）、`PublishToonHairShadowData`（L116）、`GetPublishedToonHairShadowData`（L122）。
+
+## Engine/Source/Runtime/Engine/Public/LightSceneProxy.h
+
+职责：engine-pipeline-and-context；SHA-256：`0eadbbd269a068f811703a20e9f0daa6c7272745c89e2c9a1442e853d8e1d857`。
+
+## Engine/Source/Runtime/Engine/Public/MaterialShared.h
+
+职责：engine-pipeline-and-context；SHA-256：`b5eda03c0d55eea7a7d03c31b3edcde19d6b9f46fc0749538af41613b171ab81`。
+
+符号：`ShouldExcludeSelfDynamicShadow`（L2500）。
+
+## Engine/Source/Runtime/Engine/Public/Materials/Material.h
+
+职责：engine-pipeline-and-context；SHA-256：`f7e6563f319267a1bc7bd0282dc04a6d5650363150aab6b44f9b66c345268a95`。
+
+符号：`UPROPERTY`（L519）、`ShouldExcludeSelfDynamicShadow`（L1330）。
+
+## Engine/Source/Runtime/Engine/Public/Materials/MaterialInstance.h
+
+职责：engine-pipeline-and-context；SHA-256：`928964782d64ea092da2a3b85a35a45d1ae48ffde57d11a0fe4e7e29d55b1df3`。
+
+符号：`ShouldExcludeSelfDynamicShadow`（L973）。
+
+## Engine/Source/Runtime/Engine/Public/Materials/MaterialInstanceBasePropertyOverrides.h
+
+职责：engine-pipeline-and-context；SHA-256：`78ee684e9682533cb27efdb4bf78204a0097abb160cb9ba10da43d4ea504acb1`。
+
+符号：`UPROPERTY`（L113）。
+
+## Engine/Source/Runtime/Engine/Public/Materials/MaterialInstanceDynamic.h
+
+职责：engine-pipeline-and-context；SHA-256：`0d474b09012a3fdd122bcd1e23c74cfe078c25fe0b8763d075bac08161ea3b10`。
+
+符号：`ShouldExcludeSelfDynamicShadow`（L211）。
+
+## Engine/Source/Runtime/Engine/Public/Materials/MaterialInterface.h
+
+职责：engine-pipeline-and-context；SHA-256：`8310c9cfa82c6b9bf01e95b6432df65358f578cf8ca84ef97c0d2daab503451b`。
+
+符号：`ShouldExcludeSelfDynamicShadow`（L1249）。
+
+## Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxy.h
+
+职责：engine-pipeline-and-context；SHA-256：`fde2438d88e1a225c702fb3014b57691f6ac0f02beec58e75bf97f1d245d1233`。
+
+符号：`GetToonHairShadowRole`（L834）、`HasSelfShadowExclusion`（L835）、`GetSelfShadowOwnerId`（L836）。
+
+## Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxyDesc.h
+
+职责：engine-pipeline-and-context；SHA-256：`e16b13e3c2df7d1e2d4da7bddf5b342ed30ac7cabcf809a81ba5e0f64b64cf6c`。
+
+## Engine/Source/Runtime/Engine/Public/SceneTypes.h
+
+职责：engine-pipeline-and-context；SHA-256：`7a5dec675428b100030aa9eeed5d2a633ef4b896360f45322c3cfe7cdc41d8fd`。
+
+## Engine/Source/Runtime/Engine/Public/SceneView.h
+
+职责：engine-pipeline-and-context；SHA-256：`46ea2ac6daa629fd8b97538d65c91e08869f48d26a7fff18f23bafd57ae2eeca`。
+
+## Engine/Source/Runtime/Engine/Public/ToonCameraLightViewData.h
+
+职责：optional-camera-fill-producer；SHA-256：`54511de08b7ff4e383db75124da644533a44077bb8e41528aa8b9d3386685110`。
+
+符号：`bool`（L44）、`RegisterToonCameraLightViewDataProvider`（L50）、`UnregisterToonCameraLightViewDataProvider`（L53）、`QueryToonCameraLightViewData`（L56）、`PublishToonCameraLightViewData`（L59）、`GetPublishedToonCameraLightViewData`（L62）。
+
+## Engine/Source/Runtime/Engine/Public/ToonHairShadowViewData.h
+
+职责：legacy-compatibility；SHA-256：`116fc7412729d49a457e53cdf38ffc687a7924b47e083a86a83b39b70445e136`。
+
+符号：`void`（L38）、`RegisterToonHairShadowDataProvider`（L44）、`UnregisterToonHairShadowDataProvider`（L47）、`QueryToonHairShadowData`（L50）、`PublishToonHairShadowData`（L53）、`GetPublishedToonHairShadowData`（L56）。
+
+## Engine/Source/Runtime/RenderCore/Public/ShaderMaterial.h
+
+职责：engine-pipeline-and-context；SHA-256：`8b10114bdc89de3260425c64843b6b32318b77c8902b1301d48e534880a164ae`。
+
+## Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`f6ad0600cc8df2f8a236e047e59b64d57ec14eb1ef75a8ed3469766046d60c9d`。
+
+符号：`IsToonCameraLightEnabledForView`（L3197）、`RenderToonHairShadowMasks`（L3214）。
+
+## Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.h
+
+职责：engine-pipeline-and-context；SHA-256：`550e335a94bd506e9415f26eeb1fb0181e8af1947b5359167d9a0d8b64c810a1`。
+
+## Engine/Source/Runtime/Renderer/Private/DepthRendering.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`b581958e69a4c117f1dcaccd159f67fd36b3181747ef642ecbe99ba0972e1a58`。
+
+符号：`state`（L918）。
+
+## Engine/Source/Runtime/Renderer/Private/DepthRendering.h
+
+职责：engine-pipeline-and-context；SHA-256：`1ce06adee214e401a10dba60c0df1fe309d93600270359b9967e6fda6bf5aae6`。
+
+## Engine/Source/Runtime/Renderer/Private/LightRendering.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`38aaa74fc42cd6887952f75bb24bdc59c7268e1d2efbf8c739ff882caa8eec21`。
+
+符号：`SHADER_PERMUTATION_BOOL`（L937）、`SHADER_PARAMETER_RDG_UNIFORM_BUFFER`（L966）、`SHADER_PARAMETER_RDG_TEXTURE`（L967）、`ResolveToonCameraLightHosts`（L1442）、`ContainsByPredicate`（L1518）、`RenderToonCameraLightShadowProjections`（L1679）、`CreateToonCameraLightUniformBuffer`（L2853）、`GetBlackDummy`（L2855）。
+
+## Engine/Source/Runtime/Renderer/Private/PrimitiveSceneInfo.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`59b9bb6dcf1e4465cc0ade2fb89a207646c8db2270f5c442aa9eaec23435091a`。
+
+## Engine/Source/Runtime/Renderer/Private/SceneOcclusion.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`64efa6550e50c251bc8fdda0173067d1f22b69b52c65b17e3bc4b54ace04f5e5`。
+
+## Engine/Source/Runtime/Renderer/Private/ScenePrivate.h
+
+职责：engine-pipeline-and-context；SHA-256：`062b74a9d22cb0da528ce55d751b196971f1163778349b8f81d1af808c889010`。
+
+## Engine/Source/Runtime/Renderer/Private/SceneRenderBuilder.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`8e5733eba794220758fa576a56267a93de755d030179e295027828861e3058ac`。
+
+## Engine/Source/Runtime/Renderer/Private/SceneRendering.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`94fdebddf8e47d2f8239b3198e10cb6d85c97b60bcde5dae6c49780afdb940b7`。
+
+符号：`HasVirtualShadowMap`（L741）、`InitializeToonCameraLightViews`（L4471）。
+
+## Engine/Source/Runtime/Renderer/Private/SceneRendering.h
+
+职责：engine-pipeline-and-context；SHA-256：`947b0a92fcbcefb692168d354264f3674be224f611049a175bd5c602cd4e362a`。
+
+符号：`SHADER_PARAMETER`（L741）、`IsEmpty`（L2183）、`RenderToonCameraLightShadowDepthMaps`（L2754）、`RenderToonCameraLightShadowProjections`（L2755）、`CreateCharacterExternalShadows`（L2771）、`CreateToonCameraLightShadows`（L2772）。
+
+## Engine/Source/Runtime/Renderer/Private/ShadowDepthRendering.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`88e705f70d6c57997dade72dff9d897f54f77b5d88ebc9332dc7aeba4e92b466`。
+
+符号：`SupportsShadowStencilCulling`（L1276）、`Add`（L1546）、`RegisterExternalTexture`（L1648）、`DrawShadows`（L1740）、`FSceneRenderer::RenderToonCameraLightShadowDepthMaps`（L1894）、`RDG_EVENT_SCOPE`（L1896）、`check`（L1904）、`HasVirtualShadowMap`（L1904）、`RenderToonCameraLightShadowDepthMaps`（L1959）。
+
+## Engine/Source/Runtime/Renderer/Private/ShadowRendering.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`e0f6a7c6c6f7ed5bc73039358f483b895ac312dca53c6deb6c206957089c1472`。
+
+符号：`ClearToonCameraLightStencil`（L1073）、`GetRHI`（L1082）、`ClearCharacterExternalShadowStencil`（L1087）、`RDG_EVENT_NAME`（L1378）、`IsInstancedStereo`（L1488）、`UseShadowStencilCulling`（L1545）、`IsWholeSceneDirectionalShadow`（L1546）、`GetStereoPassInstanceFactor`（L1677）、`FProjectedShadowInfo::ComputeTransitionSize`（L2163）、`FSceneRenderer::RenderToonCameraLightShadowProjections`（L2299）、`RDG_EVENT_SCOPE`（L2322）、`Num`（L2324）、`check`（L2329）、`RenderProjection`（L2330）、`Add`（L2674）、`IsEmpty`（L2677）。
+
+## Engine/Source/Runtime/Renderer/Private/ShadowRendering.h
+
+职责：engine-pipeline-and-context；SHA-256：`0e7284042e3c428bc4b4aa03b66b18afee32256aaa321d6eee64a7c76aa5cb70`。
+
+符号：`SetupMeshDrawCommandsForProjectionStenciling`（L793）、`ComputeTransitionSize`（L841）、`GetLightSceneInfo`（L1279）、`GetDirection`（L1279）、`Bind`（L1352）、`TEXT`（L1352）、`SetShaderValue`（L1399）、`LAYOUT_FIELD`（L1422）。
+
+## Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`3b73482c4f768b9a2dd9c61ce197d8d7b4c2dd0ff3ed7ccb8bb30d8954957449`。
+
+符号：`CVarToonCameraLightPerCharacterShadowMaxGroups`（L205）、`CVarToonCameraLightPerCharacterShadowMaxTexels`（L211）、`CVarCharacterExternalShadowMaxGroups`（L217）、`TEXT`（L218）、`CVarCharacterExternalShadowMaxTexels`（L223）、`CVarCharacterExternalShadowDebug`（L229）、`bToonCameraLightShadow`（L942）、`bCharacterExternalShadow`（L943）、`UseCachedMeshDrawCommands`（L2029）、`FProjectedShadowInfo::SetupMeshDrawCommandsForProjectionStenciling`（L2826）、`ShouldExcludeSelfDynamicShadow`（L2836）、`IsOpaqueOrMaskedBlendMode`（L2836）、`GetBlendMode`（L2836）、`ShouldRenderView`（L2851）、`Add`（L2854）、`FSimpleMeshDrawCommandPass`（L2854）。
+
+## Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`c00b055d2d993c079074e0598a4906d8cd3f32857fa8dfc52cc1470ffbf2d9d9`。
+
+符号：`IMPLEMENT_GLOBAL_SHADER_PARAMETER_STRUCT`（L11）、`CVarToonCameraLight`（L13）、`CVarToonCameraLightPerCharacterShadow`（L17）、`InitializeToonCameraLightViews`（L32）、`FToonCameraLightViewData`（L37）、`GetValueOnRenderThread`（L40）、`Substrate::IsSubstrateEnabled`（L40）、`QueryToonCameraLightViewData`（L54）、`GetPublishedToonCameraLightViewData`（L54）、`FindToonMainDirectionalLight`（L72）、`ResolveToonCameraLightHosts`（L91）、`IsToonCameraLightEnabledForView`（L124）、`ShouldRenderToonCameraLightShadows`（L129）、`BuildToonCameraLightCharacterVisibility`（L136）、`Reset`（L143）、`Add`（L159）。
+
+## Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.h
+
+职责：engine-pipeline-and-context；SHA-256：`07398f8465b0cd0c3784205e630251e7599dfb1ef1651e393f528c111cc26dcb`。
+
+符号：`BEGIN_GLOBAL_SHADER_PARAMETER_STRUCT`（L14）、`SHADER_PARAMETER`（L15）、`InitializeToonCameraLightViews`（L25）、`FindToonMainDirectionalLight`（L26）、`ResolveToonCameraLightHosts`（L27）、`IsToonCameraLightEnabledForView`（L28）、`ShouldRenderToonCameraLightShadows`（L29）、`BuildToonCameraLightCharacterVisibility`（L31）、`CreateToonCameraLightUniformBuffer`（L32）。
+
+## Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`e815a30d8e520db94872e7e2d56662af1310bf57498b7b13aaf44252cd448edc`。
+
+符号：`IsToonCameraLightEnabledForView`（L194）、`BuildToonCameraLightCharacterVisibility`（L204）、`ContainsByPredicate`（L336）、`CreateTexture`（L346）、`TEXT`（L346）。
+
+## Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.h
+
+职责：engine-pipeline-and-context；SHA-256：`cd5cc27eb3ad9e129d12ed73c9bbd0432de934e33c25ee86a44bfec0f8cf1e71`。
+
+## Engine/Source/Runtime/Renderer/Private/ToonHairShadowRendering.cpp
+
+职责：engine-pipeline-and-context；SHA-256：`06140274b53efc3fab9bd64732aaf054674292612096f012694c8fd20b1a2da5`。
+
+符号：`CVarToonHairShadowEnable`（L22）、`CVarToonHairShadowStrength`（L27）、`CVarToonHairShadowOffsetScale`（L31）、`CVarToonHairShadowMinOffsetPixels`（L35）、`CVarToonHairShadowMaxOffsetPixels`（L39）、`CVarToonHairShadowSoftness`（L43）、`CVarToonHairShadowDebug`（L47）、`SupportsToonHairShadowView`（L51）、`ResolveToonHairShadowPairs`（L61）、`GetValueOnRenderThread`（L64）、`IsEmpty`（L64）、`FindToonMainDirectionalLight`（L77）、`GetToonHairShadowRole`（L101）、`CastsDynamicShadow`（L103）、`CastsSelfShadowOnly`（L103）、`HasSelfShadowExclusion`（L104）。
+
+## Engine/Source/Runtime/Renderer/Private/ToonHairShadowRendering.h
+
+职责：engine-pipeline-and-context；SHA-256：`ccb365b17dcf30fbbd298e9fd1efb55d7199143a1cb76319201fef5da58490eb`。
+
+符号：`ResolveToonHairShadowPairs`（L38）、`RenderToonHairShadowMasks`（L40）、`CompositeToonHairShadowMasks`（L46）。
+
+## Engine/Source/Runtime/Renderer/Private/LightGridInjection.cpp
+
+职责：dependency-context；SHA-256：`1ba0a05ab9f1215b17e951b82bf17a8139c815e682cba862b4f492f8f005364d`。
+
+## Engine/Source/Runtime/Renderer/Private/HairStrands/HairStrandsTransmittance.cpp
+
+职责：dependency-context；SHA-256：`84e309b5ba66f4eedef0df297440eb17179933190ecc17389dd8d105d57b7793`。
+
+## Engine/Shaders/Private/LightGridCommon.ush
+
+职责：dependency-context；SHA-256：`cce90529864b1003f77517c05f58e9dcfcd34ed244e4e1783f5608d2b466a3b1`。
+
+## Engine/Shaders/Private/LightData.ush
+
+职责：dependency-context；SHA-256：`63c46d7bab3c389325e2e8056626a90f334de29f96fbf100310080edf4b35873`。
+

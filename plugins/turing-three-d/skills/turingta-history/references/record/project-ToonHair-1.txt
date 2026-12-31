@@ -1,0 +1,678 @@
+
+===== docs/rendering/ToonHair/README.md =====
+# ToonHair 方案 A：源码与迁移证据
+
+算法、材质接口、开发过程与迁移标准单一维护在 [Hair-based Substrate ToonHairCard 专题](../../../../skills/toon-development/references/toonhair-substrate/README.md)。本目录负责可核对的有限源码快照与证据，不定义第二套算法。
+
+- [源码地图](source-map.md)：原始工作树行号、符号、每文件 SHA、删除项。
+- [证据说明](evidence/README.md)：源码 ZIP、历史补丁、三套工作树 diff、新清理日志与引用历史运行资料。
+- `evidence/manifest.json`：实际版本、HEAD/index/worktree 身份、所有资料哈希与验证结果。
+- [2026-11-18 环境响应提交增量](evidence/2026-11-18-env-response/README.md)：`1486bb47e85b`补丁、单文件源码、前后图及运行报告，叠加于旧快照，不改写旧清单。
+
+本包不是完整 UE fork，也不自动应用补丁或生产资产。有限源码资料供有对应 UE 源码使用条件的内部项目迁移；公开发行应排除或单独审查源码证据。旧 ToonHairShadow 插件已在最终 worktree 删除，ToonCameraLight 与原生 ToonCharacter / HairShadow 保留。
+
+
+===== docs/rendering/ToonHair/source-map.md =====
+# ToonHair 方案 A 源码地图
+
+生成于最终工作树；行号以符号重新定位。deleted 条目仅保留历史 HEAD/index，不属于最终实现。每文件完整指纹见 evidence/manifest.json。
+
+## Engine: Engine/Build/Build.version
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Private/ToonCameraLightEditorModule.cpp
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Private/ToonCameraLightWorldSettingsDetails.cpp
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Public/ToonCameraLightEditorModule.h
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Public/ToonCameraLightWorldSettingsDetails.h
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/ToonCameraLightEditor.Build.cs
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightRuntimeModule.cpp
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightSubsystem.cpp
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightUserData.cpp
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightViewExtension.cpp
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightRuntimeModule.h
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightSubsystem.h
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightUserData.h
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightViewExtension.h
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/ToonCameraLightRuntime.Build.cs
+
+状态：current worktree。
+
+## Engine: Engine/Plugins/ToonCameraLight/ToonCameraLight.uplugin
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/AmbientCubemapComposite.usf
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 467 | `Shading = HairShading( GBuffer, L, V, N, 1, HairTransmittance, 0, 0, Random );` |
+| 592 | `SpecularContribution *= PI * HairShading( GBuffer, FakeNormal, V, N, 1, HairTransmittance, 0, 0.2, Random);` |
+
+## Engine: Engine/Shaders/Private/BasePassPixelShader.usf
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 2091 | `uint ToonPayload = 0u;` |
+| 2107 | `ToonPayload = ToonPackPayload(ToonLumenNormal, ToonLumenWeight, ToonLumenRegionWeight);` |
+| 2117 | `SubstratePixelHeader, SubstrateData, MaterialParameters.CameraVector, WorldBentNormal0, ToonPayload, bSubstrateSubsurfaceEnable, EmissiveLuminance,` |
+
+## Engine: Engine/Shaders/Private/DeferredLightPixelShaders.usf
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/DiffuseIndirectComposite.usf
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/HairBsdf.ush
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 277 | `float3 HairShadingWithComponents( FGBufferData GBuffer, float3 L, float3 V, half3 N, float Shadow, FHairTransmittanceData HairTransmittance, float InBacklit, float Area, uint2 Random, out float3 OutTRT, out float3 OutSca` |
+| 417 | `float3 HairShading( FGBufferData GBuffer, float3 L, float3 V, half3 N, float Shadow, FHairTransmittanceData HairTransmittance, float InBacklit, float Area, uint2 Random, float ScatterShadow = 1.0f, float BacklitTRT = 1.0` |
+| 421 | `return HairShadingWithComponents(GBuffer, L, V, N, Shadow, HairTransmittance, InBacklit, Area, Random, TRT, Scatter, ScatterShadow, BacklitTRT, TTVisibility);` |
+
+## Engine: Engine/Shaders/Private/HairShadingCommon.ush
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/Lumen/LumenCardBasePass.ush
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/Lumen/LumenHardwareRayTracingCommon.ush
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/Lumen/LumenMaterial.ush
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 273 | `uint   ToonPayload;` |
+| 383 | `uint ToonPayload = 0u)` |
+| 411 | `if (DecodeToonPayload(ToonPayload, PayloadNormal, PayloadWeight, PayloadRegionWeight))` |
+| 533 | `uint SelectedToonPayload			= 0u;` |
+| 574 | `SelectedToonPayload		= TOON_PAYLOAD(BSDF);` |
+| 589 | `SelectedToonPayload);` |
+| 650 | `Out.ToonPayload = bIsValid ? TOON_PAYLOAD(BSDF) : 0u;` |
+| 665 | `Out.ToonPayload);` |
+
+## Engine: Engine/Shaders/Private/Lumen/ToonLumenCommon.ush
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 49 | `bool DecodeToonPayload(uint PackedData, out float3 OutWorldNormal, out float OutWeight, out float OutRegionWeight)` |
+| 52 | `ToonUnpackPayload(PackedData, OutWorldNormal, OutWeight, OutRegionWeight);` |
+| 106 | `// Lumen forwarder to SubstrateGetToonKind: Hair/Skin keep Slab storage and are classified` |
+| 110 | `return SubstrateGetToonKind(BSDF);` |
+| 120 | `float GetLumenToonRegionWeight(uint ToonKind, uint2 ScenePixelCoord, uint ToonPayload = 0u)` |
+| 130 | `if (DecodeToonPayload(ToonPayload, PayloadNormal, PayloadWeight, PayloadRegionWeight))` |
+
+## Engine: Engine/Shaders/Private/Lumen/ToonLumenComposite.ush
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/Lumen/ToonLumenLowFrequency.usf
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/PathTracing/Material/PathTracingHair.ush
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/PathTracing/Material/PathTracingMaterialSampling.ush
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 21 | `#include "PathTracingToonHairCard.ush"` |
+| 409 | `return ToonHairCard_SampleMaterial(V_World, Payload, RandSample);` |
+| 450 | `return ToonHairCard_EvalMaterial(V_World, L_World, Payload, DiffuseSpecularScale);` |
+
+## Engine: Engine/Shaders/Private/PathTracing/Material/PathTracingToonHairCard.ush
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 7 | `FMaterialSample ToonHairCard_SampleMaterial(` |
+| 15 | `FMaterialEval ToonHairCard_EvalMaterial(` |
+
+## Engine: Engine/Shaders/Private/RayTracing/RayTracingMaterialHitShaders.usf
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 338 | `0u, /*ToonPayload*/` |
+
+## Engine: Engine/Shaders/Private/ReflectionEnvironmentPixelShader.usf
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 518 | `if (DecodeToonPayload(TOON_PAYLOAD(BSDF), PayloadNormal, PayloadWeight, PayloadRegionWeight))` |
+| 523 | `Settings.ToonAuthoredKind = SubstrateGetToonKind(BSDF);` |
+
+## Engine: Engine/Shaders/Private/ShadingModels.ush
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 113 | `const float3 BsdfValue = HairShading(GBuffer, AreaLight.DiffuseL, V, N, Shadow.TransmissionShadow, Shadow.HairTransmittance, HAIR_BSDF_BACKLIT, 0, uint2(0, 0));` |
+
+## Engine: Engine/Shaders/Private/ShadowProjectionPixelShader.usf
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/Substrate/Substrate.ush
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 296 | `uint   ToonPayload;` |
+| 385 | `//   (Hair)   HEADER        32 \| State \| A0 \| ToonHairCard \| Free` |
+| 525 | `// graph: the GetSubstrateToonHair/SkinBSDF constructors set them, SubstrateExport writes them into the` |
+| 526 | `// GBuffer and SubstrateGetToonKind classifies from them. Parameter blending (Weight / Horizontal / Add /` |
+| 688 | `#define TOON_PAYLOAD(X)			X.ToonPayload` |
+| 2019 | `FSubstrateData GetSubstrateToonHairCardBSDF(float3 BaseColor, float Scatter, float Specular, float Roughness, float Backlit, float3 Emissive, float3 WorldNormal, float ShadowIntensity, bool bComplexTransmittance, uint Sh` |
+| 2031 | `uint SubstratePackToonHairCardControls(FSubstrateBSDF BSDF)` |
+| 2155 | `FSubstrateData GetSubstrateToonHairBSDF(` |
+| 4655 | `uint ToonPackPayload(in float3 WorldNormal, in float Weight, in float RegionWeight)` |
+| 4665 | `void ToonUnpackPayload(in uint PackedData, out float3 WorldNormal, out float Weight, out float RegionWeight)` |
+| 5551 | `// 8 bytes for Hair, 20 bytes for ToonHairCard` |
+
+## Engine: Engine/Shaders/Private/Substrate/SubstrateDeferredLighting.ush
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 44 | `#include "SubstrateToonHairCardBSDF.ush"` |
+| 1306 | `Sample.SpecularPathValue = SubstrateToonHairCardEvaluateDirect(GBuffer, BSDFContext.L, BSDFContext.V, BSDFContext.N, ToonWorldNormal, HAIR_SHADOWINTENSITY(BSDFContext.BSDF), ShadowTerms.TransmissionShadow, HairTransmitta` |
+| 1307 | `Sample.SpecularPDF = SubstrateToonHairCardEvaluatePDF();` |
+| 1311 | `Sample.SpecularPathValue = HairShading(GBuffer, BSDFContext.L, BSDFContext.V, BSDFContext.N, ShadowTerms.TransmissionShadow, HairTransmittance, BacklitEnabled, Area, Random);` |
+| 1674 | `float4 ImportanceSample = BSDF_GETISTOONHAIRCARD(BSDFContext.BSDF) ? SubstrateToonHairCardImportanceSample(E) : CosineSampleHemisphere(E);` |
+| 1857 | `uint SubstrateGetToonKind(in FSubstrateBSDF BSDF)` |
+| 2185 | `// SubstrateGetToonKind only classifies Hair/Skin from the closure bits: Eye is GBuffer-only.` |
+| 2188 | `: SubstrateGetToonKind(BSDFContext.BSDF);` |
+| 2300 | `SubstrateEnvLightResult.DiffuseWeight = SubstrateToonHairCardEvaluateEnv(GBuffer, V, N, ToonWorldNormal, L, HAIR_AMBIENTOCCLUSION(BSDFContext.BSDF));` |
+| 2388 | `BSDFContext, SubstrateGetToonKind(BSDFContext.BSDF), ToonProfileId, Settings);` |
+
+## Engine: Engine/Shaders/Private/Substrate/SubstrateExport.ush
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 112 | `uint ToonPayload,` |
+| 895 | `SUBSTRATE_STORE_UINT1(ToonPayload);` |
+| 910 | `SUBSTRATE_STORE_UINT1(SubstratePackToonHairCardControls(BSDF));` |
+| 913 | `SUBSTRATE_STORE_UINT1(ToonPayload);` |
+| 916 | `// 8 bytes for Hair, 20 bytes for ToonHairCard` |
+| 952 | `SUBSTRATE_STORE_UINT1(ToonPayload);` |
+| 1068 | `SUBSTRATE_STORE_UINT1(SubstratePackToonHairCardControls(BSDF));` |
+| 1075 | `// 8 bytes for Hair, 20 bytes for ToonHairCard` |
+
+## Engine: Engine/Shaders/Private/Substrate/SubstrateForwardLighting.ush
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/Substrate/SubstrateLightingCommon.ush
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/Substrate/SubstrateMaterialSampling.usf
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/Substrate/SubstrateMobileForwardLighting.ush
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/Substrate/SubstrateRead.ush
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/Substrate/SubstrateToonHairBSDF.ush
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/Substrate/SubstrateToonHairCardBSDF.ush
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 5 | `void SubstrateToonHairCardDisableDynamicShadow(inout FShadowTerms ShadowTerms, float StaticVisibility)` |
+| 15 | `float3 SubstrateToonHairCardEvaluateDirect(FGBufferData GBuffer, float3 L, float3 V, float3 Tangent, float3 WorldNormal, float ShadowIntensity, float Shadow, FHairTransmittanceData Transmittance, float Backlit, float Are` |
+| 41 | `const float3 HairLighting = HairShadingWithComponents(GBuffer, L, V, Tangent, Shadow, Transmittance, ToonBacklit, Area, Random, TRT, Scatter, 1.0f, ToonBacklit, TTVisibility);` |
+| 46 | `float SubstrateToonHairCardEvaluatePDF()` |
+| 52 | `float4 SubstrateToonHairCardImportanceSample(float2 E)` |
+| 57 | `float3 SubstrateToonHairCardEvaluateEnv(FGBufferData GBuffer, float3 V, float3 Tangent, float3 WorldNormal, inout float3 OutL, float AmbientOcclusion = 1.0f)` |
+
+## Engine: Engine/Shaders/Private/Substrate/SubstrateTree.ush
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/ToonCameraLightCommon.ush
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/ToonHairShadowComposite.usf
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/ToonProfile.usf
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Private/ToonProfileCommon.ush
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Shared/SubstrateDefinitions.h
+
+状态：current worktree。
+
+## Engine: Engine/Shaders/Shared/ToonProfileDefinitions.h
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 31 | `// Canonical Toon kind values. The HLSL rules live in SubstrateGetToonKind; the numbers must stay` |
+
+## Engine: Engine/Source/Runtime/Engine/Classes/Components/DirectionalLightComponent.h
+
+状态：current worktree。
+
+## Engine: Engine/Source/Runtime/Engine/Classes/Components/PrimitiveComponent.h
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 618 | `EToonHairShadowRole ToonHairShadowRole;` |
+| 2002 | `EToonHairShadowRole GetToonHairShadowRole() const { return ToonHairShadowRole; }` |
+| 2005 | `ENGINE_API void SetToonHairShadowRole(EToonHairShadowRole NewRole);` |
+
+## Engine: Engine/Source/Runtime/Engine/Classes/Engine/ToonProfile.h
+
+状态：current worktree。
+
+## Engine: Engine/Source/Runtime/Engine/Private/Components/DirectionalLightComponent.cpp
+
+状态：current worktree。
+
+## Engine: Engine/Source/Runtime/Engine/Private/Components/PrimitiveComponent.cpp
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 351 | `ToonHairShadowRole = EToonHairShadowRole::None;` |
+| 1554 | `\|\| PropertyName == GET_MEMBER_NAME_CHECKED(UPrimitiveComponent, ToonHairShadowRole))` |
+| 2265 | `void UPrimitiveComponent::SetToonHairShadowRole(EToonHairShadowRole NewRole)` |
+| 2267 | `if (ToonHairShadowRole != NewRole)` |
+| 2269 | `ToonHairShadowRole = NewRole;` |
+
+## Engine: Engine/Source/Runtime/Engine/Private/LightSceneProxy.cpp
+
+状态：current worktree。
+
+## Engine: Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.cpp
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 13483 | `int32 FHLSLMaterialTranslator::SubstrateToonHairCardBSDF(int32 BaseColor, int32 Scatter, int32 Specular, int32 Roughness, int32 Backlit, int32 EmissiveColor, int32 Tangent, int32 WorldNormal, int32 ShadowIntensity, int32` |
+| 13488 | `MCT_Substrate, TEXT("Parameters.%s.PromoteParameterBlendedBSDFToOperator(GetSubstrateToonHairCardBSDF(%s, %s, %s, %s, %s, %s, %s, %s, false/*bComplexTransmittance*/, %s, %s, %s, %s, %s), %u, %u, %u, %u) /* Tangent:%s Wor` |
+| 13514 | `MCT_Substrate, TEXT("GetSubstrateToonHairCardBSDF(%s, %s, %s, %s, %s, %s, %s, %s, false/*bComplexTransmittance*/, %s, %s, %s, %s, %s)"),` |
+| 13664 | `MCT_Substrate, TEXT("Parameters.%s.PromoteParameterBlendedBSDFToOperator(GetSubstrateToonHairBSDF(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s), %u, %u, %u, %u) /* Normal:%s */"),` |
+| 13686 | `MCT_Substrate, TEXT("GetSubstrateToonHairBSDF(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) /* Normal:%s */"),` |
+
+## Engine: Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.h
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 1284 | `virtual int32 SubstrateToonHairCardBSDF(int32 BaseColor, int32 Scatter, int32 Specular, int32 Roughness, int32 Backlit, int32 EmissiveColor, int32 Tangent, int32 WorldNormal, int32 ShadowIntensity, int32 BacklitRange, in` |
+
+## Engine: Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionSubstrate.cpp
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 126 | `static int32 CompileWithDefaultNormalWS(class FMaterialCompiler* Compiler, FExpressionInput& Input, bool bConvertToRequestedSpace = true)` |
+| 149 | `static int32 CompileWithDefaultTangentWS(class FMaterialCompiler* Compiler, FExpressionInput& Input, bool bConvertToRequestedSpace = true)` |
+| 253 | `LEGACY_DIRECT_ATTRIBUTE_MAPPING(NormalCodeChunk, MP_Normal, CompileWithDefaultNormalWS(Compiler, Normal));` |
+| 264 | `LEGACY_DIRECT_ATTRIBUTE_MAPPING(TangentCodeChunkTmp, MP_Tangent, CompileWithDefaultTangentWS(Compiler, Tangent));` |
+| 278 | `ClearCoat_NormalCodeChunk = CompileWithDefaultNormalWS(Compiler, ClearCoatNormal);` |
+| 297 | `CustomTangent_TangentCodeChunk = CompileWithDefaultNormalWS(Compiler, CustomTangent, false /*bConvertToRequestedSpace*/);` |
+| 874 | `int32 NormalCodeChunk = CompileWithDefaultNormalWS(Compiler, Normal);` |
+| 875 | `int32 TangentCodeChunk = bHasAnisotropy ? CompileWithDefaultTangentWS(Compiler, Tangent) : INDEX_NONE;` |
+| 1348 | `int32 NormalCodeChunk = CompileWithDefaultNormalWS(Compiler, Normal);` |
+| 1364 | `BottomNormalCodeChunk = Compiler->ForceCast(CompileWithDefaultNormalWS(Compiler, BottomNormal), MCT_Float3, MFCF_ExactMatch \| MFCF_ReplicateValue);` |
+| 1570 | `BottomNormalCodeChunk = Compiler->ForceCast(CompileWithDefaultNormalWS(Compiler, BottomNormal), MCT_Float3, MFCF_ExactMatch \| MFCF_ReplicateValue);` |
+| 2314 | `const int32 NormalIdx = CompileWithDefaultNormalWS(Compiler, Normal);` |
+| 2393 | `int32 TangentCodeChunk = CompileWithDefaultTangentWS(Compiler, Tangent);` |
+| 2477 | `UMaterialExpressionSubstrateToonHairCardBSDF::UMaterialExpressionSubstrateToonHairCardBSDF(const FObjectInitializer& ObjectInitializer)` |
+| 2494 | `int32 UMaterialExpressionSubstrateToonHairCardBSDF::Compile(class FMaterialCompiler* Compiler, int32 OutputIndex)` |
+| 2497 | `int32 TangentCodeChunk = CompileWithDefaultTangentWS(Compiler, Tangent);` |
+| 2498 | `int32 WorldNormalCodeChunk = CompileWithDefaultNormalWS(Compiler, WorldNormal);` |
+| 2509 | `return Compiler->SubstrateToonHairCardBSDF(` |
+| 2527 | `void UMaterialExpressionSubstrateToonHairCardBSDF::GetCaption(TArray<FString>& OutCaptions) const` |
+| 2529 | `OutCaptions.Add(TEXT("Substrate ToonHairCard BSDF"));` |
+| 2532 | `void UMaterialExpressionSubstrateToonHairCardBSDF::GetExpressionToolTip(TArray<FString>& OutToolTip)` |
+| 2537 | `FName UMaterialExpressionSubstrateToonHairCardBSDF::GetInputName(int32 InputIndex) const` |
+| 2551 | `EMaterialValueType UMaterialExpressionSubstrateToonHairCardBSDF::GetInputValueType(int32 InputIndex)` |
+| 2561 | `void UMaterialExpressionSubstrateToonHairCardBSDF::GatherSubstrateMaterialInfo(FSubstrateMaterialInfo& SubstrateMaterialInfo, int32 OutputIndex)` |
+| 2570 | `FSubstrateOperator* UMaterialExpressionSubstrateToonHairCardBSDF::SubstrateGenerateMaterialTopologyTree(` |
+| 2596 | `int32 CorneaNormalCodeChunk = CompileWithDefaultTangentWS(Compiler, CorneaNormal);` |
+| 2617 | `CompileWithDefaultNormalWS(Compiler, IrisNormal),` |
+| 2618 | `CompileWithDefaultNormalWS(Compiler, IrisPlaneNormal),` |
+| 2719 | `int32 NormalCodeChunk = CompileWithDefaultNormalWS(Compiler, Normal);` |
+| 2848 | `int32 NormalCodeChunk = CompileWithDefaultNormalWS(Compiler, Normal);` |
+| 2878 | `CompileWithDefaultTangentWS(Compiler, Tangent),` |
+| 2973 | `return CompileWithDefaultNormalWS(Compiler, DetailNormal);` |
+| 3238 | `int32 NormalCodeChunk = CompileWithDefaultNormalWS(Compiler, Normal);` |
+| 4572 | `int32 NormalCodeChunk = CompileWithDefaultNormalWS(Compiler, Normal);` |
+| 4768 | `ClearCoat_NormalCodeChunk = CompileWithDefaultNormalWS(Compiler, ClearCoatNormal);` |
+| 4787 | `CustomTangent_TangentCodeChunk = MaterialAttributes.CompileWithDefault(Compiler, CustomEyeTangentGuid); // CompileWithDefaultNormalWS(Compiler, CustomTangent, false /*bConvertToRequestedSpace*/);` |
+| 4797 | `CustomTangent_TangentCodeChunk = CompileWithDefaultNormalWS(Compiler, CustomTangent, false /*bConvertToRequestedSpace*/);` |
+
+## Engine: Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 6067 | `static FValueRef CompileWithDefaultNormalWS(MIR::FEmitter& Em, UMaterial* Material, FExpressionInput& NormalInput, bool bConvertToRequestedSpace = true)` |
+| 6080 | `return CompileWithDefaultNormalWS(Em, Material, DetailNormal);` |
+| 6154 | `static FValueRef CompileWithDefaultTangentWS(MIR::FEmitter& Em, UMaterial* Material, FExpressionInput& TangentInput, bool bConvertToRequestedSpace = true)` |
+| 6262 | `FValueRef NormalArg = CompileWithDefaultNormalWS(Em, Material, Normal);` |
+| 6263 | `FValueRef TangentArg = CompileWithDefaultTangentWS(Em, Material, Tangent);` |
+| 6421 | `FValueRef NormalArg = CompileWithDefaultNormalWS(Em, Material, Normal);` |
+| 6422 | `FValueRef TangentArg = CompileWithDefaultTangentWS(Em, Material, Tangent);` |
+| 6443 | `FValueRef CustomTangentArg = CompileWithDefaultTangentWS(Em, Material, CustomTangent);` |
+| 6455 | `ClearCoatNormalArg = CompileWithDefaultNormalWS(Em, Material, ClearCoatNormal);` |
+| 6701 | `FValueRef NormalArg = CompileWithDefaultNormalWS(Em, Material, Normal);` |
+| 6847 | `FValueRef IrisNormalArg			= CompileWithDefaultNormalWS(Em, Material,		IrisNormal);` |
+| 6848 | `FValueRef IrisPlaneNormalArg	= CompileWithDefaultNormalWS(Em, Material,		IrisPlaneNormal);` |
+| 6852 | `FValueRef NormalArg = CompileWithDefaultNormalWS(Em, Material, CorneaNormal);` |
+| 6889 | `FValueRef TangentArg		= CompileWithDefaultTangentWS(Em, Material, Tangent);` |
+| 6910 | `void UMaterialExpressionSubstrateToonHairCardBSDF::Build(MIR::FEmitter& Em)` |
+| 6924 | `FValueRef TangentArg = CompileWithDefaultTangentWS(Em, Material, Tangent);` |
+| 6925 | `FValueRef WorldNormalArg = CompileWithDefaultNormalWS(Em, Material, WorldNormal);` |
+| 6938 | `TEXT("GetSubstrateToonHairCardBSDF($0, $1, $2, $3, $4, $5, $6, $7, false/*bComplexTransmittance*/, $8, $9, $10, $11, $12)")` |
+| 7024 | `FValueRef NormalArg = CompileWithDefaultNormalWS(Em, Material, Normal);` |
+| 7069 | `FValueRef NormalArg = CompileWithDefaultNormalWS(Em, Material, Normal);` |
+| 7090 | `FValueRef NormalArg = CompileWithDefaultNormalWS(Em, Material, Normal);` |
+| 7204 | `FValueRef NormalArg = CompileWithDefaultNormalWS(Em, Material, Normal);` |
+| 7236 | `TEXT("GetSubstrateToonHairBSDF($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"),` |
+| 8051 | `FValueRef NormalArg		= CompileWithDefaultNormalWS(Em, DummyMaterial, Normal, bConvertToRequestedSpace);` |
+
+## Engine: Engine/Source/Runtime/Engine/Private/Materials/SubstrateTranslatorCommon.cpp
+
+状态：current worktree。
+
+## Engine: Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxy.cpp
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 442 | `,	ToonHairShadowRole(InProxyDesc.ToonHairShadowRole)` |
+
+## Engine: Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxyDesc.cpp
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 116 | `ToonHairShadowRole = InComponent->GetToonHairShadowRole();` |
+
+## Engine: Engine/Source/Runtime/Engine/Private/Rendering/ToonProfile.cpp
+
+状态：current worktree。
+
+## Engine: Engine/Source/Runtime/Engine/Private/ToonCameraLightViewData.cpp
+
+状态：current worktree。
+
+## Engine: Engine/Source/Runtime/Engine/Private/ToonHairShadowViewData.cpp
+
+状态：deleted。
+
+## Engine: Engine/Source/Runtime/Engine/Public/LightSceneProxy.h
+
+状态：current worktree。
+
+## Engine: Engine/Source/Runtime/Engine/Public/MaterialCompiler.h
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 736 | `virtual int32 SubstrateToonHairCardBSDF(int32 BaseColor, int32 Scatter, int32 Specular, int32 Roughness, int32 Backlit, int32 EmissiveColor, int32 Tangent, int32 WorldNormal, int32 ShadowIntensity, int32 BacklitRange, in` |
+| 1548 | `virtual int32 SubstrateToonHairCardBSDF(int32 BaseColor, int32 Scatter, int32 Specular, int32 Roughness, int32 Backlit, int32 EmissiveColor, int32 Tangent, int32 WorldNormal, int32 ShadowIntensity, int32 BacklitRange, in` |
+| 1550 | `return Compiler->SubstrateToonHairCardBSDF(BaseColor, Scatter, Specular, Roughness, Backlit, EmissiveColor, Tangent, WorldNormal, ShadowIntensity, BacklitRange, AmbientOcclusion, AOStrength, AOFloor, SharedLocalBasisInde` |
+
+## Engine: Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 755 | `UCLASS(MinimalAPI, collapsecategories, hidecategories = Object, DisplayName = "Substrate ToonHairCard BSDF")` |
+| 756 | `class UMaterialExpressionSubstrateToonHairCardBSDF : public UMaterialExpressionSubstrateHairBSDF` |
+
+## Engine: Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxy.h
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 834 | `inline EToonHairShadowRole GetToonHairShadowRole() const { return ToonHairShadowRole; }` |
+| 1736 | `EToonHairShadowRole ToonHairShadowRole = EToonHairShadowRole::None;` |
+
+## Engine: Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxyDesc.h
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 29 | `EToonHairShadowRole ToonHairShadowRole = EToonHairShadowRole::None;` |
+
+## Engine: Engine/Source/Runtime/Engine/Public/Rendering/SubstrateMaterialShared.h
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 80 | `// classifiers. Eye is C++/GBuffer-only: SubstrateGetToonKind can never return it.` |
+
+## Engine: Engine/Source/Runtime/Engine/Public/SceneTypes.h
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 221 | `enum class EToonHairShadowRole : uint8` |
+
+## Engine: Engine/Source/Runtime/Engine/Public/ToonCameraLightViewData.h
+
+状态：current worktree。
+
+## Engine: Engine/Source/Runtime/Engine/Public/ToonHairShadowViewData.h
+
+状态：deleted。
+
+## Engine: Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 3214 | `RenderToonHairShadowMasks(GraphBuilder, *this, SceneTextures, InstanceCullingManager);` |
+
+## Engine: Engine/Source/Runtime/Renderer/Private/ScenePrivate.h
+
+状态：current worktree。
+
+## Engine: Engine/Source/Runtime/Renderer/Private/SceneRendering.cpp
+
+状态：current worktree。
+
+## Engine: Engine/Source/Runtime/Renderer/Private/SceneRendering.h
+
+状态：current worktree。
+
+## Engine: Engine/Source/Runtime/Renderer/Private/ShadowRendering.cpp
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 2163 | `float FProjectedShadowInfo::ComputeTransitionSize() const` |
+| 2689 | `CompositeToonHairShadowMasks(GraphBuilder, *this, SceneTextures, ScreenShadowMaskTexture, *LightSceneInfo, *Shadow);` |
+
+## Engine: Engine/Source/Runtime/Renderer/Private/ShadowRendering.h
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 841 | `float ComputeTransitionSize() const;` |
+| 1234 | `const float TransitionSize = ShadowInfo->ComputeTransitionSize();` |
+
+## Engine: Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 3580 | `ResolveToonHairShadowPairs(*this, ToonHairShadowPairContexts);` |
+
+## Engine: Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.cpp
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 72 | `const FLightSceneInfo* FindToonMainDirectionalLight(const FScene* Scene, const FViewInfo& View)` |
+| 104 | `View.ToonCameraLightSceneInfo = FindToonMainDirectionalLight(Scene, View);` |
+
+## Engine: Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.h
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 26 | `const FLightSceneInfo* FindToonMainDirectionalLight(const FScene* Scene, const FViewInfo& View);` |
+
+## Engine: Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.cpp
+
+状态：current worktree。
+
+## Engine: Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.h
+
+状态：current worktree。
+
+## Engine: Engine/Source/Runtime/Renderer/Private/ToonHairShadowRendering.cpp
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 61 | `void ResolveToonHairShadowPairs(FSceneRenderer& SceneRenderer, TArray<FToonHairShadowPairContext, SceneRenderingAllocator>& OutPairs)` |
+| 77 | `const FLightSceneInfo* MainLight = FindToonMainDirectionalLight(SceneRenderer.Scene, SceneRenderer.Views[0]);` |
+| 101 | `const EToonHairShadowRole Role = Proxy->GetToonHairShadowRole();` |
+| 102 | `if ((Role != EToonHairShadowRole::HairCaster && Role != EToonHairShadowRole::FaceReceiver)` |
+| 103 | `\|\| (Role == EToonHairShadowRole::HairCaster && (!Proxy->CastsDynamicShadow() \|\| Proxy->CastsSelfShadowOnly()))` |
+| 104 | `\|\| (Role == EToonHairShadowRole::FaceReceiver && !Proxy->HasSelfShadowExclusion())` |
+| 123 | `(Role == EToonHairShadowRole::HairCaster ? OutPairs[GroupIndex].HairPrimitives : OutPairs[GroupIndex].FacePrimitives).Add(Primitive);` |
+| 204 | `void RenderToonHairShadowMasks(` |
+| 343 | `void CompositeToonHairShadowMasks(` |
+
+## Engine: Engine/Source/Runtime/Renderer/Private/ToonHairShadowRendering.h
+
+状态：current worktree。
+
+| 行号 | 符号/调用 |
+|---:|---|
+| 38 | `void ResolveToonHairShadowPairs(FSceneRenderer& SceneRenderer, TArray<FToonHairShadowPairContext, SceneRenderingAllocator>& OutPairs);` |
+| 40 | `void RenderToonHairShadowMasks(` |
+| 46 | `void CompositeToonHairShadowMasks(` |
+
+## Game: Plugins/GameMaterials/Shaders/Materials/HairPBR.ush
+
+状态：current worktree。
+
+## Game: Plugins/GameMaterials/GameMaterials.uplugin
+
+状态：current worktree。
+
+

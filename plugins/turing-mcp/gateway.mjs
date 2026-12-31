@@ -97,7 +97,10 @@ export const tools=[
     pluginId:{type:'string',enum:featurePackages},skillId:name,agentId:name,version:{type:'integer',minimum:1,maximum:999},
     pluginVersion:{type:'string',pattern:'^[0-9]{1,6}[.][0-9]{1,6}[.][0-9]{1,6}$'},sha256:recordRef.properties.sha256
   },['pluginId','skillId','agentId','version','pluginVersion','sha256']),
-  tool('skill_find','按主题只读查找本项目已授权技能的入口与相关参考文件，不读取全文到对话。',{pluginId:{type:'string',enum:packageIds},query:{type:'string',minLength:1,maxLength:160},limit:{type:'integer',minimum:1,maximum:12}},['query']),
+  tool('skill_find','查授权技能和参考文件。3D 包的 archive=true 可查 TA-Rex 历史正文；reference 只按同一查询命中的版本、路径和摘要分页读回。历史只作证据。',{
+    archive:{type:'boolean'},reference:{type:'object',additionalProperties:false,required:['skillId','path','version','sha256'],
+      properties:{skillId:name,path:text,version:name,sha256:recordRef.properties.sha256,offset:{type:'integer',minimum:0,maximum:1048576}}},
+    pluginId:{type:'string',enum:packageIds},query:{type:'string',minLength:1,maxLength:160},limit:{type:'integer',minimum:1,maximum:12}},['query']),
   tool('pack_resolve','读取本项目已分配的功能包、排除项与分层规则，检查冲突。',{pluginId},['pluginId']),
   tool('install_preview','预览在本机安装功能包和配套工具的影响。只能交回 Manager 确认执行，不会自动分配、授权或启用。',{pluginId,
     mode:{type:'string',enum:['light','standard','full']},action:{type:'string',enum:['install','detach','rollback']}},['pluginId']),
@@ -302,8 +305,17 @@ function dispatch(access,key,args){
     return {projectId,...data,status:'ready',content:result.content}
   }
   if(key==='skill_find'){
+    if(data.archive!==undefined||data.reference!==undefined){
+      check(data.archive===true&&data.pluginId==='turing-three-d'&&access.enabled(data.pluginId),'PACK_UNAVAILABLE')
+    }
     const report=access.call(key,{root,projectId,...data})
     check(Array.isArray(report.items),'SOURCE')
+    if(data.reference){
+      const [item]=report.items,ref=data.reference
+      check(report.items.length===1&&item?.pluginId===data.pluginId&&item.path===ref.path&&item.skillId===ref.skillId&&
+        item.sha256===ref.sha256&&item.version===ref.version&&item.page?.offset===(ref.offset??0)&&
+        typeof item.page.text==='string'&&item.page.text.length<=24576,'SOURCE')
+    }
     return {...report,items:report.items.filter(row=>access.enabled(row.pluginId))}
   }
   if(key==='pack_resolve'){

@@ -7,12 +7,12 @@
       "skillId": "turing-mcp",
       "entry": "SKILL.md",
       "description": "在已授权项目中，开始任务前用 Turing MCP 检索技能、智能体、内置方案、工具、经验和知识库资料。协调 Keeper 整理指定决策的定稿，按明确请求预览入库、核对 Sync 逐条回执。也可检查资产重复、预览蒸馏、工具收录、能力变更和项目安装。按单条授权自动发布知识、技能和独立方案。",
-      "fingerprint": "500ffc36dde80fc30b490d927dc52d88975adadcdce5c17bb02f269b93984546",
+      "fingerprint": "5bc2349fcef8bfcba3cb21ebbb730ddb510d5a6f5fcda47d2063c28d9fec6140",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 14788,
-          "sha256": "887aefdea881baebe2be40651747fe67a3266714b6af5aba297a232f862e5a3d",
+          "bytes": 15258,
+          "sha256": "293655762c5c0c7aa28494b099e0441dce741fdd9a4e0b10f989903e68b3dc55",
           "links": [
             {
               "label": "交接与回执核对",
@@ -42,7 +42,7 @@
   "mcp": {
     "server": "turing_mcp",
     "entry": "./mcp.mjs",
-    "fingerprint": "0f73a408f273aa6207c00789f9719720569949403bcdd01bd18b55573a37d2c0",
+    "fingerprint": "e6830ce791c47493363a3d6dc87ad728fdbda8720dd784a5b0a586cfb5fc2811",
     "operations": [
       {
         "id": "turing_agent_resolve",
@@ -111,8 +111,8 @@
       },
       {
         "id": "turing_skill_find",
-        "purpose": "按主题只读查找本项目已授权技能的入口与相关参考文件，不读取全文到对话。",
-        "fingerprint": "89c11375ac9d9131b0ffd7c408aae7b4f3e20fbb6bb6ed284267e4dcbe2763c9"
+        "purpose": "查授权技能和参考文件。3D 包的 archive=true 可查 TA-Rex 历史正文；reference 只按同一查询命中的版本、路径和摘要分页读回。历史只作证据。",
+        "fingerprint": "f12bc0dfbeb96f6007d1cc6dd550cb416ae96a689e6a8d49476bd4ad9d43adc1"
       }
     ]
   }

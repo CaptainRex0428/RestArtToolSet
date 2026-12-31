@@ -1,0 +1,5 @@
+{
+  "schema": "ta-rex-sync-profile/1",
+  "workspace_roots": ["."],
+  "priority_threads": []
+}

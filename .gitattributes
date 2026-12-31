@@ -22,3 +22,6 @@ plugins/turing-three-d/solutions/rendering/Hair/HAIR-001/shadow.txt -whitespace
 plugins/turing-three-d/solutions/rendering/Skin/SKIN-001/ToonSkinShadow.ush -whitespace
 plugins/turing-three-d/solutions/rendering/Skin/SKIN-001/parameters.txt -whitespace
 plugins/turing-three-d/solutions/rendering/Skin/SKIN-001/reference.py -whitespace
+# Historical extracts use byte offsets into LF text.
+plugins/turing-three-d/skills/turingta-*/references/record/*.txt text eol=lf -whitespace
+plugins/turing-three-d/skills/turingta-recovery/references/legacy/*.txt text eol=lf -whitespace

@@ -1,0 +1,356 @@
+
+===== skills/ta-rex/references/experience/workspace-history-eye-tools.md =====
+# 工作区完整对话补审 A：手绘眼睛、材质编辑器与插件构建
+
+记录/复核：2026-10-29，TA-Rex。范围为2026-09-01至09-21的69个工作区聊天；3个后续核心Toon会话另见[核心方案A](core-plans-a.md)。本轮完整阅读可见用户/助手正文、核对重复继承内容和项目保存副本，并只读检查当前源码/Git。没有连接Editor、构建UE、保存资产或运行游戏。
+
+历史环境是UE5.8.1及关联`dev`，当前复核为UE5.8.3、`ue-5.8-dev`、HEAD `6a67ef6880d966f513b937709123d12a1349b829`及既有工作树改动。历史assistant汇报、CPU数学、独立DXC、UE编译、用户视觉验收分别保留，互不替代。路径中的`Saved/Codex/MaterialJobs/<job>`是原项目的历史证据位置；不承诺这些文件随知识包迁移。原始聊天、认证文件和完整dump不进入知识包。
+
+## 现态与历史的交界
+
+| 对象 | 历史结论 | 2026-10-29源码复核/边界 |
+|---|---|---|
+| EyeNPR入口 | 用户拒绝新增兼容overload，使用唯一入口 | 当前仍唯一入口；`M_Player_Eye_BSDF_Painting`是旧名，后改为`M_Player_Eye_BSDF`，资产实际内存状态本轮未读回 |
+| 外高光V2 | 非线性逐像素位移造成边缘剪切；改统一视轴后限制运动长度 | `EyeNPR.ush`保留RT `ResolveView()`与普通`ResolvedView`分支，以及`MaxHighlightTravel=1.5` |
+| 表面反光 | `EyeSurfaceReflection`已由用户要求移除；后用独立Mask的`EyeSurfaceHighlight` | 当前有`EyeSurfaceHighlight`，没有恢复已删除的旧reflect差分层 |
+| BaseColor/Specular | BaseColor亮部削弱到20%，输出Specular保持完整 | 当前末尾`lerp(BaseEyeColor,max(ReflectionColor,EyeColor),0.2)`；独立输出没有乘0.2 |
+| Specular暗面下限 | 9月21最初内部固定0.2 | 当前`ToonEyeEvaluateDirectSpecular`接收`SpecularNoLMin/SpecularScale`，由`ToonEyeSettings`提供；不能恢复硬编码旧规则 |
+| 动态阴影 | 9月21曾整体忽略动态表面阴影、保留预计算 | 后续D-029和ToonPayload/自阴影排除方案已演进，当前规则查领域文档，不能恢复早期无条件禁用 |
+| Iris Alpha深度 | 历史实现验收记录为近处Attr.a、远处1，Range=0回到Attr.a | **当前源码出现相反极性**：`IrisAlphaMask=lerp(1,AttrRefract.a,IrisDistanceFade)`，近处/Range=0为1，远处Attr.a。变更原因和后续用户决定未由本批确认；登记为需核对的语义漂移，不擅自修shader |
+| AircraftLab | 9月旧Git源码仅三模块，新SVN描述12模块造成RulesError | 当前`Source`已有13个新架构模块，描述也为新架构；早期恢复三模块/默认禁用只适合当时旧分支，不适用现在 |
+
+当前源码锚点：`dev/Plugins/GameMaterials/Shaders/Materials/EyeNPR.ush`的`EyeNPRFakeHighlight`、`EyeSurfaceHighlight`、`EyeNPR`；引擎`SubstrateToonEyeBSDF.ush::ToonEyeEvaluateDirectSpecular`与`SubstrateEvaluation.ush`的ToonEye分派。Git `84d817a7c5b2`（2026-09-21）为Specular通道，`c68a1712540f`（09-22）为ToonProfile逐资产参数，`f92c6040f6e5`（10-16）为ToonPayload；当前工作树仍需与这些提交区分。
+
+## EYE-HIST-001：先辨认材质着色器身份，再讨论“眼睛算法”
+
+来源：主Eye聊天`01a05bad-f23d-7c30-9290-ae84664c29f9`的9月1日分析，子会话`01a05bb0-2c2a-7be0-89b4-e4123fe5b63d`原L323、`01a05bb0-4803-7982-8b7e-74548847d45b`原L467。状态：历史只读资产/源码确认。
+
+`EyePBR.ush`是UV、假折射、虹膜和手绘亮部的组合工具，不是独立BSDF。七个Custom等表达式先合成颜色，再进入SimpleClearCoat的Diffuse；真实双层反射由Substrate产生。F0=0只关闭底层对应响应，不表示顶层ClearCoat也无反光；旧根属性`ExteriorSpecular`未进入Substrate F0，`DarkClearCoat`宏没有消费者、实际纯透传。
+
+调参无效先查活动FrontMaterial和真实连接，不能因为参数名出现于asset字符串，就断言它参与着色。假高光已写入Diffuse后还会接受一次真实灯光塑形；同时接Diffuse和Emissive会重复亮部。迁移时把“作者颜色层”和“真实逐灯/环境反射”分别建契约。
+
+## EYE-HIST-002：旧着色器的潜在坑不能当作本轮已修复
+
+历史审查列出：`DerivativeUVs(...).rb`丢失V导数、两个sampler交换、HSV的Hue2RGB缺少saturate、折射除零/零向量、量化pin仍暴露但实际硬编码10/0.6、Alpha丢弃、负值/HDR无约束。它们有具体源码依据，但本批没有授权全面修旧PBR。
+
+有效经验是先标注风险与当前调用影响，不能顺手重写旧算法。在新NPR需要的层中使用正确完整导数、独立纹理与数值保护；公共函数更改先核对其它材质消费者。旧参数未生效与参数被实例override属于不同问题。
+
+## EYE-HIST-003：双工程同名资产与EngineAssociation会使检查跑错引擎
+
+来源：`01a05bb0-6f67-7822-8e3b-82948d64f4fa`原L448。历史存在`dev`、`demo`两个NextGame；`.uproject` association当时指向`ue5launcher`的5.8.0，但活动Editor运行当前fork5.8.1。
+
+必须同时核对Editor可执行文件、命令行项目、引擎版本、插件mount和资产package。旧demo生成HLSL只有在source/asset hash一致时才可作历史旁证，不能证明当前dev编译。`/GameMaterials`是内容mount，`/GameShaders`由`GameMaterials.cpp`注册，是不同命名空间；不从相似磁盘名推断可用include。
+
+## EYE-HIST-004：UV迁移必须先固定数据度量和网格轴
+
+来源：主Eye9月1–3日，`01a05bdf-26ca-7b03-b9d3-0f7447bc3cfc`原L60，`01a0616a-f522-76d1-b2c9-0c66cd7f6434`原L400/L619。
+
+旧网格UV可延伸到±1.8125、中心0；新网格约0.0094–0.9906、中心0.5。旧`eyeUVs()`虽写`UV-0.5`却未调用，不能凭函数存在认为入口已经居中。新网格正面+Y、U≈+X、V≈-Z；旧`.zx`折射和`.yz`相机投影均有网格依赖。
+
+UV0变化影响虹膜、瞳孔、SDF、假折射、手绘高光、倒影、眼白/血丝、程序阴影和Mip，只有原生BSDF参数不直接随UV改变。仿射变化可在入口逆变换；非线性重展/分岛需要专用程序坐标或重新烘素材。贴图UV01和形状centered坐标分别命名，不能给贴图采样传入centered坐标。
+
+## EYE-HIST-005：同名distance不是同一种距离
+
+来源：`01a05bdf-26ca-7b03-b9d3-0f7447bc3cfc`原L405、`01a05bb0-6f67-7822-8e3b-82948d64f4fa`原L891。旧`distanceToEdge`实际上是中心0、边界1的归一化半径；新`eye_mask01.R`是边缘0、中心增大的内部距离，中心最大仅221/255。
+
+先定义`inside01=saturate((d-edge)/max(center-edge,epsilon))`，再`radius01=1-inside01`，最后进入原深度曲线。任意SDF不一定与旧椭圆径向等值线等价，不能声称一行OneMinus完全保真。线性数据若用sRGB Color/默认压缩，会重塑距离；数据贴图应与Masks采样契约匹配。共享纹理修改必须审查全部引用，不能为了一个NPR材质让旧PBR全局变样。
+
+## EYE-HIST-006：重复单位补偿让“显式转换”代数上失效
+
+来源：`01a06193-fa14-7432-90c6-174b210ee256`原L214、主Eye9月3日。`(UV*2-1+Offset*2)*0.5+0.5`严格等于`UV+Offset`，额外×2抵消了centered空间迁移。
+
+用户用SDFCenterValue≈6.753补偿异常，但该值在Divide分母，反而让inside仅≈0.128；这不是正确归一化。修复应先确定Offset的单位、删除重复×2、单独标定DepthScale，不覆盖用户实例调参。只用截图估计偏移方向会把度量错误误归因IOR或左右眼镜像。
+
+## EYE-HIST-007：折射排障顺序是方向、空间、交点、输出
+
+来源：`01a06193-d066-7640-8d67-f522da8dc069`原L601、`...fa14...`原L304。CameraVector是表面到相机，incident取负；UE使用向量左乘矩阵。纯旋转/均匀缩放下旧`mul(LocalToWorld,R)`可能碰巧相当于逆旋转，非均匀缩放时失败，不能据旧效果正常推断数学普适。
+
+在+Y向外、-Y眼内平面的约定下，`t=depth/(-Rlocal.y)`，位移用加号；分母不可取abs掩盖背向/串轴。先拒绝refract零向量和背向射线，再处理掠射上限。当前函数曾算出`refractUV01`却仍返回`eyeUV`调试值，用户也临时改过正负号；必须先查真正return，再解释画面。用户调试return不自动移除。
+
+## EYE-HIST-008：Custom的隐式Parameters和中文标点可扩散成全引擎报错
+
+来源：`01a05bb0-6f67-7822-8e3b-82948d64f4fa`原L716、`01a05bdf-40f9-7462-bec0-7d5789af3b17`原L223。Custom wrapper隐式首参是`FMaterialPixelParameters Parameters`；被调用USH形参可叫MaterialParameters，但调用侧没有同名变量。
+
+真实调用同时有错误标识符和U+FF0C全角逗号。解析器在`EyeDiffuse(`后失步，导致随后struct/函数被误当嵌套定义，在BasePass/Lumen/Nanite/RT/PT重复数百条错误。应按最新生成HLSL找首个语法错和Unicode码点，而非批量修改报错的引擎文件。Custom input类型由实际连接推导；列表有名称不代表scalar类型已声明。
+
+## EYE-HIST-009：共享helper只迁算法意图，不连旧坐标和未用方案一起迁
+
+来源：`01a06a53-4741-7091-9560-472e5a956ab6`原L149。用户将公共函数拆入`CustomCommonFunctions.ush`后，新开发应先重查现态，避免重复Rotate2D等已有helper。旧CameraUVOffset仍服务PBR，NPR单独用`CameraUVOffsetNPR`；正视新网格应输出0。
+
+`EyeHighLightShader`与`M_EyeHighLight`、旧`M_Eye1`的cubemap/RGB-A协议均可作参考，不能冒充当前依赖。只迁手绘效果所需mask、坐标、合成，不能将PBR程序HSV着色整体搬入手绘Diffuse。
+
+## EYE-HIST-010：外高光、虹膜折射、场景倒影、Mask反光需要独立坐标职责
+
+来源：9月4–8日研究与实现。外部角膜假高光用原始UV，不能随虹膜IOR/深度运动；虹膜内光使用折射后的属性图；RGB倒影独立ReflectionTex，Mask表面反光独立线性R形状。
+
+高光纹理已有手绘形状时不必再生成程序圆；旧灰度Reflection图不能提供独立RGB；TextureCube不是眼球UV贴图。新增参数的0值需有可观察中性行为，旋转/scale/offset单位和视角跟随顺序必须说明。不要将Tint、Opacity、Intensity的关闭语义混同。
+
+## EYE-HIST-011：RGB+A的Alpha合成是用户合同，不由物理偏好决定
+
+来源：`01a06baf-7dd0-7030-8dc8-6f6ecabbfa58`原L207提出alpha-over，`01a07fa3-ac35-7d92-afd7-8b3cf524457d`原L166及主Eye用户纠正后最终选max。
+
+用户明确选择`max(Reflection.rgb*Reflection.a,EyeColor)*EyeShadow`。这个方案只能提亮、逐通道可改变色相，不能用深色建筑压暗虹膜；这些是已知效果边界，不是理由擅改lerp。直通Alpha只乘一次，预乘素材不能再次乘；A是SDF时要先解码，不能直接当opacity。Opacity=0可关闭，但Brightness=0在alpha-over里可能是黑覆盖，必须为每种层写清语义。
+
+## EYE-HIST-012：纹理梯度应来自最终采样坐标且在clamp前计算
+
+来源：反射层研究与审查。旋转、缩放、相机跟随后从最终float2 UV计算完整DDX/DDY，不能沿用PBR只传U标量的旧方法；先算梯度，再clamp采样并乘bounds mask。Wrap能复制图案，Clamp能拉边色，bounds能硬裁，这三者不等于柔和淡出。
+
+素材透明边缘扩展RGB、四周留透明余量，降低Mip黑边和方形裁断。导数/纹理代码需分别验证BasePass、LumenCard、项目启用RT等消费者；独立DXC smoke用替身宏只证明局部语法，不能写成UE全材质编译。
+
+## EYE-HIST-013：强度放大不能救零支持域
+
+来源：`01a07ac8-6162-7c83-82ff-9d9589acb02c`原L65。初版内高光复用`RemapValue(1-R,G,1,0,1)`，但有效B区域83239像素的G全为1，径向支持域全灭；用户将强度设5仍无效果。
+
+诊断应拆出径向窗口、角向窗口、B guide、IrisMask、Albedo各乘数，统计真实纹理通道而非假定G为PupilSize。最后改直接R作为径向、1-R作虹膜边界门控；提升强度只会放大非零项，无法解决严格零交集。guide值saturate(B+0.5)还会制造0.5底值、压平上半段，不应保留为正式核心形状。
+
+## EYE-HIST-014：主高光与柔和辉光要独立，旧guide是否保留由用户决定
+
+来源：`01a07add-24bd-7d20-9f08-4412ca6d4f5a`原L45、`01a07ae0-f67e-7600-b943-63f38a475c72`原L77。主光由B guide×窗口，Glow由更宽高斯窗口且不乘B，两套强度独立，无新增纹理采样。
+
+不默认Glow×(1-Core)：细guide会反向印成暗槽。单点B不能严格扩散任意纹理轮廓，真正轮廓扩散需邻域或距离数据。用户要求保留旧`InnerSpecularGuide*AlbedoBrightness`，因此不能为了两层关闭测试删除它；关闭新层后仍有旧guide亮度是保留合同。IrisLightDistanceMid移动的是R度量窗口，不是移动贴图，边界裁切会改变面积。
+
+## EYE-HIST-015：极坐标接缝、微动和数值测试有明确覆盖边界
+
+来源：`01a07b15-2447-7c20-9015-f4bb1a7d9ab9`原L87。角度窗口需0/1环绕，正视时视角微动连续趋0；IrisLightViewRotation=.02 turn上限7.2°，负值反向，0关闭。不能先归一化二维投影造成正视附近跳变。
+
+9月7用户确认内高光/Glow完成，这证明当前目标验收，不证明全部平台/消费者/参数极值。CPU十万项断言也不能替代GPU。应保留用户验收日期和最近源码检查日期分别记录，不能因后续总体确认伪造当日编译。
+
+## EYE-HIST-016：虹膜阴影只塑形底色，眼球阴影按用户选定整体压暗
+
+来源：`01a07b20-a644-7b93-a9c5-cf64a7f7feed`原L52/L79、`01a07b49-7e4f-7a33-b794-1e911d756bb8`原L88/L141。偏心径向阴影只作用Albedo，保留已验收内光、Glow、旧guide和外光；整体EyeShadow后来由用户选择模拟旧PBR，对全部手绘层最终乘一次。
+
+Offset移动亮区中心，阴影增强方向相反；不把旧X/Y命名互换后的值直接迁移。Intensity=0、mask=0、multiplier=0必须在pow前返回中性，避免极端`Inf*0→NaN`。Slider范围不能代替HLSL退化保护。UV艺术眼睑遮罩不是真实动态眼睑投影，也不会自动遮住原生coat高光。
+
+## EYE-HIST-017：已删除的SurfaceReflection不能被后续“优化”悄悄复活
+
+来源：`01a07ff5-829c-7920-8534-8224326f9c26`、`01a0804e-3aae-7e11-ba48-996e73038f9f`原L162/L248。旧逐像素reflect差分新层曾接入48 Custom inputs，后由用户要求完全移除对应helper/9参数/调用；保留其它五helper、39输入、5次采样和用户当时将Surface调用改为RefractUVs的编辑。
+
+不能整体恢复旧shader备份来撤销单层，否则覆盖用户并行改动。继任方案`EyeSurfaceHighlight`用线性Mask.R、Color/Intensity/Opacity、rawUV及独立有界视角运动；在底色透明混合后叠旧亮部、再旧Reflection max和整体阴影。Intensity=0必须同时清覆盖率，避免黑覆盖。9月9整套V1用户验收不意味着已删除旧层重新有效。
+
+## EYE-HIST-018：参数签名分组不要求重排Custom Inputs或图Pin
+
+来源：`01a07ff5-829c-7920-8534-8224326f9c26`原L226、`01a0856d-34b4-7673-b10b-a5356f293b8e`原L136。两个Highlight参数可移动HLSL形参和Custom Code调用顺序，同时保持Inputs[49/50]、参数GUID、PinId、连接与布局不变。
+
+Custom Inputs定义wrapper命名变量，手写调用用变量名再次排列，二者不必同序。验收需独立比对HLSL声明↔Code实参，以及Inputs↔图pin↔表达式来源，不能只比较总数。旧UVs图错误可能残留，不应误报本次重排引入；最终仍需活动预览编译。
+
+## EYE-HIST-019：逐像素运动增强会把“范围”问题变成UV剪切
+
+来源：`01a08579-f410-7601-8836-6ce58e246485`原L261、`01a0857a-205c-70f3-be5b-d87ea4ae223d`原L230。V2用r+Strength*r³及Bend*r，逐像素CameraVector在同一高光内不同；Strength≈1.008时边缘局部径向导数≈4.02，Bend≈-31.32°加剪切，圆斑被拉成长弧。
+
+高强度4.5855放大灰色Mip尾巴，但不创造形变；Wrap也非主因，已有bounds/clamp。隔离先Intensity=0定位层，coat=0排原生反射，Strength/Bend分别关，同位置比较、正交对照、BaseColor可视化；保持位置不同就比形变会混入球面投影。
+
+## EYE-HIST-020：统一视轴消除新增剪切，不等于每眼中心方向
+
+来源：`01a08a28-1304-76e0-9ce0-012352a9a651`原L185。仅在FakeHighlight内用`-ResolvedView.ViewForward`，RT分支用`-ResolveView().ViewForward`规避UE-212146；保持原轴向、Strength/Bend/Track。
+
+不要改共享CameraUVOffsetNPR以免牵动Iris/Reflection/SurfaceHighlight。该方案零接口变化、整眼刚性运动，但它是统一视轴，不是每眼中心到相机的准确方向；双眼共享skeletal primitive时ObjectWorldPosition也不是单眼中心。剩余球面掠射投影需另行限运动，不能宣称所有边缘拉长从数学上消失。
+
+## EYE-HIST-021：径向限幅保方向，但触顶有刹停感
+
+来源：`01a08a55-b73b-7c82-bbfc-2a548c145676`原L163、`01a08a6d-d271-7bb1-a16c-4d6faf294105`原L244。Bend/Boost后、乘Track前将向量长度上限设1.5；Track=-.2/Strength=1时centered最大位移.4→.3，UV .2→.15，约59.45°开始限幅。
+
+径向cap保留Bend方向和负Track，逐分量clamp会变方形；全程tanh会改变中小角度手感。hard knee径向速度归零但方向仍沿圆周走，需同机位视觉验收刹停/裁切。Strength=0时cap不介入，但不会恢复更早的逐像素V1视线来源。当前源码保留此内部1.5，无新增参数/采样/资产修改。
+
+## EYE-HIST-022：PixelDepth的距离、单位、极性和旧参数迁移分别验收
+
+来源：`01a08a9e-92ea-7523-a6f5-a78eb7e37fb7`原L286/L384/L417、`01a08aab-b634-7921-8fef-602699416ed6`原L195/L309。最初把用户“距离”解释成虹膜径向，被明确纠正为PixelDepth；不能坚持旧语义。
+
+GetPixelDepth是视图方向深度，不是欧氏相机距离，默认cm乘.01后参数用m。Mid=.65/Range=.2表示.55–.75m完整区间；窄Range在球面有深度带是预期。内部helper可复用现有pixel参数，不必新增PixelDepth材质节点。
+
+早期只读助手称IrisDistanceMid未连接，后来真实读回发现它误接IrisLightDistanceMid；应审查全部子实例override，再将径向默认保持当时.65、独立接新深度，不能用参数名猜连线。曾有验证器剥离旧节点过多字段，掩盖意外变化；身份验证不能拿after本身自证。当前源码极性与历史记录相反的待核事项见页首，任何未来改动先问清当前目标、查后续版本/资产，而非自动“修回历史”。
+
+## EYE-HIST-023：角色方向遮罩和骨骼旋转可在材质内解耦
+
+来源：主Eye9月11用户确认同一个SkeletalMesh骨骼，`01a08e9e-ad35-7ad3-9e3f-0b84e6629f97`原L131。Primitive/Component Local+Y转换到WS作为角色forward，蒙皮后的TangentToWorld[2]作为眼球几何normal；两者点乘使mask跟角色转而不跟眼骨自转，无需每帧传Forward。
+
+PreSkinnedNormal会粘回原始顶点，不实现该目标；最终WorldNormal受normal map扰动，区域mask优先顶点normal。眼睛若是独立组件整体旋转，Primitive方向也随眼转，标准材质数据不能凭空重建父角色朝向；需结构或显式数据支持。切空间→世界→局部时区分方向/位置/法线与非均匀缩放，不能把position变换当vector变换。
+
+## EYE-HIST-024：Squish迁移的是形状度量，不能直接压眼球UV
+
+来源：`01a08f7c-ca09-72f1-9bd5-290896df228b`原L217、`...dfae...`原L93。PBR GradientShape在归一化距离前把X除以clamp(Squish,.5,2)；当前方向mask应把normal投影到角色XYZ、X除Squish后归一化，取Forward分量。
+
+Squish=1回原圆形，>1横宽，<1横窄；保留ScleraPos/Falloff、用户当时return Albedo调试、唯一EyeNPR。新增第57个输入完成源码/材质/preview编译和双向连线，不代表眼骨运动及.5/1/2视觉已由用户验收。当前源码仍有用户原有`0.5*(Facing+1)/2`再smoothstep塑形，不能擅自按教科书移除额外系数。
+
+## EYE-HIST-025：从ClearCoat复制独立节点前要看运行表示
+
+来源：主Eye原L11568–13465。SimpleClearCoat是Slab+Haziness的bSimpleClearCoat模式，不是Raster独立ClearCoat BSDF type。Compiler/MIR、closure tree、分类和存储复用；特有内容是覆盖语义、固定coat F0=.04/F90=1、层间透射与GGX合成、bottom normal等。
+
+首版ToonEye要求8输入顺序/类型/默认和画面完全等价，再隔离身份与专用Raster/PT分派，避免误用现有legacy MSM_ToonEye。Lumen/SSR往往只保留TopLayer单射线摘要，PT有自己的sample/eval，不因节点同名就自动等价。历史MIR忽略BottomNormal的TODO也需限定当时版本，不能用当时未接normal的资产证明所有输入都通过。
+
+## EYE-HIST-026：NoLink完成、正常链接完成和GPU对照是三个里程碑
+
+来源：主Eye原L12935–13465。一次大编译447/1356时被会话中断，不等于源码报错；剩余917动作复用前产物，NoLink最终成功。正常链接再遇LNK1143/CVT1107四个损坏obj，精确隔离为.corrupt-backup后重建才完整成功。
+
+不能看到编译进度就写完成，也不能把中间产物损坏归为新节点错误。只处理明确obj，不清整个Intermediate；不通过换shell绕过安全拒绝。最终C++链接成功仍待加载新Editor、替换节点、触发真实shader和ClearCoat/ToonEye A/B。公开反射头改动会扩大重编范围，应说明原因并保留真实退出码。
+
+## EYE-HIST-027：提取作者Specular不意味着颜色已经去重
+
+来源：主Eye原L13478–14868。EyeNPR的inout Specular收集旧guide/FakeHighlight/FakeLight、Surface层和max实际新增的Reflection，不包括底色/原生coat反射；原RGB起初保留，直接与它再加输出会重复。
+
+用户后续要求削弱“计算进BaseColor的亮部”，助手先错改Specular输出×.2被纠正；最终输出保原强度，仅RGB从BaseEyeColor向完整结果插值.2，再EyeShadow。颜色分解不等同物理BRDF能量分离，Surface的覆盖语义也不能忽略。当前RGB EyeShadow后又进Slab/coat/NoL，10月新眼白压暗仍需独立诊断（EYE-007）。
+
+## EYE-HIST-028：多光源要求closure持久化和逐灯消费
+
+来源：主Eye原L13936–14774。Custom输出只在材质图末端相加不能实现正确逐灯调制。ToonEye新增RGB输入，R11G11B10F一word持久化，历史从Single改SlabToon Complex多4B，逐灯覆盖上下两层GGX specular；灯色、falloff、shadow、NoL仍分别消费，环境/PT保留coated-slab近似。
+
+实现曾把字段误加SimpleClearCoat，必须逐类核对，不能靠同名搜索第一个匹配。9月21的最低NoL .2只抬authored lobe入射权重，不能绕静态shadow/falloff导致灯范围外常亮。现已进入ToonProfile/ToonPayload体系，布局和参数从当前领域规格读取，历史4B增量不是今天完整闭包总大小。
+
+## MAT-HIST-001：表达式数据、可见GraphNode、toolkit预览与磁盘是四层状态
+
+来源：`01a07b2b-2b87-7a72-8458-7435ab0f42ed`原L113/L163。脚本create/connect/compile能只改表达式数据，NotifyExternalMaterialChange只更新统计，不保证创建GraphNode；Custom已有输入但图pin无LinkedTo、Scalar无活动图节点，API连接读回不够。
+
+活动preview应验证Graph.material、expression.Material、Custom pin及双向LinkedTo、viewport override、PreviewParameters，不能只统计T3D参数名或ObjectIterator最新对象。source不带MaterialGraph不等于失败，可由活动preview承担图检验。旧图Apply会LinkMaterialExpressionsFromGraph，反向清空新表达式输入，不能在不同步情况下让用户直接Apply。
+
+## MAT-HIST-002：刷新能重建图，也会丢未Apply预览
+
+来源：相同图刷新审查及`01a08016-a283-7d33-ba11-b0c4cb8bbaf6`原L189。refresh_material_editor走RefreshGraphFromOriginal，复制source、重绑toolkit/Graph/viewport/Overview并置clean；事务内GIsTransacting会阻止刷新。
+
+刷新前分别快照source和真正活动preview，包括参数值、布局、纹理、用户不同改动。仅当差异已保留/获授权时刷新。get_input_node_output_name只返回首个匹配，精确来源用FExpressionInput的Expression/OutputIndex/mask；Comment也可能不在常规表达式枚举，需要EditorOnlyData。
+
+## MAT-HIST-003：旧预览能覆盖新source，不能新增重载掩盖生命周期错误
+
+来源：`01a08016-a283-7d33-ba11-b0c4cb8bbaf6`原L86、`01a08021-2b32-7f02-831d-935ef79cf9c4`原L170/L226。source曾54参定义/54调用，但Preview0仍44调用，缺完整SurfaceReflection10个HLSL实参；Preview2正确。两个toolkit/Graph不同，不能断言引擎底层刷新bug。
+
+旧会话随后把source回退46节点/39输入，恢复需保留旧节点/新preview调参，补缺9参数后再定向刷新旧Preview、关闭其替换preview并保留Preview2。关闭返回尝试数不证明真关闭；旧UObject未GC也不证明仍活动，viewport绑定更可信。用户授权丢弃旧会话是具体范围，不能波及另一个会话。
+
+## MAT-HIST-004：空编译错误数组不能证明用户看到的错误已消失
+
+来源：主Eye9月17，原L13779–13922。母材质已新增float3 Specular AdditionalOutput、Custom63→64实参并保存，但Editor `/Engine/Transient.M_Player_Eye_BSDF`仍旧调用止于ScleraSquish。助手先宣称修复，被用户指出现场仍报错。
+
+有效诊断是找到真实编译对象与最新dump，对比source/preview64节点，仅调用/AdditionalOutput不同，局部同步活动preview再验编译。必须保留57输入、连接、用户参数和无关dirty资产。API结果、保存readback、活动图和最新日志时间相互印证；不把历史dump或前一轮0错误当本轮验证。
+
+## MAT-HIST-005：资产保存与验证失败不能混成整轮失败
+
+来源：`01a06193-d066-7640-8d67-f522da8dc069`原L269/L465。一轮commandlet实际保存、重载、重编译已成功，只在最后AssetRegistry参数类型调用失败，重试changed:false表示已到目标状态，不表示没改。
+
+必须阶段化记录变更、保存、重载、compile与报告生成；用EditorAssetSubsystem.find_asset_data替代错误参数类型，随后独立只读验证。重复执行旧apply脚本前重查当前拓扑，不能假定仍在before。Custom Inputs复制保留完整FExpressionInput，不只拷名字。
+
+## MAT-HIST-006：Git忽略的资产和shader需要成套备份与独立状态守卫
+
+历史`.ush`被Shaders规则、`.uasset`/`.uproject`等被资产/SVN规则忽略，git status干净不能证明没有本轮修改。记录hash、mtime、dirty/content包、source/preview差异，备份material/texture/USH成套，不能在UE进程持有包时直接覆写恢复。
+
+一次只回滚命名cleanup与回滚全部SDF迁移的备份边界不同；最早job备份也不一定等于更早截图，用户在job前已改参数。compile-only也可能把内存包标dirty；不要为了clean而save或强制discard未知用户改动。用户并行保存使hash变化时应重读，不用旧备份覆盖。
+
+## TOOL-HIST-001：NxUE桥的存在要实测，凭据只由客户端读取
+
+来源：`01a0616a-f522-76d1-b2c9-0c66cd7f6434`原L193。历史live bridge绑定127.0.0.1，exec-python切Editor Game Thread，客户端从目标项目`.nxue-agent/instance.json`读取地址/token。应从正确项目cwd运行，并使用项目内job脚本，避免误找注册文件。
+
+经验包只记录接口与项目相对位置，不归档token或认证原文。已有正确Editor就复用，不为只读再开第二个Editor；没有桥时按当前权限和目标引擎选commandlet，不能假定永远有同一端口/宿主工具。只读检查前后dirty状态必须即时确认，历史PID/端口均非可执行默认值。
+
+## PLUGIN-HIST-001：模块RulesError先查描述、Build.cs与版本归属
+
+来源：[Aircraft构建聊天](codex://threads/01a05bee-bf85-7da1-8f24-1d50bd79ac36)原L9–466及三子审查。9月1旧dev HEAD `0d2d9565`落后origin/5.8 199提交，AircraftLab源码仅AircraftCore/Autopilot/Lab三模块，SVN描述声明12个新模块。DLL/UnrealEditor.modules存在不代表source-build规则存在。
+
+Git `a411aa41`把uplugin转SVN，`66e0aae5`（08-26）才引入新AircraftRuntimeInterface架构；是Git/SVN混装，不是LFS、submodule或误删文件。历史修复按当时实际三模块收敛，审计其它默认启用无源码插件，NxAbilityFrameTimeline/NxClusterSwarm/AssetGallery临时默认关闭。不创建空Build.cs掩盖缺实现，也不无差别清UBT缓存。
+
+当前Source已有13新架构模块，此记录用于识别版本错配模式，不能照抄旧模块列表。长期应同步引擎、Git、SVN发布物；只在具体旧分支采用兼容关闭，当前状态由文件核对。
+
+## PLUGIN-HIST-002：相同UE版本号的fork提交不能用版本宏区分
+
+来源：`01a05bef-188b-7b52-a9a4-95bb873fd5c9`原L245、`...25f0...`原L204、`...3774...`原L449。Engine `530ab4b2`新增Begin/EndRemoteInputSession；`1ebb5c81`一对一改名SwitchToRemote/LocalInput，bool参数/返回和主体语义保持；dev远端`96f2c254`已迁移，本地未含。
+
+历史最小修复两调用，不能删除会话、改RPC或项目层直接侵入NetworkPredictionWorldManager。远端同提交还有36文件LayeredMove升级的ResetInputSession，本地旧component没有该方法，不能孤立照抄。两仓库都自称5.8，内置版本宏无能力区分这些提交；用真实配套Git身份和接口读取。
+
+## PLUGIN-HIST-003：主游戏模块的“禁用”是内容模式，不是功能修复
+
+来源：Aircraft主聊天原L475–708，子会话`01a05bef-3774-7c80-91f9-7923194bea53`原L611。用户当时目标改为能打开Editor，先移除NxDeveloperTools项目模块，再禁NextGame及反向依赖NextGameEditor/NxAnimGraph/NextGameBlueprintGraph，保留独立NxGameplayTags。
+
+不能只删uproject一项：Target ExtraModuleNames、默认插件、UnrealEdEngine/GameEngine/GameInstance/输入等`/Script`配置会间接拉回或启动fatal。依赖模块真实使用类型，删Build.cs依赖不会自动可编译。到Engine is initialized只证明内容模式启动，依赖NextGame C++的资产缺类warning/ensure是损失的功能，不把它写成游戏正常运行。当前不自动复用此禁用集合。
+
+## PLUGIN-HIST-004：同步覆盖本地描述会让同一故障再次发生
+
+来源：Aircraft主聊天原L726–1275。9月9更新把AircraftLab恢复新版描述，旧源码再报错；本轮修复到721/3395无RulesError后主动中止，**没有完整构建成功**。9月11又更新再现，另外QuadrupedMover缺整个Source默认禁用后双Target构建实际成功；NxLevelEditor缺DLL后默认禁用并启动至Engine initialized。
+
+要保留三次验证范围差异。默认关闭可选插件是用户为打开Editor给出的历史选择，不是所有缺模块通用策略；有代码依赖、资产能力或新版本已完整时应重新决定。永久修复在发布源版本匹配，不能靠反复改被下一次SVN覆盖的本地文件假装根治。
+
+## BUILD-HIST-001：输出DLL锁、坏obj、非法modules清单和源码错误分别定位
+
+来源：Aircraft9月1及ToonEye9月14构建。LNK1104可能是Editor占用或瞬时输出竞争；一次重链成功不证明结束Editor才解决。历史UnrealEditor.modules曾读到非法JSON，再查metadata是否已自动修复。LNK1143/CVT1107明确坏COFF时仅精确隔离obj。
+
+初始RulesError越过后出现C2039 API缺成员，属于下一层真实源码版本错配；不能继续把所有错误叫插件问题。双Target用户命令需分别确认NextGameEditor与ShaderCompileWorker真实退出；警告、NoLink、正常链接、启动初始化和视觉是不同状态。验证适量，主动中止长build必须写清最后动作与未完成边界，不能仍报Succeeded。
+
+## 迁移时的接续约束
+
+领域当前规格仍由[Toon状态](../../../toon-development/references/project-status.md)、[决策记录](../../../toon-development/references/design-decisions.md)、[问题台账](../../../toon-development/references/bug-registry.md)维护。本文补足原始对话的失败尝试和被用户纠正的因果；不重复建立另一套可修改的当前接口规范。
+
+后续先从当前source、Git和真实资产重新确认：EyeShadowColor与ScleraColor独立；Custom Normal详见核心方案；PixelDepth极性漂移待复核；旧EyeSurfaceReflection不恢复；EYE-006外高光视觉与EYE-007新眼白压暗分别跟踪。跨项目迁移需要自己的网格轴、纹理数据/Alpha、渲染消费者、Editor API和配套引擎/项目版本证据。
+
+## 逐会话完整阅读覆盖
+
+下表由本次已完成的阅读范围生成。`L`为原JSONL物理行；“独立”计本批需要逐条新读的正文，跨会话完全相同正文由内容SHA-256核对后复用，时间/行号及原始顺序仍保留。启动AGENTS、环境说明、推荐插件列表和中断样板不属于工程正文；没有据此执行历史指令。0条独立表示其工程正文已在同批其它会话完整读到，不表示空会话或未读。
+
+本批69会话共70个主投影部分、948条工程正文块，其中723条独立正文逐段完整阅读。主会话的项目保存副本与归档原文件raw hash不同，但完整可见正文与顺序核对无独立新增内容；未将metadata差异误记成第二份开发事实。原始工具记录全部由采集器解析/索引，未宣称所有大体积工具输出逐字人工深审；关键问题另以当前源码/Git交叉确认。
+
+| 聊天ID | 已读原行/投影 | 正文/独立 | 来源SHA-256前16位 | 主题与证据范围 |
+|---|---|---:|---|---|
+| [01a05bad-f23d-7c30-9290-ae84664c29f9](codex://threads/01a05bad-f23d-7c30-9290-ae84664c29f9) | L9–L15147；2部分 | 430/427 | `d7f302ea6061b4b1` | Eye主线：PBR→NPR五层、V2、PixelDepth、Sclera、ToonEye及Specular |
+| [01a05bb0-2c2a-7be0-89b4-e4123fe5b63d](codex://threads/01a05bb0-2c2a-7be0-89b4-e4123fe5b63d) | L8–L323；1部分 | 5/4 | `79d2a93097cbaee3` | EyePBR函数/导数/采样器/风险只读审查 |
+| [01a05bb0-4803-7982-8b7e-74548847d45b](codex://threads/01a05bb0-4803-7982-8b7e-74548847d45b) | L8–L467；1部分 | 8/7 | `784b495b8efb332a` | 实时资产依赖、实例、head材质槽与旧demo旁证 |
+| [01a05bb0-6f67-7822-8e3b-82948d64f4fa](codex://threads/01a05bb0-6f67-7822-8e3b-82948d64f4fa) | L8–L891；1部分 | 14/13 | `4125ef7f5dee2e65` | Editor/引擎身份；Custom全角逗号；SDF实际连接 |
+| [01a05bdf-26ca-7b03-b9d3-0f7447bc3cfc](codex://threads/01a05bdf-26ca-7b03-b9d3-0f7447bc3cfc) | L6–L405；1部分 | 9/7 | `759531d6faa2e74a` | UV影响矩阵；首错；inside/radius语义 |
+| [01a05bdf-40f9-7462-bec0-7d5789af3b17](codex://threads/01a05bdf-40f9-7462-bec0-7d5789af3b17) | L6–L477；1部分 | 10/8 | `625932e39f987541` | 新旧UV迁移、解析器失步和折射排障顺序 |
+| [01a05bee-bf85-7da1-8f24-1d50bd79ac36](codex://threads/01a05bee-bf85-7da1-8f24-1d50bd79ac36) | L9–L1275；1部分 | 98/98 | `2bdeb9091418af0e` | Aircraft/SVN混装、MoverAPI、内容模式、三次更新复发 |
+| [01a05bef-188b-7b52-a9a4-95bb873fd5c9](codex://threads/01a05bef-188b-7b52-a9a4-95bb873fd5c9) | L8–L245；1部分 | 7/6 | `d2e9842ca45d19c2` | 三模块与新版描述错配；Mover配套Git追踪 |
+| [01a05bef-25f0-7050-bf32-8ec64df0c0bb](codex://threads/01a05bef-25f0-7050-bf32-8ec64df0c0bb) | L8–L204；1部分 | 7/6 | `65f4b2530987f45d` | Git/SVN架构提交与接口最小替换 |
+| [01a05bef-3774-7c80-91f9-7923194bea53](codex://threads/01a05bef-3774-7c80-91f9-7923194bea53) | L8–L611；1部分 | 7/6 | `b48fd9bd0f81adde` | 模块反向依赖、Target与配置启动链 |
+| [01a06152-17aa-70a2-9991-d96ec62cccab](codex://threads/01a06152-17aa-70a2-9991-d96ec62cccab) | L6–L177；1部分 | 4/2 | `ec3c06a008b4ae8d` | SDF现场只读启动，后续正文继承复用 |
+| [01a06152-53ae-7300-ac1c-1f79fbc5bea2](codex://threads/01a06152-53ae-7300-ac1c-1f79fbc5bea2) | L6–L10；1部分 | 2/0 | `011783e699557ef6` | 继承的Eye现场指令，无新增独立工程正文 |
+| [01a06152-972a-7f12-8771-edf4f58f6d50](codex://threads/01a06152-972a-7f12-8771-edf4f58f6d50) | L6–L23；1部分 | 3/1 | `d742ac33680ec375` | SDF元数据只读启动，未报告实际结果 |
+| [01a0616a-cf06-78e1-b237-042c9ca79565](codex://threads/01a0616a-cf06-78e1-b237-042c9ca79565) | L2–L190；1部分 | 5/3 | `9a62fc3384b752de` | 材质14节点、eye_mask01真实连线/纹理设置 |
+| [01a0616a-e3fb-72b1-acc6-811e5af276d2](codex://threads/01a0616a-e3fb-72b1-acc6-811e5af276d2) | L6–L150；1部分 | 6/3 | `75f939cd2dd4d5ba` | SDF最小方案评审；错误重复×2保留为历史 |
+| [01a0616a-f522-76d1-b2c9-0c66cd7f6434](codex://threads/01a0616a-f522-76d1-b2c9-0c66cd7f6434) | L6–L619；1部分 | 12/9 | `02736fdea368b556` | NxUE桥、实例调参、网格UV及眼球轴实测 |
+| [01a06193-d066-7640-8d67-f522da8dc069](codex://threads/01a06193-d066-7640-8d67-f522da8dc069) | L6–L601；1部分 | 12/7 | `8bde0f9614787294` | 资产阶段失败、过度修改复盘、备份与折射交点 |
+| [01a06193-fa14-7432-90c6-174b210ee256](codex://threads/01a06193-fa14-7432-90c6-174b210ee256) | L6–L304；1部分 | 8/3 | `1234e07242f44bb8` | 离线保存确认、单位重复补偿、矩阵方向 |
+| [01a06661-1e2c-7972-9074-430813b70dec](codex://threads/01a06661-1e2c-7972-9074-430813b70dec) | L2–L76；1部分 | 4/3 | `3fb1cae9368c464e` | CenterUV旋转位置及调试return边界 |
+| [01a06a21-9bad-7c92-a343-20c3449dcb8e](codex://threads/01a06a21-9bad-7c92-a343-20c3449dcb8e) | L6–L117；1部分 | 9/3 | `32fb636e948c3735` | 五模块迁移依赖与最小验收 |
+| [01a06a40-7964-7550-b942-30ae854c1a89](codex://threads/01a06a40-7964-7550-b942-30ae854c1a89) | L6–L153；1部分 | 10/2 | `7aa49a015d08d715` | 外层高光rawUV与新网格轴 |
+| [01a06a53-4741-7091-9560-472e5a956ab6](codex://threads/01a06a53-4741-7091-9560-472e5a956ab6) | L2–L149；1部分 | 4/3 | `30302d42307f345b` | 公共helper拆分、FakeHighlight新增项 |
+| [01a06baf-7dd0-7030-8dc8-6f6ecabbfa58](codex://threads/01a06baf-7dd0-7030-8dc8-6f6ecabbfa58) | L7–L207；1部分 | 5/3 | `ee02952ec26dc6e7` | RGBA反射方案、梯度与alpha-over历史建议 |
+| [01a06baf-8f01-7790-a1c0-0d9ef3e3e653](codex://threads/01a06baf-8f01-7790-a1c0-0d9ef3e3e653) | L7–L272；1部分 | 7/5 | `d2dc0b9a25e07b66` | 灰度/高光/cubemap实际资产盘点 |
+| [01a07a7b-606f-7022-82fa-9e384be1084c](codex://threads/01a07a7b-606f-7022-82fa-9e384be1084c) | L7–L109；1部分 | 6/2 | `306cabb11e772329` | 9月7源码/接入/运行分级，尚余模块 |
+| [01a07a84-33e6-7f61-ac80-f0e7f47c3791](codex://threads/01a07a84-33e6-7f61-ac80-f0e7f47c3791) | L7–L151；1部分 | 3/1 | `bf5d6bfa10e7a1c0` | 内高光径向角向窗口，仅借算法 |
+| [01a07a84-4540-7243-9fd7-4a15145b25e6](codex://threads/01a07a84-4540-7243-9fd7-4a15145b25e6) | L7–L273；1部分 | 5/3 | `f9d1960de138959b` | Attr通道与新增参数只读现场 |
+| [01a07a85-52e3-71d2-a569-0f38a469e694](codex://threads/01a07a85-52e3-71d2-a569-0f38a469e694) | L2–L93；1部分 | 3/1 | `bedd89ac6dcbafb3` | 内高光初版源码与替身DXC，不等于UE编译 |
+| [01a07a9a-cebd-74f0-95bb-dc7d73aabe3a](codex://threads/01a07a9a-cebd-74f0-95bb-dc7d73aabe3a) | L2–L36；1部分 | 5/1 | `c3b03fe37c7ada10` | 旧overload测试fixture残留 |
+| [01a07ac8-6162-7c83-82ff-9d9589acb02c](codex://threads/01a07ac8-6162-7c83-82ff-9d9589acb02c) | L2–L65；1部分 | 6/1 | `4c19849d1f742ae2` | G=1导致径向全灭与零支持域分析 |
+| [01a07add-24bd-7d20-9f08-4412ca6d4f5a](codex://threads/01a07add-24bd-7d20-9f08-4412ca6d4f5a) | L2–L45；1部分 | 6/1 | `f1654d02f964eb84` | Core/Glow分层及guide不可严格扩散 |
+| [01a07ae0-f67e-7600-b943-63f38a475c72](codex://threads/01a07ae0-f67e-7600-b943-63f38a475c72) | L7–L77；1部分 | 12/1 | `bfcff57ba8fe8f50` | 独立Glow与用户指定旧guide保留 |
+| [01a07af5-7238-7d53-9612-d180722ffb84](codex://threads/01a07af5-7238-7d53-9612-d180722ffb84) | L5–L24；1部分 | 2/1 | `3e5c700e1b88b192` | 径向中心窗口语义、唯一入口 |
+| [01a07b15-2447-7c20-9015-f4bb1a7d9ab9](codex://threads/01a07b15-2447-7c20-9015-f4bb1a7d9ab9) | L7–L87；1部分 | 3/1 | `9eb9b2e824e7a91e` | 环绕微动数学边界与7.2度上限 |
+| [01a07b1c-4369-7732-ad96-d72859708397](codex://threads/01a07b1c-4369-7732-ad96-d72859708397) | L7–L52；1部分 | 5/1 | `85efc62bf6509019` | 内高光9月7用户验收分级 |
+| [01a07b20-a644-7b93-a9c5-cf64a7f7feed](codex://threads/01a07b20-a644-7b93-a9c5-cf64a7f7feed) | L7–L79；1部分 | 8/2 | `8432a393c8c50226` | 虹膜偏心阴影与pow溢出关闭风险 |
+| [01a07b2b-2b87-7a72-8458-7435ab0f42ed](codex://threads/01a07b2b-2b87-7a72-8458-7435ab0f42ed) | L7–L163；1部分 | 10/2 | `1054d80c3dc094db` | 表达式/Graph不同步、刷新API与双向pin验证 |
+| [01a07b49-7e4f-7a33-b794-1e911d756bb8](codex://threads/01a07b49-7e4f-7a33-b794-1e911d756bb8) | L6–L141；1部分 | 4/2 | `c348c88846b18a4f` | 眼球整体阴影及CPU数值边界 |
+| [01a07f8b-3344-75a2-8b17-2eb3bc25ffd2](codex://threads/01a07f8b-3344-75a2-8b17-2eb3bc25ffd2) | L6–L38；1部分 | 6/1 | `08a0730a2c9a7823` | 独立RGB反射尚未实现的源码核对 |
+| [01a07f90-2a65-7fa0-a790-e10e140670fe](codex://threads/01a07f90-2a65-7fa0-a790-e10e140670fe) | L6–L61；1部分 | 8/1 | `b3b08965a9cb0fb6` | RGBA素材直通alpha制作合同 |
+| [01a07f93-2b08-7071-bec8-5a15fd435477](codex://threads/01a07f93-2b08-7071-bec8-5a15fd435477) | L18–L18；1部分 | 1/1 | `c60d1c579d9346d5` | 参考图外观可见与实现不可推断边界 |
+| [01a07f97-0e59-76c0-adf6-c8e19ef644a2](codex://threads/01a07f97-0e59-76c0-adf6-c8e19ef644a2) | L6–L74；1部分 | 12/1 | `ecf9904c21afcdc5` | RGBA变换、关闭及黑覆盖语义 |
+| [01a07fa3-ac35-7d92-afd7-8b3cf524457d](codex://threads/01a07fa3-ac35-7d92-afd7-8b3cf524457d) | L5–L166；1部分 | 4/3 | `a53ff5182d606d8e` | 反射初版alpha-over→用户最终max，独立图验证 |
+| [01a07ff5-829c-7920-8534-8224326f9c26](codex://threads/01a07ff5-829c-7920-8534-8224326f9c26) | L7–L226；1部分 | 10/5 | `b5a4f24f44aa3ba7` | SurfaceReflection概念；V2提案及参数顺序 |
+| [01a07ffa-8216-7253-859a-6de76cd508a6](codex://threads/01a07ffa-8216-7253-859a-6de76cd508a6) | L7–L163；1部分 | 9/2 | `51b6777dc37b391b` | 表面反射坐标、退化保护与双向图验证 |
+| [01a08016-a283-7d33-ba11-b0c4cb8bbaf6](codex://threads/01a08016-a283-7d33-ba11-b0c4cb8bbaf6) | L6–L189；1部分 | 4/2 | `ec0c62fa85c32166` | 旧Preview调用、toolkit和真实viewport身份 |
+| [01a08021-2b32-7f02-831d-935ef79cf9c4](codex://threads/01a08021-2b32-7f02-831d-935ef79cf9c4) | L6–L226；1部分 | 7/3 | `fc303c5a2e6786f4` | 定向关闭旧会话；source回退恢复；日志时间复核 |
+| [01a08045-ecce-7443-96af-84a67552408a](codex://threads/01a08045-ecce-7443-96af-84a67552408a) | L6–L54；1部分 | 7/1 | `f812ff9b75d8d3f7` | Mask表面高光提案与颜色覆盖取舍 |
+| [01a0804e-3aae-7e11-ba48-996e73038f9f](codex://threads/01a0804e-3aae-7e11-ba48-996e73038f9f) | L6–L248；1部分 | 10/2 | `dee315c31bc8d167` | 按用户精确移除SurfaceReflection、保留并行修改 |
+| [01a08064-a5aa-7063-999e-81b7cb7ee187](codex://threads/01a08064-a5aa-7063-999e-81b7cb7ee187) | L6–L375；1部分 | 7/5 | `6db4ed2f78ae89b3` | Mask新层、独立验收、9月9总体用户确认及V2数学 |
+| [01a0856d-34b4-7673-b10b-a5356f293b8e](codex://threads/01a0856d-34b4-7673-b10b-a5356f293b8e) | L5–L136；1部分 | 2/1 | `d9ca584c47eb53b8` | 只改HLSL/调用顺序，保持Inputs与PinId |
+| [01a08579-f410-7601-8836-6ce58e246485](codex://threads/01a08579-f410-7601-8836-6ce58e246485) | L7–L261；1部分 | 3/1 | `2ad85b75ce079b69` | 逐像素CameraVector的非线性UV剪切 |
+| [01a0857a-205c-70f3-be5b-d87ea4ae223d](codex://threads/01a0857a-205c-70f3-be5b-d87ea4ae223d) | L7–L230；1部分 | 5/3 | `a85b05e30fe7ee6c` | 白条与原生coat/UV接缝的隔离设计 |
+| [01a08a28-1304-76e0-9ce0-012352a9a651](codex://threads/01a08a28-1304-76e0-9ce0-012352a9a651) | L2–L185；1部分 | 3/2 | `26047c2945f7a11a` | 统一视轴RT/非RT来源与共享helper边界 |
+| [01a08a28-6bcb-7cf2-bc23-55c85579fa23](codex://threads/01a08a28-6bcb-7cf2-bc23-55c85579fa23) | L2–L111；1部分 | 3/2 | `5bed3b6263f9f041` | UV Jacobian与接口零变化验收建议 |
+| [01a08a55-b73b-7c82-bbfc-2a548c145676](codex://threads/01a08a55-b73b-7c82-bbfc-2a548c145676) | L2–L163；1部分 | 4/3 | `1d325926ddb1066c` | 径向1.5 cap与hard-knee手感 |
+| [01a08a56-3541-73d3-91f8-60616d99b45e](codex://threads/01a08a56-3541-73d3-91f8-60616d99b45e) | L2–L131；1部分 | 4/3 | `d13375f88b82736f` | 已有bounds不等于运动cap |
+| [01a08a6d-d271-7bb1-a16c-4d6faf294105](codex://threads/01a08a6d-d271-7bb1-a16c-4d6faf294105) | L2–L244；1部分 | 6/3 | `f3e4635e777bcc1f` | Track负值/中性/溢出与当前资产hash变更 |
+| [01a08a6e-67ce-7673-9215-61ba9e1dad6c](codex://threads/01a08a6e-67ce-7673-9215-61ba9e1dad6c) | L3–L181；1部分 | 6/3 | `35c092ed166f482e` | 当前母材质身份、并行保存与过期dump |
+| [01a08a6e-8d1d-7791-8b6b-ecde8d702035](codex://threads/01a08a6e-8d1d-7791-8b6b-ecde8d702035) | L2–L164；1部分 | 6/3 | `85c187d9f2e3280e` | 限幅阈值59.45度、数学与实现状态分离 |
+| [01a08a9e-92ea-7523-a6f5-a78eb7e37fb7](codex://threads/01a08a9e-92ea-7523-a6f5-a78eb7e37fb7) | L6–L417；1部分 | 8/6 | `13e79d00d5efe5a8` | 距离误解纠正PixelDepth；米制/极性合同 |
+| [01a08aa0-1428-7aa2-8e50-b1723493bbd3](codex://threads/01a08aa0-1428-7aa2-8e50-b1723493bbd3) | L6–L375；1部分 | 5/2 | `a7d2ff7c223cc716` | 旧IrisDistanceMid连接误判与提案边界 |
+| [01a08aab-b634-7921-8fef-602699416ed6](codex://threads/01a08aab-b634-7921-8fef-602699416ed6) | L6–L309；1部分 | 5/2 | `256d2666af81a08e` | 参数身份迁移、过宽剥离验证和override审计 |
+| [01a08e8f-b26c-7853-8e7c-6948b18e3aff](codex://threads/01a08e8f-b26c-7853-8e7c-6948b18e3aff) | L2–L23；1部分 | 6/1 | `2e77a5977b9203a3` | Tangent/World/Local helper只读启动 |
+| [01a08e8f-e31f-72d3-afbd-5cee4f6c44a5](codex://threads/01a08e8f-e31f-72d3-afbd-5cee4f6c44a5) | L3–L27；1部分 | 6/1 | `569089686137103c` | 材质空间约定只读启动 |
+| [01a08e90-3672-7a21-8f7b-7dbdf6b2add5](codex://threads/01a08e90-3672-7a21-8f7b-7dbdf6b2add5) | L3–L30；1部分 | 6/1 | `e4b1ffe848238a98` | 变换顺序和归一化只读启动 |
+| [01a08e9e-ad35-7ad3-9e3f-0b84e6629f97](codex://threads/01a08e9e-ad35-7ad3-9e3f-0b84e6629f97) | L9–L131；1部分 | 3/2 | `ce28321cf47b5b32` | Primitive角色方向与眼骨normal解耦 |
+| [01a08f7c-ca09-72f1-9bd5-290896df228b](codex://threads/01a08f7c-ca09-72f1-9bd5-290896df228b) | L8–L217；1部分 | 9/4 | `7b231cf7fa3eb2cf` | IrisSquish真实公式与角色方向Squish |
+| [01a08f7c-dfae-7be1-9498-3e09b2d8ce6c](codex://threads/01a08f7c-dfae-7be1-9498-3e09b2d8ce6c) | L8–L155；1部分 | 9/4 | `db05c984f6246a7b` | ScleraSquish最小接入、动态视觉待验收 |
+
+

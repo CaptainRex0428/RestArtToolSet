@@ -330,6 +330,1444 @@
       ]
     },
     {
+      "skillId": "turingta-author",
+      "entry": "SKILL.md",
+      "description": "材质资产写入。Unreal Engine 材质、材质实例、函数、参数集合的创建、修改、编译与独立读回，承接 ue-material-agent。",
+      "fingerprint": "197d2578bb493b955dc46084b2b02978ad3904faa01a6bc203f1eeacf4efb6b2",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1353,
+          "sha256": "663c9116ce14831f988828f28ae1e4732ac4b38a0faef6e230b72cf4458bbee5",
+          "links": [
+            {
+              "label": "操作与边界",
+              "path": "references/runbook.md"
+            },
+            {
+              "label": "最小材质任务",
+              "path": "references/example.json"
+            },
+            {
+              "label": "独立进程启动器",
+              "path": "scripts/launch.py"
+            },
+            {
+              "label": "UE 材质 M、MI、MF、MPC 读写与核验",
+              "path": "scripts/material_job.py"
+            },
+            {
+              "label": "历史版本与资料目录",
+              "path": "references/archive.md"
+            },
+            {
+              "label": "原始路径、来源版本和校验摘要",
+              "path": "references/sources.json"
+            }
+          ]
+        },
+        {
+          "path": "references/runbook.md",
+          "bytes": 3718,
+          "sha256": "cc65351042c58619df74d18eb015a2ac8a68862befa782cf70a58988536eb75a",
+          "links": [
+            {
+              "label": "示例",
+              "path": "references/example.json"
+            }
+          ]
+        },
+        {
+          "path": "references/example.json",
+          "bytes": 370,
+          "sha256": "ae19ba386e3a17e355f15541be5263158b893e886bef6406a0177aa8ead610ee",
+          "links": []
+        },
+        {
+          "path": "scripts/launch.py",
+          "bytes": 4904,
+          "sha256": "4d9b38e34de9fd1d7aad9598f3770b961732c4a706d454987cdf40ba5ee41cfb",
+          "links": []
+        },
+        {
+          "path": "scripts/material_job.py",
+          "bytes": 11854,
+          "sha256": "006d4d11155817892da0268c62e669fa65f9158d1ba36420f06a42897ed14882",
+          "links": []
+        },
+        {
+          "path": "references/archive.md",
+          "bytes": 427,
+          "sha256": "0cfec062b91ccdc1cc15d7458fec6e52ef1cf99dd25a4268c388bbcb497f308e",
+          "links": [
+            {
+              "label": "资料第 1 组",
+              "path": "references/part-1.md"
+            }
+          ]
+        },
+        {
+          "path": "references/part-1.md",
+          "bytes": 435,
+          "sha256": "342378cc2762618c726224604a86511c500e93bbbbee44864d65ec31f8276435",
+          "links": [
+            {
+              "label": "release · UE Material Agent · SKILL",
+              "path": "references/record/release-ue-material-agent-1.txt"
+            },
+            {
+              "label": "release · Project Material Profile Template · project-profile-template",
+              "path": "references/record/release-ue-material-agent-1.txt"
+            },
+            {
+              "label": "release · UE 5.8 Material Python Notes · ue-5.8-material-python",
+              "path": "references/record/release-ue-material-agent-1.txt"
+            }
+          ]
+        },
+        {
+          "path": "references/record/release-ue-material-agent-1.txt",
+          "bytes": 12718,
+          "sha256": "855d1de8ac8aa8c455767b90ae34ed0a453b5635227435237edf300c8aff660c",
+          "links": []
+        },
+        {
+          "path": "references/sources.json",
+          "bytes": 2007,
+          "sha256": "57d7948d9cdecbae8736b137c03303e08a4ffc18e70c69a4f959a36992f0c9ee",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turingta-engine",
+      "entry": "SKILL.md",
+      "description": "引擎着色研发。承接 toon-development 与 ue-substrate，核对 Toon、Substrate、渲染管线、材质编译器与平台移植。",
+      "fingerprint": "ea97e1624d3a0ca1fcf3235cfbfb92842b770a0e8ad1a9d195555eb819e0237d",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1657,
+          "sha256": "f0e89bdfcecdf1158dff645af6325347a7c5487367e39fe20d6d33e9e7048b03",
+          "links": [
+            {
+              "label": "历史版本与资料目录",
+              "path": "references/archive.md"
+            },
+            {
+              "label": "原始路径、来源版本和校验摘要",
+              "path": "references/sources.json"
+            }
+          ]
+        },
+        {
+          "path": "references/archive.md",
+          "bytes": 520,
+          "sha256": "6a35783a896e80c0830de80f1a5576ed4d11323d89c91debb1a4b26e32a36a4d",
+          "links": [
+            {
+              "label": "资料第 1 组",
+              "path": "references/part-1.md"
+            },
+            {
+              "label": "资料第 2 组",
+              "path": "references/part-2.md"
+            },
+            {
+              "label": "资料第 3 组",
+              "path": "references/part-3.md"
+            },
+            {
+              "label": "资料第 4 组",
+              "path": "references/part-4.md"
+            }
+          ]
+        },
+        {
+          "path": "references/part-1.md",
+          "bytes": 4079,
+          "sha256": "75a4cc448ff2108b19fc629f70e8902edf0f89621c5fd36fa84d84b10fbbed9a",
+          "links": [
+            {
+              "label": "release · Character Toon Rendering Development · SKILL",
+              "path": "references/record/release-toon-development-1.txt"
+            },
+            {
+              "label": "release · 角色 Toon 渲染资产清单 · asset-inventory",
+              "path": "references/record/release-toon-development-1.txt"
+            },
+            {
+              "label": "release · 角色 Toon 渲染 Bug 台账 · bug-registry",
+              "path": "references/record/release-toon-development-1.txt"
+            },
+            {
+              "label": "release · Toon 项目设计决策 · design-decisions",
+              "path": "references/record/release-toon-development-1.txt"
+            },
+            {
+              "label": "release · 角色 Toon 渲染管线规格与特性 · pipeline-spec",
+              "path": "references/record/release-toon-development-2.txt"
+            },
+            {
+              "label": "release · Toon 项目状态 · project-status",
+              "path": "references/record/release-toon-development-2.txt"
+            },
+            {
+              "label": "release · Eye / Skin 记忆恢复与当前源码复核（2026-11-13） · recovery-2026-11-13-eye-skin-memory",
+              "path": "references/record/release-toon-development-2.txt"
+            },
+            {
+              "label": "release · Hair 与材质参数 Translation 恢复增量（2026-11-13） · recovery-2026-11-13-hair-translation-memory",
+              "path": "references/record/release-toon-development-2.txt"
+            },
+            {
+              "label": "release · ToonEye A：作者层算法与坐标协议 · toon-eye-algorithms",
+              "path": "references/record/release-toon-development-2.txt"
+            },
+            {
+              "label": "release · ToonEye A：材质图、参数与 Editor 工作流 · toon-eye-assets",
+              "path": "references/record/release-toon-development-2.txt"
+            },
+            {
+              "label": "release · ToonEye A：Substrate 引擎实现与源码更改 · toon-eye-engine",
+              "path": "references/record/release-toon-development-3.txt"
+            },
+            {
+              "label": "release · ToonEye A：开发过程、源码提交与验证证据 · toon-eye-evidence",
+              "path": "references/record/release-toon-development-3.txt"
+            },
+            {
+              "label": "release · ToonEye A：跨项目迁移、排障和验收 · toon-eye-porting",
+              "path": "references/record/release-toon-development-3.txt"
+            },
+            {
+              "label": "release · ToonEye 方案 A：手绘作者层 + ClearCoat-compatible Substrate · toon-eye-substrate",
+              "path": "references/record/release-toon-development-3.txt"
+            },
+            {
+              "label": "release · ToonHairCard：Hair BSDF 等价起点 · toon-hair-card",
+              "path": "references/record/release-toon-development-3.txt"
+            },
+            {
+              "label": "release · 01 共享 Substrate：身份、编译、存储与参数所有权 · 01-shared-substrate",
+              "path": "references/record/release-toon-npr-pbr-1.txt"
+            },
+            {
+              "label": "release · Skin 与 Eye：Substrate 物理基础上的作者控制层 · 02-skin-eye",
+              "path": "references/record/release-toon-npr-pbr-1.txt"
+            },
+            {
+              "label": "release · 03 Hair / HairCard：两种不同BSDF的艺术与物理结合 · 03-hair-haircard",
+              "path": "references/record/release-toon-npr-pbr-1.txt"
+            },
+            {
+              "label": "release · 04 光照消费者、GI低频化与角色光平衡 · 04-lighting-consumers",
+              "path": "references/record/release-toon-npr-pbr-1.txt"
+            },
+            {
+              "label": "release · 05 阴影与CameraLight：几何可见性、身份和艺术轮廓 · 05-shadow-camera-light",
+              "path": "references/record/release-toon-npr-pbr-1.txt"
+            },
+            {
+              "label": "release · 06 迁移标准、资产合同与验收 · 06-migration-validation",
+              "path": "references/record/release-toon-npr-pbr-1.txt"
+            },
+            {
+              "label": "release · 07 开发演进、失败原因与解释方式 · 07-history-explanation",
+              "path": "references/record/release-toon-npr-pbr-1.txt"
+            },
+            {
+              "label": "release · 08 证据覆盖、源码清单与本轮边界 · 08-evidence-source-map",
+              "path": "references/record/release-toon-npr-pbr-2.txt"
+            },
+            {
+              "label": "release · 09 角色光平衡：资产配置、参与度与帧连接 · 09-lighting-configuration",
+              "path": "references/record/release-toon-npr-pbr-2.txt"
+            },
+            {
+              "label": "release · 10 Eye、Hair、Skin与角色灯光开发覆盖审计 · 10-coverage-audit",
+              "path": "references/record/release-toon-npr-pbr-2.txt"
+            },
+            {
+              "label": "release · 11 逐组件VSM接收阴影法线偏移倍率 · 11-vsm-receiver-bias",
+              "path": "references/record/release-toon-npr-pbr-2.txt"
+            },
+            {
+              "label": "release · 12 整角色补光与动态投影的两种方案 · 12-character-fill-light",
+              "path": "references/record/release-toon-npr-pbr-1.txt"
+            },
+            {
+              "label": "release · 角色阴影迁移：Section 投影与 ToonSkin 脸部主光 · 13-section-shadow-face-mask",
+              "path": "references/record/release-toon-npr-pbr-2.txt"
+            },
+            {
+              "label": "release · Toon NPR / PBR 混合角色渲染开发档案 · README",
+              "path": "references/record/release-toon-npr-pbr-2.txt"
+            },
+            {
+              "label": "release · coverage-source-map · coverage-source-map",
+              "path": "references/record/release-toon-npr-pbr-coverage-source-map-1.txt"
+            },
+            {
+              "label": "release · Toon 家族与 ToonProfile 当前基线 · toon-profile-pipeline",
+              "path": "references/record/release-toon-development-3.txt"
+            },
+            {
+              "label": "release · Hair-based ToonHairCard / M_Player_Hair_PBR：历史、决策与提交 · 01-history-decisions",
+              "path": "references/record/release-toonhair-substrate-1.txt"
+            }
+          ]
+        },
+        {
+          "path": "references/record/release-toon-development-1.txt",
+          "bytes": 116795,
+          "sha256": "f9d2c819786aa34db393101c0ba8279c7c6f41f77d0768abf4068cf2febcef52",
+          "links": []
+        },
+        {
+          "path": "references/record/release-toon-development-2.txt",
+          "bytes": 115563,
+          "sha256": "7142ac3903b1207e9de2609094e4a74505b984e7f6b9491c13d1f5155f7a35a1",
+          "links": []
+        },
+        {
+          "path": "references/record/release-toon-development-3.txt",
+          "bytes": 96157,
+          "sha256": "9a66ef2a6e37466b8a3a19df411260cd21af2d23d717c2d87602cacf0d0d23ee",
+          "links": []
+        },
+        {
+          "path": "references/record/release-toon-npr-pbr-1.txt",
+          "bytes": 119164,
+          "sha256": "5f5eaffe9f1bd2d7a2e48e7e02b6b06ad7532cf6ce4d6fa517326b17c7837202",
+          "links": []
+        },
+        {
+          "path": "references/record/release-toon-npr-pbr-2.txt",
+          "bytes": 72920,
+          "sha256": "a19a086ecb6c2bc9a2e43c6b7cc223c6b070d28bb0bb1e079019dff8de417ad6",
+          "links": []
+        },
+        {
+          "path": "references/record/release-toon-npr-pbr-coverage-source-map-1.txt",
+          "bytes": 176244,
+          "sha256": "bde91dd62d74df463b0a075c61c44b0a1aca8196f3b1e9a95cef6da90d9a2ec8",
+          "links": []
+        },
+        {
+          "path": "references/record/release-toonhair-substrate-1.txt",
+          "bytes": 119224,
+          "sha256": "349174bd036b3443753c3fac48234b4956e6fa8184481ec25fcedf2f9f758928",
+          "links": []
+        },
+        {
+          "path": "references/part-2.md",
+          "bytes": 3941,
+          "sha256": "9d56ce7ecad990d2344aabb2d05dc35ac44c49fcbb1a676275b677afde001907",
+          "links": [
+            {
+              "label": "release · 02 — 可选方案：Hair-based ToonHairCard 的材质与法线合同 · 02-material-normals",
+              "path": "references/record/release-toonhair-substrate-1.txt"
+            },
+            {
+              "label": "release · 03 — 可选 HairCard 方案的散射、Backlit、ShadowIntensity 与 AO · 03-scattering-backlit-ao",
+              "path": "references/record/release-toonhair-substrate-1.txt"
+            },
+            {
+              "label": "release · 04 — HairCard 的双编译器、存储 ABI 与消费者 · 04-compiler-storage-consumers",
+              "path": "references/record/release-toonhair-substrate-1.txt"
+            },
+            {
+              "label": "release · 05 阴影分层、原生轮廓与旧插件退役 · 05-shadow-pipeline",
+              "path": "references/record/release-toonhair-substrate-1.txt"
+            },
+            {
+              "label": "release · ToonHairCard：失败、debug 过程、验证证据与迁移门槛 · 06-validation-debug",
+              "path": "references/record/release-toonhair-substrate-2.txt"
+            },
+            {
+              "label": "release · 07 跨项目迁移标准与优化边界 · 07-migration",
+              "path": "references/record/release-toonhair-substrate-1.txt"
+            },
+            {
+              "label": "release · 08 源码、证据与可迁移资料 · 08-source-evidence",
+              "path": "references/record/release-toonhair-substrate-2.txt"
+            },
+            {
+              "label": "release · Skeletal Mesh 资产槽的投影默认值 · 11-asset-slot-defaults-20261118",
+              "path": "references/record/release-toonhair-substrate-2.txt"
+            },
+            {
+              "label": "release · 角色材质槽投影与自动接收 · 12-slot-projection-20261123",
+              "path": "references/record/release-toonhair-substrate-2.txt"
+            },
+            {
+              "label": "release · ToonHair 方案 A：Hair-based Substrate ToonHairCard · README",
+              "path": "references/record/release-toonhair-substrate-2.txt"
+            },
+            {
+              "label": "release · 设计目标、开发过程与失败方案 · 01-design-and-history",
+              "path": "references/record/release-toonskin-substrate-1.txt"
+            },
+            {
+              "label": "release · 法线算法与材质图合同 · 02-normals-and-material",
+              "path": "references/record/release-toonskin-substrate-1.txt"
+            },
+            {
+              "label": "release · 直接光、手绘高光、视角偏移与 SSS 的精确算法 · 03-direct-specular-sss",
+              "path": "references/record/release-toonskin-substrate-1.txt"
+            },
+            {
+              "label": "release · 引擎源码接入与存储协议 · 04-engine-integration",
+              "path": "references/record/release-toonskin-substrate-1.txt"
+            },
+            {
+              "label": "release · Profile、ToonPayload 与渲染消费者 · 05-profile-consumers",
+              "path": "references/record/release-toonskin-substrate-1.txt"
+            },
+            {
+              "label": "release · 跨项目迁移实施与验收 · 06-migration-validation",
+              "path": "references/record/release-toonskin-substrate-1.txt"
+            },
+            {
+              "label": "release · ToonSkin 方案 A：Slab 基础上的面部法线、Toon 直接光与手绘高光 · README",
+              "path": "references/record/release-toonskin-substrate-1.txt"
+            },
+            {
+              "label": "release · UE Substrate · SKILL",
+              "path": "references/record/release-ue-substrate-1.txt"
+            },
+            {
+              "label": "release · Substrate 架构与“重新拼桌”心智模型 · architecture",
+              "path": "references/record/release-ue-substrate-1.txt"
+            },
+            {
+              "label": "release · Substrate 编写与评审规范 · coding-conventions",
+              "path": "references/record/release-ue-substrate-1.txt"
+            },
+            {
+              "label": "release · 编译、拓扑、存储与简化 · compiler-and-storage",
+              "path": "references/record/release-ue-substrate-1.txt"
+            },
+            {
+              "label": "release · Substrate 学习账本 · learning-ledger",
+              "path": "references/record/release-ue-substrate-1.txt"
+            },
+            {
+              "label": "release · 新 BSDF 设计、实现与审计工作流 · new-bsdf-workflow",
+              "path": "references/record/release-ue-substrate-1.txt"
+            },
+            {
+              "label": "release · 渲染消费者与支持矩阵 · pipeline-consumers",
+              "path": "references/record/release-ue-substrate-1.txt"
+            },
+            {
+              "label": "release · 当前工程 Substrate 源码地图 · source-map",
+              "path": "references/record/release-ue-substrate-1.txt"
+            },
+            {
+              "label": "workspace · Toon 项目状态 · project-status",
+              "path": "references/record/workspace-toon-development-1.txt"
+            },
+            {
+              "label": "workspace · ToonSkin 方案 A：Slab 基础上的面部法线、Toon 直接光与手绘高光 · README",
+              "path": "references/record/workspace-toonskin-substrate-1.txt"
+            },
+            {
+              "label": "workspace · ToonSkin 多光源试验：按物体合成灯位，按像素求光色 · 07-equivalent-light",
+              "path": "references/record/workspace-toonskin-substrate-1.txt"
+            },
+            {
+              "label": "project · Substrate 学习账本 · learning-ledger",
+              "path": "references/record/project-ue-substrate-1.txt"
+            },
+            {
+              "label": "project · 角色 Toon 渲染资产清单 · asset-inventory",
+              "path": "references/record/project-toon-development-1.txt"
+            },
+            {
+              "label": "project · 角色 Toon 渲染 Bug 台账 · bug-registry",
+              "path": "references/record/project-toon-development-1.txt"
+            },
+            {
+              "label": "project · Toon 项目设计决策 · design-decisions",
+              "path": "references/record/project-toon-development-1.txt"
+            }
+          ]
+        },
+        {
+          "path": "references/record/release-toonhair-substrate-2.txt",
+          "bytes": 65691,
+          "sha256": "c9f7d6bc931200387aa6f31587777381b24f630bf3bccd565270eb2b923f36a0",
+          "links": []
+        },
+        {
+          "path": "references/record/release-toonskin-substrate-1.txt",
+          "bytes": 61810,
+          "sha256": "e964aa489a9081ac03605d6004e9fd3aac058efac466f67c5ffb3493933eb568",
+          "links": []
+        },
+        {
+          "path": "references/record/release-ue-substrate-1.txt",
+          "bytes": 83531,
+          "sha256": "8205fbb741e357438c22090f95bd1c0a85b4056ae784725809b31414e3d3dcf4",
+          "links": []
+        },
+        {
+          "path": "references/record/workspace-toon-development-1.txt",
+          "bytes": 43993,
+          "sha256": "40f57f4cb97508965c109d9b942438e2d617cf05f4649ad904ab2f91a1eaa208",
+          "links": []
+        },
+        {
+          "path": "references/record/workspace-toonskin-substrate-1.txt",
+          "bytes": 15564,
+          "sha256": "35a94b23c9b39c429ab1690148f03c147c1aea738e78b0bf76dc24a1f744b4fc",
+          "links": []
+        },
+        {
+          "path": "references/record/project-ue-substrate-1.txt",
+          "bytes": 16310,
+          "sha256": "84a0fdc85ec607573ae96856642343925bbb69253287772afb045e0582a5aa57",
+          "links": []
+        },
+        {
+          "path": "references/record/project-toon-development-1.txt",
+          "bytes": 119362,
+          "sha256": "d9a99cadaed487b83b26d12e55768c1ee6de9418308eb4e7de0ac74f756aac3a",
+          "links": []
+        },
+        {
+          "path": "references/part-3.md",
+          "bytes": 4300,
+          "sha256": "5860b2670bca0448b799d8e0ff52fc627ae6ec48ad3cfb34e0df5c9504e1df38",
+          "links": [
+            {
+              "label": "project · 角色 Toon 渲染管线规格与特性 · pipeline-spec",
+              "path": "references/record/project-toon-development-2.txt"
+            },
+            {
+              "label": "project · Toon 项目状态 · project-status",
+              "path": "references/record/project-toon-development-2.txt"
+            },
+            {
+              "label": "project · ToonEye A：作者层算法与坐标协议 · toon-eye-algorithms",
+              "path": "references/record/project-toon-development-2.txt"
+            },
+            {
+              "label": "project · ToonEye A：材质图、参数与 Editor 工作流 · toon-eye-assets",
+              "path": "references/record/project-toon-development-2.txt"
+            },
+            {
+              "label": "project · ToonEye A：Substrate 引擎实现与源码更改 · toon-eye-engine",
+              "path": "references/record/project-toon-development-2.txt"
+            },
+            {
+              "label": "project · ToonEye A：开发过程、源码提交与验证证据 · toon-eye-evidence",
+              "path": "references/record/project-toon-development-2.txt"
+            },
+            {
+              "label": "project · ToonEye A：跨项目迁移、排障和验收 · toon-eye-porting",
+              "path": "references/record/project-toon-development-3.txt"
+            },
+            {
+              "label": "project · ToonEye 方案 A：手绘作者层 + ClearCoat-compatible Substrate · toon-eye-substrate",
+              "path": "references/record/project-toon-development-1.txt"
+            },
+            {
+              "label": "project · ToonHairCard：Hair BSDF 等价起点 · toon-hair-card",
+              "path": "references/record/project-toon-development-3.txt"
+            },
+            {
+              "label": "project · 05 阴影与CameraLight：几何可见性、身份和艺术轮廓 · 05-shadow-camera-light",
+              "path": "references/record/project-toon-npr-pbr-1.txt"
+            },
+            {
+              "label": "project · 09 角色光平衡：资产配置、参与度与帧连接 · 09-lighting-configuration",
+              "path": "references/record/project-toon-npr-pbr-1.txt"
+            },
+            {
+              "label": "project · 10 Eye、Hair、Skin与角色灯光开发覆盖审计 · 10-coverage-audit",
+              "path": "references/record/project-toon-npr-pbr-1.txt"
+            },
+            {
+              "label": "project · 角色阴影迁移：Section 投影与 ToonSkin 脸部主光 · 13-section-shadow-face-mask",
+              "path": "references/record/project-toon-npr-pbr-1.txt"
+            },
+            {
+              "label": "project · Toon NPR / PBR 混合角色渲染开发档案 · README",
+              "path": "references/record/project-toon-npr-pbr-1.txt"
+            },
+            {
+              "label": "project · Toon 家族与 ToonProfile 当前基线 · toon-profile-pipeline",
+              "path": "references/record/project-toon-development-3.txt"
+            },
+            {
+              "label": "project · Hair-based ToonHairCard / M_Player_Hair_PBR：历史、决策与提交 · 01-history-decisions",
+              "path": "references/record/project-toonhair-substrate-1.txt"
+            },
+            {
+              "label": "project · 02 — 可选方案：Hair-based ToonHairCard 的材质与法线合同 · 02-material-normals",
+              "path": "references/record/project-toonhair-substrate-1.txt"
+            },
+            {
+              "label": "project · 03 — 可选 HairCard 方案的散射、Backlit、ShadowIntensity 与 AO · 03-scattering-backlit-ao",
+              "path": "references/record/project-toonhair-substrate-1.txt"
+            },
+            {
+              "label": "project · 04 — HairCard 的双编译器、存储 ABI 与消费者 · 04-compiler-storage-consumers",
+              "path": "references/record/project-toonhair-substrate-1.txt"
+            },
+            {
+              "label": "project · 05 阴影分层、原生轮廓与旧插件退役 · 05-shadow-pipeline",
+              "path": "references/record/project-toonhair-substrate-1.txt"
+            },
+            {
+              "label": "project · ToonHairCard：失败、debug 过程、验证证据与迁移门槛 · 06-validation-debug",
+              "path": "references/record/project-toonhair-substrate-2.txt"
+            },
+            {
+              "label": "project · 07 跨项目迁移标准与优化边界 · 07-migration",
+              "path": "references/record/project-toonhair-substrate-1.txt"
+            },
+            {
+              "label": "project · 08 源码、证据与可迁移资料 · 08-source-evidence",
+              "path": "references/record/project-toonhair-substrate-2.txt"
+            },
+            {
+              "label": "project · HC-DEBUG-ENV-20261118：Role001 背光时头发与脸亮度不统一 · 09-backlight-env-20261118",
+              "path": "references/record/project-toonhair-substrate-2.txt"
+            },
+            {
+              "label": "project · 同一个 SkeletalMesh 的头发/脸部分槽阴影 · 10-material-slot-roles-20261118",
+              "path": "references/record/project-toonhair-substrate-2.txt"
+            },
+            {
+              "label": "project · Skeletal Mesh 资产槽默认角色与组件覆盖 · 11-asset-slot-defaults-20261118",
+              "path": "references/record/project-toonhair-substrate-2.txt"
+            },
+            {
+              "label": "project · 角色材质槽投影与自动接收 · 12-slot-projection-20261123",
+              "path": "references/record/project-toonhair-substrate-2.txt"
+            },
+            {
+              "label": "project · ToonHair 方案 A：Hair-based Substrate ToonHairCard · README",
+              "path": "references/record/project-toonhair-substrate-2.txt"
+            },
+            {
+              "label": "project · 直接光、手绘高光、视角偏移与 SSS 的精确算法 · 03-direct-specular-sss",
+              "path": "references/record/project-toonskin-substrate-1.txt"
+            },
+            {
+              "label": "project · ToonSkin 多光源试验：按物体合成灯位，按像素求光色 · 07-equivalent-light",
+              "path": "references/record/project-toonskin-substrate-1.txt"
+            },
+            {
+              "label": "project · ToonSkin 逆光脸部补光与 SDF 分界 · 08-face-backlight",
+              "path": "references/record/project-toonskin-substrate-1.txt"
+            },
+            {
+              "label": "project · ToonSkin 强侧光下的脸颊直射与补光保护 · 09-face-sun-limit",
+              "path": "references/record/project-toonskin-substrate-1.txt"
+            }
+          ]
+        },
+        {
+          "path": "references/record/project-toon-development-2.txt",
+          "bytes": 118474,
+          "sha256": "2ae905e14d2f3c9145a724f60877fec632e987acb9ec4019107752bcf88e2021",
+          "links": []
+        },
+        {
+          "path": "references/record/project-toon-development-3.txt",
+          "bytes": 72835,
+          "sha256": "6ce2b1d8fae3a2c09d47a727d8260a832a6b0a9cc991cec3c20e24f15210d63e",
+          "links": []
+        },
+        {
+          "path": "references/record/project-toon-npr-pbr-1.txt",
+          "bytes": 68124,
+          "sha256": "4ef223c57e48d9955be93a45b9aea7f5fe580e9c1e5d88b008b4fb8e5c2d0d06",
+          "links": []
+        },
+        {
+          "path": "references/record/project-toonhair-substrate-1.txt",
+          "bytes": 118957,
+          "sha256": "59926dc16db6d88de28318e147e87f4105faeec96dd3ee7725336f5ecde7f8bf",
+          "links": []
+        },
+        {
+          "path": "references/record/project-toonhair-substrate-2.txt",
+          "bytes": 109386,
+          "sha256": "5b1f47509420964960f1d3f29ad8533cf5120ede5074c04cc5a5e6b3caa0deac",
+          "links": []
+        },
+        {
+          "path": "references/record/project-toonskin-substrate-1.txt",
+          "bytes": 59795,
+          "sha256": "0b35e40f5535eba240ae277f74b50a6bda613b0208e080704ea2392ac995f84d",
+          "links": []
+        },
+        {
+          "path": "references/part-4.md",
+          "bytes": 494,
+          "sha256": "fdc760f1baba46eea84d9833ecaa99a1966611344f0a4ad02c9df096aa95c8f9",
+          "links": [
+            {
+              "label": "project · ToonSkin 脸部主光左右渐变试验 · face-main-light-side",
+              "path": "references/record/project-toonskin-substrate-1.txt"
+            },
+            {
+              "label": "project · ToonSkin 方案 A：Slab 基础上的面部法线、Toon 直接光与手绘高光 · README",
+              "path": "references/record/project-toonskin-substrate-1.txt"
+            },
+            {
+              "label": "project · Character Toon Rendering Development · SKILL",
+              "path": "references/record/project-toon-development-3.txt"
+            }
+          ]
+        },
+        {
+          "path": "references/sources.json",
+          "bytes": 56290,
+          "sha256": "2ef7dfe1544ba3aecec1fd4417bb493e24ac480bfc9224d5da0037e282760d36",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turingta-history",
+      "entry": "SKILL.md",
+      "description": "项目历史经验。查找 TA-Rex 资料、工程决策、历史问题、修复依据和开发约束。",
+      "fingerprint": "ff5d319df1a644b41ecfdcc00d063822ed38c7b698bd0dde5c20584b57efc971",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1469,
+          "sha256": "23d9ce9aafc9ef03adb8f6c3f0b33617d3a1a512c9398a0037fe9f0b18c0197b",
+          "links": [
+            {
+              "label": "历史版本与资料目录",
+              "path": "references/archive.md"
+            },
+            {
+              "label": "原始路径、来源版本和校验摘要",
+              "path": "references/sources.json"
+            }
+          ]
+        },
+        {
+          "path": "references/archive.md",
+          "bytes": 520,
+          "sha256": "6a35783a896e80c0830de80f1a5576ed4d11323d89c91debb1a4b26e32a36a4d",
+          "links": [
+            {
+              "label": "资料第 1 组",
+              "path": "references/part-1.md"
+            },
+            {
+              "label": "资料第 2 组",
+              "path": "references/part-2.md"
+            },
+            {
+              "label": "资料第 3 组",
+              "path": "references/part-3.md"
+            },
+            {
+              "label": "资料第 4 组",
+              "path": "references/part-4.md"
+            }
+          ]
+        },
+        {
+          "path": "references/part-1.md",
+          "bytes": 3594,
+          "sha256": "00590bee6a5f5455f96a54934fd7da835a7174bce4cdf97174a7f635990a31e7",
+          "links": [
+            {
+              "label": "release · TA-Rex public knowledge repository · AGENTS",
+              "path": "references/record/release-AGENTS-1.txt"
+            },
+            {
+              "label": "release · Changelog · CHANGELOG",
+              "path": "references/record/release-CHANGELOG-1.txt"
+            },
+            {
+              "label": "release · TA-Rex · README",
+              "path": "references/record/release-README-1.txt"
+            },
+            {
+              "label": "release · 误删恢复与独立发行（2026-11-13） · recovery-2026-11-13",
+              "path": "references/record/release-memories-1.txt"
+            },
+            {
+              "label": "release · 2026-11-17 ToonEye 方案 A 整理与覆盖报告 · report-2026-11-17-tooneye",
+              "path": "references/record/release-memories-1.txt"
+            },
+            {
+              "label": "release · 2026-11-17 ToonHair 方案 A：详细归档与旧插件退役 · report-2026-11-17-toonhair",
+              "path": "references/record/release-memories-1.txt"
+            },
+            {
+              "label": "release · Toon NPR/PBR整体经验归档与分发 · toon-npr-pbr-2026-11-17",
+              "path": "references/record/release-memories-1.txt"
+            },
+            {
+              "label": "release · 私有源码证据与公开知识的边界 · private-evidence-boundary",
+              "path": "references/record/release-docs-1.txt"
+            },
+            {
+              "label": "release · Public distribution and releases · release-workflow",
+              "path": "references/record/release-docs-1.txt"
+            },
+            {
+              "label": "release · ExcludeSelfDynamicShadow：设计、实现与迁移档案 · README",
+              "path": "references/record/release-ExcludeSelfDynamicShadow-1.txt"
+            },
+            {
+              "label": "release · ExcludeSelfDynamicShadow：架构与实现契约 · architecture",
+              "path": "references/record/release-ExcludeSelfDynamicShadow-1.txt"
+            },
+            {
+              "label": "release · 开发经验、失败原因与排障方法 · development-lessons",
+              "path": "references/record/release-ExcludeSelfDynamicShadow-1.txt"
+            },
+            {
+              "label": "release · 如何解释这个特性是怎样开发的 · explanation",
+              "path": "references/record/release-ExcludeSelfDynamicShadow-1.txt"
+            },
+            {
+              "label": "release · 材质接口、自动归属与数据契约 · material-and-identity-contract",
+              "path": "references/record/release-ExcludeSelfDynamicShadow-1.txt"
+            },
+            {
+              "label": "release · 迁移手册与开发标准 · migration-and-standards",
+              "path": "references/record/release-ExcludeSelfDynamicShadow-1.txt"
+            },
+            {
+              "label": "release · 原生 Toon 头发轮廓影 · native-hair-shadow-configuration",
+              "path": "references/record/release-ExcludeSelfDynamicShadow-2.txt"
+            },
+            {
+              "label": "release · ToonHair 方案 A：源码与迁移证据 · README",
+              "path": "references/record/release-ToonHair-1.txt"
+            },
+            {
+              "label": "release · ToonHair私有证据边界 · evidence-boundary",
+              "path": "references/record/release-ToonHair-1.txt"
+            },
+            {
+              "label": "release · ToonHair源码导航：公开知识版 · source-map",
+              "path": "references/record/release-ToonHair-1.txt"
+            },
+            {
+              "label": "release · 设计原理、职责和长期不变量 · 01-principles",
+              "path": "references/record/release-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "release · 组件、身份与外部动态阴影 · 02-character-external-shadow",
+              "path": "references/record/release-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "release · 主光、独立相机补光和材质消费者 · 03-main-light-consumers",
+              "path": "references/record/release-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "release · 相机轮廓算法与完整帧连接 · 04-silhouette-pipeline",
+              "path": "references/record/release-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "release · 配置、迁移、回退与验收 · 05-migration-and-configuration",
+              "path": "references/record/release-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "release · 演进、失败原因、排障与证据等级 · 06-history-and-verification",
+              "path": "references/record/release-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "release · Toon Main Light / Toon Character：NPR 阴影完整迁移方案 · README",
+              "path": "references/record/release-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "release · NPR阴影证据说明 · evidence-boundary",
+              "path": "references/record/release-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "release · NPR源码地图：公开符号导航 · source-map",
+              "path": "references/record/release-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "release · 每周经验维护与发布 · weekly-maintenance",
+              "path": "references/record/release-docs-1.txt"
+            },
+            {
+              "label": "release · TA-Rex · SKILL",
+              "path": "references/record/release-ta-rex-1.txt"
+            },
+            {
+              "label": "release · 本轮覆盖、证据与待补采 · coverage",
+              "path": "references/record/release-ta-rex-1.txt"
+            },
+            {
+              "label": "release · 开发与经验对齐规范 · development-standard",
+              "path": "references/record/release-ta-rex-1.txt"
+            }
+          ]
+        },
+        {
+          "path": "references/record/release-AGENTS-1.txt",
+          "bytes": 1065,
+          "sha256": "4978c59925fc9372dfe875324062088194ab4a23dc23ab81331f6224d761f190",
+          "links": []
+        },
+        {
+          "path": "references/record/release-CHANGELOG-1.txt",
+          "bytes": 5479,
+          "sha256": "6349eb3c1b1b67b5f3c0ba9a42a3efb3bab0e77b6cce5a4e5515084fb592ca65",
+          "links": []
+        },
+        {
+          "path": "references/record/release-README-1.txt",
+          "bytes": 4055,
+          "sha256": "e9c29194ae96d85908f7d3d318b3f528095f92b95fd4ddb8a060c5f6d300ebdb",
+          "links": []
+        },
+        {
+          "path": "references/record/release-memories-1.txt",
+          "bytes": 16193,
+          "sha256": "f74329f88432cf75cd67a8e817f2a45679d36d593e95846351fe33ebd120f17d",
+          "links": []
+        },
+        {
+          "path": "references/record/release-docs-1.txt",
+          "bytes": 11633,
+          "sha256": "dcd8a4d8999212788e3062464e37437317062aadf6f22457d74b8136a4ae45f4",
+          "links": []
+        },
+        {
+          "path": "references/record/release-ExcludeSelfDynamicShadow-1.txt",
+          "bytes": 112725,
+          "sha256": "71413dfe57be5a1bcb9a13b17be3fbed8b2361dcdeefcb1b7424b0450de013c8",
+          "links": []
+        },
+        {
+          "path": "references/record/release-ExcludeSelfDynamicShadow-2.txt",
+          "bytes": 10777,
+          "sha256": "754089c34a3219bb010497ad3df3b8ba4e8a219953d8afc61f13c1f82d10054a",
+          "links": []
+        },
+        {
+          "path": "references/record/release-ToonHair-1.txt",
+          "bytes": 18452,
+          "sha256": "dcd19c8ea66b7e1f89a20cae27f6bba3f181e77887dba07e13c08e0865ec26cd",
+          "links": []
+        },
+        {
+          "path": "references/record/release-ToonNPRShadow-1.txt",
+          "bytes": 106384,
+          "sha256": "731a9317196012453ec1adbd518896603372125c573ca0f24e13442b79972632",
+          "links": []
+        },
+        {
+          "path": "references/record/release-ta-rex-1.txt",
+          "bytes": 47577,
+          "sha256": "a6cb3db56d1e33bc7bbd47a174109f5da45976c239ea73f718517b885bd8fe18",
+          "links": []
+        },
+        {
+          "path": "references/part-2.md",
+          "bytes": 3856,
+          "sha256": "c93beb5815fb73f627e20456fd325ce36d1dedfd68579f6574375aa9a364de92",
+          "links": [
+            {
+              "label": "release · 历史会话中的设计、失败与验收经验 · conversation-evidence",
+              "path": "references/record/release-experience-1.txt"
+            },
+            {
+              "label": "release · 角色整体自阴影与材质参数显示：指定聊天深读 · core-character-material",
+              "path": "references/record/release-experience-1.txt"
+            },
+            {
+              "label": "release · 核心在研方案 A：ToonEye、ToonHairCard 与 ToonSkin 高光 · core-plans-a",
+              "path": "references/record/release-experience-1.txt"
+            },
+            {
+              "label": "release · 指定核心方案与工程恢复经验：B 组完整可见对话复核 · core-plans-b",
+              "path": "references/record/release-experience-1.txt"
+            },
+            {
+              "label": "release · TA-Rex 的既有 skills、agents 和工具调用清单 · existing-agent-inventory",
+              "path": "references/record/release-experience-2.txt"
+            },
+            {
+              "label": "release · 本轮Git、工程文件改动与迁移基线 · git-sync-ledger",
+              "path": "references/record/release-experience-1.txt"
+            },
+            {
+              "label": "release · 交互、网络、AI、动画与编辑器自研提交索引 · interaction-history",
+              "path": "references/record/release-experience-interaction-history-1.txt"
+            },
+            {
+              "label": "release · 交互、网络、移动、AI 与编辑器协作开发经验 · interaction-network-editor",
+              "path": "references/record/release-experience-interaction-network-editor-1.txt"
+            },
+            {
+              "label": "release · RENDER-NPR-SHADOW-001：主光与角色的完整 NPR 阴影方案 · npr-shadow-2026-11-17",
+              "path": "references/record/release-experience-1.txt"
+            },
+            {
+              "label": "release · 全项目经验总览与核心方案续作 · project-experience-overview",
+              "path": "references/record/release-experience-2.txt"
+            },
+            {
+              "label": "release · 项目架构、脚本协作、验证与工具维护经验 · project-practices",
+              "path": "references/record/release-experience-2.txt"
+            },
+            {
+              "label": "release · 误删恢复与独立发行（2026-11-13） · recovery-2026-11-13",
+              "path": "references/record/release-experience-1.txt"
+            },
+            {
+              "label": "release · TA-Rex 渲染历史与源码索引 · rendering-history",
+              "path": "references/record/release-experience-rendering-history-1.txt"
+            },
+            {
+              "label": "release · TA-Rex 渲染开发经验库 · rendering",
+              "path": "references/record/release-experience-3.txt"
+            },
+            {
+              "label": "release · 工具、调试、构建与插件开发经验 · tooling-plugins-debug",
+              "path": "references/record/release-experience-3.txt"
+            },
+            {
+              "label": "release · 2026-11-17 整个 Toon NPR/PBR 混合角色开发经验 · toon-npr-pbr-2026-11-17",
+              "path": "references/record/release-experience-1.txt"
+            },
+            {
+              "label": "release · 早期工作区全对话经验补审（30 线程） · workspace-history-early",
+              "path": "references/record/release-experience-3.txt"
+            },
+            {
+              "label": "release · 工作区完整对话补审 A：手绘眼睛、材质编辑器与插件构建 · workspace-history-eye-tools",
+              "path": "references/record/release-experience-4.txt"
+            },
+            {
+              "label": "release · 工作区晚期会话：跨线程经验、方案演进与反例 · workspace-history-late",
+              "path": "references/record/release-experience-4.txt"
+            },
+            {
+              "label": "release · 2026-10-29 全工作区经验同步报告 · report-2026-10-29",
+              "path": "references/record/release-history-1.txt"
+            },
+            {
+              "label": "release · semantic-coverage-2026-10-29 · semantic-coverage-2026-10-29",
+              "path": "references/record/release-history-semantic-coverage-2026-10-29-1.txt"
+            },
+            {
+              "label": "release · snapshot-2026-10-29 · snapshot-2026-10-29",
+              "path": "references/record/release-history-snapshot-2026-10-29-1.txt"
+            },
+            {
+              "label": "release · TA-Rex 经验库 · index",
+              "path": "references/record/release-ta-rex-1.txt"
+            },
+            {
+              "label": "release · 公开知识版迁移、恢复与升级 · portability",
+              "path": "references/record/release-ta-rex-1.txt"
+            },
+            {
+              "label": "release · 经验记录模板与证据约定 · record-template",
+              "path": "references/record/release-ta-rex-1.txt"
+            },
+            {
+              "label": "release · TA-Rex 调度表 · routing",
+              "path": "references/record/release-ta-rex-1.txt"
+            },
+            {
+              "label": "release · 公开版执行入口说明 · synchronization",
+              "path": "references/record/release-ta-rex-1.txt"
+            },
+            {
+              "label": "release · 本轮知识与分发验证 · validation",
+              "path": "references/record/release-ta-rex-1.txt"
+            },
+            {
+              "label": "workspace · Changelog · CHANGELOG",
+              "path": "references/record/workspace-CHANGELOG-1.txt"
+            },
+            {
+              "label": "workspace · TA-Rex 经验库 · index",
+              "path": "references/record/workspace-ta-rex-1.txt"
+            },
+            {
+              "label": "project · 本轮覆盖、证据与待补采 · coverage",
+              "path": "references/record/project-ta-rex-1.txt"
+            },
+            {
+              "label": "project · 交互、网络、AI、动画与编辑器自研提交索引 · interaction-history",
+              "path": "references/record/project-experience-interaction-history-1.txt"
+            }
+          ]
+        },
+        {
+          "path": "references/record/release-experience-1.txt",
+          "bytes": 119086,
+          "sha256": "8ee5e5e4a2ad4955926330e51c28487f532aa78bb9a0766141521e88af7d69e3",
+          "links": []
+        },
+        {
+          "path": "references/record/release-experience-2.txt",
+          "bytes": 89869,
+          "sha256": "64f2ffd11583a77b6ae044c5f8a287c37ef0659350afcbed1cffb04d0088babe",
+          "links": []
+        },
+        {
+          "path": "references/record/release-experience-interaction-history-1.txt",
+          "bytes": 101725,
+          "sha256": "0b1a8b710a62350ee3fee5039ebbbedc6e9412742fb0bbd9260dc858aed00a57",
+          "links": []
+        },
+        {
+          "path": "references/record/release-experience-interaction-network-editor-1.txt",
+          "bytes": 69403,
+          "sha256": "d64fb15ad8f152f79ddc3966808e70ace5526a70e786e784eb5bda481f5fbe60",
+          "links": []
+        },
+        {
+          "path": "references/record/release-experience-rendering-history-1.txt",
+          "bytes": 76260,
+          "sha256": "2cde674224f56242ffbd16b8a06ff84b6e4c89e7d838e8c5be0487e220747460",
+          "links": []
+        },
+        {
+          "path": "references/record/release-experience-3.txt",
+          "bytes": 105821,
+          "sha256": "35f817945ad27608aee151bf9c2013f3899c988d7ed214f9a9b919ad758a1a57",
+          "links": []
+        },
+        {
+          "path": "references/record/release-experience-4.txt",
+          "bytes": 90966,
+          "sha256": "6f22293e5c8eb307e40902f3c899ba77849f6576c178c545c7433ddfb7fb68cd",
+          "links": []
+        },
+        {
+          "path": "references/record/release-history-1.txt",
+          "bytes": 42309,
+          "sha256": "696391f26fa58b851c0e4985948487f428bc729c55ba86c5d46f014d0205be22",
+          "links": []
+        },
+        {
+          "path": "references/record/release-history-semantic-coverage-2026-10-29-1.txt",
+          "bytes": 74059,
+          "sha256": "dae428291593ac66c0fa8b0787629d9dc9943642c346c3bcba851a8ce12559f3",
+          "links": []
+        },
+        {
+          "path": "references/record/release-history-snapshot-2026-10-29-1.txt",
+          "bytes": 88049,
+          "sha256": "c88241e7a05b60e0a6dbd3d3c8ed06f41da5bbdbdd82284e1d838fb58b42a124",
+          "links": []
+        },
+        {
+          "path": "references/record/workspace-CHANGELOG-1.txt",
+          "bytes": 5658,
+          "sha256": "bc27e92a0e479c2570cb09342b057b9dc256949f8837dad397c281e26dbee296",
+          "links": []
+        },
+        {
+          "path": "references/record/workspace-ta-rex-1.txt",
+          "bytes": 5526,
+          "sha256": "362ddca55c90bb272a53429b2fc2eae42160381cb61b37f5a168a45b9748eeae",
+          "links": []
+        },
+        {
+          "path": "references/record/project-ta-rex-1.txt",
+          "bytes": 50201,
+          "sha256": "b804993df389a974d3705fd2e82ec22883d4afe21957091db0ed353f51686151",
+          "links": []
+        },
+        {
+          "path": "references/record/project-experience-interaction-history-1.txt",
+          "bytes": 101726,
+          "sha256": "2d45168bceb0c65205f100364c1df55d65698870754b83bdebc51339f0fdfe96",
+          "links": []
+        },
+        {
+          "path": "references/part-3.md",
+          "bytes": 3736,
+          "sha256": "acca3b2f9ecddcd2aebc149a4e3e8cbae3e73dfa55c9ec5115167427aefa1512",
+          "links": [
+            {
+              "label": "project · RENDER-NPR-SHADOW-001：主光与角色的完整 NPR 阴影方案 · npr-shadow-2026-11-17",
+              "path": "references/record/project-experience-1.txt"
+            },
+            {
+              "label": "project · 全项目经验总览与核心方案续作 · project-experience-overview",
+              "path": "references/record/project-experience-1.txt"
+            },
+            {
+              "label": "project · TA-Rex 渲染开发经验库 · rendering",
+              "path": "references/record/project-experience-1.txt"
+            },
+            {
+              "label": "project · 工具、调试、构建与插件开发经验 · tooling-plugins-debug",
+              "path": "references/record/project-experience-1.txt"
+            },
+            {
+              "label": "project · 工作区完整对话补审 A：手绘眼睛、材质编辑器与插件构建 · workspace-history-eye-tools",
+              "path": "references/record/project-experience-2.txt"
+            },
+            {
+              "label": "project · TA-Rex 经验库 · index",
+              "path": "references/record/project-ta-rex-1.txt"
+            },
+            {
+              "label": "project · 迁移、安装与打包 · portability",
+              "path": "references/record/project-ta-rex-1.txt"
+            },
+            {
+              "label": "project · TA-Rex 调度表 · routing",
+              "path": "references/record/project-ta-rex-1.txt"
+            },
+            {
+              "label": "project · 2026-10-29 全工作区经验同步报告 · report-2026-10-29",
+              "path": "references/record/project-sync-1.txt"
+            },
+            {
+              "label": "project · 2026-11-17 ToonEye 方案 A 整理与覆盖报告 · report-2026-11-17-tooneye",
+              "path": "references/record/project-sync-1.txt"
+            },
+            {
+              "label": "project · 2026-11-17 ToonHair 方案 A：详细归档与旧插件退役 · report-2026-11-17-toonhair",
+              "path": "references/record/project-sync-1.txt"
+            },
+            {
+              "label": "project · 2026-11-17 ToonSkin 方案 A 整理与覆盖报告 · report-2026-11-17-toonskin",
+              "path": "references/record/project-sync-1.txt"
+            },
+            {
+              "label": "project · 2026-11-18：ToonHairCard背光环境响应提交与经验整理 · report-2026-11-18-hair-env",
+              "path": "references/record/project-sync-1.txt"
+            },
+            {
+              "label": "project · 2026-12-11 ToonSkin 多光源试验同步记录 · report-2026-12-11-toonskin-multilight",
+              "path": "references/record/project-sync-1.txt"
+            },
+            {
+              "label": "project · semantic-coverage-2026-10-29 · semantic-coverage-2026-10-29",
+              "path": "references/record/project-sync-semantic-coverage-2026-10-29-1.txt"
+            },
+            {
+              "label": "project · snapshot-2026-10-29 · snapshot-2026-10-29",
+              "path": "references/record/project-sync-snapshot-2026-10-29-1.txt"
+            },
+            {
+              "label": "project · 全工作区经验同步 · synchronization",
+              "path": "references/record/project-ta-rex-1.txt"
+            },
+            {
+              "label": "project · 本轮知识与分发验证 · validation",
+              "path": "references/record/project-ta-rex-1.txt"
+            },
+            {
+              "label": "project · TA-Rex · SKILL",
+              "path": "references/record/project-ta-rex-1.txt"
+            },
+            {
+              "label": "project · DSH 当前配置与优化复核 · dsh-configuration-and-review",
+              "path": "references/record/project-ExcludeSelfDynamicShadow-1.txt"
+            },
+            {
+              "label": "project · 证据、源码快照与完整性说明 · README",
+              "path": "references/record/project-evidence-1.txt"
+            },
+            {
+              "label": "project · 如何解释这个特性是怎样开发的 · explanation",
+              "path": "references/record/project-ExcludeSelfDynamicShadow-1.txt"
+            },
+            {
+              "label": "project · 迁移手册与开发标准 · migration-and-standards",
+              "path": "references/record/project-ExcludeSelfDynamicShadow-1.txt"
+            },
+            {
+              "label": "project · 原生 Toon 头发轮廓影 · native-hair-shadow-configuration",
+              "path": "references/record/project-ExcludeSelfDynamicShadow-1.txt"
+            },
+            {
+              "label": "project · ExcludeSelfDynamicShadow：设计、实现与迁移档案 · README",
+              "path": "references/record/project-ExcludeSelfDynamicShadow-1.txt"
+            },
+            {
+              "label": "project · NPR 屏幕轮廓发影：管线整理与待讨论细节 · screen-space-hair-shadow-design",
+              "path": "references/record/project-ExcludeSelfDynamicShadow-1.txt"
+            },
+            {
+              "label": "project · 资产槽默认角色与组件自动覆盖：2026-11-18证据 · README",
+              "path": "references/record/project-2026-11-18-asset-slot-defaults-1.txt"
+            },
+            {
+              "label": "project · ToonHairCard 环境响应：2026-11-18 提交增量 · README",
+              "path": "references/record/project-2026-11-18-env-response-1.txt"
+            },
+            {
+              "label": "project · 同SkeletalMesh材质槽角色：源码/编译证据 · README",
+              "path": "references/record/project-2026-11-18-material-slot-roles-1.txt"
+            },
+            {
+              "label": "project · 源码与证据读取方法 · README",
+              "path": "references/record/project-evidence-1.txt"
+            },
+            {
+              "label": "project · ToonHair 方案 A：源码与迁移证据 · README",
+              "path": "references/record/project-ToonHair-1.txt"
+            },
+            {
+              "label": "project · ToonHair 方案 A 源码地图 · source-map",
+              "path": "references/record/project-ToonHair-1.txt"
+            }
+          ]
+        },
+        {
+          "path": "references/record/project-experience-1.txt",
+          "bytes": 100092,
+          "sha256": "51530d9ae0d058267ed2774c082be945dfdb0967ff0a607147614302510599e4",
+          "links": []
+        },
+        {
+          "path": "references/record/project-experience-2.txt",
+          "bytes": 47635,
+          "sha256": "feed41d4dd360c1e67a1918ba2131092659ae6ea1cd2e9b6eddf45c905c9bdfb",
+          "links": []
+        },
+        {
+          "path": "references/record/project-sync-1.txt",
+          "bytes": 60976,
+          "sha256": "6ea6bb5098eb30005ccf17f7c51b5b6de60230767721b7a72d2577d201fde2b8",
+          "links": []
+        },
+        {
+          "path": "references/record/project-sync-semantic-coverage-2026-10-29-1.txt",
+          "bytes": 74056,
+          "sha256": "c5b27a03bcead102c702eb40e312ddda01fba9d21235c042a6abf59a2b4eb1b5",
+          "links": []
+        },
+        {
+          "path": "references/record/project-sync-snapshot-2026-10-29-1.txt",
+          "bytes": 88046,
+          "sha256": "3306d726e33f1589b03b726385f6e9448045747509873918188e38a211acf050",
+          "links": []
+        },
+        {
+          "path": "references/record/project-ExcludeSelfDynamicShadow-1.txt",
+          "bytes": 84958,
+          "sha256": "4fa0769242331840351779fdfcde0f781d357d40b43c7715733c16d0debfc31f",
+          "links": []
+        },
+        {
+          "path": "references/record/project-evidence-1.txt",
+          "bytes": 15338,
+          "sha256": "a7e94072ea93682dfe7346e28e2352f61e40362ea199235aec3383aa90ae1c92",
+          "links": []
+        },
+        {
+          "path": "references/record/project-2026-11-18-asset-slot-defaults-1.txt",
+          "bytes": 1987,
+          "sha256": "93f07852dc46ae91159fdc9266df6896d785c9cd57ec71546b54d42ae09d1393",
+          "links": []
+        },
+        {
+          "path": "references/record/project-2026-11-18-env-response-1.txt",
+          "bytes": 1966,
+          "sha256": "acb7f3826125685ac479346983f8a96e36c11e74cdb3031f061a549ae13a1e96",
+          "links": []
+        },
+        {
+          "path": "references/record/project-2026-11-18-material-slot-roles-1.txt",
+          "bytes": 2360,
+          "sha256": "5743a5d396ca76ebb0531dfe32dc9d8310073fdd3d4846dbfa973f3b7ae7472d",
+          "links": []
+        },
+        {
+          "path": "references/record/project-ToonHair-1.txt",
+          "bytes": 30772,
+          "sha256": "1e77d58a17851c38a63b99ce126ed85a8bcf62ecfa1d70d7d07103998915611a",
+          "links": []
+        },
+        {
+          "path": "references/part-4.md",
+          "bytes": 1254,
+          "sha256": "4a67f5b6328d13d86708315e7689590f826c935c53b60aa072e7fecca1090432",
+          "links": [
+            {
+              "label": "project · 设计原理、职责和长期不变量 · 01-principles",
+              "path": "references/record/project-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "project · 组件、身份与外部动态阴影 · 02-character-external-shadow",
+              "path": "references/record/project-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "project · 主光、独立相机补光和材质消费者 · 03-main-light-consumers",
+              "path": "references/record/project-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "project · 相机轮廓算法与完整帧连接 · 04-silhouette-pipeline",
+              "path": "references/record/project-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "project · 配置、迁移、回退与验收 · 05-migration-and-configuration",
+              "path": "references/record/project-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "project · 演进、失败原因、排障与证据等级 · 06-history-and-verification",
+              "path": "references/record/project-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "project · 证据、源码快照和完整性 · README",
+              "path": "references/record/project-evidence-1.txt"
+            },
+            {
+              "label": "project · Toon Main Light / Toon Character：NPR 阴影完整迁移方案 · README",
+              "path": "references/record/project-ToonNPRShadow-1.txt"
+            },
+            {
+              "label": "project · 当前源码地图与迁移文件清单 · source-map",
+              "path": "references/record/project-ToonNPRShadow-source-map-1.txt"
+            },
+            {
+              "label": "project · ToonEye A 源码迁移档案 · README",
+              "path": "references/record/project-ToonEye-1.txt"
+            }
+          ]
+        },
+        {
+          "path": "references/record/project-ToonNPRShadow-1.txt",
+          "bytes": 73320,
+          "sha256": "1faa5b111214220b3f5dff284ece5c6065a0d59e19cb53f81b86603fe9f84196",
+          "links": []
+        },
+        {
+          "path": "references/record/project-ToonNPRShadow-source-map-1.txt",
+          "bytes": 85326,
+          "sha256": "57413009aec7f426a6c41666b32386af6c96d6bdcac421f415032fa96d6e16fb",
+          "links": []
+        },
+        {
+          "path": "references/record/project-ToonEye-1.txt",
+          "bytes": 3490,
+          "sha256": "42bef766b8682c398cdeab501039971f243715bc7fc85ac42cdc005d426fc72f",
+          "links": []
+        },
+        {
+          "path": "references/sources.json",
+          "bytes": 56458,
+          "sha256": "f488a7ec3e474aac7604ac2c55d721bbbe84fda95fa3a7634288c3fb12df0797",
+          "links": []
+        }
+      ]
+    },
+    {
       "skillId": "turingta-lookdev",
       "entry": "SKILL.md",
       "description": "TA 层验收角色镜头和灯光，渲染TA 层分离材质、光照和显示响应。涵盖远近亮度跳变、无缝扫光和参数图卡。",
@@ -855,15 +2293,200 @@
       ]
     },
     {
-      "skillId": "turingta-route",
+      "skillId": "turingta-recovery",
       "entry": "SKILL.md",
-      "description": "把离线资产保留、源码收录和二进制转换交给 turingta-transfer，按 TA 和渲染TA 拆分角色搭建、特效TA 制作与调试、着色排查及跨层复现。",
-      "fingerprint": "596ef2b5a33d119e0042f56b7a62138be5d2e8d4c4705f7f2bf5841be33d753e",
+      "description": "技能备份与恢复。迁移 TA-Rex 工作区、校验快照、恢复到新目录，保留原有经验采集和安装检查。",
+      "fingerprint": "7ca55bb3af9fd9e60bcc8c7f73a00334622d88f6f76a889f3eff20400f6afdf5",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 1184,
-          "sha256": "a8543930b780427c7cb052dd8d3e6a9b2c21c6445029442fb48535bfd0487f83",
+          "bytes": 1877,
+          "sha256": "8dd18462256b8a0acb33bb01bd6f75701ecf2eb758823198ffd409cb9a6bdb78",
+          "links": [
+            {
+              "label": "备份与恢复说明",
+              "path": "references/recovery.md"
+            },
+            {
+              "label": "package-spec.json",
+              "path": "assets/package-spec.json"
+            },
+            {
+              "label": "sync-profile.example.json",
+              "path": "assets/sync-profile.example.json"
+            },
+            {
+              "label": "agents-ta-rex.toml.txt",
+              "path": "references/legacy/agents-ta-rex.toml.txt"
+            },
+            {
+              "label": "project-export_toon_eye_evidence.py.txt",
+              "path": "references/legacy/project-export_toon_eye_evidence.py.txt"
+            },
+            {
+              "label": "project-ta-rex.toml.txt",
+              "path": "references/legacy/project-ta-rex.toml.txt"
+            },
+            {
+              "label": "scripts-install.py.txt",
+              "path": "references/legacy/scripts-install.py.txt"
+            },
+            {
+              "label": "scripts-register-weekly-task.ps1.txt",
+              "path": "references/legacy/scripts-register-weekly-task.ps1.txt"
+            },
+            {
+              "label": "scripts-release.py.txt",
+              "path": "references/legacy/scripts-release.py.txt"
+            },
+            {
+              "label": "scripts-weekly-update.ps1.txt",
+              "path": "references/legacy/scripts-weekly-update.ps1.txt"
+            },
+            {
+              "label": "skills-ta-rex-scripts-sync_experience.py.txt",
+              "path": "references/legacy/skills-ta-rex-scripts-sync_experience.py.txt"
+            },
+            {
+              "label": "tests-test_distribution.py.txt",
+              "path": "references/legacy/tests-test_distribution.py.txt"
+            },
+            {
+              "label": "portable.py",
+              "path": "scripts/portable.py"
+            },
+            {
+              "label": "sync_experience.py",
+              "path": "scripts/sync_experience.py"
+            },
+            {
+              "label": "ta_rex.py",
+              "path": "scripts/ta_rex.py"
+            },
+            {
+              "label": "validate_distribution.py",
+              "path": "scripts/validate_distribution.py"
+            },
+            {
+              "label": "validate_sync.py",
+              "path": "scripts/validate_sync.py"
+            }
+          ]
+        },
+        {
+          "path": "references/recovery.md",
+          "bytes": 1948,
+          "sha256": "866a1ce35369be0ec52a9a9d1e226c7ec39c82942ad0b3a582ff98f58c0d0bce",
+          "links": []
+        },
+        {
+          "path": "assets/package-spec.json",
+          "bytes": 1613,
+          "sha256": "45eb086d1d64814c778d2142a920086fbdbf1f63b1bb993796cc51175f476a05",
+          "links": []
+        },
+        {
+          "path": "assets/sync-profile.example.json",
+          "bytes": 94,
+          "sha256": "01dbc9081ed3210afcfc9a0b898ead1ff23fd0a7fef4d44d9e975e4d5d3a53db",
+          "links": []
+        },
+        {
+          "path": "references/legacy/agents-ta-rex.toml.txt",
+          "bytes": 1770,
+          "sha256": "21f1ca85a62802665d8b45183045796cdb0b28122a35932d342779d2124646ad",
+          "links": []
+        },
+        {
+          "path": "references/legacy/project-export_toon_eye_evidence.py.txt",
+          "bytes": 8618,
+          "sha256": "cdd2db9ce15b505390a3bcf8c2cdb405f07f3cf7670b6967b219677c4a0a0cb8",
+          "links": []
+        },
+        {
+          "path": "references/legacy/project-ta-rex.toml.txt",
+          "bytes": 1719,
+          "sha256": "6be164d8e1485d007118a6a56e635415b5287f9074c1dcf3cf2353f29a595a6b",
+          "links": []
+        },
+        {
+          "path": "references/legacy/scripts-install.py.txt",
+          "bytes": 2763,
+          "sha256": "65d0f6743279e89ed4c370e989e7fa90c1e43102b9ee3e804c3dbf75a29c159b",
+          "links": []
+        },
+        {
+          "path": "references/legacy/scripts-register-weekly-task.ps1.txt",
+          "bytes": 4963,
+          "sha256": "d3f0f493ed12caf1b63757a754ed5fb62fd497610b12b643244fb7c8a390c4a0",
+          "links": []
+        },
+        {
+          "path": "references/legacy/scripts-release.py.txt",
+          "bytes": 11748,
+          "sha256": "e423f9544a519e94dde306b5d11dc3582952823b7a2ff1a65913deeb0824bac9",
+          "links": []
+        },
+        {
+          "path": "references/legacy/scripts-weekly-update.ps1.txt",
+          "bytes": 21427,
+          "sha256": "5390b0e3df07a7678d6bdb659a378e4e3b35cf94df8a0e17bf77b21911a3cdc7",
+          "links": []
+        },
+        {
+          "path": "references/legacy/skills-ta-rex-scripts-sync_experience.py.txt",
+          "bytes": 33201,
+          "sha256": "b512544a2eff63ec6c5ba267b1c2ff66d429d221d3c158d1d06346320991f113",
+          "links": []
+        },
+        {
+          "path": "references/legacy/tests-test_distribution.py.txt",
+          "bytes": 8744,
+          "sha256": "4e7f9dc8bf32e438b564a7a720b2d20ca3aaab3ee135ad2368d00657dc9b658a",
+          "links": []
+        },
+        {
+          "path": "scripts/portable.py",
+          "bytes": 9407,
+          "sha256": "d6782c3451318de7548584f9ce90d539dbe142ee2a597dfc9e472aaa6a66fea1",
+          "links": []
+        },
+        {
+          "path": "scripts/sync_experience.py",
+          "bytes": 33201,
+          "sha256": "b512544a2eff63ec6c5ba267b1c2ff66d429d221d3c158d1d06346320991f113",
+          "links": []
+        },
+        {
+          "path": "scripts/ta_rex.py",
+          "bytes": 36071,
+          "sha256": "0c157d21106290bb9153b68f69ef9a294ff591c42319fb83a0499ba4184811bc",
+          "links": []
+        },
+        {
+          "path": "scripts/validate_distribution.py",
+          "bytes": 8322,
+          "sha256": "20eb057cee03083e59159ed8d8757f31b795d0ac942337aa21f207d19eb11159",
+          "links": []
+        },
+        {
+          "path": "scripts/validate_sync.py",
+          "bytes": 12438,
+          "sha256": "05355cea04e8328603da2ae2025e1ce21ea7734463c62fa3e49c14da1a83c9b7",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turingta-route",
+      "entry": "SKILL.md",
+      "description": "把离线资产保留、源码收录和二进制转换交给 turingta-transfer，按 TA 和渲染TA 拆分角色搭建、特效TA 制作与调试、着色排查及跨层复现。",
+      "fingerprint": "efb2df27475e6c81d5dffeabcc79bba087097117b2217d54f42b8a32ec4b870d",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1511,
+          "sha256": "a776f20b11ee9351c3a47388fdc503ac8abe55109163d939c586218a7bb26097",
           "links": [
             {
               "label": "操作步骤与验收",

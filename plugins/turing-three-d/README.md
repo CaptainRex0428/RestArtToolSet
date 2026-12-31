@@ -54,4 +54,15 @@
 
 技术美术的分工、角色装配、着色和迁移四项技能分别提供 turingta-lead、turingta-assets、turingta-render、turingta-review。启用插件后，角色在调用时核对项目、所属技能、版本及正文指纹。角色只能读取其所在项目获准的内容。使用前同步更新 Manager、Sync、MCP 和 3D，让三处角色注册程序都保留只读限制。
 
-这四个角色用于分析和交接。原来的 TA-Rex 主入口、工程工具、同步脚本、可写编辑器操作和未迁移的资料继续保留。需要资产改动时，由主会话依据项目授权调用原有入口，单独核对保存、读回和验收。
+四个角色在只读沙盒中核验。主会话按照当前工程授权调用写入或恢复入口。任何历史文档里的许可、路径和命令仅作追溯。
+
+## TA-Rex 迁移
+
+- [材质资产写入](skills/turingta-author/SKILL.md) · 核对目标、编译、保存与跨进程读回。
+- [引擎着色研发](skills/turingta-engine/SKILL.md) · 对照分支、编译器、着色路径和历史依据。
+- [项目历史经验](skills/turingta-history/SKILL.md) · 按来源和版本回查旧案，核对当前结论。
+- [技能备份与恢复](skills/turingta-recovery/SKILL.md) · 核对快照、冲突和隔离恢复证据。
+
+原有四个核心入口映射到 3D 包的独立权限。ta-rex 对应分工、项目历史与恢复，ue-material-agent 对应材质资产写入，ue-substrate 和 toon-development 对应引擎着色研发与原有渲染方法卡。Agent、手册、方案、脚本分开核验。升级整包不会默许新技能。引擎、项目自有的 unreal-editor HTTP 服务、NxUEAgent、UI 工具和渲染分支仍由目标项目提供。
+
+通过 turing_skill_find 查询历史时选 turing-three-d 并传 archive=true。按命中的 skillId、path、sha256 和 version 传 reference，沿用查询、包和项目。返回的 page 为资料，按 next 偏移分页，只可读取该技能归属的历史文本。获取资料不会执行代码。

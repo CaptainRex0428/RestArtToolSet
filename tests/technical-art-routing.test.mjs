@@ -5,6 +5,10 @@ import {plan} from '../plugins/turing-mcp/routing.mjs'
 const read=path=>readFileSync(new URL('../plugins/'+path,import.meta.url),'utf8')
 const items=JSON.parse(read('turing-three-d/skill-index.json')).skills.map(x=>({...x,pluginId:'turing-three-d',agents:[]}))
 const vocabulary=[
+  ['turingta-author','材质资产写入','编辑材质实例'],
+  ['turingta-engine','引擎着色研发','旧版着色路径'],
+  ['turingta-history','项目历史经验','查找历史事故'],
+  ['turingta-recovery','技能备份与恢复','恢复项目技能'],
   ['toon-sdf-normal-baker','SDF Normal Baker','手绘阴影序列'],
   ['turingta-route','技术美术分工','渲染ta分派'],
   ['turingta-material','角色装配与材质','角色衣服材质'],

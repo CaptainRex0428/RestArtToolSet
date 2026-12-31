@@ -157,7 +157,11 @@ export const technicalArtSkills=Object.freeze([
   'turingta-transfer',
   'turingta-trace',
   'turingta-ui',
-  'turingta-vfx'
+  'turingta-vfx',
+  'turingta-author',
+  'turingta-engine',
+  'turingta-history',
+  'turingta-recovery'
 ])
 export function skillIds(pluginId){
   if(!featurePackages.includes(pluginId))return []

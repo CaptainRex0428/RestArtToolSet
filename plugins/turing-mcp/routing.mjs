@@ -4,6 +4,10 @@ import {reason} from './access.mjs'
 
 // Domain vocabulary supplies extra evidence. Membership always comes from the current authorized index.
 const hints={
+ 'turingta-author':['材质资产写入',/材质资产写入|编辑材质实例|新建材质函数|创建参数集合|ue-material-agent|修改材质参数/i,'核对目标、编译、保存与跨进程读回'],
+ 'turingta-engine':['引擎着色研发',/引擎着色研发|旧版着色路径|toon-development|ue-substrate|toonpayload|双编译器/i,'对照分支、编译器、着色路径和历史依据'],
+ 'turingta-history':['项目历史经验',/项目历史经验|查找历史事故|技术美术记忆|ta-rex|历史决策/i,'按来源和版本回查旧案，核对当前结论'],
+ 'turingta-recovery':['技能备份与恢复',/技能备份与恢复|恢复项目技能|技能备份|迁移恢复脚本|经验增量采集/i,'核对快照、冲突和隔离恢复证据'],
  'toon-sdf-normal-baker':['SDF Normal Baker',/sdf[ -]+normal[ -]+baker|鼻部法线烘焙|阴影图集生成法线|手绘阴影序列/i,'核对角度、UV、SDF 预览和导出法线误差'],
  'turingta-route':['技术美术分工',/技术美术分工|角色ta交接|渲染ta分派/i,'明确待查阶段与交接证据'],
  'turingta-material':['角色装配与材质',/角色装配与材质|角色装配|角色换装|材质槽错位|材质参数回读|角色衣服材质/i,'对齐网格分段、材质槽与实例参数'],

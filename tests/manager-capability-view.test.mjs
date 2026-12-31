@@ -73,7 +73,7 @@ test('installed packages, pending slots, helpers, references and explicit tool b
  assert.equal(children(get('direction','three-d'),'方向技能').length,6)
  assert.ok(children(get('direction','three-d'),'方向技能').includes(get('skill','toon-sdf-normal-baker')))
  const ta=children(get('direction','unreal'),'方向技能').map(skill=>skill.identifier)
- assert.equal(ta.filter(key=>key.startsWith('turingta-')).length,9)
+ assert.equal(ta.filter(key=>key.startsWith('turingta-')).length,13)
  assert.ok(ta.includes('turing-unreal')&&ta.includes('turingta-payload'))
  const solutions=children(get('skill','turingta-payload'),'技能参考').filter(n=>n.kind==='solution')
  assert.deepEqual(solutions.map(n=>n.identifier).sort(),['EYE-003','HAIR-001','SKIN-001'])

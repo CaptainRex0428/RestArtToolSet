@@ -20,7 +20,11 @@
     "turingta-transfer",
     "turingta-trace",
     "turingta-ui",
-    "turingta-vfx"
+    "turingta-vfx",
+    "turingta-author",
+    "turingta-engine",
+    "turingta-history",
+    "turingta-recovery"
   ],
   "extends": [],
   "tools": [

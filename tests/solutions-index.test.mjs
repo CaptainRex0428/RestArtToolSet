@@ -41,6 +41,8 @@ test('an independent projection preserves alternatives and does not grant siblin
 })
 
 test('every solution needs a matching index and unchanged content, including resources',t=>{
+  assert.equal(fs.readFileSync(new URL('../plugins/turing-manager/solutions-index.mjs',import.meta.url),'utf8'),
+    fs.readFileSync(new URL('../plugins/turing-sync/solutions-index.mjs',import.meta.url),'utf8'))
   const {dir,eye,file}=fixture(t)
   const index=fs.readFileSync(file)
   fs.unlinkSync(file)
@@ -79,7 +81,7 @@ test('invalid manifests, unlisted files, duplicate IDs and hardlinks fail before
   fs.writeFileSync(path.join(duplicate,'solution.json'),JSON.stringify({...JSON.parse(raw),object:'Hair'}))
   reject()
   fs.rmSync(duplicate,{recursive:true})
-  fs.rmdirSync(path.dirname(duplicate))
+  assert.ok(fs.existsSync(path.join(path.dirname(duplicate),'HAIR-001','solution.json')))
   fs.linkSync(path.join(eye,'highlight.mjs'),path.join(dir,'duplicate.mjs'))
   reject()
 })

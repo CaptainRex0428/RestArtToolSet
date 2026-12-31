@@ -1,0 +1,63 @@
+# 源码索引 · 皮肤与脸部
+
+基线 Git `44b3202566efd0fcc8d1168c4ed6a8292034fefd`。engine 保留 HEAD 字节，project 为本地资产的配对快照，例外和历史版本见技术页。行号取本包首批匹配，关键表达式见 [符号表](private/symbols.json)。[源文件完整哈希](private/UE/source.json) · [历史提交](private/history/commits.txt)。
+
+| 文件 | 总行数 | 定位行 | SHA-256 前缀 |
+|---|---|---|---|
+| [Build.version](private/UE/engine/Engine/Build/Build.version) | 11 | 依赖 | 7543aa3fa85a |
+| [BasePassPixelShader.usf](private/UE/engine/Engine/Shaders/Private/BasePassPixelShader.usf) | 2904 | 1094, 2094, 2095, 2097, 2099, 2101, 2102, 2103, 2105, 2107 | 7377dea4e07d |
+| [DeferredLightingCommon.ush](private/UE/engine/Engine/Shaders/Private/DeferredLightingCommon.ush) | 781 | 77, 80, 111, 205, 257 | f72187fc7f0f |
+| [ToonLumenCommon.ush](private/UE/engine/Engine/Shaders/Private/Lumen/ToonLumenCommon.ush) | 152 | 5, 49, 120, 130 | 9e8ff65e5f5d |
+| [ToonLumenComposite.ush](private/UE/engine/Engine/Shaders/Private/Lumen/ToonLumenComposite.ush) | 556 | 14, 15, 388, 389, 410 | 648ca5797e94 |
+| [ToonLumenLowFrequency.usf](private/UE/engine/Engine/Shaders/Private/Lumen/ToonLumenLowFrequency.usf) | 606 | 62 | dd3255d4dc44 |
+| [ShadingModels.ush](private/UE/engine/Engine/Shaders/Private/ShadingModels.ush) | 1424 | 1257, 1258, 1267 | 8364af040be8 |
+| [Substrate.ush](private/UE/engine/Engine/Shaders/Private/Substrate/Substrate.ush) | 5679 | 32, 33, 34, 298, 299, 300, 301, 302, 303, 429 | 316a989fc76e |
+| [SubstrateDeferredLighting.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateDeferredLighting.ush) | 328 | 49, 50, 60, 61, 63, 64, 120, 121, 150, 162 | 0428a79371f3 |
+| [SubstrateEvaluation.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush) | 2451 | 38, 405, 406, 530, 531, 533, 534, 535, 538, 544 | 097e872caf0a |
+| [SubstrateExport.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateExport.ush) | 1402 | 5, 112, 126, 212, 255, 844, 846, 889, 891, 892 | bd7da533638d |
+| [SubstrateForwardLighting.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateForwardLighting.ush) | 704 | 依赖 | 2e9491aed8ed |
+| [SubstrateLightingCommon.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateLightingCommon.ush) | 347 | 依赖 | b24fd114073d |
+| [SubstrateMobileForwardLighting.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateMobileForwardLighting.ush) | 369 | 依赖 | 97dec1a52efa |
+| [SubstrateRead.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateRead.ush) | 256 | 122, 123, 126 | e06ffed2831f |
+| [SubstrateToonSkinBSDF.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateToonSkinBSDF.ush) | 238 | 4, 6, 14, 18, 19, 22, 23, 26, 27, 30 | 98c19c9bd1cf |
+| [SubstrateToonSkinFaceShadow.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateToonSkinFaceShadow.ush) | 44 | 6, 7, 8, 10, 12, 15, 17, 18, 23, 28 | 158f9a51876d |
+| [SubstrateToonSkinSpecular.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateToonSkinSpecular.ush) | 53 | 7, 8, 10, 12, 15, 17, 20, 22, 25, 29 | b415b7f2130f |
+| [SubstrateToonSkinViewOffset.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateToonSkinViewOffset.ush) | 24 | 3 | c2f1d7edc880 |
+| [SubstrateTree.ush](private/UE/engine/Engine/Shaders/Private/Substrate/SubstrateTree.ush) | 482 | 依赖 | de37b2ee5b71 |
+| [ToonSkinFaceIrradiance.usf](private/UE/engine/Engine/Shaders/Private/Substrate/ToonSkinFaceIrradiance.usf) | 22 | 8 | fa84e6b55c0f |
+| [ToonCharacterLightingBalance.usf](private/UE/engine/Engine/Shaders/Private/Toon/ToonCharacterLightingBalance.usf) | 579 | 依赖 | 016828e09e5f |
+| [ToonCharacterLightingParticipation.ush](private/UE/engine/Engine/Shaders/Private/Toon/ToonCharacterLightingParticipation.ush) | 102 | 依赖 | 4d9023dc764d |
+| [ToonProfile.usf](private/UE/engine/Engine/Shaders/Private/ToonProfile.usf) | 209 | 4, 7, 9, 10, 12, 52, 69, 73, 77, 81 | 203a346a9a01 |
+| [ToonProfileCommon.ush](private/UE/engine/Engine/Shaders/Private/ToonProfileCommon.ush) | 499 | 5, 9, 11, 39, 41, 43, 44, 46, 50, 52 | 5077b677cc44 |
+| [ToonShadowComposite.usf](private/UE/engine/Engine/Shaders/Private/ToonShadowComposite.usf) | 159 | 4, 10, 36, 109, 110, 111 | b45d317f7d13 |
+| [ToonShadowProjection.usf](private/UE/engine/Engine/Shaders/Private/ToonShadowProjection.usf) | 92 | 3, 24, 26, 76, 77, 79 | d122e18172d6 |
+| [ToonProfileDefinitions.h](private/UE/engine/Engine/Shaders/Shared/ToonProfileDefinitions.h) | 37 | 依赖 | d5ab931eb867 |
+| [ToonShadowStencil.h](private/UE/engine/Engine/Shaders/Shared/ToonShadowStencil.h) | 7 | 依赖 | a3832522d7c1 |
+| [ToonShadowAssetUserData.h](private/UE/engine/Engine/Source/Runtime/Engine/Classes/Engine/ToonShadowAssetUserData.h) | 68 | 7, 13, 32, 36, 41, 42, 43, 44, 47, 64 | 2e91cf5a0d21 |
+| [HLSLMaterialTranslator.cpp](private/UE/engine/Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.cpp) | 16389 | 13151, 13167, 13179, 13621, 13628, 13639, 13660, 13675, 13689, 13710 | 3132a868d900 |
+| [HLSLMaterialTranslator.h](private/UE/engine/Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.h) | 1512 | 1291, 1298, 1304, 1305, 1309, 1310, 1312 | 0db2b7221b8e |
+| [MaterialExpressionsToMIR.cpp](private/UE/engine/Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp) | 8090 | 216, 277, 5155, 5163, 6765, 6766, 6768, 6769, 6773, 6836 | 5643621e64b2 |
+| [MaterialExpressionSubstrate.cpp](private/UE/engine/Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionSubstrate.cpp) | 5271 | 14, 1631, 1632, 1634, 1635, 1637, 1639, 1645, 1780, 1782 | 9b371fdf555c |
+| [ToonShadowAssetUserData.cpp](private/UE/engine/Engine/Source/Runtime/Engine/Private/ToonShadowAssetUserData.cpp) | 363 | 3, 16, 28, 32, 40, 45, 47, 48, 51, 53 | 4692c28ccade |
+| [MaterialCompiler.h](private/UE/engine/Engine/Source/Runtime/Engine/Public/MaterialCompiler.h) | 1816 | 742, 749, 755, 756, 760, 761, 763, 1569, 1577, 1586 | d7226d8ddb5b |
+| [MaterialExpressionSubstrate.h](private/UE/engine/Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h) | 1809 | 580, 581, 582, 583, 1063, 1065, 1066, 1067, 1084, 1085 | 15963d1031bc |
+| [LightRendering.cpp](private/UE/engine/Engine/Source/Runtime/Renderer/Private/LightRendering.cpp) | 4492 | 921, 922, 923, 926, 935, 947, 949, 957, 959, 960 | 526abfed91c4 |
+| [ShadowSetup.cpp](private/UE/engine/Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp) | 8197 | 224, 227, 229, 2137, 2339, 2882, 3809, 3830, 3837, 3847 | 86e19cc066fc |
+| [Substrate.cpp](private/UE/engine/Engine/Source/Runtime/Renderer/Private/Substrate/Substrate.cpp) | 2127 | 依赖 | 75739601092c |
+| [ToonCharacterLightingBalance.cpp](private/UE/engine/Engine/Source/Runtime/Renderer/Private/ToonCharacterLightingBalance.cpp) | 1035 | 346, 514, 727, 746 | dd33726248ab |
+| [ToonShadowRendering.cpp](private/UE/engine/Engine/Source/Runtime/Renderer/Private/ToonShadowRendering.cpp) | 736 | 3, 4, 28, 33, 37, 39, 42, 46, 50, 54 | de216976e942 |
+| [ToonShadowRendering.h](private/UE/engine/Engine/Source/Runtime/Renderer/Private/ToonShadowRendering.h) | 54 | 19, 21, 29, 33, 36, 37, 39, 40, 41, 43 | b2cf749652c5 |
+| [BasePassForwardLightGrid.ush](private/UE/project/Plugins/GameMaterials/Shaders/Materials/BasePassForwardLightGrid.ush) | 96 | 依赖 | 02eb54ac36f7 |
+| [CustomCommonFunctions.ush](private/UE/project/Plugins/GameMaterials/Shaders/Materials/CustomCommonFunctions.ush) | 160 | 依赖 | c03e0368448d |
+| [ToonSkinShadow.ush](private/UE/project/Plugins/GameMaterials/Shaders/Materials/ToonSkinShadow.ush) | 39 | 30 | b673bad27f1f |
+| [ParallaxMappingFormTexture.ush](private/UE/project/Plugins/GameMaterials/Shaders/ParallaxMapping/ParallaxMappingFormTexture.ush) | 145 | 依赖 | a3bca281faf9 |
+| [node-01.hlsl](private/Custom/node-01.hlsl) | 5 | 4 | 361ba511f694 |
+| [node-02.hlsl](private/Custom/node-02.hlsl) | 49 | 1, 30, 38, 39 | 5f11bf7a0d83 |
+| [node-03.hlsl](private/Custom/node-03.hlsl) | 1 | 依赖 | 295bc55295a1 |
+| [node-04.hlsl](private/Custom/node-04.hlsl) | 93 | 4, 65 | 7a19a4af9bc7 |
+
+## 为什么不直接覆盖整个引擎
+
+入口取 MaterialExpressionSubstrate.h → MaterialExpressionSubstrate.cpp 的 Compile 和 MaterialExpressionsToMIR.cpp 的 Build → MaterialCompiler / HLSLMaterialTranslator → Substrate.ush factory → SubstrateExport 写入 → Substrate.ush 读取 → SubstrateEvaluation 分发 → Deferred / Forward 与间接光消费者。逐一对齐输入顺序、默认值、向量宽度、basis、feature、读写字数及回退。private/history 只保留选定文件对应的差异，跨多个中间版本，不能作为连续补丁队列。
+
+[材质资源索引](assets.md) · [主页面](index.html)

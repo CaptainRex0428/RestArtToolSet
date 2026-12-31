@@ -1,0 +1,550 @@
+
+===== skills/ta-rex/references/experience/interaction-network-editor.md =====
+# 交互、网络、移动、AI 与编辑器协作开发经验
+
+记录日期：2026-10-29（Asia/Shanghai）。引擎快照：UE 5.8.3，`ue-5.8-dev`，HEAD `6a67ef6880d966f513b937709123d12a1349b829`。证据来自当前源码、当前分支自研提交以及关联 NextGame 工程的现有文档与源码。本文没有运行 Editor、编译引擎或执行游戏自动化测试。
+
+## 阅读方式与证据边界
+
+- **源码确认**：已查看当前实现或具体 diff，能够说明机制；不代表编译、联网、输入或视觉验收通过。
+- **历史记录**：commit 或工程文档描述了需求、修复、性能方向或预期行为；需要重新验证才能成为目标项目的保证。
+- **建议验证**：本轮从机制推导的复现与回归方法，尚未执行。
+- **待补证据**：资产、蓝图覆写、生产运行、性能数字、平台表现未核对。保留问题，不补写“已通过”。
+
+路径以 `Engine/` 开头时相对引擎根；以 `Source/NextGame/`、`Content/Scripts/`、`Plugins/`、`Docs/`、`.claude/` 开头时明确指关联 **NextGame 项目根**。原工程的盘符和目录名不是迁移契约。NextGame 资料有部分旧 `{WORKSPACE}/UE5_NextDemo_Asset/client/` 超链接，必须在目标项目重新定位相对路径和符号，不能据旧绝对路径断言源码缺失。
+
+提交日期在本文通常采用作者日期；多个改动经 cherry-pick 于 2026-10-09/10-10 才进入当前分支。时间线详见 [交互相关提交与变更文件索引](interaction-history.md)，该索引保留作者日期、集成日期与完整 commit ID，避免同名多分支提交被当成多次独立开发。
+
+## 1. 3D UMG / Slate：投影、绘制、命中和编辑器操作必须共用坐标契约
+
+### INT-UI-001：3D UI 重写覆盖完整 Slate 消费链
+
+**历史**：`d83abddaa587`（2026-09-07）重写 3D UI，并保留组件参数接口；提交说明目标包括减少内存、提高命中效率、增加缓存、移除昂贵 MSAA/SSAA 路线。当前轮未取重写前后的 profile，不能把描述当量化收益。
+
+**源码锚点**：
+
+- `Engine/Source/Runtime/UMG/Public/Components/CanvasPanel3D.h`：`UCanvasPanel3D`，资产/API 参数入口。
+- `Engine/Source/Runtime/UMG/Private/Components/CanvasPanel3D.cpp`：`RebuildWidget`、`SynchronizeProperties`、各 Set 函数。
+- `Engine/Source/Runtime/Slate/Private/Widgets/Layout/SConstraintCanvas3D.cpp`：`CreatePerspectiveProjectionMatrix`、`SConstraintCanvas3D::OnPaint`。
+- `Engine/Source/Runtime/SlateCore/Private/Rendering/DrawElements.cpp`、`DrawElementTypes.cpp`、`ElementBatcher.cpp`：透视数据随 draw element/batch 传递。
+- `Engine/Source/Runtime/SlateCore/Public/Rendering/DrawElementCoreTypes.h`：透视 stamp / widget perspective 数据。
+- `Engine/Source/Runtime/SlateCore/Private/Widgets/SWidget.cpp` 与 `Public/FastUpdate/WidgetProxy.h`：persistent state 与 fast update 的联动。
+- `Engine/Source/Runtime/SlateRHIRenderer/Private/SlateRHIRenderingPolicy.cpp`、`SlateMaterialShader.cpp`、`SlateShaders.h`，以及 `Engine/Shaders/Private/SlateVertexShader.usf`、`SlateMaskingShader.usf`：绘制与材质/裁剪消费端。
+
+**经验**：引擎级 UI 投影改动不能只增加 Canvas 类或顶点 shader。UMG 序列化接口、Slate 属性同步、批次合并键、缓存中的透视 stamp、shader 参数、材质路径、mask/clip、命中和设计器都属于闭环。只看见控件变成透视形状，不能认为交互已接通。
+
+**当前机制**：`OnPaint` 根据 window size、eye、paint center、两级 scale、FOV、anchor offset、旋转中心、旋转值和 panel offset 形成 `FSlatePerspectiveMatrixCacheKey`。`MatrixLruCache` 当前容量为 20，命中后复用矩阵。使用 wrapper UObject 的 unique ID 绑定 perspective data，并把同一矩阵与 window size 追加到 hit-test grid；画完子树后 `ResetPerspectiveData()`，避免向后续普通控件泄漏。
+
+**排查入口**：
+
+1. 屏幕结果不对，先记录 widget local、paint absolute、window、desktop 四种空间，检查 DPI、designer zoom、window origin 是否重复应用。
+2. 绘制对而点击错，先对照当前 draw perspective ID 与 `SWidget` persistent perspective ID，不先改输入位置。
+3. 窗口缩放后错位，检查 cache key 是否包含全部依赖和 window size；检查缓存更新、无效化与 fast update 的传播。
+4. 其他控件突然变形，检查绑定/清理是否按子树配对，而非追加一个全局矩阵后忘记恢复。
+
+**建议验证**：普通 2D 与 3D Canvas 同屏；同屏多个不同透视 Canvas；DPI 100%/150%；设计器 zoom/pan；运行时 resize；旋转与 OffsetZ；带 Slate UI material、mask、progress bar；窗口无 parent 与 UObject 失效；fast invalidation on/off。没有历史结果可证明这些组合全部通过。
+
+**迁移**：这是修改 SlateCore/Slate/SlateRHIRenderer/UMG 与 shader 的引擎补丁，不能声明只复制一个 `.uplugin` 即可使用。保留 `UCanvasPanel3D` 的反射字段时，还需检查历史 `.uasset` 序列化、蓝图引脚和默认值兼容；接口保留不等于渲染缓存 ABI 自动兼容。
+
+### INT-UI-002：命中由投影后的候选范围与反投影后的局部测试组成
+
+**证据**：`Engine/Source/Runtime/SlateCore/Private/Input/HittestGrid.cpp` 的 `AppendPerspectiveData`、`AddWidget`、`FindPerspectiveEntryForWidget`、`IsPointOverPerspectiveWidget`、`GetBubblePath`；后续 `f598b6d9741d`（2026-09-17）补充 3D 命中与触控相关入口。
+
+当前 grid 存储矩阵、逆矩阵和 window size。绘制阶段的 widget bound 经透视投影用于 grid 候选；实际命中把指针从 grid/window 映射到 NDC，经逆矩阵构建近远点，求射线与 widget `AccumulatedOffsetZ` 平面的交点，再执行局部矩形/裁剪判断。不能用屏幕 AABB 命中直接替代透视平面内的精确测试。
+
+**容易遗漏的边界**：appended sub-grid、paint-to-hit-test transform、多个 window、偏离零点的 viewport、disabled widget、clip、相机近平面、接近边缘的透视四边形。近远点除以 W 和射线平面相交时的数值退化需在目标分支审查；本轮没有将其定性为已发生 bug。
+
+**复用方法**：新投影控件应沿现有 perspective 数据链扩展，绘制和命中读取同一个 producer 的矩阵；避免在 input 文件重新手写一套近似相机。记录所用空间与符号即可，不把一版实现里的常数当跨版本不变量。
+
+### INT-UI-003：触控抬起是否仍在按钮内也必须使用透视命中
+
+**证据**：`f598b6d9741d`；`SButton.cpp`、`SCheckBox.cpp`、`SWidget.cpp`、`HittestGrid.cpp`。当前 Button/CheckBox 触摸路径区分 `Down`、`DownAndUp`、`PreciseTap`，不能仅凭桌面鼠标路径通过来确认触屏。
+
+**调试顺序**：pointer down 是否进入 widget → capture/pressed 状态是否设置 → move 是否触发 drag 阈值 → pointer up 的 over-widget 判断是否调用透视感知路径 → check/click delegate 是否只触发一次。直接调用 OnClicked 或 CheckBox 委托绕过了这些条件，不能作为输入验收。
+
+**建议矩阵**：按下内/抬起内，按下内/移出抬起，按下内/移出又移回，scroll 区域 precise tap，mouse/touch 分别执行，多指、失去窗口焦点与 capture 取消。真触屏和鼠标模拟触屏分别标记；没有本轮运行证据。
+
+### INT-UI-004：设计器 Gizmo 拖动使用抓取时平面和事务
+
+**证据**：`Engine/Source/Editor/UMGEditor/Private/Designer/FCanvas3DGizmo.cpp/.h`；`SDesignerView.cpp/.h`；`f598b6d9741d`。
+
+`ComputeProjectedWidgetOutline` 使用缓存 widget geometry 与 perspective data 绘制轮廓，`Pick3DWidgetUnderCursor` 用投影四边形选取。拖动开始创建 `FScopedTransaction`；移动采用抓取时冻结的 plane，将当前 cursor 对应平面位置与初始位置之差映射回参数。只对当前帧不断重算的平面做拖动增量，可能因透视/位置变化出现漂移；这是实现所避免的反馈结构。
+
+**建议验证**：body 平面拖动、axis 拖动、resize handle、修改 Z 后继续拖动、多控件重叠选取、预览对象与真实蓝图对象同步、Undo/Redo、拖动途中 focus/capture 丢失、缩放后拾取。迁移时必须把 Designer 集成与 runtime 投影一起核对，不能仅复制 Gizmo 文件。
+
+## 2. NetworkPrediction 与 Mover：区分权威模拟、收包快照和呈现状态
+
+### INT-NET-001：断流恢复需要主动重设插值时钟，并受环形缓存容量约束
+
+**症状与历史**：固定帧插值客户端长时间不收包后，恢复收包仍不能正确追上；`9252ea373bd4`（2026-08-14）。
+
+**源码锚点**：`Engine/Plugins/Runtime/NetworkPrediction/Source/NetworkPrediction/Private/NetworkPredictionWorldManager.cpp` 的 `ReconcileSimulationsPostNetworkUpdate_Internal`、`BeginNewSimulationFrame_Internal`；`Public/Services/NetworkPredictionInstanceData.h`、`NetworkPredictionService_Interpolate.inl`；`NetworkPredictionSettings.h`；插件 `Config/DefaultNetworkPrediction.ini`。
+
+**机制与根因**：插值 ToFrame 落后最新权威帧太久后，继续使用旧环形 buffer 槽会被新数据覆盖。当前实现取 AP/SP 中最新接收帧，比较 buffered milliseconds 和 buffered frames；超阈值后把 ToFrame 重设到最新帧减目标缓冲量，同时清 PCT、AccumulatedTimeMS、重设 InterpolatedTimeMS。帧数须 clamp 到至少一帧且不超过 `FrameBufferCapacity - 2`，为前后插值帧留位置。
+
+**当前设置**：目标 fixed interpolation buffer 100 ms，max buffer 默认 250 ms。实际容许上限还取 max(max setting, target setting)，不能把 250 ms 当永远固定的断流时间。位宽、step、buffer 容量在目标版本重新查定义。
+
+**建议验证**：AP 与 SP；启动低 server frame；暂停接收短于/长于 max buffer；恢复时一次突发多包；低 tick rate；buffer 太小/目标 buffer 大于 max 设置；带 teleport 的断流恢复。断流要记录服务器帧、最新接收帧、插值 ToFrame、buffered frame 数和重设日志；“网络恢复”与“视觉恢复”分开观测。
+
+**迁移**：Settings 反射字段、ini 默认、实例 buffer 常量与 world manager/插值 service 需要一起迁移。仅增加 ini 值没有修复数据索引；只移动 ToFrame 而残留 PCT/累计时间会破坏时间一致性。
+
+### INT-NET-002：引擎 tick 频率高于模拟帧频率时，按实际移动帧去重 RPC
+
+**证据**：`8c8b5022f6fc`（2026-09-02）；`UNetworkPredictionComponent::CallServerRPC`，`LastServerRPCPendingFrame`；`NetworkPredictionProxy.h`。
+
+当前使用 NetSend 同一套 **本地** PendingFrame：fixed 从 world manager fixed tick state 取，independent 从 variable tick state 取。`View.PendingFrame` 在 fixed 模式包含 offset，不能拿它与本地序列比较。若本地 pending frame 与上次已发一致则跳过；序列化成功后才记上次帧。角色/连接变化需重置该记忆，保证新 session 能立即发包。
+
+**经验**：不要把“输入值没变”当“不需发送”，持续相同输入仍需要新的模拟帧。这里去重的是同一模拟帧被多个 engine tick 重复发送。
+
+**建议验证**：30/60Hz 模拟配 120/240FPS 渲染、fixed/independent、pause/resume、possess/unpossess、重连、序列化失败后重试。记录每秒 engine tick、sim tick、RPC 数量与服务器输入覆盖；不能只看总带宽下降就认定时序安全。
+
+### INT-NET-003：LastReceived 是独立只读权威快照，不能把 Presentation 当最新收包
+
+**证据**：`5b092ca9c33a`（2026-08-31）；`NetworkPredictionProxy.h` 的 `ENetworkPredictionStateRead::LastReceived`、`ReadSyncState`、`ReadAuxState`、`HasLastReceivedState`、`GetLastReceivedServerFrame`；`NetworkPredictionStateView.h`；`NetworkPredictionSerialization.h`；`TInstanceData::UpdateLastReceived`。
+
+AP/SP 反序列化后把 Sync/Aux 复制到实例专属存储；View 挂接指针。首次收包前无效。实例经 MoveTemp 或 ID remap 后必须 `RebindLastReceivedView`，注销前清 View 指针。它用于诊断或业务读取，不会写回模拟。
+
+**经验**：调抖动至少同时观察 server authoritative / last received / current sim / presentation 四层，包含各自 frame 与 time。观察对象不是同一个时间截面时，位置不同不自动说明网络错或误差累计。导出 pointer view 的系统需审查容器扩容、move、unregister 生命周期。
+
+**建议验证**：首次包前 null；AP/SP 正常更新；client ID 转 server ID；增删大量实例诱发存储搬迁；unregister 后无悬空引用；Aux 不存在的 model。当前没有行为测试结果。
+
+### INT-NET-004：重连只重置远端输入会话，保留权威模拟历史
+
+**证据**：`01d5c4789f76`（2026-08-11）及 `5b092ca9c33a` 后续命名整理；当前 `UNetworkPredictionWorldManager::ResetServerRecvInput`、fixed/independent server recv data；Mover NetworkPrediction liaison 的 session/reset 调用链。
+
+清除旧 client 输入、接收帧与队列状态，不等于销毁重建预测实例，也不等于把 authoritative sim frame 归零。当前 API 名称是 `ResetServerRecvInput`，不能只按历史标题寻找 `ResetRemoteInputSession` 并恢复旧命名。
+
+**建议验证**：同 Pawn 断线重连、服务器持续模拟、owner 切换、旧输入延迟抵达、新 client 从初始帧开始、fixed/independent、游戏线程/服务锁条件。接收侧 session 与游戏玩法 session 的身份关联需要项目层共同确认。
+
+### INT-NET-005：纠错平滑是呈现代数，不改变权威模拟
+
+**证据**：`0f79d7ef9dbf`（2026-09-29）；`Public/Services/NetworkPredictionService_Smooth.inl` 的 `TFixedSmoothingService::UpdateSmoothing`；`NetworkPredictionDriver.h` 的 optional `GetSmoothingStateDelta/Scaled/Union`；Mover `MoverTypes.cpp`、`MoverDataModelTypes.cpp`、`MoverNetworkPredictionLiaison.cpp`。
+
+当前 per-sim-tick 公式：
+
+`P = S_out + (1 - SmoothingSpeed) × (P_prev - S_in)`
+
+`S_in` 是本 tick InputFrame，`S_out` 是 OutputFrame，`P_prev` 是上次呈现态。默认 `bEnableFixedTickSmoothing=false`，`SmoothingSpeed=0.2`。该参数是每个模拟 tick 的收敛比例，不能无条件解释为每秒固定收敛速度。Driver 未实现所需代数时 Delta 为空，退化为 OutputFrame 复制；不同 model 不会自动获得平滑。
+
+Mover Delta 在世界空间求差，再存入指定 movement-base 空间；Union/Scale 必须维持同一个空间约定。旋转、角速度、movement mode、base 切换等字段是否连续，不能只给 position lerp。
+
+**调试**：用 `np.Smoothing.Disable` 对照 presentation；同时记录 simulation 结果以证明平滑没有反向写入物理/碰撞。检查首帧和无双帧条件、buffer 扩容后的 presentation pointers 重绑；独立 tick 不因存在 fixed service 而自动支持。
+
+**建议验证**：匀速、急停、服务器纠正、连续多次纠正、移动 base、旋转 base、base 断开、不同帧率/模拟频率、零/极值 smoothing speed。复制 generic NetworkPrediction 公共模板时不得引入项目专用 NxLog 编译依赖；日志 backend 边界见现有 NxLog 经验和历史索引。
+
+### INT-NET-006：Teleport 的不连续段与同 tick 后续正常位移分开处理
+
+**证据**：`64ed6397fb0f`（2026-09-17）及当前 `FMoverDefaultSyncState::Interpolate/GetDelta`、`BasicInstantMovementEffects.cpp`、`KinematicActorSimulation.cpp`；`UMoverNetworkPredictionLiaisonComponent` 中 `MoverSyncHasTeleportTarget`、`StampPresentationTeleportSnap`、`bPendingSmoothingTeleportSnap`。
+
+**契约**：原位置到 teleport target 立即跳变；target 到同次 simulation tick 的最终位置仍可插值。Sync 携带最后一次 teleport 的世界空间目标，网络常态有标志 bit，置位时才序列化目标。普通 tick 清理与输出传播必须配对，避免复用 ring-buffer 槽中的陈旧标记。
+
+`Interpolate` 在 To 带新 teleport target 时替换 From 的位姿，并在清 movement base 前把 intent、velocity、angular velocity 转到世界空间。同一目标已经在 From/To 延续时不重复 re-anchor，避免每个补帧边界重新从 target 插值而产生回跳锯齿。当前同目标判断带位置/旋转容差，应在目标项目按实际单位和玩法核对。
+
+Correction smoothing 对 teleport 或大距离差清 Delta；但 rollback 后 OutputFrame 可能已无 teleport 标记，liaison 需要暂存 pending snap，并在 presentation To 上 stamp target，保证 Alpha 接近 0 时也不会从旧位置拖回来。不能只让 simulation snap，再指望呈现系统自动知道该 snap。
+
+**建议矩阵**：同 tick teleport 后继续走；一 tick 多次 teleport 取最后目标；teleport 落在移动/旋转 base 上或离开 base；断流后补帧；rollback/resim 中 teleport；下一普通 tick；低帧率 Alpha 近 0/1；相同目标延续；再次 teleport 到近似相同位置。把主动 teleport 与误差过大触发的距离阈值降级区分记录。
+
+### INT-NET-007：LayeredMove 用稳定 handle 精确取消，回滚允许合法重复调度
+
+**证据**：`39860a11bde2`（2026-07-24），包含两次 squash 历史：引入 handle，以及撤销 Queue/Schedule 重复 handle 断言。当前 `FLayeredMoveHandle`、`UMoverComponent::QueueLayeredMove`、`ScheduleLayeredMove`、`QueueLayeredMoveCancellation`、`ScheduleLayeredMoveCancellation`、`AllocateLayeredMoveHandle`；`MovementModeStateMachine`、`MoverSchedulingUtils`、`MoverSimulationTypes`。
+
+按实例 handle 取消，避免按类型取消时杀掉同类型其他动作。每组件预测/权威分配序列独立，当前权威区间使用高位区分。取消请求需要进入模拟、回滚和排队体系，不能只从当前数组 erase 后认为历史不会重放。
+
+**历史教训**：网络预测下同一个逻辑请求在 rollback/resim 中重新出现，普通容器层“绝不重复”断言不必然成立。判断重复错误需要同时考虑 handle 身份、模拟帧、调度来源与 resim，不把重放当新动作。
+
+**建议验证**：同类型多个 move 单独取消；排队未开始取消；正在运行取消；自然结束再取消；无效 handle；预测与 authority 同时生成；rollback 重放；重复取消幂等性。handle 的序列化与 fork API 是迁移配套项。
+
+### INT-NET-008：结束速度与竖直覆盖由统一混合器处理
+
+**证据**：`478784500255`（2026-09-21）完善 LayeredMove 结束速度；`f6232ad11f58`（2026-10-16）新增仅覆盖竖直速度。当前 `Engine/Plugins/Experimental/Mover/Source/Mover/Private/MoveLibrary/MovementMixer.cpp` 的 `CollectVerticalVelocityOverride`、`FinalizeMixedMove`、`ResetMixerState`；`MovementUtilsTypes.h`；Kinematic 与 Chaos state machine。
+
+竖直速度相对 **UpDirection** 投影，不假设世界 Z。独立收集竖直覆盖的 priority/start time，在常规混合完成后最后替换竖直分量；普通 move 为 OverrideVelocity/OverrideAll 且优先级更高时可阻止竖直层，当前相同优先级竖直层胜出。每 tick 重置收集状态，防止旧层残留。
+
+结束速度不是简单把角色 velocity 置零：需要区分结束方式、垂直/水平分量、后续 mode、其他 active layered moves、base-space。迁移时 Kinematic 与 Chaos 两边的调用顺序都要覆盖。
+
+**建议验证**：跳跃叠加水平 root motion；自定义重力；同优先级和高低优先级组合；多个竖直层；自然结束/取消/回滚；上一 tick 有竖直层而下一 tick 没有。该回归有明确观察值：水平分量是否保持、UpDirection 分量是否按胜出层替换。
+
+### INT-NET-009：重复网络命令合并会形成内存增长，身份去重须覆盖所有队列
+
+**证据**：`7ce8afd95944`（2026-07-08）；`Engine/Plugins/Experimental/ChaosMover/Source/ChaosMover/Private/ChaosMoverSimulationTypes.cpp` 的 `HasSameChaosNetCommandIdentity`、`AppendUniqueChaosNetCommands`，及 instant effects、layered moves、layered move instances 的 Merge。
+
+原先直接 Append 导致重复网络命令反复进入队列。当前身份由 ExecutionServerFrame、IssuanceServerFrame、UniqueID 共同确定，Merge 只追加未存在的条目。修一个队列不足以关闭同类问题，三条命令路线都需审查。
+
+**经验**：内存增长先区分“对象没有释放”和“同一逻辑数据被反复复制”。序列号不能脱离 frame/session 域独立比较。简单 `ContainsByPredicate` 是当前实现，规模扩大时是否需要索引要用实际 profile 决定，不能无证据声称当前算法最优。
+
+**建议验证**：两客户端长时间联机、packet duplication、resim、多个相同执行帧不同 ID 的命令、同 ID 不同 issuance frame、回收后再生成。记录队列长度与唯一逻辑命令数，而非只看总进程 RSS。
+
+### INT-NET-010：Mover 销毁和落地判定是两个可复用的生命周期/几何教训
+
+**GC**：`c56b6c917cce`（2026-08-06），`UMovementModeStateMachine::ClearQueuedMode`。BeginDestroy 可能早于 owner simulation 的 Uninit，`QueuedModeTransition` 已被置空；清队列需要容忍这一合法顺序。不要仅靠 constructor 中分配过就认为 teardown 时非空。建议验证 PIE stop、切图、强制 GC 与组件删除；本轮未运行。
+
+**落地**：`65e690b084f7`（2026-08-21），`DefaultMovementSet/Modes/FallingMode.cpp`。FloorSweep 能找到 walkable floor 只说明探测范围内有地，不等于胶囊已落地。PlayerStart 离地约 30 cm 而扫描约 40 cm 时，原逻辑提前切 Walking；无水平输入下 Walking 不主动把胶囊贴地，造成悬浮。当前额外要求 `FloorDist <= UE::FloorQueryUtility::MAX_FLOOR_DIST`，否则继续 falling + gravity。迁移时取目标版本常量，不复制某版具体厘米数为长期规则。建议验证不同离地高度、斜坡、台阶、spawn 无输入、spawn 有输入与 moving platform。
+
+## 3. GAS / Iris / Tag：网络状态应用必须保留运行时身份和预测所有权
+
+### INT-GAS-001：反序列化影子状态不能覆盖真实容器中的委托
+
+**症状与历史**：启用 Iris 后 Tag 同步令 GameplayTagEventMap 丢失、注册回调不再执行；服务器删除 Tag 后客户端未正确移除。`a3490deefa0f`（2026-08-11）。
+
+**证据**：`Engine/Plugins/Runtime/GameplayAbilities/Source/GameplayAbilities/Public/Serialization/GameplayTagCountContainerNetSerializer.cpp` 的 `Dequantize`、`Apply`；`FGameplayTagCountContainer::SetTagCount`。
+
+**解决机制**：自定义 Apply 把 shadow Source 的每项 Tag/Count/ReplicationState 合并到真实 ASC Target，调用正式 `SetTagCount` 触发委托；再找出服务器已不存在且属于复制状态的 Tag，以 count=0 移除。不能结构体整体赋值把真实容器的事件订阅或 owner 状态换成 shadow。`None` 本地 Tag 不因服务器未发送就删掉。
+
+**复用经验**：Iris 或其他网络 serializer 中，对象除了可复制数据还有非复制身份（owner、delegates、缓存、资源句柄）。定义 Quantize/Dequantize 不足以保证“应用到业务对象”正确，需要检查 Apply/merge 边界。删除是显式状态转换，单纯遍历 incoming additions 无法表达。
+
+**建议验证**：Tag 第一次增加、count 变化、删除、父 Tag count、不同 ReplicationState、客户端预先订阅、连续多次同步后委托仍有效、本地 None Tag 不被删。记录回调次数与 count，不能仅观察 HasTag true/false。
+
+### INT-GAS-002：拥有者预测增减的 Tag 应与服务器模拟端同步策略配对
+
+**症状与历史**：客户端预测技能结束移除 Tag 后，又被迟来的服务器快照恢复；`e95a3c4f3903`（2026-09-29）。
+
+**当前契约**：`UGameplayAbility::GetActivationOwnedTagsReplicationState` 在全局 ShouldReplicateActivationOwnedTags=false 时返回 None；否则依技能 `bReplicateActivationOwnedTagsToOwner` 决定 CountToOwner 或 SimulatedTagOnly，当前该技能字段默认 false。PreActivate 与 EndAbility 使用同一 helper，避免添加/移除不对称。
+
+Iris Apply 在 owner actor `ROLE_AutonomousProxy` 且 `AbilitySystem.Fix.GESimOnlyTags` 开启时，新增/更新与移除两个方向都跳过 SimulatedTagOnly。只在新增分支 skip 会留下删除反向覆盖；只改 Ability 字段而不改 Iris Apply 则不能保证拥有者行为。
+
+**建议验证**：预测技能快速开始/结束、高延迟、结束后服务器旧快照抵达、取消与拒绝激活、CountToOwner opt-in、SimulatedProxy、ListenServer、global replicate off、相同 Tag 被多技能持有。当前 role 判定与具体 ASC owner/avatar 架构的适配要在目标工程确认，不将其扩写成所有拥有者识别的普适方案。
+
+### INT-GAS-003：上下行 Generic Event Payload 与输入去重需要成对追踪
+
+**历史**：`82b633d7d1d8`（2026-08-31）添加 `ClientSetReplicatedEventWithPayload`，使下行也携带 payload；`f571ca752bd2`（2026-09-02）移动 InputCmd payload 去重。详见 history 中完整改动文件。
+
+**边界**：当前轮已确认提交与受影响文件索引，未逐行重新审计整个 Payload 编码、ack、PredictionKey、寿命和回滚逻辑，因此不声称所有 Generic Event payload 已支持任意重放场景。
+
+**迁移核对**：producer → target data/payload 序列化 → RPC 上下行 → 缓存/消费 → 去重身份 → rollback → 清理。重复包、重复 input frame、重复业务事件是三个层级，不能共享一个未经定义的去重键。验收需断线、延迟、重复交付及预测拒绝，并确认合法多次交互未被去重。
+
+## 4. World Partition、OFPA、MultiUser 与 SVN：磁盘、沙箱、描述符和版本状态并非同一状态
+
+### INT-WP-001：新建/复制 Actor 进入已加载空间区域，刷新时序必须早于误卸载
+
+**证据**：`48da38709422`（2026-08-30）；`Engine/Source/Runtime/Engine/Private/WorldPartition/WorldPartition.cpp` 的 `bForceRefreshLoadedSpatialAdapters`；`WorldPartitionActorLoaderInterface.cpp` 的 `RefreshLoadedStateImmediate`。
+
+新增/复制 Actor 自动进入 LocationVolume 后，需要使 loaded spatial adapters 及时知道新描述符。普通 RefreshLoadedState 可能受 GUndo/GIsTransacting 延迟；当前通过强制刷新标记与 immediate broadcast，在适合的 editor/world tick 阶段消费。直接在任意 transaction 中强行广播不属于此契约，迁移时保留时序理由。
+
+**建议矩阵**：已加载 LocationVolume 内新建、复制、多选复制、Undo/Redo；边界内外；transaction 结束前后；多个 loaded region；地图重新打开。检查 Actor 可见/可编辑、descriptor 是否存在、loader 是否持有引用，不能只看 Outliner 某次仍有一行。
+
+### INT-WP-002：RuntimeGrid 预览与新建默认值是编辑器 fork 选择
+
+**历史**：`1183aac540b6` + `6739d70a1c3b`（2026-07-09）修复 UE5.8 RuntimeGrid 预览只能显示一层，并补交文件；`4dac4b51c67f` 新建 RuntimePartitionLHGrid 默认 Is2D。
+
+**路径**：`Engine/Source/Runtime/Engine/Private/WorldPartition/RuntimeHashSet/RuntimePartitionLHGrid.cpp`、`WorldPartitionRuntimeHashSet.cpp` 及 public 对应头。多层预览的组织责任要按 HashSet/Partition 的当前类型结构确认；不能把“预览只画一层”直接当运行时 streaming 只支持一层。Is2D 默认是本项目选择，不是未来所有项目必须采用的规则。
+
+**迁移验收**：多 partition、不同 grid size/level、editor preview 切换、运行时 streaming 与 HLOD 分别检查。新建默认变更不证明已有资产值同步改变。
+
+### INT-WP-003：Landscape 的 Region Volume 脱离层级后，查找逻辑不能只递归 children
+
+**证据**：`03bdbea059b1`、`252317328b39`（2026-09-11）；`LandscapeEditorDetailCustomization_NewLandscape.cpp`、`LandscapeRegionUtils.cpp/.h`、`LandscapeEditorObject.h`。
+
+`CreateLandscapeRegionVolume` 可选择附着 Landscape 或作为同级 Actor，保持 world transform；`GatherLandscapeRegionVolumes` 兼顾 attached children 与按 tag/空间关系查找的 detached region。XY scale 取 region fraction 并 clamp 0..1；高度独立处理。UI 的 detach/scale 选项只在创建自动区域的条件满足时有意义，不能让用户以为普通小地形也一定生成 volume。
+
+同时，在新建或导入地形的相应路径为 streaming proxy 调用 `SynchronizeSharedProperties(Landscape)`，避免 target layer 列表与父 Landscape 不一致。只改父对象材质/LayerInfo 而不更新 proxy，会在编辑与绘制时表现为“有配置但子块找不到层”。
+
+**建议验证**：创建与导入；大于/小于 RegionSize；attached/detached；XY scale 0/1/中间；多地形相邻/重叠；父 Landscape 与全部 proxy TargetLayers；保存重开。不能只验证 volume 出现在 Outliner。
+
+### INT-SCC-001：版本管理代理必须显式解包，Checkout 到真实 provider
+
+**证据**：`6ca21f262dff`（2026-09-01）；`Engine/Source/Developer/SourceControl/Public/ISourceControlProvider.h` 的 `IsTransientProxy`、`GetUnderlyingProvider`；`Engine/Source/Editor/UnrealEd/Private/FileHelpers.cpp` 的 `ResolveCheckoutSourceControlProvider`、`OnPreCheckoutPackages`、CheckoutPackages 两个重载。
+
+FileSandbox / SilentPersist wrapper 可改变 GetState/Execute 语义。实际迁出未修改或已删 OFPA 包时，不能把代理状态当 SVN 真实状态。当前通过显式能力接口遍历 provider chain，设 Seen 检测循环并限制深度，失败回退原 provider；执行前广播 pre-checkout，使项目 fork 可对非删除包先 SilentPersist，也允许回调取消。
+
+**经验**：不要按 provider name 字符串猜代理，也不要无界 while 解包。UPackage* 与 package-name/path 两条入口要保持相同行为。包名、object path、磁盘绝对路径的转换需要检查，不把数组字符串直接当同一种标识。
+
+**建议矩阵**：无代理/单层/多层/坏链；未修改文件、已修改、已删 OFPA、新增未提交；取消 checkout；provider disabled/offline；从两个重载分别调用。此处描述接口和逻辑，不代表有权对用户仓库执行 checkout/revert/check-in。
+
+### INT-SCC-002：删除 OFPA 的可读名称必须在资产消失之前保留，并随版本状态转换清理
+
+**证据**：`1f115b9be15d`（2026-08-29）、`00e9c43e8a38`（2026-09-03）；`Engine/Source/Editor/SourceControlEditorUtils/Private/SourceControlSubmitDisplayName.cpp`，`RetrieveAssetDisplayName`、`ResolveForPackage`、`ShouldCullRememberedLabelForSccState`；`SourceControlEditorUtilsModule` 与 `SSourceControlCommon`。
+
+OFPA 文件名为 hash，删除后不能依靠 Actor 或 AssetRegistry 临时读到 Label。当前综合 actor descriptor、asset registry tags、live object、DeletedObjectPlaceholder 与 remembered label，并缓存删除时的信息。标签是显示用途，包路径/文件路径仍是执行身份，不能拿 Label 替代唯一文件键。
+
+清理 remembered label 依据已观察到的 Deleted → 非 Deleted 状态转换（如删除提交或 Revert）；刚启动/重新连接 MultiUser 时第一次看到非 Deleted，不应马上清掉仍有用的缓存。还需识别看起来只是 hash/package basename 的无效“标签”，避免劣质结果覆盖更可读的名字。
+
+**建议验证**：删除后打开提交窗口；重启 editor；MultiUser 重连；rename 与 undo delete；提交删除和 revert；同 Label 多 Actor；未加载 Actor；world/actor folder 资产。迁移必须包含缓存持久化和生命周期的 callers，不能只复制 Resolve 函数。
+
+### INT-SCC-003：批处理优化必须保留逐文件失败语义和路径标准化
+
+**证据**：`092c85cdbaf7`（2026-09-07）；实际实现在 **FileSandbox**，不是 ConcertSyncClient 同名模块：`Engine/Plugins/Developer/Sandbox/FileSandbox/Source/FileSandboxCore/Private/Sandbox/Persist/PersistUtils.cpp/.h`、`Sandbox/Platform/SandboxPlatformFile.cpp`、`Public/Types/Sandbox/PersistArgs.h`。
+
+`RefreshPersistSourceControlStates` 一次刷新一组文件，map 使用绝对 filename。`DeleteFilesWithSCCBatched` 分类 Revert/Delete，批量执行后保留逐文件成功/错误报告；Revert 失败的文件不应继续进入 SCC Delete。编辑文件先批量 checkout/make writable；新增文件落盘后仅刷新该子集，再分 MarkForAdd 或 Revert+CheckOut。
+
+**经验**：把 N 次 SVN 调用变成批次后，不能把失败从“某文件失败”模糊为“整个批次都成功”。路径比较要使用统一绝对/规范化形式；对不同状态分类，再批处理，避免错误复用旧缓存。减少往返是设计目标，本轮没有延迟/吞吐基准，不能给性能倍率。
+
+**建议验证**：混合新增/编辑/删除；未版本控制文件；部分失败；磁盘只读/占用；SCC offline；相对与绝对路径；大小写差异；大批次取消。先确认磁盘与 sandbox 的每文件内容/删除结果，再检查 provider 状态。
+
+### INT-SCC-004：开图预取、请求合批与操作后缓存失效是同一优化闭环
+
+**历史**：`63e0f48b3bc4`（2026-07-27）SVN 开图远程状态预取、零碎请求合批；`c8342633c503`（2026-07-29）版本管理性能调整；`30577bcf17b3`（2026-07-28）分组提交/批量回退；`7bb07553e29b`（2026-07-29）迁出分组与 Goto；`3b404fb9a87d`（2026-09-07）Validation 信息折叠。
+
+**当前源码锚点**：`SubversionMapStatusRefresher.cpp/.h`、`SubversionSourceControlProvider.cpp` 的 `ShouldInvalidateCacheAfterOperation`、`InvalidateCacheForPaths`、command queue；`SubversionSourceControlUtils.cpp` 的 path normalization；`Engine/Source/Editor/SourceControlWindows/Private/SourceControlSubmitGrouping.cpp`、`SSourceControlSubmit.cpp`。
+
+读路径可以缓存/合批，写操作后需要使相关文件或目录前缀失效，异步/同步完成路径保持一致。只加读缓存、不加 check-in/revert/add/delete 后的失效，界面可能长期显示旧状态。分组/Goto 展示不改变提交身份与依赖，整组 UI 勾选不代表所有文件都同属一个可原子提交事务。
+
+**建议验证**：打开大 WP 地图；快速连续选资产；地图切换；目录级更新；异步队列完成；提交/回退后即时刷新；删除 actor Goto 的降级；折叠 Validation 时错误仍可发现。记录 SVN 进程/请求次数与主线程等待，再比较优化收益。
+
+### INT-SCC-005：Save 内部清理空包需要可识别的短时上下文
+
+**证据**：`0a8ae77158e5`（2026-09-11）；`FileHelpers.cpp/.h` 的 `IsCleaningDeletedPackagesDuringSave`。两个 save 入口在 `ObjectTools::CleanupAfterSuccessfulDelete(PackagesToClean, true)` 周围用 `TGuardValue<bool>` 标记，允许删除 OFPA 时静默 Persist 区分“保存中的清理”和普通交互删除。
+
+**经验**：跨模块回调需要知道操作意图时，导出窄作用域状态优于推断弹窗/调用栈。状态必须在所有退出路径恢复，不能持久化到后续用户操作；不要扩大成所有删除都静默。
+
+**建议验证**：Save、SaveAll、空包清理、普通 delete、操作取消、清理失败、嵌套保存。检查 marker 出作用域后 false，且真实失败仍上报。
+
+### INT-SCC-006：引擎插件不能硬依赖仅存在于项目的 fork 插件
+
+**历史**：`294714ddeaf2`（2026-09-20）尝试只加载项目 fork ConcertSyncClient；随后 `ef5ab0341e42`（2026-09-23）修复引擎插件依赖项目插件引起的编译问题。
+
+LiveLink 和 ConsoleVariablesEditor 曾把依赖指向 `SeasunConcertSyncClient`，后改回引擎层 `ConcertSyncClient`；LiveLink 当前为 optional 且默认 disabled，CVar 同步默认关闭。项目 fork 的运行时选择与引擎构建 dependency graph 是两层问题，不能为运行时避重名而让 engine plugin 依赖未知 project plugin。
+
+**迁移**：检查 `.uplugin` Plugins、模块 Build.cs、WITH_ 宏和实际 feature 开关；审查不启用项目 fork 的纯引擎构建。当前禁用部分可选同步功能是项目取舍，未来项目需要该功能时必须恢复正确的依赖或抽象边界，不能直接照搬“全部关闭”。
+
+## 5. AI、Blackboard、StateTree 与 GOAP
+
+### INT-AI-001：继承 Blackboard Key 的默认值覆盖不改变 Key 身份或类型
+
+**证据**：`01530eeb1e3e`（2026-08-28）；`Engine/Source/Runtime/AIModule/Classes/BehaviorTree/BlackboardData.h`、`Private/BehaviorTree/BlackboardData.cpp` 的 `GetKey`、`ParentKeyOverrides`、`ResyncParentKeyOverrides`、`PruneOrphanParentKeyOverrides`、`PostEditUndo`；BehaviorTreeEditor 的 Blackboard 视图与 Details。
+
+父链先按 KeyID 解析就近定义，再按 EntryName 查本资产 override；多层自然采用最近覆盖。镜像字段需从父定义回填，丢失父 Key 或改类型后做清理。Editor 会话父链改类型而立即 PIE 时，旧 override 类型可能与 InitializeBlackboard 分配的槽大小不符，当前 WITH_EDITOR 类型守卫回退父定义并告警，避免越界写。
+
+编辑器分 inherited/override/local 三类列表，override/revert 操作、跨资产刷新、selection、Undo/Redo 与派生缓存更新一起维护。只增加一个 UPROPERTY 数组不足以构成可用的继承编辑体验。
+
+**建议验证**：三层继承；同名就近 override；删除/重命名父 Key；父 Key 类型变更；开着子编辑器改父资产；undo/revert；PIE；保存重开与 Cook。迁移需区分数据结构变更与只改 Details，实现反射/布局改变时按目标项目正常关闭 editor 后编译。
+
+### INT-AI-002：StateTree 节点池通过分配/释放钩子接入，生命周期覆盖 Reset/Shrink/Temporary
+
+**证据**：`1eadbc12aa6e`（2026-07-10）；`Engine/Plugins/Runtime/StateTree/Source/StateTreeModule/Private/StateTreeInstanceData.cpp`、`StateTreeInstanceDataHelpers.h` 的 `GOnAllocateNodeInstance`、`GOnReleaseNodeInstance`、`CopyNodeInstance`、`ResetTemporaryInstances`、`FStateTreeInstanceStorage::Reset`、`FStateTreeInstanceData::ShrinkTo`。
+
+分配 hook 未绑定时仍走 DuplicateObject；绑定后可由项目池提供实例，释放 callback 在 storage 清除前执行。返回 TNotNull 意味着回调不能把分配失败默默变 null。临时实例、ShrinkTo 的尾部实例和整体 Reset 都需归还，不能只在树停止时统一 release。
+
+**边界**：提交标题为“尝试走内存池”。本文只确认引擎 hook 存在，未审计项目池的 reset 策略，也未证明性能改善。节点复用可能残留 UObject 引用、绑定委托、timer、latent task 和 Blueprint 临时字段；重复释放、REINST 类、owner/world 改变、GC 与树并发均需项目层定义。不得把“存在 allocation hook”写成“池已安全生产可用”。
+
+### INT-AI-003：当前可见、感知记忆、仇恨、警戒和当前目标要分层解释
+
+**来源**：NextGame `Docs/AI/NxAI_Visual_Perception_Logic.md`、`V0.3-AI感知配置说明.md`、`NxAIAlert配置指南.md`；当前 `Source/NextGame/AI/NxAIPerceptionComponent.cpp`、`Aggro/NxAggroComponent.cpp`、`Alert/NxAIAlertComponent.cpp` 与 `NxAIPerceptionConfig.h`。这一组是关联项目特化逻辑，不是上游 UE 原生规则；本轮已抽查相关符号和调用点，未逐项运行验证。
+
+| 状态 | 真实含义 | 典型误判 |
+| --- | --- | --- |
+| `GetCurrentlyPerceivedActors(Sight)` | 原生视觉当前维护的可见结果 | 当作全量记忆或已敌对确认 |
+| 项目 TargetMemory / `bSensedBySight` | 可能仍在 MaxAge 内的直接感知来源记忆 | 离开视锥后仍 true 就认为射线错 |
+| Aggro.CurrentTarget | 仇恨系统选中的目标 | 感知过期就应立即无目标 |
+| AlertStage / CurrentAlertValue | 时间累积和阶段保护下的警戒状态 | 有目标即必然警戒到 100 |
+| SubSight1 confirmed target | 独立插槽视觉确认与保持状态 | 与主视觉共享相同朝向/过滤/记忆 |
+| CanVisibleTrace | 独立射线的连通结果 | 等价于视觉半角/半径判定 |
+
+主 Sight 感知使用 Controller/Pawn 眼点，非自定义插槽的朝向。原生 Sight 通知是 perception change，不是每检测帧都广播成功。持续可见位置可由 Alert tick 刷新，LastSensedTime 与 LastKnownLocation 更新时间不同。
+
+远处丢失的项目分支以记忆 LastKnownLocation 与 SightRadius 判定，可能直接清掉整个目标记忆和仇恨，包含 Damage 来源；普通过期只移除对应来源，Damage 或其他仇恨可能继续保留 CurrentTarget。全局“感知记忆 reset”、ResetAlert 与 ClearAllAggro 不应混成一个动作。
+
+Alert tick 从当前 Sight 可见集筛敌对有效目标，每个目标按 gain × dt × angle multiplier × distance multiplier 累加；hold/阶段保护结束后才衰减。MaxAge=0 的无限语义会影响自然衰减，不能以为 0 是立即遗忘。小队共享使用事件身份去重同目标同帧贡献，取最大贡献补差额，而非按队员数无限叠加；不同目标仍独立。
+
+**建议诊断日志**：actor/camp、SenseID、当前可见、各来源有效/到期时间、memory location、aggro 各来源、current target、alert hold/protection、当前 StateTree 状态。用同一时间戳关联后再归因。
+
+### INT-AI-004：独立插槽视觉需要独立 SenseID 与明确确认/遗忘状态机
+
+**来源与锚点**：上述 AI 文档；`Source/NextGame/AI/Perception/NxAISense_SubSight1.cpp`、`NxAIPerceptionComponent.cpp`。当前配置与实现均有项目特化。
+
+SubSight1 用角色 Mesh socket 的世界位置/朝向和 rotation offset；socket 无效不回退到主视觉。Candidate 可见时累加确认时间，未确认候选丢失可保留进度并更换候选；已确认候选短暂丢失则保留确认，MaxAge 到期才清，`MaxAge=0` 为无限。不得把确认进度一律解释为“同一个 Actor 连续被看见多久”。
+
+写黑板依赖有效 Blackboard asset 和名称/类型匹配，输出与主视觉 TargetMemory/Aggro/Alert 不自动接通。死亡/TargetLostTags 的过滤目前与主警戒不完全等价；是否是 bug 需要实际怪物资产确认，不能仅根据接口注释下结论。
+
+**性能边界**：独立 sense 当前以监听者最小 UpdateInterval 调度并遍历 listener×source，同步 Trace；每个 listener 配更慢 interval 不保证完全独立调度。目标多时要测查询数与 game thread 时间，不只调大单个配置。
+
+**建议验证**：socket 有效/无效；主视觉开关独立；候选被更近目标抢占规则；未确认时换候选；已确认短暂丢失/到期/销毁；MaxAge 0；友方/死亡/阵营改变；黑板缺 key/错类型。已有调试入口 `nx.AI.SubSight1Debug` 需在目标源码重新查注册。
+
+### INT-AI-005：GOAP 记录摘要与成功路径，失败通过拒绝统计定位
+
+**来源**：NextGame `Docs/AI/Goap/NxGoapPlanningLog.md`、`Docs/NxGoapPlanningLog.md`。两份近似主题资料需按当前实现确定维护者，不能仅凭文件位置认定最新。
+
+`FNxGoapPlan::PlanningLog` 同时覆盖成功与失败；记录 result/failure reason、initial state、goal、field/action/desired condition 数、最大节点/深度、expanded/generated/total nodes、precondition/effect/cost/depth rejected 计数、best states、remaining open、total cost；只保留最终成功路径状态快照，不保存完整搜索树。
+
+**经验**：日志文件可以详细，运行时记录却仍有性能成本。用户要求经验库事无巨细，不意味着高频系统必须逐节点永久记录全部状态。先按失败原因和统计区分：前置条件无满足、effect 无法应用、状态成本被剪枝、深度/节点预算耗尽，再扩大诊断采样。资料未覆盖具体项目版本时重新查结构字段。
+
+### INT-AI-006：巡逻配置的来源、空间与 StateTree 绑定要分别核对
+
+**来源**：NextGame `Docs/AI/StateTree/Patrol/Patrol_策划配置指南.md`；当前 `Source/NextGame/AI/StateTree/Tasks/Patrol/NxResolvePatrolConfigStateTreeTask.cpp`、`NxSelectRandomPatrolTargetTask.cpp`、`NxSoloPatrolAdvanceTask.cpp` 及 Squad 子目录；`AI/NxMonsterPatrolComponent`、`Level/LevelDefine.h`。
+
+配置可来自 Spawn 的外部 `PatrolConfigId`（`Content/Settings/level/patrol_cfg.jsonx`），或 AI/StateTree 的 inline PatrolConfig。模式分 None、Random、FixedPath；Random 再分 HomeRadius 与 AreaVolumeList。Area Volume 需要 `NxCommonVolumeBox` 的 CanUsePatrol 和匹配 Actor Tags，固定路线用 `NxPathPatrolRoute` 与 PatrolRouteTag。不要把 Actor Tags 与 GameplayTags 混成一个注册系统。
+
+移动距离条件使用水平二维距离，飞行高度相对下方地面；有旋转的区域应按其 transform/half extent 采样，不能仅把中心加 axis-aligned box 随机数。FixedPath 的 points 随路径 Actor transform 变化；LoopType 的 PingPong/Repeat/Random 与等待/集结/成员延迟分开配置。路径 Actor 的 WaitTime 是旧预留字段，按文档并不驱动当前等待，实际来自 WaitTimeMin/Max 或小队 MemberDelayMin/Max；修改字段前先查真实读点。
+
+当前 Resolve task 优先采用小队缓存配置仅在其 Mode=FixedPath 时全队共用；Random 等情况使用成员自身配置自治。其还输出 leader/member identity 和 OutPatrolSpeed。这种“同一份配置什么时候是共享、什么时候是成员私有”的边界需要保留，不能一律从队长复制。
+
+**明确发现的资料过期**：巡逻指南和 `LevelDefine.h` 的旧注释称 `bOverridePatrolSpeed/PatrolSpeed` 尚未应用，但当前 Resolve task 已读取这两个字段；`NxPatrolSpeedApplyTask.cpp` 已支持 Mover 的 shared settings / movement modifier，以及 Aircraft FlightController 的速度扩展；`NxPatrolSpeedRecoverTask.cpp` 已在 ExitState 恢复旧 settings、取消 modifier 或清 Aircraft extra speed。本轮只确认源码，尚未读取真实 StateTree 资产绑定。准确结论应是“源码支持速度应用/恢复，资产是否接通待 Editor 核对”，不能继续照抄旧文档的未实现结论，也不能跨到“所有巡逻已生效”。
+
+**建议验证**：实际 Spawn config 覆盖来源；普通/小队两套 StateTree；无有效 Volume/tag、路径为空/不可达、2D 距离与高度冲突；进入巡逻时速度应用、切战斗时恢复；非 Mover Aircraft 分支；state reselect；多个 modifier 并存；异常退出是否执行 recover。迁移仍需 `ST_CommonPatrolTree`、`ST_GroupPatrol` 的图、数据 binding 和 asset defaults。
+
+### INT-AI-007：Encircle 批次先统一中心/方向，再给地面/飞行 EQS 注入匹配参数
+
+**来源**：NextGame `Docs/AI/StateTree/Encircle/Encircle_策划配置指南.md`；`Source/NextGame/AI/StateTree/Tasks/Encircle/NxResolveEncircleDirectionTask.cpp`、`NxReadEncircleConfigTask`、`NxAssignEncircleSectorsTask`、`NxRunEncircleQueriesTask.cpp`、`NxEncircleBlackboardKeys.h`；`AI/EQS/EQSGenerators/NxEnvQueryGenerator_EncircleSectorGround/Flying` 与 `NxEncircleSectorPointUtils`。
+
+方向 task 从当前 accepted Encircle assignment snapshot 取目标；中心为目标位置。方向模式可选 target→leader、fixed world yaw、target actor forward、target player camera horizontal forward；镜头缺失/未初始化时回退 actor forward，fixed yaw 非有限值失败。方向最后清 Z 并 Normalize，零水平向量失败，不产生任意伪方向。把中心/方向写入本批共享黑板后所有成员 EQS 使用同一快照，避免同批成员各自读取变化中的目标/镜头导致扇区错开。
+
+小队 `BB_CommonGroup` 管总角度、模式、固定 world yaw；成员实际使用的 Blackboard 管 inner/outer radius 与 height min/max。存在继承 override 时，改通用黑板不保证专用怪物采用新值；这正是 INT-AI-001 默认值覆盖的资产消费场景。临时 center/direction 和输出 rally point 的 Key 类型不可随意改，InstanceSynced 的选择按现有文档保持，不把临时数据变成全部 Blackboard 实例全局共享。
+
+`ST_Team_Encircle` 中“计算圆心和中轴”应在 sector 分配之后、Run EQS 之前，成功等候后回到此状态重算，失败进原 Failed。仅增加 C++ Task 不会自动把已有树串起来。Ground/Flying 模板分别使用对应 generator，runtime 注入前缀分别是 `EncircleSectorGround.` / `EncircleSectorFlying.`；七个 Query Params 包含 SectorIndex、MemberCount、TotalAngleDeg、InnerRadius、OuterRadius、HeightMin、HeightMax。字段绑定与代码拼接的前缀必须一致；数值改成 None 的常量会绕过运行时黑板设置。
+
+采样密度 NumberOfRings × PointsPerArc × NumberOfHeightLayers 是静态模板配置，越密候选越多，应测 EQS 成本。地面高度层通常一层；不能把飞行模板的多高度层与地面导航投影互换。已有 `Nx.AI.EncircleDebugDraw`、`Nx.AI.EncircleDebugDrawLifetime` 可显示中心、方向、各 sector 候选与最终点，目标版本先查 CVar 注册。
+
+**建议验证**：四种方向模式；target 非玩家；camera 未初始化；leader 缺失/与 target 重合；小队成员数量变化；地面/飞行混编；半径非法/角度 360；父子 Blackboard override；EQS prefix 绑定；状态树返回循环；late assignment 失效。本文未加载对应 `.uasset`，指南截图不是当前图已接通的证明。
+
+### INT-AI-008：GOAP 专属行为与性格代价只改当前决策快照
+
+**来源**：NextGame `Docs/AI/Goap/怪物GOAP配置说明.md`；`Source/NextGame/AI/NxMonsAIConfig.h`、`NxAIControllerBase.cpp`；`Plugins/NxGoap/Source/NxGoap/Public/Core/NxGoapAssets.h`、`NxGoapComponent.h`。本轮主要从已有文档沉淀规则，未逐行审计 planner 搜索实现。
+
+`Content/Settings/level/mons_ai_cfg.jsonx` 的 AITempId 必须与怪物实际 AI 模板一致。当前规划集合是通用 GoapBattleAI Actions + 当前怪物 GoapActionSet；专属行为不注册到全局。ActionId 非空、数组内唯一，碰撞通用 ActionId 时保留通用，重新 possess 时需清旧专属行为。新 precondition/effect 字段必须有已注册 sensor/blackboard 来源，填一个新 FieldName 字符串不产生新状态源。
+
+GoapPersonality 的 ActionCosts 是 **绝对 cost 替换**，允许 0，非 multiplier。无该条或条件未通过时回退 BaseCost。ConditionAsset 未配表示直接生效；已配但空/无效/求值失败表示该覆盖不生效，多个条件为 AND。其在每次规划准备快照时求值，不在异步搜索模拟状态或执行步骤持续求值；当前执行计划不会被中途重写。动态交互 action 的 cost 仍按交互基础成本、距离、时长计算，不接受静态性格绝对 cost 覆盖。
+
+**经验**：把不可变共享 Action 资产、每个怪物可变配置、单次 planning snapshot 和执行中的 plan 分层，避免为了一个怪物修改共享表，也避免异步搜索过程中读取实时 Actor 字段。调“为什么没选专属行为”时用 INT-AI-005 统计，依次查实际模板、ActionId、sensor、precondition/effect、cost、预算与执行类，不靠调整数组顺序试出行为。
+
+**建议验证**：同一通用资产的两只不同性格怪物；专属重复 ID；cost 0；条件从真变假后的下一次规划；possess 切换；配置不存在 ActionId；动态交互成本；当前目标改变但旧计划仍在执行。新项目应重新确认 planner 的 optimality/启发式/预算，本文不把文档中的最便宜计划描述当数学证明。
+
+### INT-AI-009：Lumberjack 示例区分注册状态、规划 Effect 与执行后的真实状态
+
+**来源**：NextGame `Docs/Goap_Lumberjack_Config.md`；`Source/NextGame/AI/NxGoapLumberjackDemoActor`、`NxGoapLumberjackAssetLibrary`，文档中的 `FNxGoapLumberjackFeature::RegisterGoap`。
+
+示例资产位于 `/Game/AI/Goap/Lumberjack`，由 `DT_GoapActions_Lumberjack`、`DA_GoapGoal_ChopWood`、`ST_Goap_Lumberjack`、`BP_GoapLumberjackDemoActor` 与 TestFarm 关卡组成；EGoapGameplayType 选择 GoapLumberjack。HasAxe/AtTree/TreeHasWood/HasWood、Stamina、GlobalWoodCount 等字段必须在 feature 注册，DataTable 只引用，不声明 sensor。
+
+目标 `GlobalWoodCount > CurFieldState` 的 CurFieldState 是**本次规划开始**的初始快照，不是每个模拟节点动态重读实际世界，所以可表达“本轮库存增加”。规划器应用 Effects 是预测状态转换，不代替 behavior 真执行资源变化；执行没更新真实 actor/cache 时，下一次 sensor 采样会回到旧值，形成计划反复。
+
+示例的全局 wood count 在 Demo Actor BeginPlay 归零是示例生命周期选择，多 actor 或 late spawn 可能改变该语义；迁移到正式多人玩法前必须重新定义 world/session ownership。文档中“每秒执行一个行为”也不是全部 GOAP 的强制调度频率。
+
+**建议验证**：注册 gameplay type 与表/goal 引用一致；Actor 初始字段；effect 与 behavior 一致；库存目标一次增量；体力 clamp；失败重规划；多个 Demo Actor、切图与重复初始化。当前 `.uasset` 与演示关卡未在本轮运行。
+
+## 6. 项目交互、可配置道具与能力元数据
+
+### INT-GAME-001：Interactable、Interaction、IOD、运行时选项与 GA 分工清晰
+
+**来源**：NextGame `Docs/Level/NxInteraction与IOD配置指南.md`；`Source/NextGame/Interaction/NxInteractionComponent.cpp`、`NxInteractionOptionDefinition.cpp` 及相关头。
+
+| 角色 | 责任 | 迁移时需带走的契约 |
+| --- | --- | --- |
+| Actor / Component | 外观、碰撞、挂点、专属玩法配置 | 组件名/Socket 名、碰撞通道与 transform |
+| Interactable component | 选项注册、enable、并发占用 | option class 列表、runtime action state |
+| IOD 蓝图类 | 一个动作的共享默认配置 | ActionName、InputTag、距离、进度、执行 GA |
+| Interaction component | 角色扫描、筛选、选择、请求、确认 | authority 校验、request ID、镜头限制 |
+| 交互 GA / Progress GA | 动画与业务执行、成功/取消/结束 | 预测/网络结束、通知点与提交时机 |
+
+不要为了修改一个 Actor 外观或长度而复制共享 IOD/GA；同一个 IOD 被多个 Actor 复用，改 class defaults 会影响全部引用。runtime 禁用某动作应改实例 action state，不修改共享类资产。
+
+当前源码有 deferred interaction commit、local request ID、ServerBeginInteraction、ValidateInteractionOnAuthority 和 commit timeout 等分阶段逻辑。候选提示、允许开始、读条完成、服务器确认与业务成功是独立状态，不能把提示出现当权威许可，也不能直接触发 GA 就认定占用/提交已正确。
+
+**建议验证**：请求迟到/重复/取消后到达；两个玩家竞争同物体；读条后距离或资格改变；预测开始被 authority 拒绝；切图/EndPlay 清 pending；非本地控制 Pawn。需要同时检查 UI、session/占用与业务结果。
+
+### INT-GAME-002：交互距离分发现、扫描与可执行；挂点解析有明确优先级
+
+项目文档当前默认：IOD MaxInteractionDistance 300cm、MaxDiscoverDistance 600cm；角色 scan range 400cm、fallback interaction distance 200cm。这些是代码默认，具体蓝图可覆盖；迁移时重新读取实际模板。
+
+远提示还受 scan radius、half angle、遮挡、enable、资格与准心排序影响。只增大发现距离，扫描范围仍小，不会自动出现远提示。当前源码以 ULocalPlayer projection 获取 screen distance，viewport offset 的单位为视口比例，分屏/非零 view origin 需单独回归。
+
+挂点位置优先级：绑定 location delegate → 无固定挂点时 collision closest point → 有固定挂点时最近有效点 → 开启 `bEnableTriggerInteraction` 时固定点与碰撞最近点竞争。它不是“开启碰撞”开关，不负责 option 注册或并发人数。多个固定挂点选择最近点，不产生多个 ActionName。
+
+**建议排错顺序**：Interaction collision Query+Block → Interactable 注册列表 → IOD 类型与 ActionName → 角色 scan range/方向 → location 名称/socket → distance/visibility → facing/capability → authority reason → UI widget。避免一上来改输入键值掩盖配置遗漏。
+
+### INT-GAME-003：读条、朝向约束与正式执行的配置不能混用
+
+IOD `RequiredDuration=0` 表示无前置读条，不是 GA 最长寿命。Hold 松开取消；PressAndWait 放开不取消，但其他 gameplay 输入可打断。ProgressAbilityToGrant 与 InteractionAbilityToGrant 分别处理读条表现与正式业务。
+
+FacingEnabled 检查玩家朝向相对交互点；InteractPointFacingEnabled 检查玩家位于挂点前方的范围；ViewConstraintEnabled 仅约束读条镜头。这三者默认各自关闭，方向/角度单位必须看当前配置。挂点 forward 错误会表现为一侧无法交互，不应通过放大所有角度永久绕过。
+
+**建议验证**：同一物体前后挂点；hold release；PressAndWait 的 gameplay interrupt；开始/结束镜头约束恢复；动画通知前后取消；断网和 actor 销毁；RequiredDuration 0 与非零两路。
+
+### INT-GAME-004：滑索/梯子迁移要显式更新资产，删除自动注入后不能靠旧 BeginPlay 修补
+
+**来源**：NextGame `Docs/Level/NxCableRide配置指南.md`、`NxCableRide蓝图与IOD迁移清单.md`、交互配置指南；`Source/NextGame/Movement/NxCableRide.cpp`、`NxCableRide_Ladder.cpp`、`NxMoverCableRideMode.cpp`；`Interaction/NxCableRideInteractionOptionDefinition`。
+
+Actor 上旧 IOD/GA/动作名/距离/并发配置已归一到 Interactable 与 IOD，BeginPlay 不再补注册/改选项。`Interaction Option Classes` 为空就没有动作。普通滑索与梯子均用专用 CableRide IOD，但分别引用 GA_CableRide、GA_Ladder；替换成普通 IOD 可能丢失专用数据契约。
+
+梯顶组件名是 `TopInteractionPoint`，不能填 C++ 属性名 `TopInteractionPointComponent`。改梯长后要复查手动挂点；Rebuild 不自动移动它。梯顶固定入口朝向来自该组件，梯身碰撞入口前向来自 Forward 箭头。需要梯顶与梯身同时交互时在 IOD 配固定点并开 trigger competition。
+
+**迁移状态**：文档要求策划手动迁移已有蓝图/IOD。源码删除旧配置不证明所有 `.uasset` 已更新；本轮没有 Editor 读图，因此这些资产仍属于待核对。
+
+### INT-GAME-005：双开门的视觉、实体碰撞与交互区分开，动画提交必须对齐网络状态
+
+**来源**：NextGame `Docs/Level/NxDoubleDoor配置指南.md`；`Source/NextGame/Gameplay/Doors/NxDoubleDoor.cpp/.h`。
+
+Actor 由 Frame、左右 leaf root/mesh/collision、front/back interaction anchor/volume、Interactable、InteriorDirection 组成。Mesh 是外观，两个 Box 承担实体阻挡，换 mesh 后要同步校正碰撞。平开门固定朝 Actor local +Y 室内侧打开，机关门平移，前后交互选择最近挂点；非等比缩放对枢轴和 collision 需额外核对。
+
+项目示例借用 `GA_DoorInteract` 和动画通知点执行开关，运动期间阻止重复交互，网络同步门状态并推动重叠 Pawn。以上示例行为来自文档，未在本轮加载资产或联网运行，不能认定现有蓝图全部符合。
+
+**建议验证**：门前/后、旋转放置、左右叶碰撞、开关中再次输入、多个玩家同时、Pawn 被推出、取消发生在通知前后、late join 的最终状态。把业务操作提交与动画表现完成分开验收，防止门动作完成但占用未释放。
+
+### INT-GAME-006：Capability 是静态资格元数据，独立于 GAS OwnedTag 与技能授予
+
+**来源**：NextGame `Docs/Nx角色能力描述配置指南.md`；`Source/NextGame/Character/NxCharacterCapabilityComponent.cpp/.h`、`NxCapabilityProviderInterface.h`。当前源码确认 `HasCapability` 使用 container matching、`SetCapabilities` 过滤命名空间并复制。
+
+角色静态能力使用 `Capability.*`，由玩家 StartupConfig 或怪物 MonsterDataConfig 在服务器套用到组件并复制客户端；它不授予 GameplayAbility，不查询 ASC OwnedTags。Interactable 的 RequiredCapabilities 为空则无门槛，多项需要全满足。
+
+**经验**：先确认配置真正应用到生成角色，PIE 选 StartupConfig 可能覆盖默认；改 DataAsset 不保证已生成实例自动重配。`HasTag` 的层级匹配与精确匹配不是同义词，设计具体子能力门槛时检查当前 API 语义。
+
+**建议验证**：命名空间合法/非法；玩家/怪物初始化；PIE override；客户端复制；空门槛/多门槛；派生 component 是否保留默认判断；配置有能力但未授予 GA 的正确反馈。
+
+## 7. 动画、相机、物理和脚本协作补充经验
+
+### INT-EXT-001：只导出必要扩展 API，避免为项目继承复制整个引擎实现
+
+**历史**：`b06bf9f9a20f`（2026-10-19）为 `UGameplayCameraComponent` 导出 `GAMEPLAYCAMERAS_API`；`a83f4434c98f`（2026-06-26）导出 LayeredMove 与动画 root-motion 扩展 API；`8446ea4a0f7b`、`3f1521ca0155` 扩展 TargetingSystem；`cbc6d05f14fc` 导出 PaperSprite 编辑器创建配置。
+
+**经验**：跨模块继承/调用失败先区分头可见性与 DLL symbol export。头能 include 不等于 linker 能解析构造、虚函数或静态 helper。优先小范围加正确模块 API，而非拷贝引擎类到 project。但导出变更仍是 fork API，未来版本需要核对上游是否已导出、签名是否已变，不盲目重打补丁。
+
+### INT-EXT-002：相机震动的时长时钟与波形时钟可以有不同业务要求
+
+**证据**：`e7086679355d`（2026-03-04），`Engine/Plugins/Cameras/EngineCameras/Source/EngineCameras/Public/Shakes/LegacyCameraShake.h`。提交需求是时间膨胀影响 Duration，但不改变震动效果；历史复现资产为 Role002 普攻第四段 `AM_LA_Combo_04`。`ab65e2cf14b9`（2025-11-11）扩展 CameraShakeBase ApplyPlaySpace。
+
+**边界**：这里只确认历史需求与改动位置，未在本轮播放资产，也未证明全部新旧 shake pattern 都采用同一语义。迁移时分别定义 duration、frequency/phase、amplitude、blend-in/out 使用 game time 还是 real time，并检查暂停、slow motion 与局部角色 dilation。不要以“一个 delta time 统一乘系数”覆盖全部时钟。
+
+### INT-EXT-003：Animation Hybrid、BlendMask 与调试器属于跨编辑/运行闭环
+
+**历史**：`def5f6956172`（2026-03-26）Hybrid 按 BlendMask 混合；`49975d450677`（2026-03-27）区分 montage blend in/out 并修复 RewindDebugger；`4bffd0e22646`（2026-04-14）增加 fallback CVar。相关文件跨 AnimGraph 节点、AnimInstanceProxy、AnimMontageEvaluationState、Inertialization/DeadBlending 与 GameplayInsights。
+
+**经验/待补**：这一线本轮做了提交与文件范围盘点，未逐行重构算法结论。迁移需一起核对 editor 节点序列化、runtime 混合数据、montage 生命周期、调试轨道读取与降级开关；不能只 cherry-pick runtime cpp 就宣称原有图都兼容。历史根因与运行 profile 等待该领域专项补录。
+
+### INT-EXT-004：物理跨线程与 resim 生命周期需区分重复脏写和对象销毁
+
+**历史**：`e0c478263376`（2026-06-29）修复 Chaos ProducerData 同步期间重复写脏 proxy 导致物理线程拿到无效数据；`4f4f45824051`（2026-06-26）修复对象销毁后 resim 崩溃；`9f878b2981a2`（2026-07-20）PhysicsControlAsset 使用 Mesh 默认 PhysicsAsset 并扩展冲量 API。
+
+**路径**：`Engine/Source/Runtime/Experimental/Chaos/Private/Chaos/ChaosMarshallingManager.cpp`、`Public/Chaos/ParticleDirtyFlags.h`、`Private/PBDRigidsSolver.cpp`、`Private/PhysicsProxy/SingleParticlePhysicsProxy.cpp`；PhysicsControl 插件 BPLibrary/editor。
+
+**边界**：本文不从标题推断完整并发根因或内存安全证明。复用调查方法是分别列 producer/consumer thread、proxy generation、dirty entry ownership、销毁与 resim 回放时间线，检查非法数据何时入队；不要用空指针判断掩盖队列里已过期的有效地址。验证需要联网长期运行、销毁/重建与 resim 压力，本轮没有执行。
+
+### INT-LUA-001：Lua bridge 依赖反射调用链与模块路径，事件清理按生命周期选择
+
+**来源**：NextGame `.claude/references/cpp-lua-bridge.md`、`common-patterns.md`、`gm-system.md`；这是既有项目文档的提炼，本轮未全量审计 LuaFramework/NxLuaWrap 实现。
+
+LuaFramework 提供 `ULuaVM`，NxLuaWrap 提供 ALuaActor 与 `GENERATED_LUA_BINDING()`；C++ 声明 BlueprintImplementableEvent，bridge 在 ProcessEvent 中查同名 Lua 实现，未命中 fallback Super。Lua table 通过 `self.__pBinding` 访问绑定 UObject，Lua 模块名对应 `Content/Scripts` 相对路径。不是任意 C++ 普通方法都能被 Lua 同名覆盖。
+
+全局 Event.On 需要显式 Cancel；OnLevelEvent 在切图批量清理；OnObjectEvent 在对象失效后移除。表事件以当前 `OnTable` / `TriggerTable` 与 `Cancel(handle)` 为准；旧参考的 `OnTarget` / `TriggerTarget` / `CancelTarget` 当前无对应符号，不直接照抄。调重复回调先找重复订阅和未清理生命周期，再怀疑底层事件广播。全局事件字符串集中在 `misc/event.lua`，C++ 经 LuaHelper 的 `Lua::FireEvent` 分发。
+
+GM 的 UI 注册位于 `dev/Content/Scripts/gm/gm_register.lua`，服务端命令入口是同目录 `gm_cmd.lua`，相关 GM 支持在 `gm.lua`；运行脚本命令前确认当前 world/player/authority。Lua intellisense 是可过期的生成快照，查 Widget 成员要结合实际调用和 Editor 真实 Blueprint 图，不能因提示文件没有某成员就认定资产没有。
+
+## 8. 面向后续开发的验收与补录
+
+### 8.1 每次修改这些领域时至少保留的证据
+
+| 领域 | 最少可复查证据 | 不能替代它的证据 |
+| --- | --- | --- |
+| Slate/输入 | 输入路径、坐标空间、显示/命中配对、鼠标与触控结果 | 直接调 click delegate |
+| 网络移动 | 角色 role、model/tick policy、server/receive/sim/presentation 帧与状态 | 一段单人顺畅视频 |
+| GAS/Iris | count、replication state、owner role、delegate 次数、预测/服务器时序 | 单次 HasTag 返回值 |
+| WP/OFPA | descriptor/loader、磁盘文件、sandbox、SCC state 对照 | Outliner 一张图 |
+| 交互道具 | asset 配置、请求/提交/取消、占用释放、真实输入结果 | C++ 编译通过 |
+| AI | 当前可见、各来源记忆、仇恨、警戒、状态树/GOAP 选择 | “AI 没追我”的单句描述 |
+| 缓存/合批优化 | 同一场景请求数、耗时与失效后的正确状态 | commit 标题中的 faster |
+
+### 8.2 测试和构建边界来自目标项目
+
+NextGame 当前 `AGENTS.md` 约定默认只构建 NextGameEditor；只在用户明确要求时新增/修改/运行游戏与道具测试，测试工作先读 `Plugins/NxTests/Tests/测试用例编写指南.md`。本文的“建议验证”只是方法，不构成执行授权，也不能移植成所有项目统一需要用户批准普通测试的规则。引擎仓库与目标项目各自 AGENTS 优先，迁移时重新确认。
+
+会影响 UHT、反射、对象布局、继承、vtable 或构造的修改不能依赖 Live Coding；这种边界可复用，但具体重启/构建命令、目标名和 Editor 路径必须从目标项目获取。源码搜索不需连接 Editor；需要真实资产或运行状态时使用项目允许的 Editor 工具。
+
+### 8.3 仍需补齐的证据
+
+- 3D UI 重写前后内存、GPU、命中耗时的同场景基准；全部 DPI/触屏/平台矩阵。
+- NPP 平滑与 Teleport 在 AP/SP、移动 base、断流、rollback 的最新运行记录和录像。
+- GAS/Iris Tag 预测回归、父 Tag、CountToOwner 与 SimulatedTagOnly 的完整测试结果。
+- SVN/FileSandbox 在真实多人会话中的部分失败恢复、跨机器 label cache 与吞吐数据。
+- StateTree 项目实例池的实际实现、REINST/GC/owner 重置验证和性能数字。
+- Animation Hybrid、CameraShake、Physics resim 的原始事故复盘与当前生产资产验证。
+- NextGame 交互、滑索/梯子与双开门资产的实际 Editor 图、IOD/GA 配置和迁移完成表。
+- 独立 SubSight1 与主视觉过滤差异是否符合设计，怪物 Blueprint 覆写与实际状态树如何消费。
+
+以上均保留为明确缺口。TA-Rex 后续有新代码、日志、用户确认或复现实验时，更新对应稳定 ID 的状态和证据日期，保留旧设计被替代的原因，不把历史标题提升为运行结论。
+

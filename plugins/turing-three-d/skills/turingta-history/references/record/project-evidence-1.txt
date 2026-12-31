@@ -1,0 +1,203 @@
+
+===== docs/rendering/ExcludeSelfDynamicShadow/evidence/README.md =====
+# 证据、源码快照与完整性说明
+
+归档日期：2026-10-29。历史构建与只读检查日期：2026-10-23。
+
+## 1. 证据目录
+
+| 文件 | 用途 |
+|---|---|
+| [manifest.json](manifest.json) | baseline、branch、源码 SHA-256、差异与压缩包 SHA-256、历史证据来源 |
+| [final-worktree.patch](final-worktree.patch) | 29 个选定 Engine 文件相对 HEAD 的最终工作树差异，约 76 KB |
+| [source-snapshot.zip](source-snapshot.zip) | 34 个文件的 baseline / worktree 两份内容，包括 29 个有差异文件与 5 个上下文文件 |
+| [verification-2026-10-23.zip](verification-2026-10-23.zip) | 历史完整构建日志、两个最终 commandlet 日志、报告和只读诊断脚本 |
+| [report.json](report.json) | 四个磁盘候选材质的 parent chain 与有效属性 |
+| [map-report.json](map-report.json) | 实际关卡 Actor / Component / slot / material 对应关系 |
+| [context-report.json](context-report.json) | 目标 mesh Nanite/attachment 信息、灯光配置与启动 CVars |
+| [validate_archive.py](validate_archive.py) | 可重复运行的归档校验脚本，只读引擎，在独立临时目录重放补丁 |
+| [documentation-validation.json](documentation-validation.json) | 本轮校验的逐项结果、时间、manifest 指纹及隔离重放目录 |
+
+两份压缩包不含材质 `.uasset`、引擎二进制或 DDC。资产由报告中的 Unreal package path 标识，目标项目必须自行提供相应资源或等价验证资源。
+
+## 2. 源码基线
+
+```text
+Engine: UE 5.8.3 fork
+Branch: ue-5.8-dev
+Baseline HEAD: 6a67ef6880d966f513b937709123d12a1349b829
+Capture date: 2026-10-29
+Feature commit: 未形成独立已提交 commit
+Snapshot input: 最终 working tree，非 index
+```
+
+`source-snapshot.zip` 结构：
+
+```text
+baseline/Engine/...   git show <baseline>:<path> 的内容
+worktree/Engine/...   归档时磁盘实际内容
+```
+
+归档范围内包含未修改的 Substrate.ush / SubstrateExport.ush、DeferredLightingCommon.ush、SceneRendering.cpp 和 Build.version，供 ABI、通道 consumer、fast-path 判定与版本核对。这些文件标记为 context，不代表本特性改写了它们。
+
+本快照不包含全部 fork 依赖。baseline 中其他 Toon、Substrate 和 Engine 能力仍可能是构建前提。迁移到上游或新版本时应按[迁移手册](../migration-and-standards.md)重新对照接口。
+
+## 3. 为什么不用暂存区导出
+
+归档时 `Substrate.ush` 和 `SubstrateExport.ush` 对 HEAD 的最终内容没有该特性的差异，但 index 仍有旧的 exclusion payload 尝试。单独导出 cached diff 会恢复已经废弃的编码方案。
+
+这里保存的是：
+
+```text
+git diff --binary --full-index HEAD -- <manifest 中的 feature_diff 文件>
+```
+
+所有源文件均按相同快照记录哈希。归档过程没有执行 git reset、git add 或 git commit，也没有清理用户的已有修改。
+
+## 4. 历史构建能证明什么
+
+归档日志：压缩包内 `NextGameEditor-build.log`。
+
+```text
+Target: NextGameEditor
+Platform / Configuration: Win64 / Development
+Arguments: -Project={WORKSPACE}/Project/dev/NextGame.uproject -NoHotReload -NoUBTMakefiles
+Actions: 3261
+Result: Succeeded
+Total execution time: 1904.33 seconds
+```
+
+这是 2026-10-23 的成功构建记录。本轮 2026-10-29 仅核对并记录当前源码，没有重新构建，不把历史日志宣称为今日构建。
+
+当前快照哈希是今日生成的。历史构建当时没有随日志保存相同形式的全部源文件哈希，因此不能用今日 manifest 反向证明历史二进制逐字节对应今日每个文件。
+
+## 5. 历史只读检查能证明什么
+
+两个最终 commandlet 使用明确的源码引擎 `UnrealEditor-Cmd.exe` 启动 NextGame，启用 PythonScriptPlugin 为瞬时命令行选项，允许 commandlet rendering，正常加载 D3D12 并执行脚本。两次进程均以 0 退出；最终日志未报告 Shader 编译错误。
+
+启动所需 Shader 被正常处理，不代表所有材料 permutation、所有平台 Shader 或实际渲染帧已经覆盖。
+
+实际关卡报告：269 个已加载 Actor，255 个 mesh Actor，32 个材质；读取错误列表为空，加载和属性检查没有新增脏包。没有保存目标资产。
+
+脚本通过只读加载 UWorld、枚举所属 World 的已加载 Actor 和读取 mesh material slots 工作，没有执行构造脚本或 PIE，不代表动态生成对象、streaming/external actors 已全部读取。
+
+`report.json` 是磁盘候选检查；`map-report.json` 才是实际已加载关卡绑定关系的依据。特别是候选 ToonHair 实例为 false，不能拿它推翻实际 hair_mtl 为 true 的结果。
+
+## 6. 用户反馈证据
+
+本会话中用户明确认可：head 与 hair_fapian 是不同 Actor，彼此投影保留没有问题。
+
+2026-10-29 用户反馈：“暂时解决了这个特性”，并要求整理开发文档、经验、标准及解释方法。
+
+这提供当前阶段的用户接受信息。档案没有因此添加不存在的 A/B 截图、GPU capture、性能数字或全矩阵结果。用户反馈、源码确认和可复现运行证据分别记录。
+
+## 7. 校验与使用
+
+PowerShell 可使用：
+
+```powershell
+$manifest = Get-Content ./manifest.json -Raw | ConvertFrom-Json
+Get-FileHash -Algorithm SHA256 ./final-worktree.patch
+Get-FileHash -Algorithm SHA256 ./source-snapshot.zip
+Get-FileHash -Algorithm SHA256 ./verification-2026-10-23.zip
+```
+
+将输出与 manifest 中对应字段比较。文件内容校验应按 bytes 计算；解压或编辑时的 CRLF/LF 转换会改变哈希，不应直接解释为逻辑改变。
+
+源码压缩包用于查证和移植参考，不应覆盖未来版本的整个 Engine 文件。先比较语义和目标接口，再按模块应用差异。
+
+历史脚本中的绝对路径保留原始证据，不是可直接在任何机器上运行的通用安装脚本。若重跑，应修改副本中的 EngineRoot、ProjectRoot、输出目录和目标资源路径，遵守目标项目的工具与测试规范；不要修改本历史档案后仍沿用原哈希。
+
+## 8. 本轮文档检查
+
+本轮检查范围为 Markdown 相对链接、源码路径、归档 hash、patch 在对应 baseline 上的可重放性，以及快照是否覆盖 manifest 文件。它们是文档与归档完整性检查，不是 UE 功能自动测试或视觉验收。
+
+2026-10-29 校验通过：两个 zip 的 CRC 与 SHA-256、34 个文件的 baseline/worktree 指纹、历史证据及独立报告副本一致；补丁在隔离目录通过 `git apply --check` 并成功应用，34 个结果按 LF 归一化后与最终快照一致。原始字节哈希仍严格区分 CRLF/LF。启用 `--check-worktree` 时也逐文件确认当前引擎源码与归档相同。
+
+在仓库根目录重跑（需要 Git 与 Python；此仓库提供 Python）：
+
+```powershell
+& Engine/Binaries/ThirdParty/Python3/Win64/python.exe Docs/Rendering/ExcludeSelfDynamicShadow/evidence/validate_archive.py --check-worktree
+```
+
+脚本保留并打印临时重放目录，不向真实工作树应用补丁。未来源码有意改变后，可去掉 `--check-worktree`，仅核验历史快照；本地源码链接仍要求文档保持仓库目录结构。`--output <新文件路径>` 可另存新结果；保留本次结果作为历史记录。检查只确认 Markdown 本地目标路径存在，不验证页内锚点、远程 URL 或未来版本符号语义。
+
+以后更新本特性时应保留此历史证据，使用新的日期、baseline 和 manifest 建立下一份证据，不把历史成功日志替换成无法区分来源的新文件。
+
+
+===== docs/rendering/ToonHair/evidence/README.md =====
+# 源码与证据读取方法
+
+`capture-source.py --engine-root <EngineRoot> --project-root <ProjectRoot>` 只读取白名单源码与已存在的任务证据，生成本目录的冻结快照，不修改生产源码或资产。已有 manifest 时拒绝覆盖；后续归档应新建版本目录。
+
+`source-snapshot.zip` 分 `worktree/Engine`、`head/Engine`、`index/Engine`，以及游戏作者层 `worktree/Game` 保存。缺失的层不伪造；已删除文件在 manifest 标识 deleted，不在 worktree 中偷偷恢复。`head-to-worktree.patch`、`head-to-index.patch`、`index-to-worktree.patch` 保留 staged 与最终删除之间的差异。
+
+`history-*.patch` 是限定路径的实际历史提交 diff，包含历史设计而非全部当前功能，不能对任意目标 UE 自动按顺序应用。特定历史 hash 可能是同改动在旧分支的身份；以提交 ancestry 与当前源码为准。
+
+`runtime/` 收录本次引用审计、保留文件指纹、正常构建、独立命令行 Editor 的参数/角色/关卡读回与日志摘录。未收录完整私人聊天、认证配置、生产 uasset、Binaries 或 Intermediate。恢复备份只在关联项目 Saved 本地，不能当作仍被启用的引擎插件。
+
+此前 Role001 视觉证据、external-map 隔离与正常构建的资料在 [NPR 阴影证据](../../ToonNPRShadow/evidence/README.md)，本次没有重复制造截图或把 NullRHI 加载称作视觉验收。材质历史 T0/lobe/Backlit/AO 的证据与缺失在算法专题 [验证章节](../../../../../skills/toon-development/references/toonhair-substrate/06-validation-debug.md)。
+
+可运行 `capture-source.py --verify` 核对 ZIP 内所有文件字节及外部 patch/runtime 证据 SHA。该操作仅验证资料完整性；不执行 UE 游戏测试，也不代表 patch 语义应用、材质/Shader 编译、视觉和性能通过。
+
+补充归档：`source-context.zip` 与 `context-manifest.json` 另外保存17个正文引用的编译、GI、RT/PT、采样/可视化及项目 shader mapping 文件，三层原始字节单独校验；主快照93文件保持冻结。加下述退役插件补充后合计120个有限源码/删除项，不是完整fork。
+
+审计JSON中的 `live_pair_components=[]` 是初版脚本占位字段，未实际枚举组件，不作为无活体组件证据。退役依据为完成扫描的Asset Registry依赖查询、正对照、源码依赖搜索以及删除后的独立关卡加载。
+
+退役补充：`retired-plugin.zip` / `retirement-manifest.json` 保存10个旧插件文件（HEAD、当前index/worktree缺失标记、删除前备份），`retirement-*.patch`覆盖插件和两项ViewData的全部12个删除。首版仅git ls-files漏掉已暂存删除项，复审后通过HEAD/index并集修正；主快照不原地覆盖。`pre-removal-staged.patch`保留兼容期暂存变化；无独立pre-removal-unstaged.patch文件则如实列缺失。
+
+
+===== docs/rendering/ToonNPRShadow/evidence/README.md =====
+# 证据、源码快照和完整性
+
+2026-11-17 后续清理（TOONHAIR-PLUGIN-REMOVAL）：用户授权移除旧 ToonHairShadow 插件与无人调用的 ToonHairShadowViewData.h/.cpp；ToonCameraLight、ToonCharacter、Toon Main Light 和原生轮廓影保留。资产注册表 73,488 资产旧模块引用为0、Engine正对照1,032；NextGameEditor 正常构建9 actions成功；独立 NullRHI 进程加载测试地图267 Actor并读回原生Role/CVar。未保存生产资产，未做清理后视觉/性能回归。下文“保留兼容插件”“MinOffset仅Live Coding”等描述属于清理前快照；算法不变，最新退役记录见 [清理后源码证据](../../ToonHair/README.md)。
+
+本目录的manifest.json是冻结来源身份，不把文件存在当作运行成功。归档内容只用于内部、有对应UE源码使用条件的迁移，不自动发布或应用补丁。
+
+## 文件
+
+- source-snapshot.zip：选定完整文件，分worktree/、head/、index/原目录保存。worktree原始字节是本次算法权威，HEAD/index用于对照。未存在于该Git层的文件不伪造。
+- head-to-worktree.patch：当前HEAD到最终工作树，包含最新MinOffsetPixels。
+- head-to-index.patch、index-to-worktree.patch：保留当前暂存差异及未暂存增量，二者不能单独代表最终功能。
+- pre-prototype-to-final.patch：从c00f4088cb5c到最终选定文件。该基线已含其他Toon/external改动，**不是干净上游，也不是完整功能独立补丁**。
+- manifest.json：引擎版本/HEAD/branch、文件SHA及字节、源码symbol行锚、每份patch及ZIP SHA、已有运行资料SHA。
+- scan-summary.json：200线程全范围机器扫描统计；语义复核限定本主题，不分发聊天原文。
+- runtime/：既有构建结果、配置/参数读回、截图、global shader日志摘录；不是本轮新执行的运行。
+- capture-source.py：生成记录的脚本，只读取选定源码并写入本目录，不修改引擎/游戏。冻结后拒绝覆盖已有manifest；未来更新应建立新版本目录，不能原地重生成旧证据。
+
+源码地图见[../source-map.md](../source-map.md)。当前迁移解释见[总入口](../README.md)及[演进和验证](../06-history-and-verification.md)。
+
+补充源码在source-context-supplement.zip及context-supplement-manifest.json，覆盖原主快照中未携带的Atlas/occlusion/HairStrands/light结构上下文，同样保存HEAD/index/worktree并有SHA。补充清单与主清单分别核查，二者合起来是本次选定源码范围。
+
+## 核查方法
+
+用Python标准库逐项核对ZIP、patch及runtime证据：
+
+~~~python
+from pathlib import Path
+import hashlib, json, zipfile
+e = Path("evidence")
+m = json.loads((e / "manifest.json").read_text(encoding="utf-8"))
+digest = lambda b: hashlib.sha256(b).hexdigest()
+assert digest((e / m["source_zip"]["path"]).read_bytes()) == m["source_zip"]["sha256"]
+with zipfile.ZipFile(e / "source-snapshot.zip") as z:
+    for row in m["files"]:
+        for layer, key in (("worktree", "worktree_sha256"), ("head", "head_sha256"), ("index", "index_sha256")):
+            if row[key] is not None:
+                assert digest(z.read(layer + "/" + row["path"])) == row[key]
+for name, info in m["patches"].items():
+    assert digest((e / name).read_bytes()) == info["sha256"]
+for row in m["historical_runtime_evidence"]:
+    assert digest((e / row["path"]).read_bytes()) == row["sha256"]
+~~~
+
+在专题根目录执行上段；这里不读取个人session或联网。知识包外层manifest另验证整个专题文件；外层文件校验、内层源码字节校验、git patch语义应用、引擎编译和运行验收五者分别成立，不能互相替代。
+
+迁移时先读最终源码和锚点再做目标版本语义移植。完整源码文件包含本fork其他功能的上下文，直接覆盖会覆盖目标版本修改；单看dirty patch则漏掉已经提交的材质身份、主光和external基础设施。
+
+## 运行证据注意
+
+native-build-source-manifest.json保留原运行任务当时的源码清单，仅证明其原记录身份。最新MinOffsetPixels的额外变更由offset-live-coding-evidence.txt及offset-runtime-readback.json证明补丁加载/参数注册。没有证据表明所有最终工作树字节都在一次新的冷启动完整构建中重新验收。
+
+Role001现场配置saved=false、地图dirty；本证据包不携带生产uasset、序列化蓝图节点、已保存配置或完整角色模型。未来项目须重新制作和读取正确组件/材质/关卡绑定。
+

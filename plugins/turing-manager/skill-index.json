@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-manager",
-  "version": "0.16.3",
+  "version": "0.16.4",
   "skills": [
     {
       "skillId": "turing-manager",
@@ -42,7 +42,7 @@
   "mcp": {
     "server": "turing_manager",
     "entry": "./manager.mjs",
-    "fingerprint": "4a9aa97c820b2b0344e7bf565b9241910cfe378550ae4bb5895465d9e985338b",
+    "fingerprint": "c25b865174cc2fdacd90cc27b6dfd8829107405de22132a8c195eff51a13d454",
     "operations": [
       {
         "id": "manager_close",

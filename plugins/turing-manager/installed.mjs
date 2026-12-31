@@ -95,6 +95,6 @@ export function inventory(onlyIds){
 // Only the enabled, byte-identical companion from the pinned Git marketplace.
 export function enabled(name){
  if(!['keeper','sync'].includes(name))return
- const row=inventory().rows.find(x=>x.id==='turing-'+name)
+ const [row]=inventory(['turing-'+name]).rows
  if(row?.status==='ready'&&row.enabled)return {file:row.file,version:row.version}
 }

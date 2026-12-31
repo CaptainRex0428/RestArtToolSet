@@ -1,0 +1,53 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+// A finite FP32 tag outside the legacy [-1, 1] domain. The low tag bits exclude
+// ordinary integer and half-precision values supplied through the legacy pin.
+static const uint ToonSkinSpecularBlendTag     = 0xc3800001u;
+static const uint ToonSkinSpecularBlendTagMask = 0xff800003u;
+
+bool ToonSkinIsPackedSpecularBlend(float Value)
+{
+	return (asuint(Value) & ToonSkinSpecularBlendTagMask) == ToonSkinSpecularBlendTag;
+}
+
+bool ToonSkinHasAuthoredSpecular(float Region)
+{
+	return Region >= 0.0f || ToonSkinIsPackedSpecularBlend(Region);
+}
+
+float ToonSkinNormalizeSpecularRegion(float Value)
+{
+	return ToonSkinIsPackedSpecularBlend(Value) ? Value : (Value < 0.0f ? -1.0f : saturate(Value));
+}
+
+float ToonSkinPackSpecularBlend(float Region, float Coverage)
+{
+	if (Coverage < 0.0f)
+	{
+		return ToonSkinNormalizeSpecularRegion(Region);
+	}
+	if (Region < 0.0f)
+	{
+		return -1.0f;
+	}
+	const uint StrengthBits = uint(round(saturate(Region) * 2047.0f));
+	const uint CoverageBits = uint(round(saturate(Coverage) * 1023.0f));
+	return asfloat(ToonSkinSpecularBlendTag | (StrengthBits << 12u) | (CoverageBits << 2u));
+}
+
+void ToonSkinUnpackSpecularBlend(float Stored, out float Region, out float Coverage)
+{
+	if (ToonSkinIsPackedSpecularBlend(Stored))
+	{
+		const uint Bits = asuint(Stored);
+		Region = float((Bits >> 12u) & 2047u) * (1.0f / 2047.0f);
+		Coverage = float((Bits >> 2u) & 1023u) * (1.0f / 1023.0f);
+	}
+	else
+	{
+		Region = Stored;
+		Coverage = -1.0f;
+	}
+}

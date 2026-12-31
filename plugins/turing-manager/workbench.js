@@ -80,10 +80,28 @@ function managerDisplayName(n){
   if(id==='three-d')return '三维建模'
   if(id==='unreal')return 'TuringTA 技术美术'
  }
+ if(n.kind==='agent'&&n.source?.startsWith('turing-three-d@restart-toolset · ')){
+  const titles={'turingta-lead':'技术美术统筹','turingta-assets':'角色装配与特效核验','turingta-render':'角色渲染核验','turingta-review':'独立复核与迁移验收'}
+  if(Object.hasOwn(titles,id))return titles[id]
+ }
  if(n.kind!=='skill'||!['turing-design','turing-three-d'].some(pack=>n.source?.startsWith(pack+'@restart-toolset · ')))return n.displayName
  const skillNames={'turing-three-d':'三维创作指导','turing-unreal':'Unreal 导入与性能检查','turing-garment':'数字服装指导',
   'design-stanford-thinking':'斯坦福设计思维','design-double-diamond':'双钻设计模型',
-  'three-d-blender-bridge':'Blender 连接','three-d-model-review':'模型检查','three-d-material-review':'材质检查','three-d-export-check':'导出检查'}
+  'three-d-blender-bridge':'Blender 连接','three-d-model-review':'模型检查','three-d-material-review':'材质检查','three-d-export-check':'导出检查',
+  'toon-sdf-normal-baker':'SDF Normal Baker',
+  'turingta-route':'技术美术分工',
+  'turingta-material':'角色装配与材质',
+  'turingta-payload':'角色着色与数据传递',
+  'turingta-lookdev':'角色灯光与曝光',
+  'turingta-shadow':'逐灯投影与自阴影',
+  'turingta-transfer':'方案迁移与归档',
+  'turingta-trace':'运行时追踪',
+  'turingta-ui':'界面绘制与命中',
+  'turingta-vfx':'Niagara 与角色特效',
+  'turingta-author':'材质资产写入',
+  'turingta-engine':'引擎着色研发',
+  'turingta-history':'项目历史经验',
+  'turingta-recovery':'技能备份与恢复'}
  return Object.hasOwn(skillNames,id)?skillNames[id]:n.displayName
 }
 function localWorkbench({post,act,showPage}){

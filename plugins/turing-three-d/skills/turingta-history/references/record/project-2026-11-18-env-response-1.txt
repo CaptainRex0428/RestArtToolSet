@@ -1,0 +1,25 @@
+
+===== docs/rendering/ToonHair/evidence/2026-11-18-env-response/README.md =====
+# ToonHairCard 环境响应：2026-11-18 提交增量
+
+提交：`1486bb47e85b9db64da05d29ed39d6e37dcae1e2`，`[ToonHair]: 修正背光下头发环境光响应过亮`。父提交`6e1909f2b23a`，UE5.8.4。算法、排障与边界单一维护于[专题09](../../../../../../skills/toon-development/references/toonhair-substrate/09-backlight-env-20261118.md)。
+
+| 文件 | 内容与用途 |
+|---|---|
+| [hair-env-response.patch](hair-env-response.patch) | 仅本次提交的Shader diff，目标项目先核对上下文再决定应用 |
+| [source-snapshot.zip](source-snapshot.zip) | Git提交中的完整`SubstrateToonHairCardBSDF.ush`，仅1个源文件 |
+| [manifest.json](manifest.json) | 提交、Git源码与本机源码的SHA、所有运行证据SHA；LF/CRLF归一化后源码相等 |
+| [shader-compile-excerpt.txt](shader-compile-excerpt.txt) | 两个真实Env consumer shader根的热编译记录 |
+| [lighting-isolation.json](lighting-isolation.json) | 修改前CameraLight/直接/间接/Scatter/Backlit/Specular隔离与恢复 |
+| [diffuse-verification.json](diffuse-verification.json) | 最终前/背/侧光及仅直接/仅环境对照设置与恢复 |
+| [final-controls.json](final-controls.json) | 原曝光、Scatter端点、AO同源纹理开关及材质还原记录 |
+| [display-metrics.json](display-metrics.json) | 固定ROI显示RGB指标；包含已撤销candidate，case名须配合专题读取 |
+
+同相机、固定曝光、同背光的实际截图：
+
+| 修改前 | 修改后 |
+|---|---|
+| ![原环境权重](back-all.png) | ![作者底色乘Scatter与有效AO](diffuse-back-all.png) |
+
+这些资料只认证专题记录的Role001 Deferred/Lumen场景；不是生产材质包、完整UE fork或全路径验收。原生Hair、Direct R/TT/TRT及PT fallback未修改；Lumen球面域保留。使用源码须具备对应UE源码使用条件，不自动应用补丁。
+

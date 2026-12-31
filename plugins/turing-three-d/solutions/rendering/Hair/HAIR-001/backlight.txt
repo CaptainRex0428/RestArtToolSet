@@ -1,0 +1,152 @@
+# 钟楼 · 发片背光案例
+
+离屏局部分析，参数顺序为 UV0 AO、UV1 AO、Scatter。试调只用于比较。场景副本没有完整加载环境与玩法依赖。
+
+## Role002 实例试调
+
+### 背光下的后脑勺 · 推荐
+
+观察中央两束头发之间的深色条带。试调后平均灰度从 107 到 109，明暗跨度从 39 到 22。暗面保持接近原来的亮度，发束间的过渡更柔和。
+
+原值　0.60 / 0.65 / 0.90
+
+![A](evidence/ao/shade-ref.png)
+
+试调　0.42 / 0.32 / 0.65
+
+![B](evidence/ao/shade-tune.png)
+
+### 侧逆光 · 43°
+
+沿光照交界向右看。发束的暗纹减弱，阳光的方向和亮暗交界仍然清晰。
+
+原值　0.60 / 0.65 / 0.90
+
+![A](evidence/ao/angle-ref.png)
+
+试调　0.42 / 0.32 / 0.65
+
+![B](evidence/ao/angle-tune.png)
+
+### 正光下的后脑勺 · 正光
+
+同一模型和镜头相对位置转到阳光下。高光带还在，辫子和发尾的深色分束变淡。中心平均灰度约从 184 到 182。
+
+原值　0.60 / 0.65 / 0.90
+
+![A](evidence/ao/sun-ref.png)
+
+试调　0.42 / 0.32 / 0.65
+
+![B](evidence/ao/sun-tune.png)
+
+### 正面刘海 · 正光
+
+正面刘海和分缝也会变淡。若更重视发丝纹理，可对比下方只保留光照 AO 的方案，再确定是否调整主材质。
+
+原值　0.60 / 0.65 / 0.90
+
+![A](evidence/ao/view-ref.png)
+
+试调　0.42 / 0.32 / 0.65
+
+![B](evidence/ao/view-tune.png)
+
+### 只降低两路 AO · 保留 Scatter
+
+只降低 AO 时，背光中心平均灰度升到 134 左右。所以推荐值把 Scatter 同时从 0.90 降到 0.65，补偿暗面增亮。
+
+原值　0.60 / 0.65 / 0.90
+
+![A](evidence/ao/match-ref.png)
+
+试调　0.42 / 0.32 / 0.90
+
+![B](evidence/ao/match-low.png)
+
+## 分开检查各项影响
+
+### 关掉发束 AO · UV1
+
+大块分层明显减弱。UV1 的 Feature 纹理同时参与了底色和 ToonHairCard 的光照遮蔽。
+
+原材质
+
+![A](evidence/ao/back-ref.png)
+
+AOIntensity(UV1) = 0
+
+![B](evidence/ao/back-ao1.png)
+
+### 关掉细丝 AO · UV0
+
+细丝变弱，大块深浅发束还在。UV0 通过 Attr 贴图的蓝色通道影响底色。
+
+原材质
+
+![A](evidence/ao/back-ref.png)
+
+AOIntensity(UV0) = 0
+
+![B](evidence/ao/back-ao0.png)
+
+### UV1 只进光照 · 拆线测试
+
+在副本内存中将 UV1 对底色的乘数设为 1，其余不变。后脑勺明暗跨度从 39 降到 28，说明底色分支加重了发束反差。
+
+UV1 同时影响底色和光照
+
+![A](evidence/ao/split-both.png)
+
+UV1 只影响光照
+
+![B](evidence/ao/split-bsonly.png)
+
+### UV1 只进底色 · 拆线测试
+
+反过来将光照遮蔽输入设为 1，其余不变。明暗跨度从 39 降到 32。两条路径都在加深同一组发束。
+
+UV1 同时影响底色和光照
+
+![A](evidence/ao/split-both.png)
+
+UV1 只影响底色
+
+![B](evidence/ao/split-baseonly.png)
+
+### 关闭角色投影 · 诊断
+
+后脑勺上方蓝白交界消失，但沿发束的深浅纹路仍在。保留角色投影可以维持原有光影关系。
+
+正常投影
+
+![A](evidence/ao/back-ref.png)
+
+关闭角色 Cast Shadow
+
+![B](evidence/ao/off-cast.png)
+
+### 关闭自适应散射 · 诊断
+
+这组光照下开关前后，中心明暗跨度都约为 42。测试针对局部灯的自适应逻辑，材质参数 Scatter 保持 0.90。
+
+AdaptiveScatter 开
+
+![A](evidence/ao/back-ref.png)
+
+AdaptiveScatter 关
+
+![B](evidence/ao/off-adapt.png)
+
+### 关闭透光 · 诊断
+
+背光条纹仍在。此实例 Specular 和 ShadowIntensity 原本均为 0。
+
+Backlit = 0.60
+
+![A](evidence/ao/back-ref.png)
+
+Backlit = 0
+
+![B](evidence/ao/back-no-directional-lobes.png)
+

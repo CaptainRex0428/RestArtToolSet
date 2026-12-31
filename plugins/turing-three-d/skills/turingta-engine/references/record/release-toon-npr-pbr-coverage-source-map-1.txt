@@ -1,0 +1,4614 @@
+
+===== skills/toon-development/references/toon-npr-pbr/coverage-source-map.json =====
+{
+  "schema": "ta-rex-character-source-coverage/1",
+  "date": "2026-11-17",
+  "engine_version": "5.8.4",
+  "scope": "Union of documented evidence sets; dependency navigation, not a complete fork or full per-line audit. No source bytes included. Includes additional VSM commit paths and Toon-named Editor/plugin discovery; null previous-match means first fingerprint here, not source modification. Current presence is recorded separately from the retained evidence hash; historical_deleted entries are absent from the worktree and retain matching prior evidence only.",
+  "files": [
+    {
+      "repository": "Engine",
+      "path": "Engine/Build/Build.version",
+      "evidence_sets": [
+        "eye-50",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "fd2de6c15b12300c4747d4cb7a8af5eef436adde562d4093637368ac4a66e6e1"
+      ],
+      "bytes": 198,
+      "sha256": "fd2de6c15b12300c4747d4cb7a8af5eef436adde562d4093637368ac4a66e6e1",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "fd2de6c15b12300c4747d4cb7a8af5eef436adde562d4093637368ac4a66e6e1"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Private/ToonCameraLightEditorModule.cpp",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "ea84caef09e3f61fa17a576b74b91e4f94e007cb6749f956c546e970991805da"
+      ],
+      "bytes": 2509,
+      "sha256": "ea84caef09e3f61fa17a576b74b91e4f94e007cb6749f956c546e970991805da",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "ea84caef09e3f61fa17a576b74b91e4f94e007cb6749f956c546e970991805da"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Private/ToonCameraLightWorldSettingsDetails.cpp",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "36a92226bac07d0998672b6fc9722672a6ba77649ce0569906e04f473f758245"
+      ],
+      "bytes": 4890,
+      "sha256": "36a92226bac07d0998672b6fc9722672a6ba77649ce0569906e04f473f758245",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "36a92226bac07d0998672b6fc9722672a6ba77649ce0569906e04f473f758245"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Public/ToonCameraLightEditorModule.h",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "7c3c21125f1a7680440d637662019570df53af11ff9afa22aa2449e0ca995ef6"
+      ],
+      "bytes": 500,
+      "sha256": "7c3c21125f1a7680440d637662019570df53af11ff9afa22aa2449e0ca995ef6",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "7c3c21125f1a7680440d637662019570df53af11ff9afa22aa2449e0ca995ef6"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Public/ToonCameraLightWorldSettingsDetails.h",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "ec6708a44cfe35411094039c891ee8aff6df09db98da15d3e43d7059f231941a"
+      ],
+      "bytes": 740,
+      "sha256": "ec6708a44cfe35411094039c891ee8aff6df09db98da15d3e43d7059f231941a",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "ec6708a44cfe35411094039c891ee8aff6df09db98da15d3e43d7059f231941a"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/ToonCameraLightEditor.Build.cs",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "7f14af511fdcc228ece5e1c680db7d25e15028d7d953ff67c6f6378626b3363b"
+      ],
+      "bytes": 584,
+      "sha256": "7f14af511fdcc228ece5e1c680db7d25e15028d7d953ff67c6f6378626b3363b",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "7f14af511fdcc228ece5e1c680db7d25e15028d7d953ff67c6f6378626b3363b"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightRuntimeModule.cpp",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "09c43a8f082ecb2764f34cc9209b52eae340151e3cee725dcf72d39197e0a7cb"
+      ],
+      "bytes": 368,
+      "sha256": "09c43a8f082ecb2764f34cc9209b52eae340151e3cee725dcf72d39197e0a7cb",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "09c43a8f082ecb2764f34cc9209b52eae340151e3cee725dcf72d39197e0a7cb"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightSubsystem.cpp",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "860b7b1f4b5f02189767d9e4839e35d2cab38158fc86fc2e05a5fdc98c064eff"
+      ],
+      "bytes": 759,
+      "sha256": "860b7b1f4b5f02189767d9e4839e35d2cab38158fc86fc2e05a5fdc98c064eff",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "860b7b1f4b5f02189767d9e4839e35d2cab38158fc86fc2e05a5fdc98c064eff"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightUserData.cpp",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "f3e2ea4357b64f1b5ff14e425f94d4b7c1f30a910caed08992818898ea396610"
+      ],
+      "bytes": 483,
+      "sha256": "f3e2ea4357b64f1b5ff14e425f94d4b7c1f30a910caed08992818898ea396610",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "f3e2ea4357b64f1b5ff14e425f94d4b7c1f30a910caed08992818898ea396610"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightViewExtension.cpp",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "eb08d2dae0d94458cfd929079883af96eb773b72fedda624c0a7b923a3c4b5d2"
+      ],
+      "bytes": 4224,
+      "sha256": "eb08d2dae0d94458cfd929079883af96eb773b72fedda624c0a7b923a3c4b5d2",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "eb08d2dae0d94458cfd929079883af96eb773b72fedda624c0a7b923a3c4b5d2"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightRuntimeModule.h",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "a7c02817458249f118acdf994c1695655cd47d49f49e33f9c843632f39176edc"
+      ],
+      "bytes": 406,
+      "sha256": "a7c02817458249f118acdf994c1695655cd47d49f49e33f9c843632f39176edc",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "a7c02817458249f118acdf994c1695655cd47d49f49e33f9c843632f39176edc"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightSubsystem.h",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "3a573bb64e8d16c189af22f05890c611d3edbb34d88d11cf9bbf64dd14534912"
+      ],
+      "bytes": 604,
+      "sha256": "3a573bb64e8d16c189af22f05890c611d3edbb34d88d11cf9bbf64dd14534912",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "3a573bb64e8d16c189af22f05890c611d3edbb34d88d11cf9bbf64dd14534912"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightUserData.h",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "9f829b78770383c616cbdcf240c8c44c6b36161cb7e34922fb8281ef578ce624"
+      ],
+      "bytes": 2101,
+      "sha256": "9f829b78770383c616cbdcf240c8c44c6b36161cb7e34922fb8281ef578ce624",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "9f829b78770383c616cbdcf240c8c44c6b36161cb7e34922fb8281ef578ce624"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightViewExtension.h",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "96f8c256f5a0b1d741ab31478b6861c5cb78ed5111080ef0ee4ea1a342397d99"
+      ],
+      "bytes": 793,
+      "sha256": "96f8c256f5a0b1d741ab31478b6861c5cb78ed5111080ef0ee4ea1a342397d99",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "96f8c256f5a0b1d741ab31478b6861c5cb78ed5111080ef0ee4ea1a342397d99"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/ToonCameraLightRuntime.Build.cs",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "3afa5b5d1bc23c81ac2028a93e44d41c5dee29738a2f81800dc34e0cdf5591f0"
+      ],
+      "bytes": 648,
+      "sha256": "3afa5b5d1bc23c81ac2028a93e44d41c5dee29738a2f81800dc34e0cdf5591f0",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "3afa5b5d1bc23c81ac2028a93e44d41c5dee29738a2f81800dc34e0cdf5591f0"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonCameraLight/ToonCameraLight.uplugin",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "5fbcd80c9bd850cbf55a5ecbb0710f00b04e89f773a5a7878559cf22186b13e8"
+      ],
+      "bytes": 618,
+      "sha256": "5fbcd80c9bd850cbf55a5ecbb0710f00b04e89f773a5a7878559cf22186b13e8",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "5fbcd80c9bd850cbf55a5ecbb0710f00b04e89f773a5a7878559cf22186b13e8"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowPairComponent.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context",
+        "legacy-compatibility"
+      ],
+      "previous_snapshot_hashes": [
+        "d0371b349d7be945d0082d4b988738c30d536240899dd45e90c1746ad12c1f94"
+      ],
+      "bytes": 291,
+      "sha256": "d0371b349d7be945d0082d4b988738c30d536240899dd45e90c1746ad12c1f94",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "historical_deleted",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": null,
+      "historical_evidence_origin": "TA-Rex\\source-archives\\toon-npr-pbr-2026-11-17-verified.zip:toon-npr-pbr-2026-11-17/source/Engine/Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowPairComponent.cpp"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowRuntimeModule.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context",
+        "legacy-compatibility"
+      ],
+      "previous_snapshot_hashes": [
+        "fdf26f7745d6424b270fc29e29bb20aa23a4f2f608a99645d5944d0dd5b8d1d0"
+      ],
+      "bytes": 416,
+      "sha256": "fdf26f7745d6424b270fc29e29bb20aa23a4f2f608a99645d5944d0dd5b8d1d0",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "historical_deleted",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": null,
+      "historical_evidence_origin": "TA-Rex\\source-archives\\toon-npr-pbr-2026-11-17-verified.zip:toon-npr-pbr-2026-11-17/source/Engine/Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowRuntimeModule.cpp"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowSubsystem.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context",
+        "legacy-compatibility"
+      ],
+      "previous_snapshot_hashes": [
+        "507c29c76111b0a12eedd2e2e2e14db05c8d64d3a46a3d108a8ce1bf38456d32"
+      ],
+      "bytes": 710,
+      "sha256": "507c29c76111b0a12eedd2e2e2e14db05c8d64d3a46a3d108a8ce1bf38456d32",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "historical_deleted",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": null,
+      "historical_evidence_origin": "TA-Rex\\source-archives\\toon-npr-pbr-2026-11-17-verified.zip:toon-npr-pbr-2026-11-17/source/Engine/Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowSubsystem.cpp"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowViewExtension.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context",
+        "legacy-compatibility"
+      ],
+      "previous_snapshot_hashes": [
+        "7eff505049aee2bc15b422e8896ec5caa6e3ed9b8099e2ee4a225cdb6353e482"
+      ],
+      "bytes": 3591,
+      "sha256": "7eff505049aee2bc15b422e8896ec5caa6e3ed9b8099e2ee4a225cdb6353e482",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "historical_deleted",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": null,
+      "historical_evidence_origin": "TA-Rex\\source-archives\\toon-npr-pbr-2026-11-17-verified.zip:toon-npr-pbr-2026-11-17/source/Engine/Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowViewExtension.cpp"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowPairComponent.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context",
+        "legacy-compatibility"
+      ],
+      "previous_snapshot_hashes": [
+        "dfa3f1f0fb405dd53a52986d5c72d298d59cc71956a4aaf51e21afd90989785d"
+      ],
+      "bytes": 1155,
+      "sha256": "dfa3f1f0fb405dd53a52986d5c72d298d59cc71956a4aaf51e21afd90989785d",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "historical_deleted",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": null,
+      "historical_evidence_origin": "TA-Rex\\source-archives\\toon-npr-pbr-2026-11-17-verified.zip:toon-npr-pbr-2026-11-17/source/Engine/Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowPairComponent.h"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowRuntimeModule.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context",
+        "legacy-compatibility"
+      ],
+      "previous_snapshot_hashes": [
+        "2a9b4d8863151987c81431be8f1f4edba712e5079348ad1b943412be9d357f47"
+      ],
+      "bytes": 297,
+      "sha256": "2a9b4d8863151987c81431be8f1f4edba712e5079348ad1b943412be9d357f47",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "historical_deleted",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": null,
+      "historical_evidence_origin": "TA-Rex\\source-archives\\toon-npr-pbr-2026-11-17-verified.zip:toon-npr-pbr-2026-11-17/source/Engine/Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowRuntimeModule.h"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowSubsystem.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context",
+        "legacy-compatibility"
+      ],
+      "previous_snapshot_hashes": [
+        "7f5fe4ba925c5a4d6b906baf0640ebc0fb55061bfc019aa469013e160648669e"
+      ],
+      "bytes": 653,
+      "sha256": "7f5fe4ba925c5a4d6b906baf0640ebc0fb55061bfc019aa469013e160648669e",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "historical_deleted",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": null,
+      "historical_evidence_origin": "TA-Rex\\source-archives\\toon-npr-pbr-2026-11-17-verified.zip:toon-npr-pbr-2026-11-17/source/Engine/Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowSubsystem.h"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowViewExtension.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context",
+        "legacy-compatibility"
+      ],
+      "previous_snapshot_hashes": [
+        "11ad6d73a3b79b2eb13f40e43477cfe725c0fe91cfef854d45b0d975be872e71"
+      ],
+      "bytes": 733,
+      "sha256": "11ad6d73a3b79b2eb13f40e43477cfe725c0fe91cfef854d45b0d975be872e71",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "historical_deleted",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": null,
+      "historical_evidence_origin": "TA-Rex\\source-archives\\toon-npr-pbr-2026-11-17-verified.zip:toon-npr-pbr-2026-11-17/source/Engine/Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowViewExtension.h"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/ToonHairShadowRuntime.Build.cs",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context",
+        "legacy-compatibility"
+      ],
+      "previous_snapshot_hashes": [
+        "1eb752d14b740b61c3b1040f1ba14b44bc66f0acc7b24db64fee278fadbd7a5f"
+      ],
+      "bytes": 635,
+      "sha256": "1eb752d14b740b61c3b1040f1ba14b44bc66f0acc7b24db64fee278fadbd7a5f",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "historical_deleted",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": null,
+      "historical_evidence_origin": "TA-Rex\\source-archives\\toon-npr-pbr-2026-11-17-verified.zip:toon-npr-pbr-2026-11-17/source/Engine/Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/ToonHairShadowRuntime.Build.cs"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Plugins/ToonHairShadow/ToonHairShadow.uplugin",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context",
+        "legacy-compatibility"
+      ],
+      "previous_snapshot_hashes": [
+        "ff75e87abadf7e31483e49db93d40ea7219cd90c29d229a3919788d7db6fdfac"
+      ],
+      "bytes": 598,
+      "sha256": "ff75e87abadf7e31483e49db93d40ea7219cd90c29d229a3919788d7db6fdfac",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "historical_deleted",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": null,
+      "historical_evidence_origin": "TA-Rex\\source-archives\\toon-npr-pbr-2026-11-17-verified.zip:toon-npr-pbr-2026-11-17/source/Engine/Engine/Plugins/ToonHairShadow/ToonHairShadow.uplugin"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/AmbientCubemapComposite.usf",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "c4e594652f502dccf50ed11514f9cc9c5d9d06d4e49a5a8f71d6cf6e6b011a55"
+      ],
+      "bytes": 22600,
+      "sha256": "c4e594652f502dccf50ed11514f9cc9c5d9d06d4e49a5a8f71d6cf6e6b011a55",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "c4e594652f502dccf50ed11514f9cc9c5d9d06d4e49a5a8f71d6cf6e6b011a55"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/BasePassPixelShader.usf",
+      "evidence_sets": [
+        "character-122",
+        "eye-50",
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "d1473f2d6c99b5e90f898e59aaebeed16b89e1ac2de4ff580826e2eec4d4ac2e"
+      ],
+      "bytes": 131320,
+      "sha256": "d1473f2d6c99b5e90f898e59aaebeed16b89e1ac2de4ff580826e2eec4d4ac2e",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "d1473f2d6c99b5e90f898e59aaebeed16b89e1ac2de4ff580826e2eec4d4ac2e"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Common.ush",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "d6d43d5200e269bc38136cf644054e5c0ae372a61dce21d3a97ef6e9450ec8e5"
+      ],
+      "bytes": 85871,
+      "sha256": "d6d43d5200e269bc38136cf644054e5c0ae372a61dce21d3a97ef6e9450ec8e5",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "d6d43d5200e269bc38136cf644054e5c0ae372a61dce21d3a97ef6e9450ec8e5"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/DeferredLightPixelShaders.usf",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "dc039ae55c32e649aae142ed3eb2a45092405a3673b0fd88e4cbeaaa71030d70"
+      ],
+      "bytes": 28393,
+      "sha256": "dc039ae55c32e649aae142ed3eb2a45092405a3673b0fd88e4cbeaaa71030d70",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "dc039ae55c32e649aae142ed3eb2a45092405a3673b0fd88e4cbeaaa71030d70"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/DeferredLightingCommon.ush",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "2155f50de6b82153f1398e285077a447d4d00509ee6635b089ec2a36877d25b0"
+      ],
+      "bytes": 29599,
+      "sha256": "2155f50de6b82153f1398e285077a447d4d00509ee6635b089ec2a36877d25b0",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "2155f50de6b82153f1398e285077a447d4d00509ee6635b089ec2a36877d25b0"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/DiffuseIndirectComposite.usf",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "3ecff14e88e42368dcb23b2574d572166f5ff318315b01cdf50f476fdd706d16"
+      ],
+      "bytes": 32561,
+      "sha256": "3ecff14e88e42368dcb23b2574d572166f5ff318315b01cdf50f476fdd706d16",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "3ecff14e88e42368dcb23b2574d572166f5ff318315b01cdf50f476fdd706d16"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/HairBsdf.ush",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "90b366116ca69e6494979ae1239e175ce1fec08b775905a455bad79a7c4fc294"
+      ],
+      "bytes": 14020,
+      "sha256": "90b366116ca69e6494979ae1239e175ce1fec08b775905a455bad79a7c4fc294",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "90b366116ca69e6494979ae1239e175ce1fec08b775905a455bad79a7c4fc294"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/HairShadingCommon.ush",
+      "evidence_sets": [
+        "hair-93"
+      ],
+      "roles": [
+        "hair-scattering-and-consumer-context"
+      ],
+      "previous_snapshot_hashes": [
+        "740f6418e4f8ae237dc60bf592e788a95bb4d8df55ff37b34aac6b945cfdcf52"
+      ],
+      "bytes": 3228,
+      "sha256": "740f6418e4f8ae237dc60bf592e788a95bb4d8df55ff37b34aac6b945cfdcf52",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair-haircard",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "740f6418e4f8ae237dc60bf592e788a95bb4d8df55ff37b34aac6b945cfdcf52"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/HairStrands/HairStrandsEnvironmentLightingCommon.ush",
+      "evidence_sets": [
+        "hair-110-with-context"
+      ],
+      "roles": [
+        "hair-scattering-and-consumer-context"
+      ],
+      "previous_snapshot_hashes": [
+        "c07a6018f87426deabdabcea4c351c427b76d875214f16624f65c156ace81a6e"
+      ],
+      "bytes": 3315,
+      "sha256": "c07a6018f87426deabdabcea4c351c427b76d875214f16624f65c156ace81a6e",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair-haircard",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "c07a6018f87426deabdabcea4c351c427b76d875214f16624f65c156ace81a6e"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/LightData.ush",
+      "evidence_sets": [
+        "npr-context-supplement-manifest.json"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "63c46d7bab3c389325e2e8056626a90f334de29f96fbf100310080edf4b35873"
+      ],
+      "bytes": 30817,
+      "sha256": "63c46d7bab3c389325e2e8056626a90f334de29f96fbf100310080edf4b35873",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "63c46d7bab3c389325e2e8056626a90f334de29f96fbf100310080edf4b35873"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/LightGridCommon.ush",
+      "evidence_sets": [
+        "npr-context-supplement-manifest.json"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "cce90529864b1003f77517c05f58e9dcfcd34ed244e4e1783f5608d2b466a3b1"
+      ],
+      "bytes": 11289,
+      "sha256": "cce90529864b1003f77517c05f58e9dcfcd34ed244e4e1783f5608d2b466a3b1",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "cce90529864b1003f77517c05f58e9dcfcd34ed244e4e1783f5608d2b466a3b1"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Lumen/LumenCardBasePass.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "96da484b96c2cc00df0e046af9a845278dfe8fa68a28c71262aa1aeb4406345b"
+      ],
+      "bytes": 7006,
+      "sha256": "96da484b96c2cc00df0e046af9a845278dfe8fa68a28c71262aa1aeb4406345b",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lumen-consumers",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "96da484b96c2cc00df0e046af9a845278dfe8fa68a28c71262aa1aeb4406345b"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Lumen/LumenHardwareRayTracingCommon.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "ee0ef6b66fb0e35ccf90e974019e6ebd873a4003a4c25700ad5cf149173b1199"
+      ],
+      "bytes": 45837,
+      "sha256": "ee0ef6b66fb0e35ccf90e974019e6ebd873a4003a4c25700ad5cf149173b1199",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lumen-consumers",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "ee0ef6b66fb0e35ccf90e974019e6ebd873a4003a4c25700ad5cf149173b1199"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Lumen/LumenMaterial.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "d2696c95dea94c5b97913fe590cbac1a71fdb711a4fa943e35fa19deb55f8733"
+      ],
+      "bytes": 41861,
+      "sha256": "d2696c95dea94c5b97913fe590cbac1a71fdb711a4fa943e35fa19deb55f8733",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lumen-consumers",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "d2696c95dea94c5b97913fe590cbac1a71fdb711a4fa943e35fa19deb55f8733"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Lumen/LumenReflections.usf",
+      "evidence_sets": [
+        "hair-110-with-context"
+      ],
+      "roles": [
+        "hair-scattering-and-consumer-context"
+      ],
+      "previous_snapshot_hashes": [
+        "605177787efb11937b90db289e040557170c20601c3febdb60e86b479fb1f3ae"
+      ],
+      "bytes": 19834,
+      "sha256": "605177787efb11937b90db289e040557170c20601c3febdb60e86b479fb1f3ae",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair-haircard",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "605177787efb11937b90db289e040557170c20601c3febdb60e86b479fb1f3ae"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Lumen/ToonLumenCommon.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "d83312650a76b09693dd56b3dbb8fb07b75deb639cec65b25707a30d148af1b0"
+      ],
+      "bytes": 4305,
+      "sha256": "d83312650a76b09693dd56b3dbb8fb07b75deb639cec65b25707a30d148af1b0",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lumen-consumers",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "d83312650a76b09693dd56b3dbb8fb07b75deb639cec65b25707a30d148af1b0"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Lumen/ToonLumenComposite.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "5c9aef74292baaaf511b0c62a98a640667093c29f646cadd2ac6324bea8e395c"
+      ],
+      "bytes": 22966,
+      "sha256": "5c9aef74292baaaf511b0c62a98a640667093c29f646cadd2ac6324bea8e395c",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lumen-consumers",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "5c9aef74292baaaf511b0c62a98a640667093c29f646cadd2ac6324bea8e395c"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Lumen/ToonLumenLowFrequency.usf",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "f7720e579241a73ac890b6a9bddf7706864d2a33ceaba1b2207278abaf0eecb1"
+      ],
+      "bytes": 23036,
+      "sha256": "f7720e579241a73ac890b6a9bddf7706864d2a33ceaba1b2207278abaf0eecb1",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lumen-consumers",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "f7720e579241a73ac890b6a9bddf7706864d2a33ceaba1b2207278abaf0eecb1"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/MegaLights/MegaLightsMaterial.ush",
+      "evidence_sets": [
+        "hair-110-with-context"
+      ],
+      "roles": [
+        "hair-scattering-and-consumer-context"
+      ],
+      "previous_snapshot_hashes": [
+        "26f307dca565e43ef96eff361e2f0847369e65dd8119e7facd71db4f59b225a1"
+      ],
+      "bytes": 18255,
+      "sha256": "26f307dca565e43ef96eff361e2f0847369e65dd8119e7facd71db4f59b225a1",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair-haircard",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "26f307dca565e43ef96eff361e2f0847369e65dd8119e7facd71db4f59b225a1"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/MegaLights/MegaLightsVSMTracing.usf",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 5792,
+      "sha256": "661c13e82bcefba61678d402998f509d89c8896a1f1c6ee6c3e984a579605d51",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "661c13e82bcefba61678d402998f509d89c8896a1f1c6ee6c3e984a579605d51"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/PathTracing/Material/PathTracingHair.ush",
+      "evidence_sets": [
+        "hair-93"
+      ],
+      "roles": [
+        "hair-scattering-and-consumer-context"
+      ],
+      "previous_snapshot_hashes": [
+        "0f1e6975648e1145432b77a5cf7349d87a9348b52a107722a7c51e0629a99894"
+      ],
+      "bytes": 15633,
+      "sha256": "0f1e6975648e1145432b77a5cf7349d87a9348b52a107722a7c51e0629a99894",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair-haircard",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "0f1e6975648e1145432b77a5cf7349d87a9348b52a107722a7c51e0629a99894"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/PathTracing/Material/PathTracingMaterialSampling.ush",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "7adfeb8f72bd73791e02941c32a5eec2aa6e3baea0b1811b65c3ca2c162111fc"
+      ],
+      "bytes": 18809,
+      "sha256": "7adfeb8f72bd73791e02941c32a5eec2aa6e3baea0b1811b65c3ca2c162111fc",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "7adfeb8f72bd73791e02941c32a5eec2aa6e3baea0b1811b65c3ca2c162111fc"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/PathTracing/Material/PathTracingSubstrate.ush",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "a9ac7c6c4cf8014d97b988b4df4eda82e00516544c1fb405c885d212231eeb6b"
+      ],
+      "bytes": 20699,
+      "sha256": "a9ac7c6c4cf8014d97b988b4df4eda82e00516544c1fb405c885d212231eeb6b",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "a9ac7c6c4cf8014d97b988b4df4eda82e00516544c1fb405c885d212231eeb6b"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/PathTracing/Material/PathTracingSubstrateToonEye.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "1752bb557459e84cb64a85467524cab0187ceacb45d1de7f53991ea1adf5364d"
+      ],
+      "bytes": 12480,
+      "sha256": "1752bb557459e84cb64a85467524cab0187ceacb45d1de7f53991ea1adf5364d",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "eye",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "1752bb557459e84cb64a85467524cab0187ceacb45d1de7f53991ea1adf5364d"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/PathTracing/Material/PathTracingToonHairCard.ush",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "2adc233c9ebd3f03c9f57fbd91e376e4108dc260a31bf4ff27feb4b56fb41679"
+      ],
+      "bytes": 511,
+      "sha256": "2adc233c9ebd3f03c9f57fbd91e376e4108dc260a31bf4ff27feb4b56fb41679",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "2adc233c9ebd3f03c9f57fbd91e376e4108dc260a31bf4ff27feb4b56fb41679"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/PathTracing/PathTracingCommon.ush",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "d767155db3b343087927b9c750bd7363e4d4c00c20e536ae803d605393d194f8"
+      ],
+      "bytes": 44744,
+      "sha256": "d767155db3b343087927b9c750bd7363e4d4c00c20e536ae803d605393d194f8",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "d767155db3b343087927b9c750bd7363e4d4c00c20e536ae803d605393d194f8"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/PathTracing/PathTracingDebug.usf",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "f3bbb15b71f640db4f09b46b6a6b51881aa8d78bc0ad2e00a8a9e81f751a8c84"
+      ],
+      "bytes": 74298,
+      "sha256": "f3bbb15b71f640db4f09b46b6a6b51881aa8d78bc0ad2e00a8a9e81f751a8c84",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "f3bbb15b71f640db4f09b46b6a6b51881aa8d78bc0ad2e00a8a9e81f751a8c84"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/PathTracing/PathTracingGPULightmassMaterialHitShader.usf",
+      "evidence_sets": [
+        "hair-110-with-context"
+      ],
+      "roles": [
+        "hair-scattering-and-consumer-context"
+      ],
+      "previous_snapshot_hashes": [
+        "8a91b0d668a8d84fdb29df9a881047c28347436cf092df847879fb2b1ef489dd"
+      ],
+      "bytes": 19684,
+      "sha256": "8a91b0d668a8d84fdb29df9a881047c28347436cf092df847879fb2b1ef489dd",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair-haircard",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "8a91b0d668a8d84fdb29df9a881047c28347436cf092df847879fb2b1ef489dd"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/PathTracing/PathTracingMaterialHitShader.usf",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "d4c9557a8e91cfef44aa59f179112d4eb94e8b670838ee9561f5f52c3c942c19"
+      ],
+      "bytes": 76824,
+      "sha256": "d4c9557a8e91cfef44aa59f179112d4eb94e8b670838ee9561f5f52c3c942c19",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "d4c9557a8e91cfef44aa59f179112d4eb94e8b670838ee9561f5f52c3c942c19"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/RayTracing/RayTracingCommon.ush",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "a513a3a0183e751ae331f9c368388bb88b775a3264ed3035319ebcbadc536275"
+      ],
+      "bytes": 59786,
+      "sha256": "a513a3a0183e751ae331f9c368388bb88b775a3264ed3035319ebcbadc536275",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "a513a3a0183e751ae331f9c368388bb88b775a3264ed3035319ebcbadc536275"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/RayTracing/RayTracingLightingMS.usf",
+      "evidence_sets": [
+        "hair-110-with-context"
+      ],
+      "roles": [
+        "hair-scattering-and-consumer-context"
+      ],
+      "previous_snapshot_hashes": [
+        "71ea6a457dc1156bd8297c097e78a694dd657860ce66bc5286a7bf384e2d6743"
+      ],
+      "bytes": 5944,
+      "sha256": "71ea6a457dc1156bd8297c097e78a694dd657860ce66bc5286a7bf384e2d6743",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair-haircard",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "71ea6a457dc1156bd8297c097e78a694dd657860ce66bc5286a7bf384e2d6743"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/RayTracing/RayTracingMaterialHitShaders.usf",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "3b270f9ddc2bbbc13c55d5fbbe8fa38bb9908a79329d99234473404df7c5d85c"
+      ],
+      "bytes": 40182,
+      "sha256": "3b270f9ddc2bbbc13c55d5fbbe8fa38bb9908a79329d99234473404df7c5d85c",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "3b270f9ddc2bbbc13c55d5fbbe8fa38bb9908a79329d99234473404df7c5d85c"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/RayTracing/RayTracingSkyLightRGS.usf",
+      "evidence_sets": [
+        "hair-110-with-context"
+      ],
+      "roles": [
+        "hair-scattering-and-consumer-context"
+      ],
+      "previous_snapshot_hashes": [
+        "8e4edf67f23c5dcf389073d95150adb784511303ea2e7b807246623cab9707bf"
+      ],
+      "bytes": 6521,
+      "sha256": "8e4edf67f23c5dcf389073d95150adb784511303ea2e7b807246623cab9707bf",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair-haircard",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "8e4edf67f23c5dcf389073d95150adb784511303ea2e7b807246623cab9707bf"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/ReflectionEnvironmentPixelShader.usf",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "98239bd55cb49e181a31c42767b026342876240c73ce076aefd0096e9ef13fa8"
+      ],
+      "bytes": 28037,
+      "sha256": "98239bd55cb49e181a31c42767b026342876240c73ce076aefd0096e9ef13fa8",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "98239bd55cb49e181a31c42767b026342876240c73ce076aefd0096e9ef13fa8"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/SceneData.ush",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 62805,
+      "sha256": "3d64f0c578a3fd73440c940e0d2b0a9ee372ad3103fbf2c8492e42d2e2ed2084",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "3d64f0c578a3fd73440c940e0d2b0a9ee372ad3103fbf2c8492e42d2e2ed2084"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/ShadingCommon.ush",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "c22381b9d540a0563e7afea0ca3b8b76665604242cefebc197e8d69b7e505689"
+      ],
+      "bytes": 9652,
+      "sha256": "c22381b9d540a0563e7afea0ca3b8b76665604242cefebc197e8d69b7e505689",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "c22381b9d540a0563e7afea0ca3b8b76665604242cefebc197e8d69b7e505689"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/ShadingModels.ush",
+      "evidence_sets": [
+        "hair-93"
+      ],
+      "roles": [
+        "hair-scattering-and-consumer-context"
+      ],
+      "previous_snapshot_hashes": [
+        "99c898f6e4692346535f3cc7d6609043f111dcde8b81ac2c272036a6f7b29398"
+      ],
+      "bytes": 54963,
+      "sha256": "99c898f6e4692346535f3cc7d6609043f111dcde8b81ac2c272036a6f7b29398",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair-haircard",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "99c898f6e4692346535f3cc7d6609043f111dcde8b81ac2c272036a6f7b29398"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/ShadowProjectionCommon.ush",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "0f0bfd068ddced2f233dbfb02c21e672cd92bf44ed1e13c8b1a57d6718410d35"
+      ],
+      "bytes": 16975,
+      "sha256": "0f0bfd068ddced2f233dbfb02c21e672cd92bf44ed1e13c8b1a57d6718410d35",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "0f0bfd068ddced2f233dbfb02c21e672cd92bf44ed1e13c8b1a57d6718410d35"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/ShadowProjectionPixelShader.usf",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "5b1a1c0247daa64425e4c526bcd5742c5b8fd70ea6310f785892ee27967aea56"
+      ],
+      "bytes": 25974,
+      "sha256": "5b1a1c0247daa64425e4c526bcd5742c5b8fd70ea6310f785892ee27967aea56",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "5b1a1c0247daa64425e4c526bcd5742c5b8fd70ea6310f785892ee27967aea56"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/ShadowReceiverNormalBias.ush",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 423,
+      "sha256": "aff12c56af6afe16bf13b9f7cd5c6c2514e21d809615fec4b05ce305d2ec7488",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "aff12c56af6afe16bf13b9f7cd5c6c2514e21d809615fec4b05ce305d2ec7488"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/ShadowReceiverNormalBiasOutput.ush",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 1104,
+      "sha256": "769218716b4f6b6a236c4c0af83662ddd9b421765ac2f0916bd127ea68797981",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "769218716b4f6b6a236c4c0af83662ddd9b421765ac2f0916bd127ea68797981"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/Substrate.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "807644a8c535bc126e49eeba9cbccda16cdf608c71fbb932d8239795c88d4298"
+      ],
+      "bytes": 240663,
+      "sha256": "807644a8c535bc126e49eeba9cbccda16cdf608c71fbb932d8239795c88d4298",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "807644a8c535bc126e49eeba9cbccda16cdf608c71fbb932d8239795c88d4298"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateDBuffer.usf",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "850c83f5323d3c6cc80b1854c3cf75489bb0a55bb75bc2ed869e5a49d4fec4b0"
+      ],
+      "bytes": 17678,
+      "sha256": "850c83f5323d3c6cc80b1854c3cf75489bb0a55bb75bc2ed869e5a49d4fec4b0",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "850c83f5323d3c6cc80b1854c3cf75489bb0a55bb75bc2ed869e5a49d4fec4b0"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateDeferredLighting.ush",
+      "evidence_sets": [
+        "eye-50",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "5e7f1c09450fe7313493b772bfe33ad1dbd57f525497b0bbe72ab1da475fb780"
+      ],
+      "bytes": 12415,
+      "sha256": "5e7f1c09450fe7313493b772bfe33ad1dbd57f525497b0bbe72ab1da475fb780",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "5e7f1c09450fe7313493b772bfe33ad1dbd57f525497b0bbe72ab1da475fb780"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "927fb4991c7c249835f09cc1336c7d53b0421dbb0d867672238ce4cb877469a4"
+      ],
+      "bytes": 110213,
+      "sha256": "927fb4991c7c249835f09cc1336c7d53b0421dbb0d867672238ce4cb877469a4",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "927fb4991c7c249835f09cc1336c7d53b0421dbb0d867672238ce4cb877469a4"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateExport.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "0c3e3354d6326cb5be29c6f30daf904b82d3c9dfaecbcb225a93cc0ac83866d1"
+      ],
+      "bytes": 58357,
+      "sha256": "0c3e3354d6326cb5be29c6f30daf904b82d3c9dfaecbcb225a93cc0ac83866d1",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "0c3e3354d6326cb5be29c6f30daf904b82d3c9dfaecbcb225a93cc0ac83866d1"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateForwardLighting.ush",
+      "evidence_sets": [
+        "eye-50",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "948fcdcefe9544354ca0f58d6a3cb971810317994e48f2dcc5d57749c95be7c8"
+      ],
+      "bytes": 29374,
+      "sha256": "948fcdcefe9544354ca0f58d6a3cb971810317994e48f2dcc5d57749c95be7c8",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "948fcdcefe9544354ca0f58d6a3cb971810317994e48f2dcc5d57749c95be7c8"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateLightingCommon.ush",
+      "evidence_sets": [
+        "eye-50",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "95c511fe74a38c4a5f11ab3744fdbf13c5c7ce7bb60f1fcc230202ae69222fae"
+      ],
+      "bytes": 13649,
+      "sha256": "95c511fe74a38c4a5f11ab3744fdbf13c5c7ce7bb60f1fcc230202ae69222fae",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "95c511fe74a38c4a5f11ab3744fdbf13c5c7ce7bb60f1fcc230202ae69222fae"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateMaterialSampling.usf",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "a33b5a3f1fc9b1b82b01722a9fd52077e683b35b7c61a3cfc1b8da04189832a0"
+      ],
+      "bytes": 15632,
+      "sha256": "a33b5a3f1fc9b1b82b01722a9fd52077e683b35b7c61a3cfc1b8da04189832a0",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "a33b5a3f1fc9b1b82b01722a9fd52077e683b35b7c61a3cfc1b8da04189832a0"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateMaterialSampling.ush",
+      "evidence_sets": [
+        "hair-110-with-context"
+      ],
+      "roles": [
+        "hair-scattering-and-consumer-context"
+      ],
+      "previous_snapshot_hashes": [
+        "10c3ea706cfb31c99c0125406052ef163245621266f6b60deb73705eed64ec16"
+      ],
+      "bytes": 3456,
+      "sha256": "10c3ea706cfb31c99c0125406052ef163245621266f6b60deb73705eed64ec16",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair-haircard",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "10c3ea706cfb31c99c0125406052ef163245621266f6b60deb73705eed64ec16"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateMobileForwardLighting.ush",
+      "evidence_sets": [
+        "eye-50",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "7f424c3561bddf633d58dc8ba52fa3294e1d44d91bc087e8eb9641593b193859"
+      ],
+      "bytes": 17477,
+      "sha256": "7f424c3561bddf633d58dc8ba52fa3294e1d44d91bc087e8eb9641593b193859",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "7f424c3561bddf633d58dc8ba52fa3294e1d44d91bc087e8eb9641593b193859"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateRead.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "c90cc8203c958c254f83e673dcc4042617a1e86017e6f2d6f93b29f50c0eda2c"
+      ],
+      "bytes": 9479,
+      "sha256": "c90cc8203c958c254f83e673dcc4042617a1e86017e6f2d6f93b29f50c0eda2c",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "c90cc8203c958c254f83e673dcc4042617a1e86017e6f2d6f93b29f50c0eda2c"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateToonBSDF.ush",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "e7e505ab7df21f1a20b3ca49f3293b39e29cd2324dd7b79b4cb99793fee3aeec"
+      ],
+      "bytes": 5517,
+      "sha256": "e7e505ab7df21f1a20b3ca49f3293b39e29cd2324dd7b79b4cb99793fee3aeec",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "e7e505ab7df21f1a20b3ca49f3293b39e29cd2324dd7b79b4cb99793fee3aeec"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateToonEyeBSDF.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "71c16647928f8afe3ed3c2c9f2b5bb1f2459c62fc16bcfd23505e3224899bf2d"
+      ],
+      "bytes": 2224,
+      "sha256": "71c16647928f8afe3ed3c2c9f2b5bb1f2459c62fc16bcfd23505e3224899bf2d",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "eye",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "71c16647928f8afe3ed3c2c9f2b5bb1f2459c62fc16bcfd23505e3224899bf2d"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateToonHairBSDF.ush",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "705b2abe32e9a48365c6a6900305583113db78c9fefe6b27e344fa3be4954001"
+      ],
+      "bytes": 4071,
+      "sha256": "705b2abe32e9a48365c6a6900305583113db78c9fefe6b27e344fa3be4954001",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "705b2abe32e9a48365c6a6900305583113db78c9fefe6b27e344fa3be4954001"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateToonHairCardBSDF.ush",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "108e1c168cc17f56f382f5a81f2325ff07125791828a3e242220d235990052fd"
+      ],
+      "bytes": 3273,
+      "sha256": "108e1c168cc17f56f382f5a81f2325ff07125791828a3e242220d235990052fd",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "108e1c168cc17f56f382f5a81f2325ff07125791828a3e242220d235990052fd"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateToonSkinBSDF.ush",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "e9012a932fc7f2a96e16fb1e2d87052aa6d4d612887200e0100adc54c23749a7"
+      ],
+      "bytes": 7638,
+      "sha256": "e9012a932fc7f2a96e16fb1e2d87052aa6d4d612887200e0100adc54c23749a7",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "skin",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "e9012a932fc7f2a96e16fb1e2d87052aa6d4d612887200e0100adc54c23749a7"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateToonSkinViewOffset.ush",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "71cdb1885a3e861c0dc21e69ea293623fb26dcc84e5bcaca7e6da14e6530defc"
+      ],
+      "bytes": 790,
+      "sha256": "71cdb1885a3e861c0dc21e69ea293623fb26dcc84e5bcaca7e6da14e6530defc",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "skin",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "71cdb1885a3e861c0dc21e69ea293623fb26dcc84e5bcaca7e6da14e6530defc"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Substrate/SubstrateTree.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "c339a704ea6d6d8e03e2335c7bdac65c5b00eb06ccd55a6cd40ba376e30dcdc4"
+      ],
+      "bytes": 23588,
+      "sha256": "c339a704ea6d6d8e03e2335c7bdac65c5b00eb06ccd55a6cd40ba376e30dcdc4",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "c339a704ea6d6d8e03e2335c7bdac65c5b00eb06ccd55a6cd40ba376e30dcdc4"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Toon/ToonCharacterLightingBalance.usf",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "b7dc5476b23450b42da8da93f525b813317d751ecb9f36e5b760009845c0669d"
+      ],
+      "bytes": 20066,
+      "sha256": "b7dc5476b23450b42da8da93f525b813317d751ecb9f36e5b760009845c0669d",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "b7dc5476b23450b42da8da93f525b813317d751ecb9f36e5b760009845c0669d"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Toon/ToonCharacterLightingParticipation.ush",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "557c47c48cb6dfdaf25ebebfdaa44ef7d88fccd707264114cbdc5383eae0bb84"
+      ],
+      "bytes": 2867,
+      "sha256": "557c47c48cb6dfdaf25ebebfdaa44ef7d88fccd707264114cbdc5383eae0bb84",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "557c47c48cb6dfdaf25ebebfdaa44ef7d88fccd707264114cbdc5383eae0bb84"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Toon/ToonCharacterMask.usf",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "fc3dce860b7142064c2d7198cb63d007d0a470fefc2dfa59086ad640962f0976"
+      ],
+      "bytes": 2537,
+      "sha256": "fc3dce860b7142064c2d7198cb63d007d0a470fefc2dfa59086ad640962f0976",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "fc3dce860b7142064c2d7198cb63d007d0a470fefc2dfa59086ad640962f0976"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Toon/ToonCharacterTranslucencyCoverage.usf",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "572ea1b3a4893df5d07ee578acfbcb7df3ed5ec9794302c2f7cad86608b90596"
+      ],
+      "bytes": 4967,
+      "sha256": "572ea1b3a4893df5d07ee578acfbcb7df3ed5ec9794302c2f7cad86608b90596",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "572ea1b3a4893df5d07ee578acfbcb7df3ed5ec9794302c2f7cad86608b90596"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/Toon/ToonRender.ush",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "8b4b1fa5efcfea05eea2cfc44be2197ddfa953cb9dde9f9ecca8cbe353cdeab8"
+      ],
+      "bytes": 1077,
+      "sha256": "8b4b1fa5efcfea05eea2cfc44be2197ddfa953cb9dde9f9ecca8cbe353cdeab8",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "8b4b1fa5efcfea05eea2cfc44be2197ddfa953cb9dde9f9ecca8cbe353cdeab8"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/ToonCameraLightCommon.ush",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "0c73d9376d265d80d7462955edcc2c35d38217db5769ae3b09279c03b85ee72a"
+      ],
+      "bytes": 1831,
+      "sha256": "0c73d9376d265d80d7462955edcc2c35d38217db5769ae3b09279c03b85ee72a",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "0c73d9376d265d80d7462955edcc2c35d38217db5769ae3b09279c03b85ee72a"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/ToonHairShadowComposite.usf",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "ab7c943473beef838661ad4b54f8549050ca233ed086e4f49925143285ed8a34"
+      ],
+      "bytes": 2186,
+      "sha256": "ab7c943473beef838661ad4b54f8549050ca233ed086e4f49925143285ed8a34",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "ab7c943473beef838661ad4b54f8549050ca233ed086e4f49925143285ed8a34"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/ToonProfile.usf",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "0a02ef04451612dfbd8098964fcc66ea13a4022dbf33a351fc0fb9e7433daf2d"
+      ],
+      "bytes": 8745,
+      "sha256": "0a02ef04451612dfbd8098964fcc66ea13a4022dbf33a351fc0fb9e7433daf2d",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "0a02ef04451612dfbd8098964fcc66ea13a4022dbf33a351fc0fb9e7433daf2d"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/ToonProfileCommon.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "1874cf342b23e6aea50b47486cf3ad2949fa6e7f45c10155198ff9be65654eab"
+      ],
+      "bytes": 19197,
+      "sha256": "1874cf342b23e6aea50b47486cf3ad2949fa6e7f45c10155198ff9be65654eab",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "1874cf342b23e6aea50b47486cf3ad2949fa6e7f45c10155198ff9be65654eab"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/VirtualShadowMaps/VirtualShadowMapProjection.usf",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 37477,
+      "sha256": "d9ec83ad2f511e1c16a65c502cb46fdbf03a16d5223578810fa14b52cd0ac08d",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "d9ec83ad2f511e1c16a65c502cb46fdbf03a16d5223578810fa14b52cd0ac08d"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Private/VirtualShadowMaps/VirtualShadowMapProjectionCommon.ush",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 35946,
+      "sha256": "73eb147c72dd563078aa29b89431f583e42d0662ba2a24678126ecc49a28aaae",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "73eb147c72dd563078aa29b89431f583e42d0662ba2a24678126ecc49a28aaae"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Public/ShaderVersion.ush",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "3c59656757e895855d667258c7e3f86a13eadde756c316ff0dfd6d216659c42a"
+      ],
+      "bytes": 424,
+      "sha256": "3c59656757e895855d667258c7e3f86a13eadde756c316ff0dfd6d216659c42a",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "3c59656757e895855d667258c7e3f86a13eadde756c316ff0dfd6d216659c42a"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Shared/SubstrateDefinitions.h",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "17463ed672bf7a843a3f73e9675dd46c2cdaee7fa83570a39577b90d70f249b9"
+      ],
+      "bytes": 8245,
+      "sha256": "17463ed672bf7a843a3f73e9675dd46c2cdaee7fa83570a39577b90d70f249b9",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "17463ed672bf7a843a3f73e9675dd46c2cdaee7fa83570a39577b90d70f249b9"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Shared/SubstrateVisualizeDefinitions.h",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "0a9986dae5fa7602f2135da09b62be78ec4abb9682654a556ccad795f96ccb05"
+      ],
+      "bytes": 31509,
+      "sha256": "0a9986dae5fa7602f2135da09b62be78ec4abb9682654a556ccad795f96ccb05",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "0a9986dae5fa7602f2135da09b62be78ec4abb9682654a556ccad795f96ccb05"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Shaders/Shared/ToonProfileDefinitions.h",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "4e4023bd86f88828bf68d7e65db9ffce041cf75c78ab03d1937170f2ae65e75c"
+      ],
+      "bytes": 1508,
+      "sha256": "4e4023bd86f88828bf68d7e65db9ffce041cf75c78ab03d1937170f2ae65e75c",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "4e4023bd86f88828bf68d7e65db9ffce041cf75c78ab03d1937170f2ae65e75c"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Editor/DetailCustomizations/Private/Tests/ToonCharacterLightingBalanceProfileDetailsTests.cpp",
+      "evidence_sets": [
+        "character-122",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "4993d3022a11f915c84d0dab52104ee22feeec73e186c5303493acecd8d07612"
+      ],
+      "bytes": 1548,
+      "sha256": "4993d3022a11f915c84d0dab52104ee22feeec73e186c5303493acecd8d07612",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "4993d3022a11f915c84d0dab52104ee22feeec73e186c5303493acecd8d07612"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Editor/DetailCustomizations/Private/ToonCharacterLightingBalanceProfileDetails.cpp",
+      "evidence_sets": [
+        "character-122",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "448482385e0ab2fc73039f5d70a0e77fde19debdf02892ba937d1f551c40e03d"
+      ],
+      "bytes": 17228,
+      "sha256": "448482385e0ab2fc73039f5d70a0e77fde19debdf02892ba937d1f551c40e03d",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "448482385e0ab2fc73039f5d70a0e77fde19debdf02892ba937d1f551c40e03d"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Editor/DetailCustomizations/Private/ToonCharacterLightingBalanceProfileDetails.h",
+      "evidence_sets": [
+        "character-122",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "1fb2c7dab8a6ca7d9b602714666e8386345ea394ff51f69b34a99be56e5ebae7"
+      ],
+      "bytes": 584,
+      "sha256": "1fb2c7dab8a6ca7d9b602714666e8386345ea394ff51f69b34a99be56e5ebae7",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "1fb2c7dab8a6ca7d9b602714666e8386345ea394ff51f69b34a99be56e5ebae7"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Editor/MaterialEditor/Private/MaterialEditorInstanceDetailCustomization.cpp",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "5335224b738a8071253a75def411919fb4246c4897da90b9845a48bbf99ed360"
+      ],
+      "bytes": 70867,
+      "sha256": "5335224b738a8071253a75def411919fb4246c4897da90b9845a48bbf99ed360",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "5335224b738a8071253a75def411919fb4246c4897da90b9845a48bbf99ed360"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Editor/MaterialEditor/Private/MaterialEditorInstanceDetailCustomization.h",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "a3b787e771c14061c22cea790093cd1baa557b6dfd4b4b6244ad71c61dad66de"
+      ],
+      "bytes": 6605,
+      "sha256": "a3b787e771c14061c22cea790093cd1baa557b6dfd4b4b6244ad71c61dad66de",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "a3b787e771c14061c22cea790093cd1baa557b6dfd4b4b6244ad71c61dad66de"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Editor/MaterialEditor/Private/MaterialPropertyHelpers.cpp",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "40a9ccc4d671abcfca521cbb181a7fe2557f2ee3e37d7c1a1da76dccecb4485f"
+      ],
+      "bytes": 66193,
+      "sha256": "40a9ccc4d671abcfca521cbb181a7fe2557f2ee3e37d7c1a1da76dccecb4485f",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "40a9ccc4d671abcfca521cbb181a7fe2557f2ee3e37d7c1a1da76dccecb4485f"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Editor/UnrealEd/Classes/Factories/ToonCharacterLightingBalanceProfileFactory.h",
+      "evidence_sets": [
+        "character-122",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "b146ba9614bb3a10ebc8c248d359358d8729a8ac77dacdb3d87efdb8df969521"
+      ],
+      "bytes": 507,
+      "sha256": "b146ba9614bb3a10ebc8c248d359358d8729a8ac77dacdb3d87efdb8df969521",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "b146ba9614bb3a10ebc8c248d359358d8729a8ac77dacdb3d87efdb8df969521"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Editor/UnrealEd/Classes/Factories/ToonProfileFactory.h",
+      "evidence_sets": [
+        "character-122",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "184163a7ea541b1e34801497b35866679c442f5fb2065a489b28da560e1a058d"
+      ],
+      "bytes": 535,
+      "sha256": "184163a7ea541b1e34801497b35866679c442f5fb2065a489b28da560e1a058d",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "184163a7ea541b1e34801497b35866679c442f5fb2065a489b28da560e1a058d"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Editor/UnrealEd/Classes/ThumbnailRendering/ToonProfileRenderer.h",
+      "evidence_sets": [
+        "character-122",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "5117658a1b00655c7c637b961a374a1c39493728fbf3f88c8858055c3a8d349b"
+      ],
+      "bytes": 975,
+      "sha256": "5117658a1b00655c7c637b961a374a1c39493728fbf3f88c8858055c3a8d349b",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "5117658a1b00655c7c637b961a374a1c39493728fbf3f88c8858055c3a8d349b"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Editor/UnrealEd/Private/Factories/ToonCharacterLightingBalanceProfileFactory.cpp",
+      "evidence_sets": [
+        "character-122",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "9dcd39c8a73584b44687438eb337b2b5bbb64af375b756f18c1f275ae105b866"
+      ],
+      "bytes": 867,
+      "sha256": "9dcd39c8a73584b44687438eb337b2b5bbb64af375b756f18c1f275ae105b866",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "9dcd39c8a73584b44687438eb337b2b5bbb64af375b756f18c1f275ae105b866"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Editor/UnrealEd/Private/PreviewMaterial.cpp",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "852a7e69edf29ea0ae9555027924ece0f3baff99faaa3b7d3110ab459a4d565a"
+      ],
+      "bytes": 47760,
+      "sha256": "852a7e69edf29ea0ae9555027924ece0f3baff99faaa3b7d3110ab459a4d565a",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "852a7e69edf29ea0ae9555027924ece0f3baff99faaa3b7d3110ab459a4d565a"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Editor/UnrealEd/Private/Tests/ToonCharacterLightingBalanceEditorTests.cpp",
+      "evidence_sets": [
+        "character-122",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "61543bfde6fa97315a5f48ee60a4a4a6f7cbfa8b0ba72239fd51d4bc6c485a93"
+      ],
+      "bytes": 3619,
+      "sha256": "61543bfde6fa97315a5f48ee60a4a4a6f7cbfa8b0ba72239fd51d4bc6c485a93",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "61543bfde6fa97315a5f48ee60a4a4a6f7cbfa8b0ba72239fd51d4bc6c485a93"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Editor/UnrealEd/Private/ThumbnailRendering/ToonProfileRenderer.cpp",
+      "evidence_sets": [
+        "character-122",
+        "Toon-editor-and-plugin-discovery"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "4e19164bfc3599580f747b8a2efcec74cfb294d2ec7cde0b1d756fd6447306ae"
+      ],
+      "bytes": 1909,
+      "sha256": "4e19164bfc3599580f747b8a2efcec74cfb294d2ec7cde0b1d756fd6447306ae",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "4e19164bfc3599580f747b8a2efcec74cfb294d2ec7cde0b1d756fd6447306ae"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Classes/Components/DirectionalLightComponent.h",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "6e5c96087dad20d4c5423d047cddf5eb580280701f197efaefb0476267e6b926"
+      ],
+      "bytes": 18479,
+      "sha256": "6e5c96087dad20d4c5423d047cddf5eb580280701f197efaefb0476267e6b926",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "6e5c96087dad20d4c5423d047cddf5eb580280701f197efaefb0476267e6b926"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Classes/Components/PrimitiveComponent.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "35f41d218b0b4597e052f19f2c62b69321d0cc1a61ffea5a2eec3b17a57199d3"
+      ],
+      "bytes": 196858,
+      "sha256": "35f41d218b0b4597e052f19f2c62b69321d0cc1a61ffea5a2eec3b17a57199d3",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "35f41d218b0b4597e052f19f2c62b69321d0cc1a61ffea5a2eec3b17a57199d3"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Classes/Engine/ToonCharacterLightingBalanceProfile.h",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "94b25f5993bc0e8091b475857e4ebef13adbe38d9cdba62204c42b347db3fdcf"
+      ],
+      "bytes": 8912,
+      "sha256": "94b25f5993bc0e8091b475857e4ebef13adbe38d9cdba62204c42b347db3fdcf",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "94b25f5993bc0e8091b475857e4ebef13adbe38d9cdba62204c42b347db3fdcf"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Classes/Engine/ToonProfile.h",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "fd959220ba090ff2ca90e9073fdc2f09f95d553855b3a4c57c7634d0bf0b1a27"
+      ],
+      "bytes": 19301,
+      "sha256": "fd959220ba090ff2ca90e9073fdc2f09f95d553855b3a4c57c7634d0bf0b1a27",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "fd959220ba090ff2ca90e9073fdc2f09f95d553855b3a4c57c7634d0bf0b1a27"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Classes/GameFramework/WorldSettings.h",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "9dfaf77749f8a50a1721da0607e4ae9c9b6e62df8d7657d5ddfb2590df0a45b2"
+      ],
+      "bytes": 48595,
+      "sha256": "9dfaf77749f8a50a1721da0607e4ae9c9b6e62df8d7657d5ddfb2590df0a45b2",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "9dfaf77749f8a50a1721da0607e4ae9c9b6e62df8d7657d5ddfb2590df0a45b2"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Components/DirectionalLightComponent.cpp",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "f1cfdd9cde2a8398007720fdfad47acf35a3a7ed76e05ce299a6206232baae9b"
+      ],
+      "bytes": 65872,
+      "sha256": "f1cfdd9cde2a8398007720fdfad47acf35a3a7ed76e05ce299a6206232baae9b",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "f1cfdd9cde2a8398007720fdfad47acf35a3a7ed76e05ce299a6206232baae9b"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Components/PrimitiveComponent.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "ef5852588f7c7b7db7866f300b195cccfd540ff495d6d9cf7602e6805089de59"
+      ],
+      "bytes": 190930,
+      "sha256": "ef5852588f7c7b7db7866f300b195cccfd540ff495d6d9cf7602e6805089de59",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "ef5852588f7c7b7db7866f300b195cccfd540ff495d6d9cf7602e6805089de59"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/LightSceneProxy.cpp",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "0ea93deecbe86da8af1a13daeaf632982c7a3b2fbfbeb6b6dba1de645c641fcf"
+      ],
+      "bytes": 9455,
+      "sha256": "0ea93deecbe86da8af1a13daeaf632982c7a3b2fbfbeb6b6dba1de645c641fcf",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "0ea93deecbe86da8af1a13daeaf632982c7a3b2fbfbeb6b6dba1de645c641fcf"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.cpp",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "00b3511beab7c02684d32bbe2731f0bebc988f618fa6ef8632997eb61ee005e2"
+      ],
+      "bytes": 650278,
+      "sha256": "00b3511beab7c02684d32bbe2731f0bebc988f618fa6ef8632997eb61ee005e2",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "00b3511beab7c02684d32bbe2731f0bebc988f618fa6ef8632997eb61ee005e2"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.h",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "21f41fcbb9578caee1b8aff002363e46605c9ca71b013dc77082d009b8bcb335"
+      ],
+      "bytes": 76895,
+      "sha256": "21f41fcbb9578caee1b8aff002363e46605c9ca71b013dc77082d009b8bcb335",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "21f41fcbb9578caee1b8aff002363e46605c9ca71b013dc77082d009b8bcb335"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Materials/Material.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "39939fc6473ed955e0d458f867f2fbad1c73cc30e685dd36f7114ffa9cdb287d"
+      ],
+      "bytes": 320286,
+      "sha256": "39939fc6473ed955e0d458f867f2fbad1c73cc30e685dd36f7114ffa9cdb287d",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "39939fc6473ed955e0d458f867f2fbad1c73cc30e685dd36f7114ffa9cdb287d"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionSubstrate.cpp",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "835e253fff13c71e12f723485a8cbdb0b6d5e9e591ab1ce5275f5bf8188eacf5"
+      ],
+      "bytes": 224353,
+      "sha256": "835e253fff13c71e12f723485a8cbdb0b6d5e9e591ab1ce5275f5bf8188eacf5",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "835e253fff13c71e12f723485a8cbdb0b6d5e9e591ab1ce5275f5bf8188eacf5"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressions.cpp",
+      "evidence_sets": [
+        "hair-110-with-context"
+      ],
+      "roles": [
+        "hair-scattering-and-consumer-context"
+      ],
+      "previous_snapshot_hashes": [
+        "1730248614fadbac12bdc527f05c56bd1503449597612538eac0dcce34fe9e26"
+      ],
+      "bytes": 780383,
+      "sha256": "1730248614fadbac12bdc527f05c56bd1503449597612538eac0dcce34fe9e26",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair-haircard",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "1730248614fadbac12bdc527f05c56bd1503449597612538eac0dcce34fe9e26"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "69d1e542abba1d1f3ae17fcc7759e786e253723fd6364992c3fa137de325b32c"
+      ],
+      "bytes": 329917,
+      "sha256": "69d1e542abba1d1f3ae17fcc7759e786e253723fd6364992c3fa137de325b32c",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "69d1e542abba1d1f3ae17fcc7759e786e253723fd6364992c3fa137de325b32c"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Materials/MaterialIRModuleBuilder.cpp",
+      "evidence_sets": [
+        "hair-110-with-context"
+      ],
+      "roles": [
+        "hair-scattering-and-consumer-context"
+      ],
+      "previous_snapshot_hashes": [
+        "b1ea72380171b4731ef0a6c2b4bb3ef1401d9af14371f64c444eb9b3097eafce"
+      ],
+      "bytes": 71786,
+      "sha256": "b1ea72380171b4731ef0a6c2b4bb3ef1401d9af14371f64c444eb9b3097eafce",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair-haircard",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "b1ea72380171b4731ef0a6c2b4bb3ef1401d9af14371f64c444eb9b3097eafce"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Materials/MaterialInstance.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "b2c9d06afa6dfeae5e9c5eae37565e0274e99f6cb3ad32f801464197892d48d3"
+      ],
+      "bytes": 231422,
+      "sha256": "b2c9d06afa6dfeae5e9c5eae37565e0274e99f6cb3ad32f801464197892d48d3",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "b2c9d06afa6dfeae5e9c5eae37565e0274e99f6cb3ad32f801464197892d48d3"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Materials/MaterialInterface.cpp",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "d13afced6c0b78009684f392d883c199226832ebee483072ceafcd4eec061788"
+      ],
+      "bytes": 109682,
+      "sha256": "d13afced6c0b78009684f392d883c199226832ebee483072ceafcd4eec061788",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "d13afced6c0b78009684f392d883c199226832ebee483072ceafcd4eec061788"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Materials/MaterialShared.cpp",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "98951c19eca4c521ddbc75327f390fd722ac081b185475d57893621caae5dfc1"
+      ],
+      "bytes": 270523,
+      "sha256": "98951c19eca4c521ddbc75327f390fd722ac081b185475d57893621caae5dfc1",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "98951c19eca4c521ddbc75327f390fd722ac081b185475d57893621caae5dfc1"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Materials/SubstrateMaterial.cpp",
+      "evidence_sets": [
+        "hair-110-with-context"
+      ],
+      "roles": [
+        "hair-scattering-and-consumer-context"
+      ],
+      "previous_snapshot_hashes": [
+        "75e3706e691e9938997c1e049fd3cbac163aa875e9a759a7269bd2f69bbd5156"
+      ],
+      "bytes": 3972,
+      "sha256": "75e3706e691e9938997c1e049fd3cbac163aa875e9a759a7269bd2f69bbd5156",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair-haircard",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "75e3706e691e9938997c1e049fd3cbac163aa875e9a759a7269bd2f69bbd5156"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Materials/SubstrateTranslatorCommon.cpp",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "433f88d700824f95dfa2e2b0cc69a314f08932d749a43a50bcfc8789ee64c2f5"
+      ],
+      "bytes": 123502,
+      "sha256": "433f88d700824f95dfa2e2b0cc69a314f08932d749a43a50bcfc8789ee64c2f5",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "433f88d700824f95dfa2e2b0cc69a314f08932d749a43a50bcfc8789ee64c2f5"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Materials/SubstrateTranslatorCommon.h",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "183f1a2ebe9af7a0d11ae0edaa2b7ee1c57d47d24e180d16af770db192e35584"
+      ],
+      "bytes": 16118,
+      "sha256": "183f1a2ebe9af7a0d11ae0edaa2b7ee1c57d47d24e180d16af770db192e35584",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "183f1a2ebe9af7a0d11ae0edaa2b7ee1c57d47d24e180d16af770db192e35584"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxy.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "4966b8a3c37b576ceaa3d2315ab6cf125ade74fadbdd1baa7fe1c28bf97c92dd"
+      ],
+      "bytes": 76222,
+      "sha256": "4966b8a3c37b576ceaa3d2315ab6cf125ade74fadbdd1baa7fe1c28bf97c92dd",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "4966b8a3c37b576ceaa3d2315ab6cf125ade74fadbdd1baa7fe1c28bf97c92dd"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxyDesc.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "465f21820c79d7303805d6ad0bd189712b13f26c56117adbf14c1da82324dd4e"
+      ],
+      "bytes": 11318,
+      "sha256": "465f21820c79d7303805d6ad0bd189712b13f26c56117adbf14c1da82324dd4e",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "465f21820c79d7303805d6ad0bd189712b13f26c56117adbf14c1da82324dd4e"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/PrimitiveUniformShaderParameters.cpp",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 11712,
+      "sha256": "67507f888ab3649e641bc7bfc55bf50d8d5bc2f7bd8aee7d6ab9d19276034c05",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "67507f888ab3649e641bc7bfc55bf50d8d5bc2f7bd8aee7d6ab9d19276034c05"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Rendering/ToonProfile.cpp",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "c2f708ee8992e2264713cb582d5cc09a625171b2d7b8900feb72230aafdd81ec"
+      ],
+      "bytes": 40926,
+      "sha256": "c2f708ee8992e2264713cb582d5cc09a625171b2d7b8900feb72230aafdd81ec",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "c2f708ee8992e2264713cb582d5cc09a625171b2d7b8900feb72230aafdd81ec"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/SceneView.cpp",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "c42aa179ec082dfb4edfa4014f93aa2872f6de8ef21a1e30fa03d21a1fdc4a23"
+      ],
+      "bytes": 138853,
+      "sha256": "c42aa179ec082dfb4edfa4014f93aa2872f6de8ef21a1e30fa03d21a1fdc4a23",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "c42aa179ec082dfb4edfa4014f93aa2872f6de8ef21a1e30fa03d21a1fdc4a23"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/ShaderCompiler/ShaderGenerationUtil.cpp",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "d94a7e77c6058bf8ed07c88a0dfdabd4a5e3b42854288d3e238da91f0091fb20"
+      ],
+      "bytes": 83625,
+      "sha256": "d94a7e77c6058bf8ed07c88a0dfdabd4a5e3b42854288d3e238da91f0091fb20",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "d94a7e77c6058bf8ed07c88a0dfdabd4a5e3b42854288d3e238da91f0091fb20"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/Tests/ToonCharacterLightingBalanceProfileTests.cpp",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "b25f5dc422be4210313b8e423062c8b8ccbdd09ff0291d95820b933b3cd03ac6"
+      ],
+      "bytes": 36688,
+      "sha256": "b25f5dc422be4210313b8e423062c8b8ccbdd09ff0291d95820b933b3cd03ac6",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "b25f5dc422be4210313b8e423062c8b8ccbdd09ff0291d95820b933b3cd03ac6"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/ToonCameraLightViewData.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "1e3188132c5c666693f1f8a17591ae5cd2c2e2e8363875cc63f0527b8dc4f455"
+      ],
+      "bytes": 3704,
+      "sha256": "1e3188132c5c666693f1f8a17591ae5cd2c2e2e8363875cc63f0527b8dc4f455",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "1e3188132c5c666693f1f8a17591ae5cd2c2e2e8363875cc63f0527b8dc4f455"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/ToonCharacterLightingBalanceProfile.cpp",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "ca2b57ba37332d2e281fc6315759778fca08a32936f4b66fa9b5d480686cc42f"
+      ],
+      "bytes": 16623,
+      "sha256": "ca2b57ba37332d2e281fc6315759778fca08a32936f4b66fa9b5d480686cc42f",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "ca2b57ba37332d2e281fc6315759778fca08a32936f4b66fa9b5d480686cc42f"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Private/ToonHairShadowViewData.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "legacy-compatibility"
+      ],
+      "previous_snapshot_hashes": [
+        "41f371f23f1df6bce67fc07368babe72b2a653ce94e249c2b52f4d66ef05b8f5"
+      ],
+      "bytes": 3584,
+      "sha256": "41f371f23f1df6bce67fc07368babe72b2a653ce94e249c2b52f4d66ef05b8f5",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "historical_deleted",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": null,
+      "historical_evidence_origin": "TA-Rex\\source-archives\\toon-npr-pbr-2026-11-17-verified.zip:toon-npr-pbr-2026-11-17/source/Engine/Engine/Source/Runtime/Engine/Private/ToonHairShadowViewData.cpp"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/LightSceneProxy.h",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "0eadbbd269a068f811703a20e9f0daa6c7272745c89e2c9a1442e853d8e1d857"
+      ],
+      "bytes": 26309,
+      "sha256": "0eadbbd269a068f811703a20e9f0daa6c7272745c89e2c9a1442e853d8e1d857",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "0eadbbd269a068f811703a20e9f0daa6c7272745c89e2c9a1442e853d8e1d857"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/MaterialCompiler.h",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "fa771cf772c81e9e49359ccc27808eb6a90fbfbc6187b71e66eccd98b695402b"
+      ],
+      "bytes": 107644,
+      "sha256": "fa771cf772c81e9e49359ccc27808eb6a90fbfbc6187b71e66eccd98b695402b",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "fa771cf772c81e9e49359ccc27808eb6a90fbfbc6187b71e66eccd98b695402b"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/MaterialShared.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "b5eda03c0d55eea7a7d03c31b3edcde19d6b9f46fc0749538af41613b171ab81"
+      ],
+      "bytes": 174136,
+      "sha256": "b5eda03c0d55eea7a7d03c31b3edcde19d6b9f46fc0749538af41613b171ab81",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "b5eda03c0d55eea7a7d03c31b3edcde19d6b9f46fc0749538af41613b171ab81"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/Materials/Material.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "f7e6563f319267a1bc7bd0282dc04a6d5650363150aab6b44f9b66c345268a95"
+      ],
+      "bytes": 106303,
+      "sha256": "f7e6563f319267a1bc7bd0282dc04a6d5650363150aab6b44f9b66c345268a95",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "f7e6563f319267a1bc7bd0282dc04a6d5650363150aab6b44f9b66c345268a95"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "db498d3ad7ef97ff058c968c5cf669e800a4e590711708a3ddd50fffd03ef44f"
+      ],
+      "bytes": 85468,
+      "sha256": "db498d3ad7ef97ff058c968c5cf669e800a4e590711708a3ddd50fffd03ef44f",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "db498d3ad7ef97ff058c968c5cf669e800a4e590711708a3ddd50fffd03ef44f"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionToonLumenNormalOutput.h",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "e0f4fc9025b4b9e4d1a3afa343f010bd75aa3adaa15ee408538b24cfdef7d981"
+      ],
+      "bytes": 1750,
+      "sha256": "e0f4fc9025b4b9e4d1a3afa343f010bd75aa3adaa15ee408538b24cfdef7d981",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "e0f4fc9025b4b9e4d1a3afa343f010bd75aa3adaa15ee408538b24cfdef7d981"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/Materials/MaterialInstance.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "928964782d64ea092da2a3b85a35a45d1ae48ffde57d11a0fe4e7e29d55b1df3"
+      ],
+      "bytes": 56821,
+      "sha256": "928964782d64ea092da2a3b85a35a45d1ae48ffde57d11a0fe4e7e29d55b1df3",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "928964782d64ea092da2a3b85a35a45d1ae48ffde57d11a0fe4e7e29d55b1df3"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/Materials/MaterialInstanceBasePropertyOverrides.h",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "78ee684e9682533cb27efdb4bf78204a0097abb160cb9ba10da43d4ea504acb1"
+      ],
+      "bytes": 8248,
+      "sha256": "78ee684e9682533cb27efdb4bf78204a0097abb160cb9ba10da43d4ea504acb1",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "78ee684e9682533cb27efdb4bf78204a0097abb160cb9ba10da43d4ea504acb1"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/Materials/MaterialInstanceDynamic.h",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "0d474b09012a3fdd122bcd1e23c74cfe078c25fe0b8763d075bac08161ea3b10"
+      ],
+      "bytes": 16402,
+      "sha256": "0d474b09012a3fdd122bcd1e23c74cfe078c25fe0b8763d075bac08161ea3b10",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "0d474b09012a3fdd122bcd1e23c74cfe078c25fe0b8763d075bac08161ea3b10"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/Materials/MaterialInterface.h",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "8310c9cfa82c6b9bf01e95b6432df65358f578cf8ca84ef97c0d2daab503451b"
+      ],
+      "bytes": 81247,
+      "sha256": "8310c9cfa82c6b9bf01e95b6432df65358f578cf8ca84ef97c0d2daab503451b",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "8310c9cfa82c6b9bf01e95b6432df65358f578cf8ca84ef97c0d2daab503451b"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxy.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "fde2438d88e1a225c702fb3014b57691f6ac0f02beec58e75bf97f1d245d1233"
+      ],
+      "bytes": 81852,
+      "sha256": "fde2438d88e1a225c702fb3014b57691f6ac0f02beec58e75bf97f1d245d1233",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "fde2438d88e1a225c702fb3014b57691f6ac0f02beec58e75bf97f1d245d1233"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxyDesc.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "e16b13e3c2df7d1e2d4da7bddf5b342ed30ac7cabcf809a81ba5e0f64b64cf6c"
+      ],
+      "bytes": 9280,
+      "sha256": "e16b13e3c2df7d1e2d4da7bddf5b342ed30ac7cabcf809a81ba5e0f64b64cf6c",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "e16b13e3c2df7d1e2d4da7bddf5b342ed30ac7cabcf809a81ba5e0f64b64cf6c"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/PrimitiveUniformShaderParameters.h",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 6117,
+      "sha256": "29ea23ffed0b90cc08c6d0625dfff9a4def92c1a5ed8a08fc48191d2dadcf5d1",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "29ea23ffed0b90cc08c6d0625dfff9a4def92c1a5ed8a08fc48191d2dadcf5d1"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/PrimitiveUniformShaderParametersBuilder.h",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 24300,
+      "sha256": "64985e1bb27eefd7551e5f23978ec2552e8f34d017be96a5ba5a2b762ed9cea3",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "64985e1bb27eefd7551e5f23978ec2552e8f34d017be96a5ba5a2b762ed9cea3"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/Rendering/SubstrateMaterialShared.h",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "efbc72325f9332ec2456b2dd72831aaa8161d186d15d2c38330dbafa778880cc"
+      ],
+      "bytes": 9903,
+      "sha256": "efbc72325f9332ec2456b2dd72831aaa8161d186d15d2c38330dbafa778880cc",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "efbc72325f9332ec2456b2dd72831aaa8161d186d15d2c38330dbafa778880cc"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/SceneTypes.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "7a5dec675428b100030aa9eeed5d2a633ef4b896360f45322c3cfe7cdc41d8fd"
+      ],
+      "bytes": 8521,
+      "sha256": "7a5dec675428b100030aa9eeed5d2a633ef4b896360f45322c3cfe7cdc41d8fd",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "7a5dec675428b100030aa9eeed5d2a633ef4b896360f45322c3cfe7cdc41d8fd"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/SceneView.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "46ea2ac6daa629fd8b97538d65c91e08869f48d26a7fff18f23bafd57ae2eeca"
+      ],
+      "bytes": 124025,
+      "sha256": "46ea2ac6daa629fd8b97538d65c91e08869f48d26a7fff18f23bafd57ae2eeca",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "46ea2ac6daa629fd8b97538d65c91e08869f48d26a7fff18f23bafd57ae2eeca"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/ToonCameraLightViewData.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "optional-camera-fill-producer"
+      ],
+      "previous_snapshot_hashes": [
+        "54511de08b7ff4e383db75124da644533a44077bb8e41528aa8b9d3386685110"
+      ],
+      "bytes": 2485,
+      "sha256": "54511de08b7ff4e383db75124da644533a44077bb8e41528aa8b9d3386685110",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "54511de08b7ff4e383db75124da644533a44077bb8e41528aa8b9d3386685110"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Engine/Public/ToonHairShadowViewData.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "legacy-compatibility"
+      ],
+      "previous_snapshot_hashes": [
+        "116fc7412729d49a457e53cdf38ffc687a7924b47e083a86a83b39b70445e136"
+      ],
+      "bytes": 2012,
+      "sha256": "116fc7412729d49a457e53cdf38ffc687a7924b47e083a86a83b39b70445e136",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "historical_deleted",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": null,
+      "historical_evidence_origin": "TA-Rex\\source-archives\\toon-npr-pbr-2026-11-17-verified.zip:toon-npr-pbr-2026-11-17/source/Engine/Engine/Source/Runtime/Engine/Public/ToonHairShadowViewData.h"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/RenderCore/Private/RenderUtils.cpp",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 111697,
+      "sha256": "bd2f9981bae4716bb6b718335ac369fffa8bafd0c5057e89023c94a9d523f31c",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "bd2f9981bae4716bb6b718335ac369fffa8bafd0c5057e89023c94a9d523f31c"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/RenderCore/Private/Shader.cpp",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "934ea4727c270965269ca8dffe71ccbcb4fdfb3e49253e5d4d0fd0071112d62d"
+      ],
+      "bytes": 98978,
+      "sha256": "934ea4727c270965269ca8dffe71ccbcb4fdfb3e49253e5d4d0fd0071112d62d",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "934ea4727c270965269ca8dffe71ccbcb4fdfb3e49253e5d4d0fd0071112d62d"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/RenderCore/Public/RenderUtils.h",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 32130,
+      "sha256": "bf1ba2296c0bfe344a94ae9cd36dd13f39bd82241efc6652a0c37555a4e43fda",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "bf1ba2296c0bfe344a94ae9cd36dd13f39bd82241efc6652a0c37555a4e43fda"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/RenderCore/Public/ShaderMaterial.h",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "8b10114bdc89de3260425c64843b6b32318b77c8902b1301d48e534880a164ae"
+      ],
+      "bytes": 11712,
+      "sha256": "8b10114bdc89de3260425c64843b6b32318b77c8902b1301d48e534880a164ae",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "8b10114bdc89de3260425c64843b6b32318b77c8902b1301d48e534880a164ae"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/BasePassRendering.cpp",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 117749,
+      "sha256": "2e997fd435647c1a6a4b451291751d213b7b8f1670407456405915af616b3d72",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "2e997fd435647c1a6a4b451291751d213b7b8f1670407456405915af616b3d72"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/BasePassRendering.h",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 50003,
+      "sha256": "c553ec6643fd027f1030b9bed99561f3530c80230d9d02ba856c9491a4fe594a",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "c553ec6643fd027f1030b9bed99561f3530c80230d9d02ba856c9491a4fe594a"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "f6ad0600cc8df2f8a236e047e59b64d57ec14eb1ef75a8ed3469766046d60c9d"
+      ],
+      "bytes": 208660,
+      "sha256": "f6ad0600cc8df2f8a236e047e59b64d57ec14eb1ef75a8ed3469766046d60c9d",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "f6ad0600cc8df2f8a236e047e59b64d57ec14eb1ef75a8ed3469766046d60c9d"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.h",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "550e335a94bd506e9415f26eeb1fb0181e8af1947b5359167d9a0d8b64c810a1"
+      ],
+      "bytes": 51434,
+      "sha256": "550e335a94bd506e9415f26eeb1fb0181e8af1947b5359167d9a0d8b64c810a1",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "550e335a94bd506e9415f26eeb1fb0181e8af1947b5359167d9a0d8b64c810a1"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/DepthRendering.cpp",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "b581958e69a4c117f1dcaccd159f67fd36b3181747ef642ecbe99ba0972e1a58"
+      ],
+      "bytes": 53882,
+      "sha256": "b581958e69a4c117f1dcaccd159f67fd36b3181747ef642ecbe99ba0972e1a58",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "b581958e69a4c117f1dcaccd159f67fd36b3181747ef642ecbe99ba0972e1a58"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/DepthRendering.h",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "1ce06adee214e401a10dba60c0df1fe309d93600270359b9967e6fda6bf5aae6"
+      ],
+      "bytes": 10986,
+      "sha256": "1ce06adee214e401a10dba60c0df1fe309d93600270359b9967e6fda6bf5aae6",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "1ce06adee214e401a10dba60c0df1fe309d93600270359b9967e6fda6bf5aae6"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/HairStrands/HairStrandsTransmittance.cpp",
+      "evidence_sets": [
+        "npr-context-supplement-manifest.json"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "84e309b5ba66f4eedef0df297440eb17179933190ecc17389dd8d105d57b7793"
+      ],
+      "bytes": 52717,
+      "sha256": "84e309b5ba66f4eedef0df297440eb17179933190ecc17389dd8d105d57b7793",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "84e309b5ba66f4eedef0df297440eb17179933190ecc17389dd8d105d57b7793"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/LightGridInjection.cpp",
+      "evidence_sets": [
+        "npr-context-supplement-manifest.json"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "1ba0a05ab9f1215b17e951b82bf17a8139c815e682cba862b4f492f8f005364d"
+      ],
+      "bytes": 114883,
+      "sha256": "1ba0a05ab9f1215b17e951b82bf17a8139c815e682cba862b4f492f8f005364d",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "1ba0a05ab9f1215b17e951b82bf17a8139c815e682cba862b4f492f8f005364d"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/LightRendering.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "38aaa74fc42cd6887952f75bb24bdc59c7268e1d2efbf8c739ff882caa8eec21"
+      ],
+      "bytes": 199236,
+      "sha256": "38aaa74fc42cd6887952f75bb24bdc59c7268e1d2efbf8c739ff882caa8eec21",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "38aaa74fc42cd6887952f75bb24bdc59c7268e1d2efbf8c739ff882caa8eec21"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenComposite.cpp",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "ba718a448aae46db3c10baaf45d214e2ec059e767335074aa5e7db3f62cf2dbb"
+      ],
+      "bytes": 36091,
+      "sha256": "ba718a448aae46db3c10baaf45d214e2ec059e767335074aa5e7db3f62cf2dbb",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lumen-consumers",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "ba718a448aae46db3c10baaf45d214e2ec059e767335074aa5e7db3f62cf2dbb"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenComposite.h",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "e1b90cc4472adb8bb8d31c6dd5e766658bc8531301914ff78bd6b2079b9d68f3"
+      ],
+      "bytes": 3773,
+      "sha256": "e1b90cc4472adb8bb8d31c6dd5e766658bc8531301914ff78bd6b2079b9d68f3",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lumen-consumers",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "e1b90cc4472adb8bb8d31c6dd5e766658bc8531301914ff78bd6b2079b9d68f3"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenLowFrequency.h",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "fa476ef6745e77cab410f503e96b501ea0ebe18d7fcfe518e53a2b420c559027"
+      ],
+      "bytes": 9010,
+      "sha256": "fa476ef6745e77cab410f503e96b501ea0ebe18d7fcfe518e53a2b420c559027",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lumen-consumers",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "fa476ef6745e77cab410f503e96b501ea0ebe18d7fcfe518e53a2b420c559027"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenSettings.cpp",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "64bafbbbef775b20733a089dc70396f5ce0d6be9178c0e9ece8b06dff4a00117"
+      ],
+      "bytes": 7688,
+      "sha256": "64bafbbbef775b20733a089dc70396f5ce0d6be9178c0e9ece8b06dff4a00117",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lumen-consumers",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "64bafbbbef775b20733a089dc70396f5ce0d6be9178c0e9ece8b06dff4a00117"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenSettings.h",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "0fade7c2895d5818878dd715d0b934d72839d0471c5bb0734743a593f195899c"
+      ],
+      "bytes": 1463,
+      "sha256": "0fade7c2895d5818878dd715d0b934d72839d0471c5bb0734743a593f195899c",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lumen-consumers",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "0fade7c2895d5818878dd715d0b934d72839d0471c5bb0734743a593f195899c"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/MegaLights/MegaLightsRayTracing.cpp",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 101092,
+      "sha256": "7f1cf8a4e48ec4a13b4ed301e2119e8ac46d35094fc73fb2b79485c027e869dd",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "7f1cf8a4e48ec4a13b4ed301e2119e8ac46d35094fc73fb2b79485c027e869dd"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/Nanite/NaniteShading.cpp",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 145509,
+      "sha256": "a2697c7a09a4c4df8e623110386592a2b3c01fe8c653f04c162576b6fde8ab36",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "a2697c7a09a4c4df8e623110386592a2b3c01fe8c653f04c162576b6fde8ab36"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/PrimitiveSceneInfo.cpp",
+      "evidence_sets": [
+        "npr-manifest.json",
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "59b9bb6dcf1e4465cc0ade2fb89a207646c8db2270f5c442aa9eaec23435091a"
+      ],
+      "bytes": 104332,
+      "sha256": "59b9bb6dcf1e4465cc0ade2fb89a207646c8db2270f5c442aa9eaec23435091a",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "59b9bb6dcf1e4465cc0ade2fb89a207646c8db2270f5c442aa9eaec23435091a"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/SceneOcclusion.cpp",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "64efa6550e50c251bc8fdda0173067d1f22b69b52c65b17e3bc4b54ace04f5e5"
+      ],
+      "bytes": 80257,
+      "sha256": "64efa6550e50c251bc8fdda0173067d1f22b69b52c65b17e3bc4b54ace04f5e5",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "64efa6550e50c251bc8fdda0173067d1f22b69b52c65b17e3bc4b54ace04f5e5"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ScenePrivate.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "062b74a9d22cb0da528ce55d751b196971f1163778349b8f81d1af808c889010"
+      ],
+      "bytes": 116168,
+      "sha256": "062b74a9d22cb0da528ce55d751b196971f1163778349b8f81d1af808c889010",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "062b74a9d22cb0da528ce55d751b196971f1163778349b8f81d1af808c889010"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/SceneRenderBuilder.cpp",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "8e5733eba794220758fa576a56267a93de755d030179e295027828861e3058ac"
+      ],
+      "bytes": 34916,
+      "sha256": "8e5733eba794220758fa576a56267a93de755d030179e295027828861e3058ac",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "8e5733eba794220758fa576a56267a93de755d030179e295027828861e3058ac"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/SceneRendering.cpp",
+      "evidence_sets": [
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "94fdebddf8e47d2f8239b3198e10cb6d85c97b60bcde5dae6c49780afdb940b7"
+      ],
+      "bytes": 294198,
+      "sha256": "94fdebddf8e47d2f8239b3198e10cb6d85c97b60bcde5dae6c49780afdb940b7",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "94fdebddf8e47d2f8239b3198e10cb6d85c97b60bcde5dae6c49780afdb940b7"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/SceneRendering.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json",
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "947b0a92fcbcefb692168d354264f3674be224f611049a175bd5c602cd4e362a"
+      ],
+      "bytes": 135839,
+      "sha256": "947b0a92fcbcefb692168d354264f3674be224f611049a175bd5c602cd4e362a",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "947b0a92fcbcefb692168d354264f3674be224f611049a175bd5c602cd4e362a"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ShadowDepthRendering.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "88e705f70d6c57997dade72dff9d897f54f77b5d88ebc9332dc7aeba4e92b466"
+      ],
+      "bytes": 109927,
+      "sha256": "88e705f70d6c57997dade72dff9d897f54f77b5d88ebc9332dc7aeba4e92b466",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "88e705f70d6c57997dade72dff9d897f54f77b5d88ebc9332dc7aeba4e92b466"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ShadowReceiverNormalBias.cpp",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 3962,
+      "sha256": "70b972c67a8f156e76438ad5aad8a7b57990fef0e568163a5d531a15b864ee4c",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "70b972c67a8f156e76438ad5aad8a7b57990fef0e568163a5d531a15b864ee4c"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ShadowReceiverNormalBias.h",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 1137,
+      "sha256": "a131ab8bb010f3c0fa53bac30c2dd7fdee60fabb02bf813c82858757892a67f3",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "a131ab8bb010f3c0fa53bac30c2dd7fdee60fabb02bf813c82858757892a67f3"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ShadowRendering.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "e0f6a7c6c6f7ed5bc73039358f483b895ac312dca53c6deb6c206957089c1472"
+      ],
+      "bytes": 132993,
+      "sha256": "e0f6a7c6c6f7ed5bc73039358f483b895ac312dca53c6deb6c206957089c1472",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "e0f6a7c6c6f7ed5bc73039358f483b895ac312dca53c6deb6c206957089c1472"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ShadowRendering.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "0e7284042e3c428bc4b4aa03b66b18afee32256aaa321d6eee64a7c76aa5cb70"
+      ],
+      "bytes": 75074,
+      "sha256": "0e7284042e3c428bc4b4aa03b66b18afee32256aaa321d6eee64a7c76aa5cb70",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "0e7284042e3c428bc4b4aa03b66b18afee32256aaa321d6eee64a7c76aa5cb70"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "3b73482c4f768b9a2dd9c61ce197d8d7b4c2dd0ff3ed7ccb8bb30d8954957449"
+      ],
+      "bytes": 335258,
+      "sha256": "3b73482c4f768b9a2dd9c61ce197d8d7b4c2dd0ff3ed7ccb8bb30d8954957449",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "3b73482c4f768b9a2dd9c61ce197d8d7b4c2dd0ff3ed7ccb8bb30d8954957449"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/Substrate/Substrate.cpp",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "76f88f8ad62e8679f4d9e8a1d8bd1cb23aea15ec59b86db903091f4fb51abd35"
+      ],
+      "bytes": 109466,
+      "sha256": "76f88f8ad62e8679f4d9e8a1d8bd1cb23aea15ec59b86db903091f4fb51abd35",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "76f88f8ad62e8679f4d9e8a1d8bd1cb23aea15ec59b86db903091f4fb51abd35"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/Substrate/Substrate.h",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "8839e72a406dd25159afa7015252466f978cd039bde2d00f4c6bde8353c56d8b"
+      ],
+      "bytes": 16065,
+      "sha256": "8839e72a406dd25159afa7015252466f978cd039bde2d00f4c6bde8353c56d8b",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "8839e72a406dd25159afa7015252466f978cd039bde2d00f4c6bde8353c56d8b"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/Substrate/SubstrateVisualize.cpp",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "042cfddf373a56cedaee1f7374912fa4404b08b88d5f39d7735a4890ba2bf10b"
+      ],
+      "bytes": 76221,
+      "sha256": "042cfddf373a56cedaee1f7374912fa4404b08b88d5f39d7735a4890ba2bf10b",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "042cfddf373a56cedaee1f7374912fa4404b08b88d5f39d7735a4890ba2bf10b"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/Tests/ToonCharacterLightingBalanceTests.cpp",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "84c23d1f5ab8a32544490558722ca251d648053e4e70429dd39c5a935840c077"
+      ],
+      "bytes": 36328,
+      "sha256": "84c23d1f5ab8a32544490558722ca251d648053e4e70429dd39c5a935840c077",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "84c23d1f5ab8a32544490558722ca251d648053e4e70429dd39c5a935840c077"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "c00b055d2d993c079074e0598a4906d8cd3f32857fa8dfc52cc1470ffbf2d9d9"
+      ],
+      "bytes": 7292,
+      "sha256": "c00b055d2d993c079074e0598a4906d8cd3f32857fa8dfc52cc1470ffbf2d9d9",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "c00b055d2d993c079074e0598a4906d8cd3f32857fa8dfc52cc1470ffbf2d9d9"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "07398f8465b0cd0c3784205e630251e7599dfb1ef1651e393f528c111cc26dcb"
+      ],
+      "bytes": 1430,
+      "sha256": "07398f8465b0cd0c3784205e630251e7599dfb1ef1651e393f528c111cc26dcb",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "camera-main-light",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "07398f8465b0cd0c3784205e630251e7599dfb1ef1651e393f528c111cc26dcb"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ToonCharacterLightingBalance.cpp",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "dd4e077adfcfa6709129c325f154ad1ab9b14b14d388990439d87bf074d6f327"
+      ],
+      "bytes": 41971,
+      "sha256": "dd4e077adfcfa6709129c325f154ad1ab9b14b14d388990439d87bf074d6f327",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "dd4e077adfcfa6709129c325f154ad1ab9b14b14d388990439d87bf074d6f327"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ToonCharacterLightingBalance.h",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "2abaa30c09e1e2d2951d030bf187302402dca433283c9c354ef62a7039e722c9"
+      ],
+      "bytes": 4202,
+      "sha256": "2abaa30c09e1e2d2951d030bf187302402dca433283c9c354ef62a7039e722c9",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "2abaa30c09e1e2d2951d030bf187302402dca433283c9c354ef62a7039e722c9"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "e815a30d8e520db94872e7e2d56662af1310bf57498b7b13aaf44252cd448edc"
+      ],
+      "bytes": 16773,
+      "sha256": "e815a30d8e520db94872e7e2d56662af1310bf57498b7b13aaf44252cd448edc",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "e815a30d8e520db94872e7e2d56662af1310bf57498b7b13aaf44252cd448edc"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "cd5cc27eb3ad9e129d12ed73c9bbd0432de934e33c25ee86a44bfec0f8cf1e71"
+      ],
+      "bytes": 561,
+      "sha256": "cd5cc27eb3ad9e129d12ed73c9bbd0432de934e33c25ee86a44bfec0f8cf1e71",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "cd5cc27eb3ad9e129d12ed73c9bbd0432de934e33c25ee86a44bfec0f8cf1e71"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ToonCharacterTranslucencyCoverageRendering.cpp",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "52c21e0f384f8f814bdf0355e89053978783bfc496d7f5163f9e6efb11cf89c8"
+      ],
+      "bytes": 14213,
+      "sha256": "52c21e0f384f8f814bdf0355e89053978783bfc496d7f5163f9e6efb11cf89c8",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "52c21e0f384f8f814bdf0355e89053978783bfc496d7f5163f9e6efb11cf89c8"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ToonCharacterTranslucencyCoverageRendering.h",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "800abfe0ef72a59452ef77c66b98691f7d8302e332668f0ab5796f3d54625ac1"
+      ],
+      "bytes": 912,
+      "sha256": "800abfe0ef72a59452ef77c66b98691f7d8302e332668f0ab5796f3d54625ac1",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "lighting-configuration",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "800abfe0ef72a59452ef77c66b98691f7d8302e332668f0ab5796f3d54625ac1"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ToonHairShadowRendering.cpp",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "06140274b53efc3fab9bd64732aaf054674292612096f012694c8fd20b1a2da5"
+      ],
+      "bytes": 17755,
+      "sha256": "06140274b53efc3fab9bd64732aaf054674292612096f012694c8fd20b1a2da5",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "06140274b53efc3fab9bd64732aaf054674292612096f012694c8fd20b1a2da5"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/ToonHairShadowRendering.h",
+      "evidence_sets": [
+        "character-122",
+        "npr-manifest.json"
+      ],
+      "roles": [
+        "dependency-context",
+        "engine-pipeline-and-context"
+      ],
+      "previous_snapshot_hashes": [
+        "ccb365b17dcf30fbbd298e9fd1efb55d7199143a1cb76319201fef5da58490eb"
+      ],
+      "bytes": 1602,
+      "sha256": "ccb365b17dcf30fbbd298e9fd1efb55d7199143a1cb76319201fef5da58490eb",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shadow-isolation-silhouette",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "ccb365b17dcf30fbbd298e9fd1efb55d7199143a1cb76319201fef5da58490eb"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/VirtualShadowMaps/VirtualShadowMapArray.cpp",
+      "evidence_sets": [
+        "VSM-global-bias-rule-dependency"
+      ],
+      "roles": [
+        "global-vsm-baseline-context"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 284465,
+      "sha256": "d0349b6b1632e8b3c482b8529712da201e6678b774b63bb8d3be8e97a68b25f9",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "d0349b6b1632e8b3c482b8529712da201e6678b774b63bb8d3be8e97a68b25f9"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Private/VirtualShadowMaps/VirtualShadowMapProjection.cpp",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 39970,
+      "sha256": "50adbc1bdd36f9dd9c49c17b8bb32c47e4318c1ef00742e90721cfe363a7b298",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "50adbc1bdd36f9dd9c49c17b8bb32c47e4318c1ef00742e90721cfe363a7b298"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Public/MeshPassProcessor.h",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 92040,
+      "sha256": "a0d88b04d64edd388012778f0f4397d59a2a13809fc4aafe3a7f43ba6e8859f5",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "a0d88b04d64edd388012778f0f4397d59a2a13809fc4aafe3a7f43ba6e8859f5"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Public/MeshPassProcessor.inl",
+      "evidence_sets": [
+        "VSM-component-bias-06afb38454d5"
+      ],
+      "roles": [
+        "additional-source-discovery"
+      ],
+      "previous_snapshot_hashes": [],
+      "bytes": 21386,
+      "sha256": "264e5615fcea1c978c6d264593cff7cf39444976335fbaeb18aa55bc3bacc30c",
+      "matches_at_least_one_prior_snapshot": null,
+      "topic": "vsm-component-bias",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "264e5615fcea1c978c6d264593cff7cf39444976335fbaeb18aa55bc3bacc30c"
+    },
+    {
+      "repository": "Engine",
+      "path": "Engine/Source/Runtime/Renderer/Public/SceneUniformBuffer.h",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "439166c92a20d7e93cb57509db55aa54591c9ed7939b0b7079b8fb21ee7234f3"
+      ],
+      "bytes": 1160,
+      "sha256": "439166c92a20d7e93cb57509db55aa54591c9ed7939b0b7079b8fb21ee7234f3",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "439166c92a20d7e93cb57509db55aa54591c9ed7939b0b7079b8fb21ee7234f3"
+    },
+    {
+      "repository": "Game",
+      "path": "Plugins/GameMaterials/GameMaterials.uplugin",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "d5dfafb07e2fe1e95499e696539079b664421e02781489e08cd5c0a82163a113"
+      ],
+      "bytes": 931,
+      "sha256": "d5dfafb07e2fe1e95499e696539079b664421e02781489e08cd5c0a82163a113",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "d5dfafb07e2fe1e95499e696539079b664421e02781489e08cd5c0a82163a113"
+    },
+    {
+      "repository": "Game",
+      "path": "Plugins/GameMaterials/Shaders/Materials/CustomCommonFunctions.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "c03e0368448d5e8d307401af1ef4274455e00119e662112c5815a6522a2c76b4"
+      ],
+      "bytes": 3997,
+      "sha256": "c03e0368448d5e8d307401af1ef4274455e00119e662112c5815a6522a2c76b4",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "c03e0368448d5e8d307401af1ef4274455e00119e662112c5815a6522a2c76b4"
+    },
+    {
+      "repository": "Game",
+      "path": "Plugins/GameMaterials/Shaders/Materials/EyeNPR.ush",
+      "evidence_sets": [
+        "character-122",
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "c74b10d2db80ec4d1875e31bfdb26bad6c9baef0886a4e930a719b08d8c883b3"
+      ],
+      "bytes": 16760,
+      "sha256": "c74b10d2db80ec4d1875e31bfdb26bad6c9baef0886a4e930a719b08d8c883b3",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "eye",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "c74b10d2db80ec4d1875e31bfdb26bad6c9baef0886a4e930a719b08d8c883b3"
+    },
+    {
+      "repository": "Game",
+      "path": "Plugins/GameMaterials/Shaders/Materials/EyePBR.ush",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "eeec6a9d0c2c638f74b0533b7d4b07740b5a08896073d271eb36ee508f79a5a5"
+      ],
+      "bytes": 8291,
+      "sha256": "eeec6a9d0c2c638f74b0533b7d4b07740b5a08896073d271eb36ee508f79a5a5",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "eye",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "eeec6a9d0c2c638f74b0533b7d4b07740b5a08896073d271eb36ee508f79a5a5"
+    },
+    {
+      "repository": "Game",
+      "path": "Plugins/GameMaterials/Shaders/Materials/HairPBR.ush",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "30cf36455cdbd4a18971f0755f86d09daa9fbd637a15e84b1ab91bc95498398a"
+      ],
+      "bytes": 5388,
+      "sha256": "30cf36455cdbd4a18971f0755f86d09daa9fbd637a15e84b1ab91bc95498398a",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "hair",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "30cf36455cdbd4a18971f0755f86d09daa9fbd637a15e84b1ab91bc95498398a"
+    },
+    {
+      "repository": "Game",
+      "path": "Plugins/GameMaterials/Shaders/Materials/SkinShader.ush",
+      "evidence_sets": [
+        "character-122"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "b63406f05d36d9ea6e03679fa0badfb0a1f3d2fdb3255f038a7bc1e1bfd5976f"
+      ],
+      "bytes": 1223,
+      "sha256": "b63406f05d36d9ea6e03679fa0badfb0a1f3d2fdb3255f038a7bc1e1bfd5976f",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "skin",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "b63406f05d36d9ea6e03679fa0badfb0a1f3d2fdb3255f038a7bc1e1bfd5976f"
+    },
+    {
+      "repository": "Game",
+      "path": "Plugins/GameMaterials/Shaders/ParallaxMapping/ParallaxMappingFormTexture.ush",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "a3bca281faf936d09faf5617d3898e92157b3a8ab8b0602379a9c3d151f159f1"
+      ],
+      "bytes": 5416,
+      "sha256": "a3bca281faf936d09faf5617d3898e92157b3a8ab8b0602379a9c3d151f159f1",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "a3bca281faf936d09faf5617d3898e92157b3a8ab8b0602379a9c3d151f159f1"
+    },
+    {
+      "repository": "Game",
+      "path": "Plugins/GameMaterials/Source/GameMaterials/Private/GameMaterials.cpp",
+      "evidence_sets": [
+        "eye-50"
+      ],
+      "roles": [
+        "dependency-context"
+      ],
+      "previous_snapshot_hashes": [
+        "4f7ef0cd6258a3c519fae5002cb814dca773d2f53e066f035c0be0318e6edef4"
+      ],
+      "bytes": 936,
+      "sha256": "4f7ef0cd6258a3c519fae5002cb814dca773d2f53e066f035c0be0318e6edef4",
+      "matches_at_least_one_prior_snapshot": true,
+      "topic": "shared-substrate-and-context",
+      "worktree_status": "current_matching",
+      "observed_at_utc": "2026-11-17T15:23:47.486915+00:00",
+      "current_sha256": "4f7ef0cd6258a3c519fae5002cb814dca773d2f53e066f035c0be0318e6edef4"
+    }
+  ],
+  "frozen_at_utc": "2026-11-17T15:23:47.486915+00:00",
+  "worktree_summary": {
+    "current_matching": 210,
+    "historical_deleted": 12
+  }
+}
+

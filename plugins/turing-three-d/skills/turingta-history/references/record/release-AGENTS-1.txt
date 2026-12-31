@@ -1,0 +1,12 @@
+
+===== AGENTS.md =====
+# TA-Rex public knowledge repository
+
+This repository contains publishable skills and technical experience, not Unreal Engine source or a dump of private conversations. Preserve the public/private distribution boundary described in README.md.
+
+Read skills/ta-rex/SKILL.md before knowledge maintenance. User corrections and current source evidence outrank historical summaries. Keep source review, compilation, runtime checks and user acceptance separate.
+
+Never synchronize a missing source directory by deleting skills or memories. Restore and compare first. Do not copy raw chat files, authentication stores, engine source snapshots, project assets or private evidence into this repository. The full recovery bundle stays local.
+
+Validate changes using scripts/release.py and tests. Published versions/tags/assets are immutable. Weekly maintenance is explicitly authorized by the owner, limited to reviewed knowledge changes; no meaningful change means no publication. Do not modify business source or Editor state as part of maintenance.
+

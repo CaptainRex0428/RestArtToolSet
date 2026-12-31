@@ -1,0 +1,63 @@
+# 双角色拍摄读回 · 头发
+
+2026-12-22 的对照基线。实例读回、参数试验和之后的源码为三组数据，目标工程优先读当前生效值。材质包含某个名称也不保证当前 Shader 消费它。下表保持原拼写。详细机位、灯与开关见 [studio.json](data/studio.json)。
+
+## MI_Role001_hair01
+
+| 类型 | 键名 | 拍摄值 |
+|---|---|---|
+| scalar | Scatter | 0.6 |
+| scalar | Specular | 1.0 |
+| scalar | Roughness | 0.181 |
+| scalar | PixelDepthOffset | 0.02 |
+| scalar | RootTipGradientPosition | 0.4 |
+| scalar | RootTipGradientWidth | 0.2 |
+| scalar | Variation | 0.0 |
+| scalar | VariationRandom | 0.05 |
+| scalar | Brightness | 1.0 |
+| scalar | AOIntensity(UV0) | 0.2 |
+| scalar | EdgeMaskDecrease | 0.5 |
+| scalar | ShadowIntensity | 0.0 |
+| scalar | Backlit | 0.3 |
+| scalar | AOIntensity(UV1) | 0.596 |
+| scalar | BacklitRoughness | 0.6104 |
+| scalar | HighlightShift | 0.0 |
+| scalar | HighlightStagger | 0.0 |
+| vector | TangentA | 0.2 · -2.11531 · -0.256 · 0.0 |
+| vector | TangentB | -1.18982 · -10.68005 · 0.53107 · 0.0 |
+| vector | Tangent | 0.0 · -1.0 · 0.0 · 0.0 |
+| vector | RootColor | 1.0 · 0.52604 · 0.59238 · 1.0 |
+| vector | TipColor | 1.0 · 0.52604 · 0.59238 · 1.0 |
+| texture | Feature | T_Role001_hair01_Ao |
+| texture | Attr | T_Role001_hair01_Attr |
+
+## MI_Role002_hair01
+
+| 类型 | 键名 | 拍摄值 |
+|---|---|---|
+| scalar | Scatter | 0.9 |
+| scalar | Specular | 0.6 |
+| scalar | Roughness | 0.2 |
+| scalar | PixelDepthOffset | 0.02 |
+| scalar | RootTipGradientPosition | 0.4 |
+| scalar | RootTipGradientWidth | 0.2 |
+| scalar | Variation | 0.0 |
+| scalar | VariationRandom | 0.05 |
+| scalar | Brightness | 1.0 |
+| scalar | AOIntensity(UV0) | 0.408 |
+| scalar | EdgeMaskDecrease | 0.5 |
+| scalar | ShadowIntensity | 0.7 |
+| scalar | Backlit | 1.0 |
+| scalar | AOIntensity(UV1) | 0.5888 |
+| scalar | BacklitRoughness | 0.5896 |
+| scalar | HighlightShift | 0.0 |
+| scalar | HighlightStagger | 0.0 |
+| vector | TangentA | 0.2 · -2.11531 · -0.256 · 0.0 |
+| vector | TangentB | -1.18982 · -10.68005 · 0.53107 · 0.0 |
+| vector | Tangent | 0.0 · -1.0 · 0.0 · 0.0 |
+| vector | RootColor | 0.55729 · 0.55729 · 0.55729 · 1.0 |
+| vector | TipColor | 0.55834 · 0.55834 · 0.55834 · 1.0 |
+| texture | Feature | T_Role002_hair01_Ao |
+| texture | Attr | T_Role002_hair01_Attr |
+
+灰棚记录中的 HighlightShift 与 HighlightStagger 都是 0，拍摄时四个头发 Shader 有修改。当前归档的母材质没有这两个控制，当前快照也不同于暂存时 base。旧手册示例 ShadowIntensity=0、Backlit=0.60 只作试调，Role002 此次拍摄读回是 0.70、1.00。暂存实验和正式资产切勿混装。

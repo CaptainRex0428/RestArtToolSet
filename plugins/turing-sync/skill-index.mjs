@@ -1,5 +1,5 @@
 import {serverIndex,toolMetadata} from './registry-metadata.mjs'
-import {agentRole} from './agent-projection.mjs'
+import {agentRole,parseAgentTemplate,templateId} from './agent-projection.mjs'
 import {checkedTerms} from './task-match.mjs'
 // Read-only package metadata. All relative links resolve inside one skill.
 // A document body requires an explicit solution ID inside a named, assigned pack.
@@ -48,17 +48,7 @@ function references(file,body){
   for(const m of doc.matchAll(/^\s*\[([^\]\n]+)\]:\s*(\S+)/gm))add(m[1],m[2])
   return refs
 }
-// Static data only. Recognize Distill's exact three-field serialization without a TOML interpreter.
-const templateId=v=>typeof v==='string'&&/^[a-z][a-z0-9-]{0,62}$/.test(v)&&!/^(?:con|prn|aux|nul|com\d|lpt\d)$/.test(v)
-export function agentTemplate(raw,name){
-  const parts=/^name = "([a-z0-9-]+)"\ndescription = (".*")\ndeveloper_instructions = '''\n([\s\S]+)\n'''\n$/.exec(raw)
-  requireIndex(templateId(name)&&parts&&parts[1]===name&&Buffer.byteLength(raw)<=32768)
-  const description=JSON.parse(parts[2]),body=parts[3]
-  requireIndex(typeof description==='string'&&JSON.stringify(description)===parts[2]&&description.trim()&&description.length<=300&&
-    !/[\x00-\x1f\x7f\u2028\u2029]/.test(description)&&body.trim()===body&&!body.includes("'''")&&!body.includes('"""')&&
-    !/(?:[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]|(?:https?|file|ssh|git):|!\[|\]\(|^## 证据\s*$)/im.test(description+'\n'+body))
-  return description
-}
+export const agentTemplate=(raw,name)=>parseAgentTemplate(raw,name,requireIndex)
 function indexTemplates(base,files){
   const refs=path.join(base,'references'),root=path.join(refs,'agent-templates')
   if(!fs.lstatSync(refs,{throwIfNoEntry:false}))return
@@ -180,7 +170,7 @@ export function findSkills(o){
   check((mode===undefined||solutions&&(!pluginId||featurePackages.includes(pluginId)))&&
     (solutionId===undefined||solutions&&pluginId&&typeof solutionId==='string'&&/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(solutionId)&&
        o.terms===undefined&&o.limit===undefined),'INVALID_INPUT')
-  check(Object.keys(o).every(k=>['root','projectId','pluginId','query','terms','limit','mode','solutionId','resource'].includes(k))&&
+  check(Object.keys(o).every(k=>['root','projectId','pluginId','query','terms','limit','mode','solutionId','resource','archive','reference'].includes(k))&&
     typeof projectId==='string'&&typeof query==='string'&&query.trim()&&query.length<=160&&
     Number.isSafeInteger(limit)&&limit>=1&&limit<=12&&(!Object.hasOwn(o,'pluginId')||packageIds.includes(pluginId)),'INVALID_INPUT')
   const root=canonical(o.root)
@@ -189,6 +179,13 @@ export function findSkills(o){
   const state=readRegistry()
   const project=state.projects.find(p=>p.projectId===projectId)
   const queries=o.terms?checkedTerms(o.terms):[query]
+  const ref=o.reference
+  if(o.archive!==undefined||ref!==undefined){
+    check(o.archive===true&&pluginId==='turing-three-d'&&!o.terms&&!mode&&project.grants.includes('packs'),'INVALID_INPUT')
+    if(ref!==undefined)check(ref&&typeof ref==='object'&&Object.keys(ref).every(k=>['skillId','path','version','sha256','offset'].includes(k))&&
+      id(ref.skillId)&&typeof ref.path==='string'&&typeof ref.version==='string'&&typeof ref.sha256==='string'&&
+      Number.isSafeInteger(ref.offset??0)&&(ref.offset??0)>=0,'INVALID_INPUT')
+  }
   if(solutions)check(project.grants.includes('packs'),'GRANT_REQUIRED')
   const results=[]
   for(const row of inventory().rows){
@@ -205,6 +202,34 @@ export function findSkills(o){
     }
     const index=checkedIndex(path.dirname(row.file))
     requireIndex(index.pluginId===row.id&&index.version===row.version)
+    if(o.archive){
+      const phrase=query.trim().normalize('NFKC').toLowerCase()
+      for(const skill of index.skills){
+        const {skillId,fingerprint}=skill
+        if(!names.includes(skillId)||!['turingta-engine','turingta-author','turingta-history'].includes(skillId)||
+           ref&&(ref.version!==row.version||ref.skillId!==skillId))continue
+        const prefix='skills/'+skillId+'/'
+        for(const file of skill.files){
+          if(!file.path.startsWith('references/record/')||!file.path.endsWith('.txt'))continue
+          const key=prefix+file.path
+          if(ref&&(ref.path!==key||ref.sha256!==file.sha256))continue
+          const raw=read(path.join(path.dirname(row.file),'skills',skillId),file.path)
+          requireIndex(hash(raw)===file.sha256)
+          const pos=raw.normalize('NFKC').toLowerCase().indexOf(phrase)
+          if(pos===-1&&!file.path.toLowerCase().includes(phrase))continue
+          const hit={pluginId,version:row.version,skillId,entry:prefix+skill.entry,path:key,label:file.path,
+            fingerprint,sha256:file.sha256,bytes:file.bytes,score:pos<0?1:2}
+          if(ref){
+            const chars=Array.from(raw),offset=ref.offset??0
+            check(offset<chars.length,'INVALID_INPUT')
+            const end=Math.min(chars.length,offset+12288)
+            hit.page={offset,text:chars.slice(offset,end).join(''),next:end<chars.length?end:null}
+          }
+          results.push(hit)
+        }
+      }
+      continue
+    }
     const matched=new Map()
     for(const term of queries)for(const hit of matchRefs(index,term,skill=>base||names.includes(skill))){
       const prior=matched.get(hit.path)
@@ -214,6 +239,7 @@ export function findSkills(o){
     results.push(...matched.values())
   }
   check(projectScope(root,projectId,'sync',undefined,'skill_find').epoch===auth.epoch&&readRegistry().revision===state.revision,'STALE_AUTHORIZATION')
+  if(ref)check(results.length===1,'STALE_REFERENCE')
   results.sort((a,b)=>b.score-a.score||(solutions?a.pluginId.localeCompare(b.pluginId)||a.solutionId.localeCompare(b.solutionId):a.path.localeCompare(b.path)))
   return {projectId,partial:results.length>limit,items:results.slice(0,limit)}
 }

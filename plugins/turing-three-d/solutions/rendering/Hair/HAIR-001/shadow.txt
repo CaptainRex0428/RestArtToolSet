@@ -1,0 +1,42 @@
+# 阴影隔离｜从相对身份到逐灯、逐 Section 投射
+
+**SDC-SHADOW**　适用于头发压脸、脸上两道暗边、自阴影开关看不出差异、太阳转动时阴影外泛。判定身份、判定投射资格、选择接收方式是三件不同的事。
+
+![阴影数据流](shadow.svg)
+
+## 先选目标
+
+角色 A 与角色 B 可以复用同一个材质和骨架。对于 A 的某个接收像素，A 的排除源和 B 的投射源必须能区分；换 B 做接收方，关系反过来。固定写在共享材质里的 0/1 标签不能同时表达两种关系。早期 d50ead5f2e6d 提供动态自阴影隔离。后续 736571764874、9e4aa874418e、8314ad48d8c7 分别把筛选细化到 Section、扩展接收方式、处理逐灯权重及重复阴影。移植时从当前分组和 Section 数据出发。
+
+|要保留的效果|先检查|预期|
+|---|---|---|
+|同一发片不自投，但刘海仍投到脸上|发片和脸是不同 Section，刘海 Cast Shadows 与 Cast Toon Shadows，脸 Receive Shadows 与 Toon Preferred，按需要 Exclude Self|发投脸保留，同源自投排除，发影不应再叠一份几何影|
+|独立角色仍互投|两个不同 Owner 根，检查是否被 Light Attachments As Group 合并|不同组保留普通几何投影，同名材质不会把另一人认成自己|
+|帽子压住发丝|先查帽子所在衣服 Section 的普通投影，保留头发本身的 Caster|若关闭一整槽同时影响衣料，不能把测试开关保存为资产修复|
+|只看几何路径|Receive Shadows 开，Geometry Only，固定灯和角色|区分真实投影与 Toon 屏幕轮廓。仅关投射不能排除别处接收|
+|身体不受手绘脸影污染|先确认 IsFace 区域，再查 Section 的接收资格|SDF 着色边界与真实投影分别存在，不能按暗边条数判断|
+
+## 逐层排查
+
+1. Scene Actor 上检查 Toon Character、Cast Shadow、Role Source 和实际网格。LOD0 与降级 LOD 都核对 Section→材质槽映射。导入后同名槽也可能出现多次；不能把 Section 下标视作永久标识。asset 角色 None 并不直接说明接收方式。
+2. 从网格编辑器到 SceneProxy 和 MeshBatch，核对每个 Section 的 CastShadow、ReceiveShadows、ReceiveToonShadows、SelfShadowSourceSection。与灯的通道、半径和视图支持条件一起记录。投射方需动态投影，非仅投自身；当前轮廓分组还筛掉 Nanite、未入主通道或深度通道的 Primitive。
+3. ShadowSetup 优先按 SelfShadowOwnerId 找 Owner 根，回退至有效的 LightingAttachmentRoot 或自身。Toon 再归并启用灯光分组的挂接根。独立 Actor 不是无条件同组，也不是无条件异组。只有真实成对的 caster 和 receiver 才使用替换。角色标志是入口条件，不能代替 Owner。
+4. 逐灯核对过滤几何影和屏幕投影。方向光可复用 Dynamic Inset 公共深度分区，点光、聚光需要有效配对。`r.Toon.Shadow.RectLightSkinReplacement` 默认为 1。0 保留原生几何影，1 复用带 Exclude Self 的合格 ToonSkin Section，2 才允许其它合格接收 Section 使用剩余预算。不能把该例外推广到所有材质。
+5. 轮廓偏移先按当前光的屏幕方向、Section 参数、OffsetScale、每厘米像素量算向量，再按最小 / 最大像素夹长度。比较接收平面深度与投射深度，关注近远距离、法线斜率、相机俯仰和裁切边。接收平面修正与源过滤发生在合成之前。最终可见度为 1−saturate(Strength)×Coverage×SkinLightWeight。不要在材质上再次相乘。
+6. 看现有图和预算，再考虑增图。`r.Shadow.SectionFiltered.MaxTexels` 当前默认每动态灯 2,097,152 texel，0 表示不限制，非固定地图尺寸。示例 4 B/texel 的独占深度约 8 MiB，仅为算例，不能当成真实分配。核对每灯候选数、分区、复用、清理和降级。缩放对象、移动相机、绕太阳拍 360°，比较同一世界位置的投影和显示宽度。
+
+## 双角色验收
+
+先固定视角和曝光，拍 A（强度 0）、B（强度 1）、A′（恢复 0）。分别只开太阳、只开补光和双灯。记录脸颊、帽檐、后脑、地面四个区域，分别验证同 Section、同组不同 Section、独立 Actor、外部遮挡物。A 与 A′ 的差当成噪声。指标优先按相同有效像素计算，跨 LOD 必须另分组。
+
+历史实拍版本 70ea36cc5c82，偏航 −48°，输入 1800×1350，局部范围 x=[620,910)、y=[595,755)。8 位 Rec.709 亮度中 B 比 min(A,A′) 暗超过 4 码的像素计数，OffsetScale 从 0.05 到 0.10 时，全灯从 10301 变到 18510。单主光 22696、单补光 0。这里只能证明该取景下的投影变化。不能当成当前版本所有矩形灯都不投射。参见 [局部记录](data/localized.json) 和 [三次实拍配置](data/measurements.json)。
+
+![同机位偏移](evidence/shadows/offset/compare.png)
+
+![单主灯](evidence/shadows/sun/compare.png)
+
+![单补光](evidence/shadows/fill/compare.png)
+
+![SDF 与投射](evidence/shadows/sdf/compare.png)
+
+回退时先恢复本灯参数，再恢复临时 Section、灯通道、组关系与曝光。原棚中 body03 关闭普通投影只用于定位。双角色 12 月 22 日基线的 body03 普通投影均开启。

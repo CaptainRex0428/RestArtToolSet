@@ -11,8 +11,32 @@ const validPath=file=>file.split('/').every(part=>/^[\p{L}\p{N}_][\p{L}\p{N}._-]
   !/^(?:con|prn|nul|aux|lpt\d|com\d)(?:\.|$)/i.test(part)&&!part.endsWith('.'))
 const localRule='先核对当前任务的授权、项目边界和宿主权限。授权不明或受限时停止。仅使用本次获准的资料与工具，遵守项目规则，成果默认留在本项目。'
 
-// Match the two published boilerplates literally, including the owner and
-// skill. Never strip a paragraph containing a custom access condition.
+// These skills depend on the registered project, its source archive or its runtime.
+const projectBoundTA=new Set(['turingta-author','turingta-engine','turingta-history','turingta-recovery','turingta-material'])
+export function needsProject(pluginId,skillId){
+  return pluginId==='turing-three-d'&&projectBoundTA.has(skillId)
+}
+const taIntro="先用 `turing_pack_resolve` 核对当前 projectId、root 和 `pluginId=turing-three-d`。仅在 status 为 ready 且 items 中包含本技能时继续。遵守当前项目权限，只读取本任务所需资料。涉及其他技能时单独核对授权。"
+const taLookup="用 turing_search 在已授权项目传 sources=[\"solutions\"]、pluginId=turing-three-d、solutionId=EYE-003 和 query=EYE-003。先阅读正文与资源清单。按需单独传 resource 读取原件，核对返回摘要和文件长度。"
+const taIndex="角色渲染方案由 turingta-payload 单独授权。按需用 turing_search 查 EYE-003 蒙皮眼球折射、HAIR-001 发片反射透射、SKIN-001 NPR SDF 脸部阴影。使用 sources=[\"solutions\"]、pluginId=turing-three-d 和单个 solutionId 读正文，resource 指定清单内的附件。"
+function standaloneTA(path,body,changes){
+  if(!/^skills\/(?:turingta-[a-z]+|toon-sdf-normal-baker)\//.test(path))return body
+  let out=body
+  if(path.endsWith('/SKILL.md')){
+    out=body.split('\n').map(line=>line===taIndex?
+      '附加的 EYE-003、HAIR-001 和 SKIN-001 方案与附件不随本包分享。需要原件时单独核对版本和使用授权。':line).join('\n')
+  }
+  const match=path.match(/^skills\/turingta-payload\/references\/(eye-003|hair-001|skin-001)\.md$/)
+  if(match){
+    const id=match[1].toUpperCase(),step=taLookup.replaceAll('EYE-003',id)
+    out=body.split('\n').map(line=>line===step?
+      '取得另行授权的 '+id+' 配套资料后，先核对正文与资源清单，按需核验文件长度和内容摘要。缺少原件时仅列出待验项。':line).join('\n')
+  }
+  if(body!==out)changes.add('角色方案和源码附件需另行取得，保留资料编号与核验步骤。')
+  return out
+}
+
+// Only replace known permission templates. Retain custom conditions.
 function localEntry({pluginId,skillId},body){
   const header=body.match(/^---\n([\s\S]*?)\n---\n+/)
   check(header&&header[1].split('\n').includes('name: '+skillId),'EXPORT_SKILL_INVALID')
@@ -21,9 +45,12 @@ function localEntry({pluginId,skillId},body){
     '`。仅在 `status=ready` 且 `items` 含 `'+skillId+'` 时继续，遵守生效的项目规则。不可核验时停下，告知用户到 Manager 检查分配和授权。只读取当前任务所需资料，成果默认留在本项目。'
   const published='先用 turing_pack_resolve 或 sync_pack_resolve 核对 projectId、root 和 pluginId='+pluginId+
     '。仅当 status=ready 且 items 包含 '+skillId+' 时，按项目规则阅读[方法与步骤](references/method.md)。'
-  const replace=[pilot,published].find(s=>text===s||text.startsWith(s+'\n'))
+  check(!needsProject(pluginId,skillId))
+  const ta=pluginId==='turing-three-d'&&(skillId.startsWith('turingta-')||skillId==='toon-sdf-normal-baker')
+  const replace=[pilot,published,...(ta?[taIntro]:[])].find(s=>text===s||text.startsWith(s+'\n'))
   const method=replace===published?'请阅读[方法与步骤](references/method.md)。':''
-  return header[0]+localRule+method+(replace?text.slice(replace.length):'\n\n'+text)
+  const scope=replace===taIntro?'只读获准资料，涉及其他技能时单独核对授权。':''
+  return header[0]+localRule+scope+method+(replace?text.slice(replace.length):'\n\n'+text)
 }
 
 // Explicit skill markers are portable across packages. Ordinary words (e.g.
@@ -121,7 +148,7 @@ export function portable({skills,agents=[],name}){
     changes.add(skillId+' 使用接收方的本地授权与项目边界。')
   }
   for(const [path,original] of files){
-    let body=original
+    let body=sources.get(path.split('/')[1])==='turing-three-d'?standaloneTA(path,original,changes):original
     if(/\.md$/i.test(path)){
       if(path==='skills/three-d-blender-bridge/references/connect.md')
         body=body.replace('在 Manager 的工具检查中核对版本和位置，按需提示安装。','先核对本机版本和位置，按需提示安装。')

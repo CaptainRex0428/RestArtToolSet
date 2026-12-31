@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "EYE-003",
+  "version": 1,
+  "domain": "rendering",
+  "object": "Eye",
+  "skillId": "turingta-payload",
+  "title": "蒙皮参考帧眼球折射",
+  "goal": "转头时让虹膜稳定地留在眼球内，保留深度感和可控的手绘亮点。表面直接高光跟随真实光源与遮挡。",
+  "features": [
+    "蒙皮前与世界空间双参考帧",
+    "有界折射与掠射角回退",
+    "手绘层与逐灯镜面双输出"
+  ],
+  "requirements": [
+    "眼球几何与 UV0",
+    "蒙皮前位置插值",
+    "像素导数与 ToonEye"
+  ],
+  "tradeoffs": [
+    "图集内部边界和非均匀蒙皮需要另验。最终保存版未重新拍摄。",
+    "依赖对应的 UE 材质图、资产和编译路径，单个着色器片段不能独立编译。"
+  ],
+  "origin": "SeaSun-SDC-Game · 定制 UE 5.8.4 · 44b3202566ef · TuringTA 0.9.0 · rendering.eye.pre-skin-refraction",
+  "license": "项目原始实现与自有扩展，适用于有对应引擎与资产使用权限的工程。保留文件内的授权说明。",
+  "verification": "原包校验及 reference.py 合成测试。历史 Role001 同相对视角眼区平均绝对误差 41.4512 → 0.0230。沿用历史遮罩统计，动作图逐张核对摘要。自然转头画面不要求逐帧相同。",
+  "resources": [
+    "reference.py",
+    "technical.txt",
+    "parameters.txt",
+    "assets.txt",
+    "source.txt",
+    "replay.txt",
+    "node-01.hlsl",
+    "node-02.hlsl",
+    "EyeNPR.ush",
+    "SubstrateToonEyeBSDF.ush",
+    "ParallaxMappingFormTexture.ush",
+    "PathTracingSubstrateToonEye.ush",
+    "profile.txt",
+    "roles.txt",
+    "versions.txt"
+  ]
+}

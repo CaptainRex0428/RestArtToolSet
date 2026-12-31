@@ -4,6 +4,8 @@ import path from 'node:path'
 import os from 'node:os'
 import {createHash} from 'node:crypto'
 import {reader} from './resources.mjs'
+import {parseAgentTemplate} from './agent-projection.mjs'
+import {solutionIndex} from './solutions-index.mjs'
 import {bundleDirections,directionSkill,projectScope,projectEnabled,assigned,skillIds} from './project-policy.mjs'
 import {fold,pluginId,versionOk} from './installed.mjs'
 import {catalogData,catalogFile,digest} from './tool-store.mjs'
@@ -27,7 +29,7 @@ const slotNames={
  operations:'机构运营',project:'项目管理',governance:'治理',sales:'销售',career:'简历与求职'
 }
 
-// Accept only indexed files reachable from SKILL.md. Normalize CRLF exactly
+// Agent templates are separate index roots. Normalize CRLF exactly
 // like build-skill-index. Do not follow symlinks, accept absolute paths,
 // enumerate neighbouring files, run scripts, or return document bodies.
 function readSkill(io,dir,skill){
@@ -35,7 +37,7 @@ function readSkill(io,dir,skill){
  check(slug(skillId)&&entry==='SKILL.md'&&Array.isArray(files)&&files.length&&files.length<=128&&hash(JSON.stringify(files))===fingerprint)
  const byPath=new Map(files.map(f=>[f.path,f]))
  check(byPath.size===files.length)
- const refs=[],seen=new Set(),mentions=new Set()
+ const refs=[],seen=new Set(),mentions=new Set(),templates=new Map()
  function visit(key,depth){
   if(seen.has(key))return
   const f=byPath.get(key)
@@ -44,6 +46,15 @@ function readSkill(io,dir,skill){
   seen.add(key)
   const raw=io.read(join(dir,'skills',skillId,key),1048576).replace(/\r\n/g,'\n')
   check(raw&&!/[\x00\ufffd]/.test(raw)&&Buffer.byteLength(raw)===f.bytes&&hash(raw)===f.sha256&&Array.isArray(f.links)&&f.links.length<=96)
+  if(f.template){
+   const {name,version,description,current}=f.template
+   check(depth===0&&Number.isInteger(version)&&version>0&&version<=999&&typeof current==='boolean'&&
+    key==='references/agent-templates/'+name+'/v'+version+'.toml.txt'&&!f.links.length&&
+    parseAgentTemplate(raw,name)===description)
+   if(!templates.has(name))templates.set(name,[])
+   templates.get(name).push({name,version,current})
+   return
+  }
   if(!/\.md$/i.test(key)){check(!f.links.length);return}
   const doc=raw.replace(/^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm,'')
   for(const m of doc.matchAll(/`(?:\$)?([a-z][a-z0-9_-]{0,79}(?::[a-z][a-z0-9_-]{0,79})?)`/g)){
@@ -66,8 +77,15 @@ function readSkill(io,dir,skill){
   }
  }
  visit(entry,0)
+ for(const file of files)if(file.template)visit(file.path,0)
  check(seen.size===files.length)
- return {refs,mentions}
+ const agents=[]
+ for(const revisions of templates.values()){
+  revisions.sort((a,b)=>a.version-b.version)
+  check(revisions.filter(r=>r.current).length===1&&revisions.at(-1).current)
+  agents.push(revisions.at(-1))
+ }
+ return {refs,mentions,agents}
 }
 
 function installation(io,limit){
@@ -125,7 +143,7 @@ export async function capabilityView({view,marketOnly,mirror,verified,projects,r
     slots.set(skill,slot)
     edge(parent,slot,'包含方向','pack.json')
    }
-   if(id==='turing-three-d')for(const helper of skillIds(id).slice(bundleDirections[id].length))slots.set(helper,slots.get('turing-three-d'))
+   if(id==='turing-three-d')for(const helper of skillIds(id).slice(bundleDirections[id].length))slots.set(helper,slots.get(helper.startsWith('turingta-')?'turing-unreal':'turing-three-d'))
    if(features.active.length&&Array.isArray(pack.tools)&&pack.tools.length<=64)for(const key of pack.tools){
     const record=builtins.get(key)
     if(record)tool(parent,record)
@@ -142,12 +160,17 @@ export async function capabilityView({view,marketOnly,mirror,verified,projects,r
     const key=idFor('file:'+source+':skill:'+name)
     if(!nodes.has(key))continue
     try{
-     const {refs,mentions:links}=readSkill(io,dir,skill)
+     const {refs,mentions:links,agents}=readSkill(io,dir,skill)
      Object.assign(nodes.get(key),{identifier:name,state})
      retain(key)
      skills.set(id+':'+name,key)
      edge(slots.get(name),key,'方向技能','pack.json · '+version)
      mentions.push({key,id,links})
+     for(const agent of agents){
+      const target=add('template:'+key+':'+agent.name,'agent',agent.name,source,
+       name+' · v'+agent.version+' · 已核对模板摘要，调用时核权',{identifier:agent.name,state})
+      edge(key,target,'技能参考','skill-index.json · 角色模板')
+     }
      const files=new Map([['SKILL.md',key]])
      for(const {from,to,label} of refs){
       if(!files.has(to)){
@@ -161,6 +184,19 @@ export async function capabilityView({view,marketOnly,mirror,verified,projects,r
       if(files.get(from)!==files.get(to))edge(files.get(from),files.get(to),'技能参考','skill-index.json · 已核对摘要')
      }
     }catch{limit()}
+   }
+   if(features?.active.length){
+    const index=solutionIndex(dir)
+    if(index)check(index.pluginId===id&&index.version===version)
+    for(const solution of index?.solutions??[]){
+     const skill=skills.get(id+':'+solution.skillId)
+     if(!skill)continue
+     const title=safe(solution.title)?solution.id+' · '+solution.title:solution.id
+     const info=solution.skillId+' · v'+solution.version+' · '+solution.resources.length+' 个附件 · 已核对摘要'
+     const target=add('solution:'+id+':'+solution.id,'solution',title,source,info,{identifier:solution.id,state})
+     docs.add(target)
+     edge(skill,target,'技能参考','solutions-index.json · 已核对摘要')
+    }
    }
   }catch{limit()}
  }

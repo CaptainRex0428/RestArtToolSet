@@ -1,0 +1,54 @@
+{
+  "name": "ta-rex",
+  "version": "1.6.13",
+  "core_skills": [
+    "ta-rex",
+    "ue-substrate",
+    "toon-development"
+  ],
+  "user_skills": [
+    "ue-material-agent"
+  ],
+  "personal_skills": [
+    "token-hub-media",
+    "grill-me"
+  ],
+  "ui_skills": [
+    "analyze-nextgame-ui-requirements",
+    "receive-nextgame-design",
+    "build-nextgame-umg",
+    "refine-nextgame-ui-art",
+    "maintain-nextgame-ui-spec",
+    "document-nextgame-umg",
+    "artifact-template-nextgame-umg"
+  ],
+  "project_tools": [
+    "NextGameUIArt",
+    "NextGameUIDesign",
+    "UIResourceImport",
+    "nxue"
+  ],
+  "project_tool_documents": [
+    "TOOL-FRAMEWORK.md",
+    "PUBLICATION-AUDIT.md",
+    "README.md",
+    "SOURCE-PUBLICATION.json"
+  ],
+  "project_plugins": [
+    "NxUEAgent"
+  ],
+  "engine_documents": [
+    "Docs/Rendering/ExcludeSelfDynamicShadow",
+    "Docs/Rendering/ToonEye",
+    "Docs/Rendering/ToonNPRShadow",
+    "Docs/Rendering/ToonHair"
+  ],
+  "external_dependencies": [
+    "目标项目匹配的 Unreal Editor、PythonScriptPlugin / 官方 Unreal MCP 或 NxUEAgent bridge",
+    "NextGame UI 使用的项目 Widget/Material/数据表与资源映射，需目标项目适配",
+    "UIResourceImport 使用的 TexturePacker、Python requirements 和实际 PNG 资源",
+    "token-hub-media 的网络访问、私有配置、服务凭据与用户选定模型",
+    "宿主的 skill-creator、openai-docs、imagegen、documents、pdf、presentations、spreadsheets 等技能及运行时",
+    "涉及引擎核心的 Toon/Substrate/GT7/3D UI/平台I/O补丁与目标平台验证，不由知识包自动移植"
+  ]
+}

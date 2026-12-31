@@ -1,0 +1,68 @@
+[
+  {
+    "sources": [
+      [
+        "release",
+        "cabf1a26f479b4df200b4cb808b5908d50e0c160d0f58cba7e3f7edcb1bd9c55"
+      ],
+      [
+        "workspace",
+        "837a246c814e2f4141df7a48f278105beb78e0ae7108464622a2d84a4a04c541"
+      ],
+      [
+        "project",
+        "cabf1a26f479b4df200b4cb808b5908d50e0c160d0f58cba7e3f7edcb1bd9c55"
+      ]
+    ],
+    "path": "references/record/release-ue-material-agent-1.txt",
+    "original": "skills/ue-material-agent/SKILL.md",
+    "title": "UE Material Agent",
+    "sha256": "cabf1a26f479b4df200b4cb808b5908d50e0c160d0f58cba7e3f7edcb1bd9c55",
+    "offset": 47,
+    "length": 8991
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "6c5bc8410ea1cfb935a41a137c0beec8902cd20c207a5dcdb6e5eda669646a1c"
+      ],
+      [
+        "workspace",
+        "30be2a296f145b51ff308b195d9f985de6536c165dcc8840ffde513887e85cf1"
+      ],
+      [
+        "project",
+        "6c5bc8410ea1cfb935a41a137c0beec8902cd20c207a5dcdb6e5eda669646a1c"
+      ]
+    ],
+    "path": "references/record/release-ue-material-agent-1.txt",
+    "original": "skills/ue-material-agent/references/project-profile-template.md",
+    "title": "Project Material Profile Template",
+    "sha256": "6c5bc8410ea1cfb935a41a137c0beec8902cd20c207a5dcdb6e5eda669646a1c",
+    "offset": 9116,
+    "length": 1230
+  },
+  {
+    "sources": [
+      [
+        "release",
+        "0939fa85b20a14f0d24f58602d412e934739d51c4fee1ed31083d57d2f835bce"
+      ],
+      [
+        "workspace",
+        "bf9b235cbed47e8fc0dc35135e9c5d9d8464087047fdedf8b331ea2d15782bae"
+      ],
+      [
+        "project",
+        "0939fa85b20a14f0d24f58602d412e934739d51c4fee1ed31083d57d2f835bce"
+      ]
+    ],
+    "path": "references/record/release-ue-material-agent-1.txt",
+    "original": "skills/ue-material-agent/references/ue-5.8-material-python.md",
+    "title": "UE 5.8 Material Python Notes",
+    "sha256": "0939fa85b20a14f0d24f58602d412e934739d51c4fee1ed31083d57d2f835bce",
+    "offset": 10422,
+    "length": 2295
+  }
+]

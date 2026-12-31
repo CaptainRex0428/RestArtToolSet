@@ -1,0 +1,108 @@
+
+===== docs/private-evidence-boundary.md =====
+# 私有源码证据与公开知识的边界
+
+公开仓库维护算法、接口、源码路径/符号、演进和迁移验收；不附UE原文件、patch、生产资产、聊天原文或认证信息。
+
+Eye专题的50文件、7份历史patch与4份工作树diff，以及角色/NPR专题的完整源码档案，保留在维护源的私有Docs/Rendering或TA-Rex/source-archives中。它们是有限范围参考，不是完整fork或通用可一键应用的补丁序列。移植者需在自身可访问的目标源码中按符号和接口核对。
+
+“源码确认”“历史编译”“历史画面”“当前资产读回”是不同证据。公开文档中的私有档案定位和SHA只用于追溯，不表示这些原文随公开ZIP安装，也不表示本轮已重跑UE。
+
+
+===== docs/release-workflow.md =====
+# Public distribution and releases
+
+The public plugin and the complete local recovery backup have different contents. Public releases contain four knowledge skills (`ta-rex`, `ue-substrate`, `toon-development`, `ue-material-agent`), the TA-Rex agent, reviewed documentation, plugin metadata and installation helpers. The public builder never copies the complete historical export.
+
+The allowlist rejects engine source files, patches, archives, raw conversation JSONL, asset directories, symlinks and recognizable credential patterns. It is a deterministic packaging boundary, not a replacement for reviewing the meaning of newly written documentation. Repository publication must also review files outside the release allowlist.
+
+## Local checks
+
+Use Python 3.11 or newer, with no third-party dependencies:
+
+```powershell
+python scripts/release.py check --root . --tag v1.2.0
+python -m unittest discover -s tests -p 'test_*.py' -v
+python scripts/release.py build --root . --output dist --tag v1.2.0
+python scripts/release.py verify dist/ta-rex-1.2.0.zip --tag v1.2.0
+```
+
+Both plugin manifests must declare the same version. The builder writes `ta-rex-<version>.zip` and its `.zip.sha256` sidecar. The ZIP has one `ta-rex/` root and a `ta-rex-public/1` manifest containing every payload file's size and SHA-256. Text is normalized to UTF-8 without BOM and LF line endings. Member ordering, timestamps and permissions are fixed, and stored entries avoid compression-library differences across machines. Rebuilding unchanged text produces identical archive bytes. A different artifact at an existing output path is a conflict, not silently overwritten.
+
+## Install without overwriting work
+
+After downloading and independently checking the release checksum, extract the archive to a temporary directory and run:
+
+```powershell
+python ta-rex/scripts/install.py --archive ta-rex-1.2.0.zip --target-root {WORKSPACE}/Project/MyProject
+```
+
+The installer verifies archive members and hashes before any write. It maps `skills/` to `.agents/skills/`, `docs/` to `.agents/docs/`, and `agents/ta-rex.toml` to `.codex/agents/ta-rex.toml`. It does not edit an existing `AGENTS.md`, register global configuration, launch an editor, apply engine patches, or install project assets. Activate the TA-Rex skill explicitly or add a project routing instruction yourself after reviewing your project's existing rules.
+
+All destination conflicts are checked before the first write. Missing files are created; identical files are skipped. A different existing file stops installation without changing any destination file. Symlink and junction destinations are rejected. Installation does not delete files. Disk failure or concurrent external modification during the write phase can still leave a partial installation; preserve the error and rerun only after resolving the cause. Upgrades with local differences require a reviewed merge rather than forced overwrites.
+
+## GitHub publication
+
+The release workflow runs on a `v*` tag push or a manual dispatch naming an existing tag. It checks the tag against both manifests, runs distribution tests, builds the archive and checksum, and creates the GitHub Release using the workflow's scoped `contents: write` token. Existing assets are downloaded and compared; identical assets are retained and different assets fail the job. No force-push or asset clobber is used.
+
+Before tagging, update both manifests and `CHANGELOG.md`, review the public diff and pass the checks above. A failed publication does not justify reusing a released version with different content. Weekly local synchronization is described separately; GitHub-hosted runners cannot read local chats or project memory automatically.
+
+
+===== docs/weekly-maintenance.md =====
+# 每周经验维护与发布
+
+本流程需要克隆完整 Git 仓库。Release ZIP 用于技能与 agent 安装，不包含本机计划任务脚本或 GitHub workflow；从仓库的 scripts 目录执行下列维护命令。
+
+这套维护使用本机 Windows Task Scheduler 调用 Codex CLI，不是 Codex 桌面内的 Automation。默认 **每周一 09:00，Asia/Shanghai**。注册脚本要求本机时区为 `China Standard Time` / `Asia/Shanghai`，不会替用户更改系统时区。
+
+任务以当前用户、普通权限、已登录的交互会话运行，隐藏 PowerShell 窗口。它需要机器开机、该用户登录、网络可用、既有 Codex 与 GitHub 登录仍有效；不保存密码，不在用户退出登录后保证运行。错过触发时间时，Task Scheduler 的 StartWhenAvailable 会在条件满足后补运行。每次最多 60 分钟，文件锁和 IgnoreNew 设置阻止重入。
+
+## 安装前检查
+
+先完成仓库首次发布，确保发布分支跟踪同名 `origin` 分支、工作区干净、`.local/` 被忽略。源知识工作区四个技能必须存在：`ta-rex`、`toon-development`、`ue-substrate`、`ue-material-agent`。缺失被视为恢复事故；绝不把缺失同步成删除。
+
+脚本依赖 PowerShell 7、Git、Python 3.11+、Codex CLI 和 GitHub CLI。传入实际可执行文件路径，不要依赖 WindowsApps 的空 Python 占位程序。
+
+注册会保存当前 `pwsh.exe` 的绝对路径。优先从稳定安装的 PowerShell 7 执行注册；若使用应用缓存内的运行时，应用升级清理缓存后需检查任务路径。Python、Codex、GitHub CLI 的路径变化也需要更新任务。注册脚本拒绝覆盖动作不同的同名任务：确认旧条目属于本维护后，手动更新或移除该条目，再以新路径注册。
+
+```powershell
+./scripts/weekly-update.ps1 -RepositoryRoot <Repository> -KnowledgeRoot <PrivateWorkspace> -PythonPath <python.exe> -CodexPath <codex.exe> -GhPath <gh.exe> -DryRun
+./scripts/register-weekly-task.ps1 -RepositoryRoot <Repository> -KnowledgeRoot <PrivateWorkspace> -PythonPath <python.exe> -CodexPath <codex.exe> -GhPath <gh.exe> -DryRun
+```
+
+DryRun 只检查环境或展示待注册计划，不调用模型、不提交、不推送、不创建 Release，也不注册计划任务。正式注册运行同一条注册命令并去掉 `-DryRun`。注册只建立计划，不立即运行维护；主任务结束后读回 NextRunTime 确认时区与日期。
+
+需要代理时，两条命令都可追加 `-ProxyUrl <代理URL>`，例如本机 HTTP 代理的实际监听地址。脚本不内置地址，不改全局网络配置；该参数只设置子进程的 `HTTP_PROXY` 和 `HTTPS_PROXY`，覆盖本次 Git、GitHub CLI、Codex 等子进程的对应环境变量。未指定时保留既有环境。只接受不含凭据的 HTTP/HTTPS URL；任务动作会保存该 URL，因此不要把密码或令牌写入地址。代理服务须在计划执行时可用。DryRun 不联网探测代理连通性。
+
+关联项目应写入私有工作区的 `.agents/ta-rex-sync.json`；命令行手工执行 weekly-update 还可传 `-RelatedProjectRoots`。为避免 PowerShell `-File` 多值数组绑定不一致，注册入口不接收这个数组，而使用知识工作区已有 sync profile。
+
+## 每次执行流程
+
+1. 核对仓库 remote、分支、版本、干净状态和四个技能；取得独占锁。只允许目标 GitHub 仓库，禁止 force push。
+2. fetch 后只允许快进同步；本地未发布提交、冲突或已有工作树修改都会停止，保留现场。
+3. 调用 `codex exec --sandbox workspace-write`，不请求交互审批；额外可写范围仅私有 `.agents` 与 `TA-Rex/sync`。业务源码供读取，不授予额外业务写入根。
+4. 扫描关联工作区聊天、归档、引用和 Git；对内容未变的来源复用已校验覆盖，新增内容做语义整理。四段用户指定 Eye、Hair、Skin 和材质参数翻译对话为优先核对项。
+5. 模型只将可公开经验合入四个技能的 `SKILL.md` / `references/*.md`，以及 `docs/memories`、`docs/rendering`。不机械复制私有整包，不重新引入旧 full-pack 工具、资产或引擎补丁。
+6. 结构化 JSON 必须确认完成、四个线程已复核、覆盖完整、可公开且无阻断项。没有 JSON、执行失败或超时，一律不发布。
+7. 校验改动白名单，拒绝删除/重命名及明显知识缩水；源码缺失不能被解释为清理需求。纯时间、hash、扫描统计或排版变化不构成版本更新。
+8. 有实际知识变化时才执行 diff 检查、release 检查和测试，确定性递增 patch 版本并写 CHANGELOG，构建和验证归档。
+9. 再次确认远端未前进，显式 stage 允许文件，创建提交和版本 tag，用一次 atomic push 推送分支与 tag。tag 触发 GitHub Actions 重新验证、构建和发布 Release。
+
+首版为 1.2.0，正常首个有变化的周更为 1.2.1；无变化周不产生提交、空 tag 或重复 Release。根版本以两个 plugin manifest 中一致的 SemVer 为准，不写死起始版本。
+
+## 失败、日志和恢复
+
+日志和模型结果只写 `<Repository>/.local/weekly/<UTC时间>-<随机标识>/`，永不进入 Git 或 Release；其中可能包含私有工程分析，只应留在本机。`result.json` 提供最终状态，`model-result.json` 是模型验收 JSON，其他文件记录子进程 stdout/stderr。控制台不回显完整模型日志或凭据。
+
+任何校验失败均保留工作区供检查，不自动 reset、不清空目录、不从老包覆盖新知识。若模型只产生了元数据变化，记录 `no-semantic-change` 并不发布；留下的修改需先核实整理，干净工作区门禁才会允许下次执行。推送失败后可能留下本地提交/tag，脚本不会 force 推送；检查远端与本地再决定如何恢复。
+
+`published-tag` 仅表示 Git 推送成功，不等于 GitHub Release 已创建。Release 的最终状态以仓库 Actions 与 Releases 页面为准；失败的 workflow 可以修复后重跑，已存在同名资产不会被无声覆盖。
+
+计划任务的 60 分钟限制可能先于驱动程序写完失败 JSON；此时检查 Task Scheduler LastTaskResult 与最近日志。驱动程序本身也有总时限，超时时只结束本次启动的子进程树，不结束 Editor 或其他用户进程。
+
+## 发布边界
+
+公开包保存经验、工作流、代理定义和可公开摘要；不发布聊天原文、session JSONL、认证文件、私有域名、UE 源码、素材、`.uasset` 或补丁。已有用户纠正、失败因果、未验证范围必须保留。源码确认、编译成功、资产保存、运行验证与用户验收分别记录。
+
+这是按内容变化发布的维护安排，不是自动执行历史开发任务。每周不能为“补齐经验”修改引擎/游戏逻辑、调材质、重启 Editor、批量保存资产、运行项目测试或购买服务。
+

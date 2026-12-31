@@ -59,7 +59,7 @@ async function setup(t,options={}){
     await save({action:'link',projectId,sidebarId:projectId,name:projectId,roots:[root],packages:['turing-sync','turing-catalog']})
     await save({action:'authorize',projectId,grants:['catalog','sync','install']})
   }
-  const market=join(flags.CODEX_HOME,'.tmp/marketplaces/restart-toolset'),version='0.2.0'
+  const market=join(flags.CODEX_HOME,'.tmp/marketplaces/restart-toolset'),version=JSON.parse(fs.readFileSync(join(repo,'plugins',pluginId,'pack.json'),'utf8')).version
   const ids=[pluginId,otherPack]
   write(join(market,'.agents/plugins/marketplace.json'),{name:'restart-toolset',plugins:ids.map(name=>({
     name,source:{source:'local',path:'./plugins/'+name},policy:{installation:'AVAILABLE',authentication:'ON_INSTALL'}
@@ -152,7 +152,7 @@ test('MCP and CLI only see the assigned project and only expose three operations
   const calls=[{method:'initialize'},{method:'tools/list'},...([a,b,{...b,root:a.root}].map(args=>({method:'tools/call',params:{name:'catalog_status',arguments:args}})))]
   const out=command('mcp',calls.map((r,i)=>JSON.stringify({...r,id:i+1,jsonrpc:'2.0'})).join('\n')+'\n')
     .trim().split('\n').map(s=>JSON.parse(s).result)
-  assert.equal(out[0].serverInfo.version,'0.3.3')
+  assert.equal(out[0].serverInfo.version,'0.3.4')
   assert.match(out[0].instructions,/turing_search.*sync_git_refresh.*entryId/)
   assert.ok(out[1].tools[0].annotations.readOnlyHint)
   assert.equal(out[1].tools[0].inputSchema.properties.handoff.properties.knowledgeRequested.const,true)

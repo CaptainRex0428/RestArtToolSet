@@ -1,0 +1,1035 @@
+
+===== skills/ta-rex/references/experience/rendering-history.md =====
+# TA-Rex 渲染历史与源码索引
+
+盘点：2026-10-29；当前 UE 5.8.3 / ue-5.8-dev / HEAD `6a67ef6880d966f513b937709123d12a1349b829`。
+
+这里记录本地 Git 对象库可访问的自研特性相关历史；没有 fetch 远程，没有重新构建或运行。`当前历史可达`只表示提交是当前 HEAD 的祖先，不表示未被后续撤回、所有文件仍存在、资产已迁移或当前编译运行通过。`其他历史`可能是功能分支、旧基线或 cherry-pick 原始提交。作者日期与整合日期不同是正常现象，使用时不要只比较标题和日期。
+
+完整经验见 [rendering.md](rendering.md)。
+
+## 重点提交的变更文件
+
+以下将协议变更、设计迁移和有明确失败主题的提交展开，便于在目标仓库 `git show <SHA>` 复核。文件清单只是证据入口，不能代替 diff/调用链/实验。
+
+### `f92c6040f6e5` Substrate: Toon 家族闭包新增 ToonPayload 字段（1 uint/closure），补齐 Toon 家族 kind 判定
+
+- 完整 SHA：`f92c6040f6e5700edeb30ad599e78ab419cfd9bf`
+- 作者日期：2026-10-16；整合日期：2026-10-16；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/BasePassPixelShader.usf`
+  - `Engine/Shaders/Private/DebugProbes.usf`
+  - `Engine/Shaders/Private/RayTracing/RayTracingMaterialHitShaders.usf`
+  - `Engine/Shaders/Private/Substrate/Substrate.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateExport.ush`
+  - `Engine/Source/Runtime/Engine/Private/Materials/SubstrateTranslatorCommon.cpp`
+
+### `8ef20985f757` ToonLumen: 法线/权重/区域数据改由 ToonPayload 承载；低频化覆盖 Skin/Hair/Eye；移除 SmoothNormal 侧车 pass 与全部绑定
+
+- 完整 SHA：`8ef20985f757d90d9792f175dac3876651d8e3ac`
+- 作者日期：2026-10-16；整合日期：2026-10-19；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/BasePassPixelShader.usf`
+  - `Engine/Shaders/Private/DiffuseIndirectComposite.usf`
+  - `Engine/Shaders/Private/Lumen/LumenMaterial.ush`
+  - `Engine/Shaders/Private/Lumen/ToonLumenCommon.ush`
+  - `Engine/Shaders/Private/Lumen/ToonLumenComposite.ush`
+  - `Engine/Shaders/Private/Lumen/ToonLumenLowFrequency.usf`
+  - `Engine/Shaders/Private/Lumen/ToonLumenSmoothNormal.usf`
+  - `Engine/Shaders/Private/ReflectionEnvironmentPixelShader.usf`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/ToonProfile.h`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialCachedData.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressions.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp`
+  - `Engine/Source/Runtime/Engine/Public/MaterialCachedData.h`
+  - `Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionToonLumenNormalOutput.h`
+  - `Engine/Source/Runtime/Engine/Public/Rendering/SubstrateMaterialShared.cpp`
+  - `Engine/Source/Runtime/Engine/Public/Rendering/SubstrateMaterialShared.h`
+  - `Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/IndirectLightRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenIndirect.h`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenIrradianceFieldGather.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenRadianceCache.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenReSTIRGather.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenReflectionHardwareRayTracing.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenReflections.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenScreenProbeGather.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenScreenProbeImportanceSampling.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenScreenSpaceBentNormal.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenShortRangeAOHardwareRayTracing.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenComposite.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenComposite.h`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenLowFrequency.h`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenSettings.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenSettings.h`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenSmoothNormal.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenSmoothNormal.h`
+  - `Engine/Source/Runtime/Renderer/Private/SceneRendering.h`
+
+### `47bafd460c3c` ToonLumen: 弃用BSDF类型专用位，所有Toon类型改走组合位；弃用Toon参数的全局UB/uniform通道，走per-asset ToonProfile全链路；CVar命名统一和代码结构收敛
+
+- 完整 SHA：`47bafd460c3c7f4afd7b93fa71bdd172393ed7f9`
+- 作者日期：2026-09-22；整合日期：2026-10-10；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/AmbientCubemapComposite.usf`
+  - `Engine/Shaders/Private/DiffuseIndirectComposite.usf`
+  - `Engine/Shaders/Private/Lumen/LumenHardwareRayTracingCommon.ush`
+  - `Engine/Shaders/Private/Lumen/LumenIrradianceFieldGather.usf`
+  - `Engine/Shaders/Private/Lumen/LumenMaterial.ush`
+  - `Engine/Shaders/Private/Lumen/LumenScreenProbeCommon.ush`
+  - `Engine/Shaders/Private/Lumen/LumenScreenProbeGather.usf`
+  - `Engine/Shaders/Private/Lumen/ToonLumenCommon.ush`
+  - `Engine/Shaders/Private/Lumen/ToonLumenComposite.ush`
+  - `Engine/Shaders/Private/Lumen/ToonLumenLowFrequency.usf`
+  - `Engine/Shaders/Private/MegaLights/MegaLightsMaterial.ush`
+  - `Engine/Shaders/Private/PostProcessExposureMaterial.ush`
+  - `Engine/Shaders/Private/RayTracing/CompositeSkyLightPS.usf`
+  - `Engine/Shaders/Private/RayTracing/RayTracingSkyLightRGS.usf`
+  - `Engine/Shaders/Private/ReflectionEnvironmentPixelShader.usf`
+  - `Engine/Shaders/Private/Substrate/Substrate.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateExport.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateMaterialSampling.usf`
+  - `Engine/Shaders/Private/Substrate/SubstrateToonBSDF.ush`
+  - `Engine/Shaders/Private/ToonProfile.usf`
+  - `Engine/Shaders/Private/ToonProfileCommon.ush`
+  - `Engine/Shaders/Shared/ToonProfileDefinitions.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/ToonProfile.h`
+  - `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.h`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionSubstrate.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialInstance.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/SubstrateTranslatorCommon.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Rendering/ToonProfile.cpp`
+  - `Engine/Source/Runtime/Engine/Public/MaterialCompiler.h`
+  - `Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h`
+  - `Engine/Source/Runtime/Engine/Public/Rendering/SubstrateMaterialShared.cpp`
+  - `Engine/Source/Runtime/Engine/Public/Rendering/SubstrateMaterialShared.h`
+  - `Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/IndirectLightRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenIrradianceFieldGather.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenRadianceCache.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenReSTIRGather.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenReflectionHardwareRayTracing.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenReflections.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenScreenProbeGather.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenScreenProbeGather.h`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenScreenProbeImportanceSampling.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenScreenSpaceBentNormal.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenShortRangeAOHardwareRayTracing.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenComposite.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenComposite.h`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenLowFrequency.h`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenSettings.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenSettings.h`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenSmoothNormal.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/MobileShadingRenderer.cpp`
+
+### `2ecad71695eb` ToonLumen: 弃用BSDF类型专用位，所有Toon类型改走组合位；弃用Toon参数的全局UB/uniform通道，走per-asset ToonProfile全链路；CVar命名统一和代码结构收敛
+
+- 完整 SHA：`2ecad71695ebe0066d20c07d098a28492c4babab`
+- 作者日期：2026-09-22；整合日期：2026-09-22；其他历史。
+- 源码入口：
+
+  - `Engine/Shaders/Private/AmbientCubemapComposite.usf`
+  - `Engine/Shaders/Private/DiffuseIndirectComposite.usf`
+  - `Engine/Shaders/Private/Lumen/LumenHardwareRayTracingCommon.ush`
+  - `Engine/Shaders/Private/Lumen/LumenIrradianceFieldGather.usf`
+  - `Engine/Shaders/Private/Lumen/LumenMaterial.ush`
+  - `Engine/Shaders/Private/Lumen/LumenScreenProbeCommon.ush`
+  - `Engine/Shaders/Private/Lumen/LumenScreenProbeGather.usf`
+  - `Engine/Shaders/Private/Lumen/ToonLumenCommon.ush`
+  - `Engine/Shaders/Private/Lumen/ToonLumenComposite.ush`
+  - `Engine/Shaders/Private/Lumen/ToonLumenLowFrequency.usf`
+  - `Engine/Shaders/Private/MegaLights/MegaLightsMaterial.ush`
+  - `Engine/Shaders/Private/PostProcessExposureMaterial.ush`
+  - `Engine/Shaders/Private/RayTracing/CompositeSkyLightPS.usf`
+  - `Engine/Shaders/Private/RayTracing/RayTracingSkyLightRGS.usf`
+  - `Engine/Shaders/Private/ReflectionEnvironmentPixelShader.usf`
+  - `Engine/Shaders/Private/Substrate/Substrate.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateExport.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateMaterialSampling.usf`
+  - `Engine/Shaders/Private/ToonProfile.usf`
+  - `Engine/Shaders/Private/ToonProfileCommon.ush`
+  - `Engine/Shaders/Shared/ToonProfileDefinitions.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/ToonProfile.h`
+  - `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.h`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionSubstrate.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialInstance.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/SubstrateTranslatorCommon.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Rendering/ToonProfile.cpp`
+  - `Engine/Source/Runtime/Engine/Public/MaterialCompiler.h`
+  - `Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h`
+  - `Engine/Source/Runtime/Engine/Public/Rendering/SubstrateMaterialShared.cpp`
+  - `Engine/Source/Runtime/Engine/Public/Rendering/SubstrateMaterialShared.h`
+  - `Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/IndirectLightRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenIrradianceFieldGather.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenRadianceCache.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenReSTIRGather.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenReflectionHardwareRayTracing.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenReflections.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenScreenProbeGather.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenScreenProbeGather.h`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenScreenProbeImportanceSampling.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenScreenSpaceBentNormal.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenShortRangeAOHardwareRayTracing.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenComposite.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenComposite.h`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenLowFrequency.h`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenSettings.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenSettings.h`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenSmoothNormal.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/MobileShadingRenderer.cpp`
+
+### `c68a1712540f` ToonEye: 接入 ToonProfile 逐资产参数并补齐 Toon 家族通路
+
+- 完整 SHA：`c68a1712540f587ef483eb5b1b918954ad33b793`
+- 作者日期：2026-09-22；整合日期：2026-10-10；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/DiffuseIndirectComposite.usf`
+  - `Engine/Shaders/Private/Lumen/LumenMaterial.ush`
+  - `Engine/Shaders/Private/Substrate/Substrate.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateExport.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateToonEyeBSDF.ush`
+  - `Engine/Shaders/Private/ToonProfile.usf`
+  - `Engine/Shaders/Private/ToonProfileCommon.ush`
+  - `Engine/Shaders/Shared/ToonProfileDefinitions.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/SubsurfaceProfile.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/ToonProfile.h`
+  - `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.h`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionSubstrate.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/SubstrateTranslatorCommon.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Rendering/SubsurfaceProfile.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Rendering/ToonProfile.cpp`
+  - `Engine/Source/Runtime/Engine/Public/MaterialCompiler.h`
+  - `Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h`
+
+### `a02d5acf053b` [hair] add toonhaircard node
+
+- 完整 SHA：`a02d5acf053bf194457af44bcdcc7370cbfbfba6`
+- 作者日期：2026-09-21；整合日期：2026-10-10；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/PathTracing/Material/PathTracingMaterialSampling.ush`
+  - `Engine/Shaders/Private/PathTracing/Material/PathTracingToonHairCard.ush`
+  - `Engine/Shaders/Private/PathTracing/PathTracingCommon.ush`
+  - `Engine/Shaders/Private/PathTracing/PathTracingDebug.usf`
+  - `Engine/Shaders/Private/PathTracing/PathTracingMaterialHitShader.usf`
+  - `Engine/Shaders/Private/Substrate/Substrate.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateExport.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateToonHairCardBSDF.ush`
+  - `Engine/Shaders/Shared/SubstrateDefinitions.h`
+  - `Engine/Shaders/Shared/SubstrateVisualizeDefinitions.h`
+  - `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.h`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionSubstrate.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp`
+  - `Engine/Source/Runtime/Engine/Public/MaterialCompiler.h`
+  - `Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h`
+  - `Engine/Source/Runtime/Renderer/Private/Substrate/SubstrateVisualize.cpp`
+
+### `fedb7813d721` [eye] ToonEye add custom normal pin
+
+- 完整 SHA：`fedb7813d7210678646c8148a54ad4257a0d740c`
+- 作者日期：2026-09-29；整合日期：2026-10-10；当前历史可达。
+- 源码入口：
+
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionSubstrate.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp`
+  - `Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h`
+
+### `500f69b69499` [ToonHair] update toon hairdcard shader
+
+- 完整 SHA：`500f69b6949963b3e2ce7e513e1a8733c96be432`
+- 作者日期：2026-10-13；整合日期：2026-10-13；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/HairBsdf.ush`
+  - `Engine/Shaders/Private/Substrate/Substrate.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateDeferredLighting.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateExport.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateForwardLighting.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateLightingCommon.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateMobileForwardLighting.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateToonHairCardBSDF.ush`
+  - `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.h`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionSubstrate.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Materials/SubstrateTranslatorCommon.cpp`
+  - `Engine/Source/Runtime/Engine/Public/MaterialCompiler.h`
+  - `Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h`
+
+### `69a77c67172e` ToonCameraLight: integrate UE5.8 Substrate camera lighting
+
+- 完整 SHA：`69a77c67172e29febe9c3135ffaabc2f9aeddbc3`
+- 作者日期：2026-10-12；整合日期：2026-10-12；当前历史可达。
+- 源码入口：
+
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Private/ToonCameraLightEditorModule.cpp`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Private/ToonCameraLightWorldSettingsDetails.cpp`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Public/ToonCameraLightEditorModule.h`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Public/ToonCameraLightWorldSettingsDetails.h`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/ToonCameraLightEditor.Build.cs`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightRuntimeModule.cpp`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightSubsystem.cpp`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightUserData.cpp`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightViewExtension.cpp`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightRuntimeModule.h`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightSubsystem.h`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightUserData.h`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightViewExtension.h`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/ToonCameraLightRuntime.Build.cs`
+  - `Engine/Plugins/ToonCameraLight/ToonCameraLight.uplugin`
+  - `Engine/Shaders/Private/DeferredLightPixelShaders.usf`
+  - `Engine/Shaders/Private/LightAccumulator.ush`
+  - `Engine/Shaders/Private/LightData.ush`
+  - `Engine/Shaders/Private/LightGridCommon.ush`
+  - `Engine/Shaders/Private/Substrate/SubstrateDeferredLighting.ush`
+  - `Engine/Shaders/Private/Toon/ToonCharacterMask.usf`
+  - `Engine/Shaders/Private/ToonCameraLightCommon.ush`
+  - `Engine/Source/Runtime/Engine/Classes/Components/DirectionalLightComponent.h`
+  - `Engine/Source/Runtime/Engine/Private/Components/DirectionalLightComponent.cpp`
+  - `Engine/Source/Runtime/Engine/Private/ToonCameraLightViewData.cpp`
+  - `Engine/Source/Runtime/Engine/Public/LightSceneProxy.h`
+  - `Engine/Source/Runtime/Engine/Public/ToonCameraLightViewData.h`
+  - `Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/HairStrands/HairStrandsTransmittance.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/LightGridInjection.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/LightRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneOcclusion.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneRendering.h`
+  - `Engine/Source/Runtime/Renderer/Private/ShadowDepthRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ShadowRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ShadowRendering.h`
+  - `Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.h`
+  - `Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.h`
+
+### `8313c3a28e44` Substrate: 修复 Material Byte Count 可视化光标读数与鼠标位置不一致
+
+- 完整 SHA：`8313c3a28e4493aa0fb86b372071ba19a8763c2d`
+- 作者日期：2026-09-29；整合日期：2026-10-10；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/Substrate/SubstrateVisualize.usf`
+
+### `d855527bd67a` GT7初版1.0：完成色调映射、物理测光曝光与美术工作流
+
+- 完整 SHA：`d855527bd67a2d169cc62129c8eb26e6d090825d`
+- 作者日期：2026-08-31；整合日期：2026-10-09；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7ColorGrading.ush`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7ColorPipeline.ush`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7ColorSpace.ush`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7CombineLUT.usf`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7DisplayTransformCommon.ush`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7EyeAdaptation.usf`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7FullFrame.ush`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7LUTSampling.ush`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7PhotometricDiagnostics.usf`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7PhotometricDiagnostics.ush`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7SceneMeasurement.usf`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7SceneMeasurementSources.usf`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7ToneMappingCommon.ush`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7WhiteBalance.ush`
+  - `Engine/Shaders/Private/PostProcessCombineLUTs.usf`
+  - `Engine/Shaders/Private/PostProcessTonemap.usf`
+  - `Engine/Shaders/Private/SeasunTonemap/SeasunAgX.usf`
+  - `Engine/Shaders/Private/SeasunTonemap/SeasunFlim.usf`
+  - `Engine/Shaders/Private/SeasunTonemap/SeasunGT.usf`
+  - `Engine/Shaders/Private/SeasunTonemap/SeasunGT7.usf`
+  - `Engine/Shaders/Private/SeasunTonemap/SeasunHejl.usf`
+  - `Engine/Shaders/Private/SeasunTonemap/SeasunReinhard.usf`
+  - `Engine/Shaders/Private/SeasunTonemap/SeasunTony.usf`
+  - `Engine/Source/Editor/CommonMenuExtensions/Private/ShowFlagMenuCommands.cpp`
+  - `Engine/Source/Editor/CommonMenuExtensions/Public/ShowFlagMenuCommands.h`
+  - `Engine/Source/Editor/DetailCustomizations/DetailCustomizations.Build.cs`
+  - `Engine/Source/Editor/DetailCustomizations/Private/DetailCustomizations.cpp`
+  - `Engine/Source/Editor/DetailCustomizations/Private/PostProcessSettingsCustomization.cpp`
+  - `Engine/Source/Editor/LevelEditor/Private/SLevelViewport.cpp`
+  - `Engine/Source/Editor/LevelEditor/Public/SLevelViewport.h`
+  - `Engine/Source/Editor/UnrealEd/Private/EditorViewportClient.cpp`
+  - `Engine/Source/Editor/UnrealEd/Public/EditorViewportClient.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/RendererSettings.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/Scene.h`
+  - `Engine/Source/Runtime/Engine/Private/Components/SkyLightComponent.cpp`
+  - `Engine/Source/Runtime/Engine/Private/PostProcessUtils.cpp`
+  - `Engine/Source/Runtime/Engine/Private/RendererSettings.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Scene.cpp`
+  - `Engine/Source/Runtime/Engine/Private/SceneView.cpp`
+  - `Engine/Source/Runtime/Engine/Private/ShowFlags.cpp`
+  - `Engine/Source/Runtime/Engine/Public/SceneProxies/SkyLightSceneProxy.h`
+  - `Engine/Source/Runtime/Engine/Public/ShowFlags.h`
+  - `Engine/Source/Runtime/Engine/Public/ShowFlagsValues.inl`
+  - `Engine/Source/Runtime/Renderer/Private/DebugProbeRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/LightShaftRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Lumen/LumenScreenProbeGather.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ColorPipeline.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ColorPipeline.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7CombineLUT.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7CombineLUT.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7DisplayTransform.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7DisplayTransform.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7DisplayTransformValidation.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Exposure.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Exposure.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ExposureDebug.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ExposureDebug.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Look.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Look.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7PhotometricCalibration.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7PhotometricCalibration.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7SceneMeasurement.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7SceneMeasurement.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7SceneMeasurementSources.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7SceneMeasurementSources.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7SkyLightCalibration.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ToneMappingTypes.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ViewRouting.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ViewRouting.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7WhiteBalance.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7WhiteBalance.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/M0_Contract.json`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/M0_Contract_v4.json`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/M0_Contract_v5.json`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/M0_OfficialGT7Contract.md`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/M0_RenderingContract.md`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessCombineLUTs.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessCombineLUTs.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessEyeAdaptation.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessEyeAdaptation.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessTonemap.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessTonemap.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessTonemappingMethod.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessTonemappingMethod.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessVisualizeHDR.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessVisualizeHDR.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessing.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ReflectionEnvironmentRealTimeCapture.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ScenePrivate.h`
+  - `Engine/Source/Runtime/Renderer/Private/SceneRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneRendering.h`
+  - `Engine/Source/Runtime/Renderer/Private/SceneViewState.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneViewState.h`
+  - `Engine/Source/Runtime/Renderer/Public/PostProcess/GT7/GT7ToneCurve.h`
+  - `Engine/Source/Runtime/Renderer/Renderer.Build.cs`
+  - `Engine/Source/ThirdParty/Licenses/GT7ToneMapping_License.txt`
+
+### `0dc6397ba141` GT7: Add gray-card physical lighting validation workflow
+
+- 完整 SHA：`0dc6397ba1418b211525a78b8fdfef393a908987`
+- 作者日期：2026-09-14；整合日期：2026-10-09；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7EyeAdaptation.usf`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7PhotometricDiagnostics.usf`
+  - `Engine/Shaders/Private/PostProcessVisualizeHDR.usf`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Exposure.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Exposure.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ExposureDebug.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ExposureDebug.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7PhotometricCalibration.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7PhotometricCalibration.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ValidationBridge.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessVisualizeHDR.cpp`
+  - `Engine/Source/Runtime/Renderer/Public/PostProcess/GT7/GT7ValidationBridge.h`
+
+### `3843182ac3d4` GT7: Integrate color and validation fixes
+
+- 完整 SHA：`3843182ac3d412e5ccc83253c70295c7f135f811`
+- 作者日期：2026-09-18；整合日期：2026-10-09；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7ChromaticityPreserving.ush`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7ColorPipeline.ush`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7CombineLUT.usf`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7DisplayTransformCommon.ush`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7FullFrame.ush`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7PhotometricDiagnostics.usf`
+  - `Engine/Shaders/Private/PostProcessVisualizeHDR.usf`
+  - `Engine/Shaders/Private/SeasunTonemap/GT7.cpp`
+  - `Engine/Source/Editor/DetailCustomizations/Private/PostProcessSettingsCustomization.cpp`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/Scene.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ColorPipeline.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7CombineLUT.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7CombineLUT.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7DisplayTransform.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Exposure.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ExposureDebug.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ExposureDebug.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Look.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Look.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7PhotometricCalibration.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7PhotometricCalibration.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ToneMappingTypes.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ValidationBridge.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/M0_Contract.json`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/M0_Contract_v4.json`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/M0_Contract_v5.json`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/M0_OfficialGT7Contract.md`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/M0_RenderingContract.md`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessTonemap.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessTonemap.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessVisualizeHDR.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessing.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneRendering.h`
+  - `Engine/Source/Runtime/Renderer/Private/SceneViewState.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneViewState.h`
+  - `Engine/Source/Runtime/Renderer/Public/PostProcess/GT7/GT7ToneCurve.h`
+  - `Engine/Source/Runtime/Renderer/Public/PostProcess/GT7/GT7ValidationBridge.h`
+
+### `6b744f512139` GT7: Integrate exposure measurement and white-balance validation
+
+- 完整 SHA：`6b744f5121397d342c59c0d8e8b36eac828be63a`
+- 作者日期：2026-09-24；整合日期：2026-10-10；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7EyeAdaptation.usf`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7PhotometricDiagnostics.usf`
+  - `Engine/Shaders/Private/PostProcessVisualizeHDR.usf`
+  - `Engine/Source/Editor/DetailCustomizations/Private/PostProcessSettingsCustomization.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/DebugProbeRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7CombineLUT.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Exposure.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ExposureDebug.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ExposureDebug.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Look.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7PhotometricCalibration.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7PhotometricCalibration.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ReplayBridge.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7SamePointLighting.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7SamePointLighting.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ValidationBridge.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7WhiteBalance.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7WhiteBalance.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessVisualizeHDR.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessVisualizeHDR.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessing.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/RendererScene.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneRendering.h`
+  - `Engine/Source/Runtime/Renderer/Public/PostProcess/GT7/GT7ReplayBridge.h`
+  - `Engine/Source/Runtime/Renderer/Public/PostProcess/GT7/GT7ValidationBridge.h`
+
+### `41f059a4a710` FEATURE: GT7 sytle Bloom
+
+- 完整 SHA：`41f059a4a7102686d3ce86ea68cbe27896e9c48a`
+- 作者日期：2026-09-10；整合日期：2026-10-09；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7GlareCombine.usf`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7GlareDirectionalBlur.usf`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7GlareSetup.usf`
+  - `Engine/Shaders/Private/PostProcessVisualizeHDR.usf`
+  - `Engine/Source/Developer/GT7GlareGenerator/GT7GlareGenerator.Build.cs`
+  - `Engine/Source/Developer/GT7GlareGenerator/Private/AssetTypeActions_GT7GlareCalibration.cpp`
+  - `Engine/Source/Developer/GT7GlareGenerator/Private/AssetTypeActions_GT7GlareCalibration.h`
+  - `Engine/Source/Developer/GT7GlareGenerator/Private/GT7GlareCalibrationAssetCustomization.cpp`
+  - `Engine/Source/Developer/GT7GlareGenerator/Private/GT7GlareCalibrationAssetCustomization.h`
+  - `Engine/Source/Developer/GT7GlareGenerator/Private/GT7GlareCalibrationGenerator.cpp`
+  - `Engine/Source/Developer/GT7GlareGenerator/Private/GT7GlareGeneratorLibrary.cpp`
+  - `Engine/Source/Developer/GT7GlareGenerator/Private/GT7GlareGeneratorModule.cpp`
+  - `Engine/Source/Developer/GT7GlareGenerator/Public/GT7GlareCalibrationGenerator.h`
+  - `Engine/Source/Developer/GT7GlareGenerator/Public/GT7GlareGeneratorLibrary.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/GT7GlareCalibrationAsset.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/Scene.h`
+  - `Engine/Source/Runtime/Engine/Private/Scene.cpp`
+  - `Engine/Source/Runtime/Engine/Private/SceneView.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7ExposureDebug.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Glare.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Glare.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareCalibrationAsset.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareCombine.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareCombine.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareDebug.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareDebug.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareDirectionalBlur.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareDirectionalBlur.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareSetup.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareSetup.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7SceneMeasurement.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessVisualizeHDR.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessVisualizeHDR.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessing.cpp`
+
+### `035bfe4a9663` GT7 Glare: refactor the Calibration data structure
+
+- 完整 SHA：`035bfe4a966374b97472afc51dde138258f0d7aa`
+- 作者日期：2026-09-10；整合日期：2026-10-09；当前历史可达。
+- 源码入口：
+
+  - `Engine/Plugins/Editor/GT7GlareGenerator/Content/GT7GlareStardand.uasset`
+  - `Engine/Plugins/Editor/GT7GlareGenerator/GT7GlareGenerator.uplugin`
+  - `Engine/Plugins/Editor/GT7GlareGenerator/Source/GT7GlareGenerator/GT7GlareGenerator.Build.cs`
+  - `Engine/Plugins/Editor/GT7GlareGenerator/Source/GT7GlareGenerator/Private/AssetTypeActions_GT7GlareCalibration.cpp`
+  - `Engine/Plugins/Editor/GT7GlareGenerator/Source/GT7GlareGenerator/Private/AssetTypeActions_GT7GlareCalibration.h`
+  - `Engine/Plugins/Editor/GT7GlareGenerator/Source/GT7GlareGenerator/Private/GT7GlareCalibrationAssetCustomization.cpp`
+  - `Engine/Plugins/Editor/GT7GlareGenerator/Source/GT7GlareGenerator/Private/GT7GlareCalibrationAssetCustomization.h`
+  - `Engine/Plugins/Editor/GT7GlareGenerator/Source/GT7GlareGenerator/Private/GT7GlareCalibrationGenerator.cpp`
+  - `Engine/Plugins/Editor/GT7GlareGenerator/Source/GT7GlareGenerator/Private/GT7GlareGeneratorLibrary.cpp`
+  - `Engine/Plugins/Editor/GT7GlareGenerator/Source/GT7GlareGenerator/Private/GT7GlareGeneratorModule.cpp`
+  - `Engine/Plugins/Editor/GT7GlareGenerator/Source/GT7GlareGenerator/Public/GT7GlareCalibrationGenerator.h`
+  - `Engine/Plugins/Editor/GT7GlareGenerator/Source/GT7GlareGenerator/Public/GT7GlareGeneratorLibrary.h`
+  - `Engine/Shaders/Private/PostProcess/GT7/GT7GlareDirectionalBlur.usf`
+  - `Engine/Source/Developer/GT7GlareGenerator/GT7GlareGenerator.Build.cs`
+  - `Engine/Source/Developer/GT7GlareGenerator/Private/AssetTypeActions_GT7GlareCalibration.cpp`
+  - `Engine/Source/Developer/GT7GlareGenerator/Private/AssetTypeActions_GT7GlareCalibration.h`
+  - `Engine/Source/Developer/GT7GlareGenerator/Private/GT7GlareCalibrationAssetCustomization.cpp`
+  - `Engine/Source/Developer/GT7GlareGenerator/Private/GT7GlareCalibrationAssetCustomization.h`
+  - `Engine/Source/Developer/GT7GlareGenerator/Private/GT7GlareCalibrationGenerator.cpp`
+  - `Engine/Source/Developer/GT7GlareGenerator/Private/GT7GlareGeneratorLibrary.cpp`
+  - `Engine/Source/Developer/GT7GlareGenerator/Private/GT7GlareGeneratorModule.cpp`
+  - `Engine/Source/Developer/GT7GlareGenerator/Public/GT7GlareCalibrationGenerator.h`
+  - `Engine/Source/Developer/GT7GlareGenerator/Public/GT7GlareGeneratorLibrary.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/GT7GlareCalibrationAsset.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Glare.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Glare.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareCalibrationAsset.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareDebug.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareDebug.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareDirectionalBlur.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessing.cpp`
+
+### `2516d24d1234` GT7 Glare: feature upgrade
+
+- 完整 SHA：`2516d24d1234cae483510c382194619e8dc36233`
+- 作者日期：2026-09-23；整合日期：2026-10-10；当前历史可达。
+- 源码入口：
+
+  - `Engine/Source/Runtime/Engine/Classes/Engine/Scene.h`
+  - `Engine/Source/Runtime/Engine/Private/Scene.cpp`
+  - `Engine/Source/Runtime/Engine/Private/SceneView.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7Glare.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareCombine.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/GT7/GT7GlareCombine.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessing.cpp`
+
+### `76ba1cdc0790` Dirt Mask: 添加以太阳为中心的光晕范围功能
+
+- 完整 SHA：`76ba1cdc079021e1a28ef39cbc799584b601ac7f`
+- 作者日期：2026-09-24；整合日期：2026-10-12；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/PostProcessTonemap.usf`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/Scene.h`
+  - `Engine/Source/Runtime/Engine/Private/PostProcessUtils.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Scene.cpp`
+  - `Engine/Source/Runtime/Engine/Private/SceneView.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessTonemap.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessTonemap.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessing.cpp`
+
+### `787e2832ac46` Dirt Mask: Add temporal EMA pre-pass shader
+
+- 完整 SHA：`787e2832ac46b31db5c588e1a44683bdc95353df`
+- 作者日期：2026-10-19；整合日期：2026-10-19；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/PostProcessDirtSunMask.usf`
+  - `Engine/Shaders/Private/PostProcessTonemap.usf`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessDirtSunMask.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessDirtSunMask.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessTonemap.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessTonemap.h`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessing.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/RendererScene.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneViewState.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneViewState.h`
+
+### `5ede5dbc0de0` fixed修复半透明材质遗漏预曝光导致的异常发白
+
+- 完整 SHA：`5ede5dbc0de0128ba283b8e7a61c11c90fb46a4d`
+- 作者日期：2026-10-13；整合日期：2026-10-13；当前历史可达。
+- 源码入口：
+
+  - `Engine/Shaders/Private/BasePassPixelShader.usf`
+
+### `abbb1224205d` Toon Character Lighting Balance: 实现角色光平衡 1.0
+
+- 完整 SHA：`abbb1224205db369c718873be472b6b34c49fdb5`
+- 作者日期：2026-08-28；整合日期：2026-10-09；当前历史可达。
+- 源码入口：
+
+  - `Engine/Plugins/Editor/EngineAssetDefinitions/Source/Private/AssetDefinition_ToonCharacterLightingBalanceProfile.cpp`
+  - `Engine/Plugins/Editor/EngineAssetDefinitions/Source/Private/AssetDefinition_ToonCharacterLightingBalanceProfile.h`
+  - `Engine/Shaders/Private/Toon/ToonCharacterLightingBalance.usf`
+  - `Engine/Shaders/Private/Toon/ToonCharacterLightingParticipation.ush`
+  - `Engine/Shaders/Private/Toon/ToonCharacterMask.usf`
+  - `Engine/Shaders/Private/Toon/ToonCharacterTranslucencyCoverage.usf`
+  - `Engine/Source/Editor/DetailCustomizations/Private/DetailCustomizations.cpp`
+  - `Engine/Source/Editor/DetailCustomizations/Private/Tests/ToonCharacterLightingBalanceProfileDetailsTests.cpp`
+  - `Engine/Source/Editor/DetailCustomizations/Private/ToonCharacterLightingBalanceProfileDetails.cpp`
+  - `Engine/Source/Editor/DetailCustomizations/Private/ToonCharacterLightingBalanceProfileDetails.h`
+  - `Engine/Source/Editor/UnrealEd/Classes/Factories/ToonCharacterLightingBalanceProfileFactory.h`
+  - `Engine/Source/Editor/UnrealEd/Private/Factories/ToonCharacterLightingBalanceProfileFactory.cpp`
+  - `Engine/Source/Editor/UnrealEd/Private/Tests/ToonCharacterLightingBalanceEditorTests.cpp`
+  - `Engine/Source/Runtime/Engine/Classes/Components/PrimitiveComponent.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/Scene.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/ToonCharacterLightingBalanceProfile.h`
+  - `Engine/Source/Runtime/Engine/Private/Components/PrimitiveComponent.cpp`
+  - `Engine/Source/Runtime/Engine/Private/PostProcessUtils.cpp`
+  - `Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxy.cpp`
+  - `Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxyDesc.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Scene.cpp`
+  - `Engine/Source/Runtime/Engine/Private/SceneView.cpp`
+  - `Engine/Source/Runtime/Engine/Private/Tests/ToonCharacterLightingBalanceProfileTests.cpp`
+  - `Engine/Source/Runtime/Engine/Private/ToonCharacterLightingBalanceProfile.cpp`
+  - `Engine/Source/Runtime/Engine/Public/FinalPostProcessSettings.h`
+  - `Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxy.h`
+  - `Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxyDesc.h`
+  - `Engine/Source/Runtime/Engine/Public/SceneManagement.h`
+  - `Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessing.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneOcclusion.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneRendering.h`
+  - `Engine/Source/Runtime/Renderer/Private/SceneViewState.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneViewState.h`
+  - `Engine/Source/Runtime/Renderer/Private/Tests/ToonCharacterLightingBalanceTests.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ToonCharacterLightingBalance.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ToonCharacterLightingBalance.h`
+  - `Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.h`
+  - `Engine/Source/Runtime/Renderer/Private/ToonCharacterTranslucencyCoverageRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ToonCharacterTranslucencyCoverageRendering.h`
+
+### `2e4b8e71de15` Renderer: register persistent ray tracing views with scene
+
+- 完整 SHA：`2e4b8e71de15d8355d555a810b9202cb2d1c79d5`
+- 作者日期：2026-05-12；整合日期：2026-10-09；当前历史可达。
+- 源码入口：
+
+  - `Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp`
+
+### `8e9c6a1f55c3` ToonCameraLight:1.拆分方向光和ToonCameraLight的ShadowMask，阴影信息各自独立 2.方向光上新增指定Toon主光的开关，仅Toon主光会启用ToonCameraLight
+
+- 完整 SHA：`8e9c6a1f55c37b57a983b045b48eee8f7b7ba44d`
+- 作者日期：2026-06-12；整合日期：2026-06-12；其他历史。
+- 源码入口：
+
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Private/ToonCameraLightWorldSettingsDetails.cpp`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightViewExtension.cpp`
+  - `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightUserData.h`
+  - `Engine/Source/Runtime/Engine/Classes/Components/DirectionalLightComponent.h`
+  - `Engine/Source/Runtime/Engine/Private/Components/DirectionalLightComponent.cpp`
+  - `Engine/Source/Runtime/Engine/Public/LightSceneProxy.h`
+  - `Engine/Source/Runtime/Engine/Public/ToonCameraLightViewData.h`
+  - `Engine/Source/Runtime/Renderer/Private/LightRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneCore.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.cpp`
+
+### `34c25ca7718b` ToonCameraLight:补提交ShadowMask拆分的Shader修改
+
+- 完整 SHA：`34c25ca7718bca19c0e0d1ef03b13d5fcca7dec1`
+- 作者日期：2026-06-15；整合日期：2026-06-15；其他历史。
+- 源码入口：
+
+  - `Engine/Shaders/Private/DeferredLightPixelShaders.usf`
+  - `Engine/Shaders/Private/ToonCameraLightCommon.ush`
+
+### `e271a71673e8` Vegetation 1.0
+
+- 完整 SHA：`e271a71673e8983bf5bbcbfe2c6ba5349255cda4`
+- 作者日期：2026-04-10；整合日期：2026-04-10；其他历史。
+- 源码入口：
+
+  - `Engine/Shaders/Private/Vegetation/VegetationClearVisBuffer.usf`
+  - `Engine/Shaders/Private/Vegetation/VegetationCommon.ush`
+  - `Engine/Shaders/Private/Vegetation/VegetationEmitDepth.usf`
+  - `Engine/Shaders/Private/Vegetation/VegetationInstanceCull.usf`
+  - `Engine/Shaders/Private/Vegetation/VegetationRasterizer.usf`
+  - `Engine/Shaders/Private/Vegetation/VegetationShading.usf`
+  - `Engine/Shaders/Private/Vegetation/VegetationVisBufferGraphics.usf`
+  - `Engine/Source/Runtime/Engine/Classes/Components/InstancedStaticMeshComponent.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/InstancedStaticMesh.h`
+  - `Engine/Source/Runtime/Engine/Private/InstancedStaticMesh.cpp`
+  - `Engine/Source/Runtime/Engine/Public/InstancedStaticMeshSceneProxyDesc.h`
+  - `Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxy.h`
+  - `Engine/Source/Runtime/Engine/Public/StaticMeshSceneProxy.h`
+  - `Engine/Source/Runtime/Renderer/Private/AnisotropyRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/BasePassRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/BasePassRendering.h`
+  - `Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.h`
+  - `Engine/Source/Runtime/Renderer/Private/DepthRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/MeshDrawCommands.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/MeshPassProcessor.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneVisibility.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ShadowDepthRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterBins.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterBins.h`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterContext.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterContext.h`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterPasses.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterPasses.h`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRendering.h`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationVisBuffer.h`
+  - `Engine/Source/Runtime/Renderer/Private/VelocityRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Public/MeshPassProcessor.h`
+
+### `f44c1e86851b` Vegetation 1.1
+
+- 完整 SHA：`f44c1e86851ba9b936313c9bb960905fca8daa68`
+- 作者日期：2026-04-15；整合日期：2026-04-20；其他历史。
+- 源码入口：
+
+  - `Engine/Shaders/Private/Vegetation/VegetationClearVisBuffer.usf`
+  - `Engine/Shaders/Private/Vegetation/VegetationCommon.ush`
+  - `Engine/Shaders/Private/Vegetation/VegetationEmitDepth.usf`
+  - `Engine/Shaders/Private/Vegetation/VegetationHWRasterizer.usf`
+  - `Engine/Shaders/Private/Vegetation/VegetationInstanceCull.usf`
+  - `Engine/Shaders/Private/Vegetation/VegetationRasterizer.usf`
+  - `Engine/Shaders/Private/Vegetation/VegetationSWRasterizer.usf`
+  - `Engine/Shaders/Private/Vegetation/VegetationShading.usf`
+  - `Engine/Shaders/Private/Vegetation/VegetationVisBufferGraphics.usf`
+  - `Engine/Source/Runtime/Renderer/Private/BasePassRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.h`
+  - `Engine/Source/Runtime/Renderer/Private/SkyAtmosphereRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterBins.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterBins.h`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterContext.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterContext.h`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterPasses.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterPasses.h`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRendering.h`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationVisBuffer.h`
+
+### `86a3305065cb` Vegetation: HW PS → ImageInterlockedMaxUInt64 UAV atomic.
+
+- 完整 SHA：`86a3305065cb65e909b064707031a16dd60cf97d`
+- 作者日期：2026-06-10；整合日期：2026-06-10；其他历史。
+- 源码入口：
+
+  - `Engine/Shaders/Private/Vegetation/VegetationHWRasterizer.usf`
+  - `Engine/Shaders/Private/Vegetation/VegetationVSMShadowRaster.usf`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterPasses.cpp`
+
+### `d06713961330` Vegetation: Shadow
+
+- 完整 SHA：`d06713961330191d41e87acb5dab05d04e802bf2`
+- 作者日期：2026-06-12；整合日期：2026-06-12；其他历史。
+- 源码入口：
+
+  - `Engine/Shaders/Private/Vegetation/VegetationInstanceCull.usf`
+  - `Engine/Shaders/Private/Vegetation/VegetationShading.usf`
+  - `Engine/Source/Runtime/Engine/Classes/Components/InstancedStaticMeshComponent.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/InstancedStaticMesh.h`
+  - `Engine/Source/Runtime/Engine/Private/InstancedStaticMesh.cpp`
+  - `Engine/Source/Runtime/Engine/Public/InstancedStaticMeshSceneProxyDesc.h`
+  - `Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxy.h`
+  - `Engine/Source/Runtime/Renderer/Private/AnisotropyRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/BasePassRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/BasePassRendering.h`
+  - `Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.h`
+  - `Engine/Source/Runtime/Renderer/Private/DepthRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/MeshDrawCommands.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/MeshPassProcessor.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/SceneVisibility.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/ShadowDepthRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Shadows/ShadowSceneRenderer.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterBins.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterPasses.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterPasses.h`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRendering.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRendering.h`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationShadowRaster.cpp`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationShadowRaster.h`
+  - `Engine/Source/Runtime/Renderer/Private/VelocityRendering.cpp`
+
+### `754b5a6e2c3d` Vegetation: Fix VSM shadow flickering by aligning page dirty marking with NonNanite path.
+
+- 完整 SHA：`754b5a6e2c3df5307a7ccc4dd711aca2859bcae3`
+- 作者日期：2026-06-16；整合日期：2026-06-16；其他历史。
+- 源码入口：
+
+  - `Engine/Shaders/Private/Vegetation/VegetationInstanceCull.usf`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationShadowRaster.cpp`
+
+### `da333ec21d30` Vegetation: Move VisBuffer pipeline flag from ISM to FISM component.
+
+- 完整 SHA：`da333ec21d3055ae63c9aa459d1b41369462f6e3`
+- 作者日期：2026-06-17；整合日期：2026-06-17；其他历史。
+- 源码入口：
+
+  - `Engine/Source/Runtime/Engine/Classes/Components/InstancedStaticMeshComponent.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/InstancedStaticMesh.h`
+  - `Engine/Source/Runtime/Engine/Private/InstancedStaticMesh.cpp`
+  - `Engine/Source/Runtime/Engine/Public/InstancedStaticMeshSceneProxyDesc.h`
+  - `Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxy.h`
+  - `Engine/Source/Runtime/Foliage/Public/FoliageInstancedStaticMeshComponent.h`
+
+### `a4c4f8b00bf3` Vegetation: VSM shadow page dirty marking, mip filtering, and multi-primitive support
+
+- 完整 SHA：`a4c4f8b00bf37bdff3212fab4121b876d0cb7103`
+- 作者日期：2026-06-22；整合日期：2026-06-22；其他历史。
+- 源码入口：
+
+  - `Engine/Shaders/Private/Vegetation/VegetationInstanceCull.usf`
+  - `Engine/Source/Runtime/Engine/Classes/Components/InstancedStaticMeshComponent.h`
+  - `Engine/Source/Runtime/Foliage/Public/FoliageInstancedStaticMeshComponent.h`
+  - `Engine/Source/Runtime/Renderer/Private/Vegetation/VegetationRasterBins.cpp`
+
+## 自研特性命名检索账本
+
+检索范围：本地 `git log --all --since=2026-01-01`，按 GT7、Dirt Mask、自研 Vegetation 版本/前缀、ToonLumen/ToonEye/ToonCameraLight 和 Toon/Substrate 迁移前缀筛选。匹配 119 条提交；同一改动的 cherry-pick 保留不同 SHA，不能按数量统计功能数。没有使用该账本声称覆盖全部工程或全部渲染提交；不匹配此命名的历史仍需后续按路径/作者/分支扩展。
+
+| SHA | 作者日期 | 整合日期 | 所属历史 | Subject |
+|---|---|---|---|---|
+| `54218fc074ddbe474057a6056595d6373a9ba8f6` | 2026-10-19 | 2026-10-19 | 其他历史 | Dirt Mask: Add temporal EMA pre-pass shader |
+| `787e2832ac46b31db5c588e1a44683bdc95353df` | 2026-10-19 | 2026-10-19 | 当前历史可达 | Dirt Mask: Add temporal EMA pre-pass shader |
+| `8ef20985f757d90d9792f175dac3876651d8e3ac` | 2026-10-16 | 2026-10-19 | 当前历史可达 | ToonLumen: 法线/权重/区域数据改由 ToonPayload 承载；低频化覆盖 Skin/Hair/Eye；移除 SmoothNormal 侧车 pass 与全部绑定 |
+| `f92c6040f6e5700edeb30ad599e78ab419cfd9bf` | 2026-10-16 | 2026-10-16 | 当前历史可达 | Substrate: Toon 家族闭包新增 ToonPayload 字段（1 uint/closure），补齐 Toon 家族 kind 判定 |
+| `500f69b6949963b3e2ce7e513e1a8733c96be432` | 2026-10-13 | 2026-10-13 | 当前历史可达 | [ToonHair] update toon hairdcard shader |
+| `69a77c67172e29febe9c3135ffaabc2f9aeddbc3` | 2026-10-12 | 2026-10-12 | 当前历史可达 | ToonCameraLight: integrate UE5.8 Substrate camera lighting |
+| `76ba1cdc079021e1a28ef39cbc799584b601ac7f` | 2026-09-24 | 2026-10-12 | 当前历史可达 | Dirt Mask: 添加以太阳为中心的光晕范围功能 |
+| `97632b424d28f2ac61af1db23796702a91f07f4d` | 2026-09-24 | 2026-10-10 | 其他历史 | Dirt Mask: 添加以太阳为中心的光晕范围功能 |
+| `6b744f5121397d342c59c0d8e8b36eac828be63a` | 2026-09-24 | 2026-10-10 | 当前历史可达 | GT7: Integrate exposure measurement and white-balance validation |
+| `2516d24d1234cae483510c382194619e8dc36233` | 2026-09-23 | 2026-10-10 | 当前历史可达 | GT7 Glare: feature upgrade |
+| `c68a1712540f587ef483eb5b1b918954ad33b793` | 2026-09-22 | 2026-10-10 | 当前历史可达 | ToonEye: 接入 ToonProfile 逐资产参数并补齐 Toon 家族通路 |
+| `47bafd460c3c7f4afd7b93fa71bdd172393ed7f9` | 2026-09-22 | 2026-10-10 | 当前历史可达 | ToonLumen: 弃用BSDF类型专用位，所有Toon类型改走组合位；弃用Toon参数的全局UB/uniform通道，走per-asset ToonProfile全链路；CVar命名统一和代码结构收敛 |
+| `035bfe4a966374b97472afc51dde138258f0d7aa` | 2026-09-10 | 2026-10-09 | 当前历史可达 | GT7 Glare: refactor the Calibration data structure |
+| `3843182ac3d412e5ccc83253c70295c7f135f811` | 2026-09-18 | 2026-10-09 | 当前历史可达 | GT7: Integrate color and validation fixes |
+| `0dc6397ba1418b211525a78b8fdfef393a908987` | 2026-09-14 | 2026-10-09 | 当前历史可达 | GT7: Add gray-card physical lighting validation workflow |
+| `abbb1224205db369c718873be472b6b34c49fdb5` | 2026-08-28 | 2026-10-09 | 当前历史可达 | Toon Character Lighting Balance: 实现角色光平衡 1.0 |
+| `d943f137c6cdda3560ae25918632526a012125a6` | 2026-08-25 | 2026-10-09 | 当前历史可达 | [ToonHair] dele specular & metallic input |
+| `53f5c3d25587cc98a0b3917b4dc6f9f271cda39d` | 2026-07-27 | 2026-10-09 | 当前历史可达 | [ToonHair] add ToonHairBSDF Node |
+| `a424d34785cfe26e2f8639df736b05f41c0049e8` | 2026-08-28 | 2026-09-30 | 其他历史 | Toon Character Lighting Balance: 实现角色光平衡 1.0 |
+| `27b17153e29b53a7668fdd42d3ac8df85bd30805` | 2026-08-25 | 2026-09-30 | 其他历史 | [ToonHair] dele specular & metallic input |
+| `636dd03e440e1388c97d72a9bc06607500d40966` | 2026-07-27 | 2026-09-30 | 其他历史 | [ToonHair] add ToonHairBSDF Node |
+| `f60012d2aa31a12776675e4ca73cfd2346da17fa` | 2026-09-24 | 2026-09-24 | 其他历史 | GT7: Integrate exposure measurement and white-balance validation |
+| `550f72a6714e1033b6558127ce43c7e04a095716` | 2026-09-23 | 2026-09-23 | 其他历史 | GT7 Glare: feature upgrade |
+| `519b8a5a44b0d7483a7a95c77e48079749f41362` | 2026-09-22 | 2026-09-22 | 其他历史 | ToonEye: 接入 ToonProfile 逐资产参数并补齐 Toon 家族通路 |
+| `2ecad71695ebe0066d20c07d098a28492c4babab` | 2026-09-22 | 2026-09-22 | 其他历史 | ToonLumen: 弃用BSDF类型专用位，所有Toon类型改走组合位；弃用Toon参数的全局UB/uniform通道，走per-asset ToonProfile全链路；CVar命名统一和代码结构收敛 |
+| `63c381db5b4e80472fa55d0950b9ecb5b9878dd4` | 2026-09-17 | 2026-09-22 | 其他历史 | GT7: Remove Lyra calibration sample assets |
+| `bb31fa8cb2bf2e7d68c44908c70f2879ddf4c3be` | 2026-09-17 | 2026-09-22 | 其他历史 | GT7: Integrate color and validation fixes |
+| `3dbc01176c2014493521b8fe3bd2d55a6588ccfa` | 2026-09-10 | 2026-09-21 | 其他历史 | GT7 Glare: refactor the Calibration data structure |
+| `ae82c8cbc7be29e727069cd23c45e07fa966856b` | 2026-09-18 | 2026-09-18 | 其他历史 | GT7: Integrate color and validation fixes |
+| `f054ac51049d863fd6374970612f2f72d6c04e7a` | 2026-09-16 | 2026-09-16 | 其他历史 | GT7: Remove obsolete contract file hashes |
+| `893c6a25f2854503205c40d8c9da86c7cdf80e72` | 2026-09-16 | 2026-09-16 | 其他历史 | GT7: Remove editor-only validation plugin |
+| `4444c1cf9b3a476b84cef83b7ae2ab98038affc9` | 2026-09-16 | 2026-09-16 | 其他历史 | GT7: Integrate SDR color fidelity into Reference and Artistic |
+| `79844f3e4b6d96aaaebdf83767c639f8a96e4a7f` | 2026-09-14 | 2026-09-14 | 其他历史 | GT7: Add gray-card physical lighting validation workflow |
+| `35e8070433166057fdc3ae0b933ee09f6312340d` | 2026-09-14 | 2026-09-14 | 其他历史 | GT7: Add gray-card physical lighting validation workflow |
+| `63a4a6846a64b18039ed8d86c6d686cf054f0155` | 2026-09-01 | 2026-09-01 | 其他历史 | GT7: Improve HDR visualization layout |
+| `7a1dbea9404e17e3760a92aae1e02169a8e2ebed` | 2026-09-01 | 2026-09-01 | 其他历史 | GT7: Add 18 percent gray exposure diagnostics |
+| `cc18fe761a4a3b3689d1047d41d28ef2c7793645` | 2026-08-31 | 2026-08-31 | 其他历史 | GT7: Make HDR visualizers mutually exclusive |
+| `6bc4bb798964abc9bc8d65e227e03c9e14d5b19d` | 2026-08-31 | 2026-08-31 | 其他历史 | GT7: Make eye adaptation GPU authoritative |
+| `867413402d2e7a761f07b0a344e3b395ea54f1f9` | 2026-08-30 | 2026-08-30 | 其他历史 | GT7: Bootstrap exposure from same-frame luminance |
+| `655083f8f0799a0d6205134afff822db3f7333a6` | 2026-08-30 | 2026-08-30 | 其他历史 | GT7: Add viewport exposure show flag |
+| `10d5729087d890e0bc1b28c83c9d4401d6c5bcf1` | 2026-08-30 | 2026-08-30 | 其他历史 | GT7: Make auto physical exposure mandatory |
+| `0041e6612ad4aafc5c0aad6c6d2751dff8a758aa` | 2026-08-30 | 2026-08-30 | 其他历史 | GT7: Isolate exposure debug visualization |
+| `b0a59ec54163d6acf8854c08e64a4331d207b715` | 2026-08-30 | 2026-08-30 | 其他历史 | GT7: Hide manual camera exposure in physical auto |
+| `ea1e2ce035233039bb9df102377089285d4c08ac` | 2026-08-30 | 2026-08-30 | 其他历史 | GT7: Add physical exposure debug visualization |
+| `ec54db60a2cf66b14b66a5dc925f38b6fcb9a592` | 2026-08-29 | 2026-08-29 | 其他历史 | GT7: 不随共享引擎分发验证测试 |
+| `90eacb3639105ba6dea0e18af6fdec0edab3177b` | 2026-08-29 | 2026-08-29 | 其他历史 | GT7: 将验证测试移出共享引擎 |
+| `bbc3c8572b09971c54416c1022d4429dfc250deb` | 2026-08-29 | 2026-08-29 | 其他历史 | GT7: 同步 Launcher Build 编译修复 |
+| `97c678a6f92500c674300b6a5f5666de7b17e7ff` | 2026-08-29 | 2026-08-29 | 其他历史 | GT7: 修复 Launcher Build 显式头文件依赖 |
+| `5c473d44f3194ee9da13e412841c6db64736a48c` | 2026-08-28 | 2026-08-28 | 其他历史 | GT7: Default look mode to Artistic |
+| `8bbe42ea6893e6eb7de4c7ab63f1f4d67c62e80e` | 2026-08-28 | 2026-08-28 | 其他历史 | GT7: Stabilize post-process details layout |
+| `8533d951087d6dc62c5ce4fe54e07db9b658a28f` | 2026-08-28 | 2026-08-28 | 其他历史 | GT7: Clarify post-process control ownership |
+| `d493929aa89e0c53d452b2a7fc45afe50b7c54c6` | 2026-08-28 | 2026-08-28 | 其他历史 | GT7: Default tone mapping and explain unavailable controls |
+| `f2672fde2ce1c29f167b5ce57b22e3375fc6454a` | 2026-08-28 | 2026-08-28 | 其他历史 | GT7: Hide ACES film controls in GT7 mode |
+| `3ef4f8a976f0f4dd1b0405996ad07c5c9fd6c236` | 2026-08-28 | 2026-08-28 | 其他历史 | GT7: Integrate exposure and white balance controls |
+| `079ff6f2f506c539743065ef9e91e0a7074e49f1` | 2026-08-28 | 2026-08-28 | 其他历史 | GT7: Stabilize post process Details editing |
+| `3a956eb17936f6349b4d11fc6b6e4ca9dd2746e5` | 2026-08-28 | 2026-08-28 | 其他历史 | Toon Character Lighting Balance: 实现角色光平衡 1.0 |
+| `5d1a2e72788ead577f19decbf2ab5c314ed647c1` | 2026-08-27 | 2026-08-27 | 其他历史 | GT7: Close Reference local exposure regression |
+| `6d67774b9811bdecbe9d67fbb7ebdbb186e77c41` | 2026-08-27 | 2026-08-27 | 其他历史 | GT7: Close post-process bloom compatibility gaps |
+| `77b9d71cecd44dd6a0a40905943045fff0b2b526` | 2026-08-27 | 2026-08-27 | 其他历史 | GT7: Calibrate physical auto exposure sources |
+| `17d8f193095fb420d3e3a636722a72c18c828bd0` | 2026-08-27 | 2026-08-27 | 其他历史 | GT7: Support exposure compensation curves |
+| `09266799578c286dee8b4068a95e590e23be2fba` | 2026-08-27 | 2026-08-27 | 其他历史 | GT7: Add physical auto exposure mode |
+| `0821df336d990e9af082d1472dc6935763af61a2` | 2026-08-27 | 2026-08-27 | 其他历史 | GT7: Add dual-timescale physical auto exposure |
+| `99def2631d05f4352675975f85360f3223653aa3` | 2026-08-27 | 2026-08-27 | 其他历史 | GT7: Add inspired automatic white balance |
+| `18fbf9b166069ed8285a658b6fa02a1d59a98490` | 2026-08-26 | 2026-08-26 | 其他历史 | GT7: Fix film grain test unity build |
+| `0a432377220405ad9094eeb642eae6b06c628dc8` | 2026-08-26 | 2026-08-26 | 其他历史 | GT7: Support artistic film grain |
+| `3c5c016d7a94057dda911866deee0042d74d3a11` | 2026-08-26 | 2026-08-26 | 其他历史 | GT7: Add artistic tone curve controls |
+| `72fa9ff550a8110bd7a602d48038037430962459` | 2026-08-26 | 2026-08-26 | 其他历史 | GT7: Support artistic post-process spatial effects |
+| `1bb99ea108d84ecbf9833924a7a3b3987aed0eca` | 2026-08-26 | 2026-08-26 | 其他历史 | GT7: Freeze contract v5 and integration fixes |
+| `5e081a39216c58b5bf59b3267c4b6593c461abec` | 2026-08-26 | 2026-08-26 | 其他历史 | GT7: Merge latest ue-5.8 baseline |
+| `553697a3fbf7cbf1e0b3f5de0636fd25103e9548` | 2026-08-25 | 2026-08-25 | 其他历史 | GT7: Preserve T23 oracle research tools |
+| `2ea6843f033bae68c90e360f2a2068113dd8c6d9` | 2026-08-25 | 2026-08-25 | 其他历史 | GT7: Close capture and cache stability evidence |
+| `3cdbc9ee4d27cf6bf99b3275d0596931c2b12f7d` | 2026-08-25 | 2026-08-25 | 其他历史 | [ToonHair] dele specular & metallic input |
+| `30bd6cda4cc3239a37051dc513d71a3f659bfbde` | 2026-08-25 | 2026-08-25 | 其他历史 | GT7: Qualify shared LUT cache across HDR and RHIs |
+| `17a1c225492558e560f0f4508971673ab2363f65` | 2026-08-25 | 2026-08-25 | 其他历史 | GT7: Promote combined LUT product path |
+| `e4071f5f8924c721ea769f4f35f7eb5dc49b5170` | 2026-08-25 | 2026-08-25 | 其他历史 | GT7: Validate display transform candidates |
+| `e26001c9e682ebdaee4e893f2ec25ba5bd9e641a` | 2026-08-25 | 2026-08-25 | 其他历史 | GT7: Prototype display transform adapters |
+| `0d609739ba2402a25cad34d666a54bbcdfb746cd` | 2026-08-24 | 2026-08-24 | 其他历史 | GT7: Add physical content and range validation |
+| `780de0bc60124f43cac92a1bcb38625c1cd0426f` | 2026-08-24 | 2026-08-24 | 其他历史 | GT7: Add physical SkyLight photometry |
+| `a5f604c82adf9f2da7c11c105836c3723787baa9` | 2026-08-24 | 2026-08-24 | 其他历史 | GT7: Add multi-source scene measurement contract |
+| `0931be771e8a21866342cb713cbc9fc82884036e` | 2026-08-24 | 2026-08-24 | 其他历史 | GT7: Sign off milestone one contract |
+| `956e76e8fc0f337743ff6c5bf2b9de8ccf5db555` | 2026-08-24 | 2026-08-24 | 其他历史 | GT7: Centralize runtime license notice |
+| `2c28e7b406ae136e035ca7bed196d13d34fcae0e` | 2026-08-24 | 2026-08-24 | 其他历史 | GT7: Add physical lighting calibration map |
+| `a037f2731afc6ff6029e568e7db8a4d4feb2b199` | 2026-08-24 | 2026-08-24 | 其他历史 | GT7: Preserve low-nit photometric ROI precision |
+| `86145780f9ca38895ef553f67aeb3026374881df` | 2026-08-24 | 2026-08-24 | 其他历史 | GT7: Record physical calibration profile |
+| `34d515c481a97c45f3f4674ea94fbe86ace3d74d` | 2026-08-24 | 2026-08-24 | 其他历史 | GT7: Capture photometric tonemap output |
+| `bcfafc1127e6758a515433c0939e992f23197e20` | 2026-08-23 | 2026-08-23 | 其他历史 | GT7: Add physical lighting diagnostics |
+| `e9a59fa1af05e5b578b4cbbd53d4856f22c40e95` | 2026-08-23 | 2026-08-23 | 其他历史 | GT7: Promote canonical direct production path |
+| `e7932c2b89cbf4c5afdf54f3867c31d5c38b6054` | 2026-08-23 | 2026-08-23 | 其他历史 | GT7: Define view and capture routing |
+| `c8a1286031c93bf75d1131fe33e2c5ec9937cd1e` | 2026-08-23 | 2026-08-23 | 其他历史 | GT7: Integrate the official full-frame tone mapper |
+| `9fb66fa5cfa8f94c1d35201abb5a1237d01550b2` | 2026-08-23 | 2026-08-23 | 其他历史 | GT7: Add pow4 single-LUT runtime path |
+| `1f47d96e23138a1ab65dcb39a63a72ddeff36498` | 2026-08-23 | 2026-08-23 | 其他历史 | GT7: Add explicit color and display contracts |
+| `442489dc3620306f9d5b990e8fb82c1c996493b5` | 2026-08-23 | 2026-08-23 | 其他历史 | GT7: Replace Seasun tonemappers with native method selection |
+| `2bc6fbf73ce050b7429473c62a9e97b9bd913975` | 2026-08-22 | 2026-08-22 | 其他历史 | GT7: Add compiled artifact evidence hooks |
+| `1342656dc8e2032d7974d051dad86999ad8094ed` | 2026-08-22 | 2026-08-22 | 其他历史 | GT7: Add canonical GPU direct evaluation |
+| `ac5f4e52452b444f0e354086ad99705bc9eb1512` | 2026-08-22 | 2026-08-22 | 其他历史 | GT7: Add official CPU reference and Golden corpus |
+| `4f3445ec26d18d34f65f1f6572edd29bc41f4d73` | 2026-08-22 | 2026-08-22 | 其他历史 | GT7: Freeze official tone mapping contract v4 |
+| `5064270670f4706ae88491565f319e978f7baf5f` | 2026-08-22 | 2026-08-22 | 其他历史 | GT7: Merge latest ue-5.8 baseline |
+| `4ede965cb66b06e74a97f4a105ce507d42b37cb1` | 2026-08-21 | 2026-08-21 | 其他历史 | [ToonLumen] Add face GI shaping and artist presets |
+| `500d30cfff2cade0f22e22cd2c843b25e0ecf533` | 2026-08-11 | 2026-08-11 | 其他历史 | GT7: Add M2 GPU direct evaluation reference |
+| `31a18baf02199a7df0c73857f5293be4576ca760` | 2026-08-11 | 2026-08-11 | 其他历史 | GT7: Add M1 CPU Golden reference |
+| `b0bcd573eacaead3c3d774b8e82ee1d12944c8ef` | 2026-08-11 | 2026-08-11 | 其他历史 | GT7: Refresh M0 rendering contract |
+| `bdf4c0f0ab7bcb94d7ad1f96a7af89497dcb4757` | 2026-07-27 | 2026-08-07 | 其他历史 | [ToonHair] add ToonHairBSDF Node |
+| `a417ec9468fb163c83021d32bbec9f1578303a02` | 2026-07-27 | 2026-07-27 | 其他历史 | [ToonHair] add ToonHairBSDF Node |
+| `a4c4f8b00bf37bdff3212fab4121b876d0cb7103` | 2026-06-22 | 2026-06-22 | 其他历史 | Vegetation: VSM shadow page dirty marking, mip filtering, and multi-primitive support |
+| `da333ec21d3055ae63c9aa459d1b41369462f6e3` | 2026-06-17 | 2026-06-17 | 其他历史 | Vegetation: Move VisBuffer pipeline flag from ISM to FISM component. |
+| `754b5a6e2c3df5307a7ccc4dd711aca2859bcae3` | 2026-06-16 | 2026-06-16 | 其他历史 | Vegetation: Fix VSM shadow flickering by aligning page dirty marking with NonNanite path. |
+| `34c25ca7718bca19c0e0d1ef03b13d5fcca7dec1` | 2026-06-15 | 2026-06-15 | 其他历史 | ToonCameraLight:补提交ShadowMask拆分的Shader修改 |
+| `8e9c6a1f55c37b57a983b045b48eee8f7b7ba44d` | 2026-06-12 | 2026-06-12 | 其他历史 | ToonCameraLight:1.拆分方向光和ToonCameraLight的ShadowMask，阴影信息各自独立 2.方向光上新增指定Toon主光的开关，仅Toon主光会启用ToonCameraLight |
+| `d06713961330191d41e87acb5dab05d04e802bf2` | 2026-06-12 | 2026-06-12 | 其他历史 | Vegetation: Shadow |
+| `86a3305065cb65e909b064707031a16dd60cf97d` | 2026-06-10 | 2026-06-10 | 其他历史 | Vegetation: HW PS → ImageInterlockedMaxUInt64 UAV atomic. |
+| `8a8ea0078c5145a0baf795cd4d270009b4adba25` | 2026-05-13 | 2026-05-13 | 其他历史 | ToonCameraLight:将编辑器功能封装为引擎插件，并新增SDFFaceShadow开关 |
+| `41366813119eede45712ac9f6087297ad841379e` | 2026-05-11 | 2026-05-12 | 其他历史 | ToonCameraLight: DirectionalLightPass不再使用StencilBuffer标记ToonCharacter像素，而是复用ToonCharacter已有流程的标记 |
+| `f44c1e86851ba9b936313c9bb960905fca8daa68` | 2026-04-15 | 2026-04-20 | 其他历史 | Vegetation 1.1 |
+| `e271a71673e8983bf5bbcbfe2c6ba5349255cda4` | 2026-04-10 | 2026-04-10 | 其他历史 | Vegetation 1.0 |
+| `522c929bfc32ab0a66a8b91e4a5a8a4347d5450a` | 2026-03-06 | 2026-03-06 | 其他历史 | [ToonRender] Add ToonHair ShadingModel |
+| `8bc63d6c9744f3d96f651b8b056655562ceafdb4` | 2026-03-06 | 2026-03-06 | 其他历史 | [ToonRender] Add ToonEye ShadingModel |
+| `5e5979a7b62cd8a2bd42066ff77b72674ced7da4` | 2026-03-06 | 2026-03-06 | 其他历史 | [ToonRender] Add ToonShadingModel for skin and face |
+| `fdd6ad58dfe5c3a58c99140124b0a657b62724e5` | 2026-02-12 | 2026-02-12 | 其他历史 | [ToonRender] 优化皮肤渲染效果 |
+| `96b924883401ef9dca4f32ea0e5799fcc1f5921d` | 2026-01-07 | 2026-01-07 | 其他历史 | [ToonEye] Optimize the diffuseLighting distribution |
+
+## 分支与历史核对方式
+
+- `git show --stat <SHA>`：确认该提交的实际范围。
+- `git show <SHA> -- <path>`：看最小协议变化与当时接口。
+- `git log --all -- <path>`：不依赖提交前缀查该文件历史。
+- `git branch -a --contains <SHA>`：查看本地已知分支，不联网。
+- `git log --all --grep=<关键词>`：只作为候选索引，随后打开 diff，排除 UE 上游提交与同名不相关特性。
+- 在目标仓库重新检查 Build.version、HEAD、工作树、符号和资产；旧 SHA 不存在时保留原项目锚点，不把检索失败解释成协议不存在。
+
+历史分支名如 `origin/ue-5.7-vegetation`、`origin/ue-5.8-GT7`、`origin/ue-5.8-ToonLumen` 是盘点当时本地 refs，不保证未来远程仍保留。
+

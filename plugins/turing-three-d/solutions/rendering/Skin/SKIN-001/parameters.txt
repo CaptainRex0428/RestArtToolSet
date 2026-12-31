@@ -1,0 +1,586 @@
+# 皮肤与脸部 · 参数操作表
+
+以下为 Role002 灰棚单项示例。每次只动一个参数。使用同一个灯角和镜头，A、B 均为演示输入。撤销覆盖会继承父级；若原本有覆盖，请先恢复记录值。颜色是线性 RGBA。完整输入见 [参数数据](data/parameters.json)。
+
+## S01 · 面部底色明度 · `BaseColorScale`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 肤色与纹理
+
+调低会压暗脸颊和鼻侧，留意下巴与脖子的明度差。 
+
+**风险与回调**　脸比脖子明显发白时，小幅调低倍率，保留鼻翼的明暗层次。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.82 | [局部图](evidence/cards/s01/near-0.webp) | [全图](evidence/cards/s01/look-0.webp) |
+| B | 1.06 | [局部图](evidence/cards/s01/near-1.webp) | [全图](evidence/cards/s01/look-1.webp) |
+
+[GIF](evidence/cards/s01/move.gif) · [MP4](evidence/cards/s01/move.mp4)
+
+## S02 · 脸部肤色与妆容 · `BaseColor`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 肤色与纹理
+
+把底色调暖，观察眼下腮红、鼻翼与唇色。 
+
+**风险与回调**　唇色爬到嘴角外时，按脸部 UV0 对齐唇线再修底色。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_Role002_face01_BaseColor | [局部图](evidence/cards/s02/near-0.webp) | [全图](evidence/cards/s02/look-0.webp) |
+| B | {"gain": [1.04, 0.955, 0.947, 1.0]} | [局部图](evidence/cards/s02/near-1.webp) | [全图](evidence/cards/s02/look-1.webp) |
+
+[GIF](evidence/cards/s02/move.gif) · [MP4](evidence/cards/s02/move.mp4)
+
+## S03 · 局部粗糙度分布 · `Attr`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 肤色与纹理
+
+换属性图后看鼻翼反光，红通道只调粗糙度，不改变手绘笔形。 适用于自然反射区。
+
+**风险与回调**　使用 GGX 的鼻侧反光过尖时，适当提亮属性图对应区域的红通道。
+
+保持固定　IsFace(T) = {"gain": [1, 0.48, 1, 1.0]}，Roughness = 0.52，Specular = 0.58
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_Default_RMOH | [局部图](evidence/cards/s03/near-0.webp) | [全图](evidence/cards/s03/look-0.webp) |
+| B | {"gain": [0.57, 1, 1, 1.0]} | [局部图](evidence/cards/s03/near-1.webp) | [全图](evidence/cards/s03/look-1.webp) |
+
+[GIF](evidence/cards/s03/move.gif) · [MP4](evidence/cards/s03/move.mp4)
+
+## S04 · 面部细节法线 · `Normal`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 肤色与纹理
+
+换平法线后，在斜光下看鼻翼和唇纹的细小起伏。 唇鼻细节使用 Normal。
+
+**风险与回调**　嘴唇凹凸反向时，检查法线导入方式和绿通道方向。
+
+保持固定　NormalIntansity = 1.75
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_FlatNormal | [局部图](evidence/cards/s04/near-0.webp) | [全图](evidence/cards/s04/look-0.webp) |
+| B | T_Role002_face01_Normal | [局部图](evidence/cards/s04/near-1.webp) | [全图](evidence/cards/s04/look-1.webp) |
+
+[GIF](evidence/cards/s04/move.gif) · [MP4](evidence/cards/s04/move.mp4)
+
+## S05 · 唇鼻纹理深浅 · `NormalIntansity`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 肤色与纹理
+
+调低可减弱细节法线，近看鼻翼和唇纹是否变平。 先给 Normal 指定细节法线。
+
+**风险与回调**　唇纹显得像刻痕时，逐步调低，留住唇峰的起伏。
+
+保持固定　Normal = T_Role002_face01_Normal
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.15 | [局部图](evidence/cards/s05/near-0.webp) | [全图](evidence/cards/s05/look-0.webp) |
+| B | 1.92 | [局部图](evidence/cards/s05/near-1.webp) | [全图](evidence/cards/s05/look-1.webp) |
+
+[GIF](evidence/cards/s05/move.gif) · [MP4](evidence/cards/s05/move.mp4)
+
+## S06 · 脸颊明暗分界 · `CustomNormal(Tangent)`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 肤色与纹理
+
+换方向图后转动主光，看暗面怎样从眼下移到脸颊。 先用 IsFace(T) 划出脸部。
+
+**风险与回调**　侧脸明暗整片消失时，恢复匹配脸部 UV0 的方向图。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_FlatNormal | [局部图](evidence/cards/s06/near-0.webp) | [全图](evidence/cards/s06/look-0.webp) |
+| B | T_Role002_face01_Normal | [局部图](evidence/cards/s06/near-1.webp) | [全图](evidence/cards/s06/look-1.webp) |
+
+[GIF](evidence/cards/s06/move.gif) · [MP4](evidence/cards/s06/move.mp4)
+
+## S07 · 脸部受光分区 · `IsFace(T)`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 高光
+
+换图后看下颌分界和鼻尖笔触，绿通道高于 0.5 处使用手绘高光。 手绘区域需要展开 UV1。
+
+**风险与回调**　下巴出现突兀的圆亮斑时，检查脸部遮罩的绿通道，补齐漏涂处。
+
+保持固定　Roughness = 0.48，FaceSpecularIntensity = 0.71
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | {"gain": [1, 0.48, 1, 1.0]} | [局部图](evidence/cards/s07/near-0.webp) | [全图](evidence/cards/s07/look-0.webp) |
+| B | T_Role002_face01_Is | [局部图](evidence/cards/s07/near-1.webp) | [全图](evidence/cards/s07/look-1.webp) |
+
+[GIF](evidence/cards/s07/move.gif) · [MP4](evidence/cards/s07/move.mp4)
+
+## S08 · 鼻唇高光笔触 · `Highlight`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 高光
+
+提亮高光图红通道，鼻尖和下唇的笔触会更明显。 脸部需展开 UV1，分区图绿通道大于 0.5。
+
+**风险与回调**　笔触跑到鼻翼时，按 UV1 移动红通道亮区，保留底色。
+
+保持固定　FaceSpecularIntensity = 0.84，Specular = 0.75，FaceSpecularMaxUVOffset = 0.01，FaceSpecularViewStrength = 0.08，BaseColorScale = 0.88
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | {"gain": [0.25, 1.0, 1.0, 1.0]} | [局部图](evidence/cards/s08/near-0.webp) | [全图](evidence/cards/s08/look-0.webp) |
+| B | T_Role002_face01_Highlight | [局部图](evidence/cards/s08/near-1.webp) | [全图](evidence/cards/s08/look-1.webp) |
+
+[GIF](evidence/cards/s08/move.gif) · [MP4](evidence/cards/s08/move.mp4)
+
+## S09 · 手绘高光强度 · `FaceSpecularIntensity`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 高光
+
+调高可加强鼻尖和唇边的手绘反光。 脸部需展开 UV1，分区图绿通道大于 0.5。
+
+**风险与回调**　整片过亮就减小强度。只有一笔太亮，就压暗那笔的红通道。
+
+保持固定　Specular = 0.75，FaceSpecularViewStrength = 0.08，FaceSpecularMaxUVOffset = 0.01，BaseColorScale = 0.88
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.09 | [局部图](evidence/cards/s09/near-0.webp) | [全图](evidence/cards/s09/look-0.webp) |
+| B | 0.94 | [局部图](evidence/cards/s09/near-1.webp) | [全图](evidence/cards/s09/look-1.webp) |
+
+[GIF](evidence/cards/s09/move.gif) · [MP4](evidence/cards/s09/move.mp4)
+
+## S10 · 笔触移动方向 · `FaceSpecularViewStrength`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 高光
+
+绕到侧脸看鼻尖笔触，改变正负可反转移动方向，归零可固定。 使用已展开的 UV1，先让笔触可见。
+
+**风险与回调**　笔触随镜头滑出鼻尖时，先归零，再向合适的方向小幅调整。
+
+保持固定　FaceSpecularIntensity = 0.84，Specular = 0.75，FaceSpecularMaxUVOffset = 0.01，BaseColorScale = 0.88
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -0.49 | [局部图](evidence/cards/s10/near-0.webp) | [全图](evidence/cards/s10/look-0.webp) |
+| B | 0.49 | [局部图](evidence/cards/s10/near-1.webp) | [全图](evidence/cards/s10/look-1.webp) |
+
+[GIF](evidence/cards/s10/move.gif) · [MP4](evidence/cards/s10/move.mp4)
+
+## S11 · 笔触移动上限 · `FaceSpecularMaxUVOffset`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 高光
+
+开启视角偏移后，调小上限，从侧面看唇边亮点的移动距离。 UV1 要展开，视角偏移需大于零或小于零。
+
+**风险与回调**　亮点滑出唇线时，把上限降到 0.01 以下，再逐步收紧。
+
+保持固定　FaceSpecularIntensity = 0.84，Specular = 0.75，FaceSpecularViewStrength = 0.92，BaseColorScale = 0.88
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.001 | [局部图](evidence/cards/s11/near-0.webp) | [全图](evidence/cards/s11/look-0.webp) |
+| B | 0.01 | [局部图](evidence/cards/s11/near-1.webp) | [全图](evidence/cards/s11/look-1.webp) |
+
+[GIF](evidence/cards/s11/move.gif) · [MP4](evidence/cards/s11/move.mp4)
+
+## S12 · 面部反射强度 · `Specular`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 高光
+
+保留手绘笔触，调低后看鼻尖与唇边的反光是否减弱。 这里看 UV1 上的手绘高光。
+
+**风险与回调**　整脸反光合适但鼻尖太亮时，保留此值，只调低手绘高光强度。
+
+保持固定　FaceSpecularIntensity = 0.84，FaceSpecularViewStrength = 0.08，FaceSpecularMaxUVOffset = 0.01，BaseColorScale = 0.88
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.15 | [局部图](evidence/cards/s12/near-0.webp) | [全图](evidence/cards/s12/look-0.webp) |
+| B | 0.81 | [局部图](evidence/cards/s12/near-1.webp) | [全图](evidence/cards/s12/look-1.webp) |
+
+[GIF](evidence/cards/s12/move.gif) · [MP4](evidence/cards/s12/move.mp4)
+
+## S13 · 脸部反光宽度 · `Roughness`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 高光
+
+在使用 GGX 的皮肤上调高可展宽反光，鼻尖手绘笔形不随它改变。 适用于自然反射区。
+
+**风险与回调**　若只想缩窄下唇亮线，恢复粗糙度，再收窄高光图里的红色笔触。
+
+保持固定　IsFace(T) = {"gain": [1, 0.48, 1, 1.0]}，Specular = 0.58
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.37 | [局部图](evidence/cards/s13/near-0.webp) | [全图](evidence/cards/s13/look-0.webp) |
+| B | 0.68 | [局部图](evidence/cards/s13/near-1.webp) | [全图](evidence/cards/s13/look-1.webp) |
+
+[GIF](evidence/cards/s13/move.gif) · [MP4](evidence/cards/s13/move.mp4)
+
+## S14 · 暗侧散射颜色 · `SubsurfaceColor`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 透光
+
+把散射色调冷或调暖，侧光下看眼窝和暗侧脸颊的色偏。 
+
+**风险与回调**　下颌阴影发紫时，减少散射色中的蓝色，保留原有腮红。
+
+保持固定　SkinScatterDistanceScale = 1.45，DeepScatter = 12.0，CurvatureDecrease = 12.0，BaseColorScale = 0.921
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.39 · 0.405 · 0.93 · 1.0 | [局部图](evidence/cards/s14/near-0.webp) | [全图](evidence/cards/s14/look-0.webp) |
+| B | 1.0 · 0.244 · 0.193 · 1.0 | [局部图](evidence/cards/s14/near-1.webp) | [全图](evidence/cards/s14/look-1.webp) |
+
+[GIF](evidence/cards/s14/move.gif) · [MP4](evidence/cards/s14/move.mp4)
+
+## S15 · 面部深层散射 · `DeepScatter`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 透光
+
+厚度图绿通道有值时，调低后看眼下和脸侧的暗边是否变硬。 
+
+**风险与回调**　脸缘出现生硬黑边时，逐步恢复散射强度，再检查厚度图的暗区。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 1 | [局部图](evidence/cards/s15/near-0.webp) | [全图](evidence/cards/s15/look-0.webp) |
+| B | 13 | [局部图](evidence/cards/s15/near-1.webp) | [全图](evidence/cards/s15/look-1.webp) |
+
+[GIF](evidence/cards/s15/move.gif) · [MP4](evidence/cards/s15/move.mp4)
+
+## S16 · 面部散射分布 · `Curvature`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 透光
+
+换图后看鼻翼和嘴角的柔和程度，红通道管曲率，绿通道管厚度。 
+
+**风险与回调**　鼻翼的柔和过渡偏到脸颊时，检查曲率图是否对齐脸部 UV。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | {"gain": [0.31, 0.42, 1, 1.0]} | [局部图](evidence/cards/s16/near-0.webp) | [全图](evidence/cards/s16/look-0.webp) |
+| B | T_Role002_face01_3S | [局部图](evidence/cards/s16/near-1.webp) | [全图](evidence/cards/s16/look-1.webp) |
+
+[GIF](evidence/cards/s16/move.gif) · [MP4](evidence/cards/s16/move.mp4)
+
+## S17 · 曲面散射强度 · `CurvatureDecrease`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 透光
+
+曲率图红通道较亮处，调高可增加散射距离，留意鼻侧过渡。 
+
+**风险与回调**　嘴角边界发糊时，小幅调低曲率系数，保留唇线层次。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 2 | [局部图](evidence/cards/s17/near-0.webp) | [全图](evidence/cards/s17/look-0.webp) |
+| B | 14 | [局部图](evidence/cards/s17/near-1.webp) | [全图](evidence/cards/s17/look-1.webp) |
+
+[GIF](evidence/cards/s17/move.gif) · [MP4](evidence/cards/s17/move.mp4)
+
+## S18 · 面部散射距离 · `SkinScatterDistanceScale`
+
+MI_Role002_face01 · 槽 4 · 主光偏航 58° · 脸部 · 透光
+
+调低可缩短散射距离，看鼻翼、唇边与脸颊的过渡。 
+
+**风险与回调**　脸颊像蜡、唇边发糊时，逐步缩短距离，直到轮廓清楚。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.3 | [局部图](evidence/cards/s18/near-0.webp) | [全图](evidence/cards/s18/look-0.webp) |
+| B | 1.36 | [局部图](evidence/cards/s18/near-1.webp) | [全图](evidence/cards/s18/look-1.webp) |
+
+[GIF](evidence/cards/s18/move.gif) · [MP4](evidence/cards/s18/move.mp4)
+
+## S19 · 身体底色明度 · `BaseColorScale`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 肤色与纹理
+
+调高会提亮腿部底色。对照裙摆下的暗部和膝盖正面。 
+
+**风险与回调**　腿部比脸亮得突兀时，先降低倍率，再看全身。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.78 | [局部图](evidence/cards/s19/near-0.webp) | [全图](evidence/cards/s19/look-0.webp) |
+| B | 1.09 | [局部图](evidence/cards/s19/near-1.webp) | [全图](evidence/cards/s19/look-1.webp) |
+
+[GIF](evidence/cards/s19/move.gif) · [MP4](evidence/cards/s19/move.mp4)
+
+## S20 · 腿部肤色细节 · `BaseColor`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 肤色与纹理
+
+切换底色，比较膝盖、腿环和裙摆下的肤色过渡。 
+
+**风险与回调**　出现贴图接缝时，先检查身体底色与 UV0 的对应位置。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_Role002_skin01_BaseColor | [局部图](evidence/cards/s20/near-0.webp) | [全图](evidence/cards/s20/look-0.webp) |
+| B | {"gain": [0.966, 0.918, 0.881, 1.0]} | [局部图](evidence/cards/s20/near-1.webp) | [全图](evidence/cards/s20/look-1.webp) |
+
+[GIF](evidence/cards/s20/move.gif) · [MP4](evidence/cards/s20/move.mp4)
+
+## S21 · 腿部粗糙度分布 · `Attr`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 肤色与纹理
+
+属性图红通道变暗时，注意膝盖上方反光的宽度和亮度。 
+
+**风险与回调**　局部反光过亮时，提亮属性图对应的红通道。
+
+保持固定　Roughness = 0.41
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_Role002_skin01_Attr | [局部图](evidence/cards/s21/near-0.webp) | [全图](evidence/cards/s21/look-0.webp) |
+| B | {"gain": [0.47, 1, 1, 1.0]} | [局部图](evidence/cards/s21/near-1.webp) | [全图](evidence/cards/s21/look-1.webp) |
+
+[GIF](evidence/cards/s21/move.gif) · [MP4](evidence/cards/s21/move.mp4)
+
+## S22 · 腿部细节法线 · `Normal`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 肤色与纹理
+
+切换法线贴图，看膝盖附近的细微起伏。 
+
+**风险与回调**　凹凸方向相反时，检查绿通道与贴图压缩设置。
+
+保持固定　NormalIntansity = 1.46
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_FlatNormal | [局部图](evidence/cards/s22/near-0.webp) | [全图](evidence/cards/s22/look-0.webp) |
+| B | T_Role002_skin01_Normal | [局部图](evidence/cards/s22/near-1.webp) | [全图](evidence/cards/s22/look-1.webp) |
+
+[GIF](evidence/cards/s22/move.gif) · [MP4](evidence/cards/s22/move.mp4)
+
+## S23 · 腿部纹理深浅 · `NormalIntansity`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 肤色与纹理
+
+调低可减弱法线细节。近看腿环下方的反光。 
+
+**风险与回调**　出现密集暗点时，先降低强度。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.22 | [局部图](evidence/cards/s23/near-0.webp) | [全图](evidence/cards/s23/look-0.webp) |
+| B | 1.55 | [局部图](evidence/cards/s23/near-1.webp) | [全图](evidence/cards/s23/look-1.webp) |
+
+[GIF](evidence/cards/s23/move.gif) · [MP4](evidence/cards/s23/move.mp4)
+
+## S24 · 身体受光方向 · `CustomNormal(Tangent)`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 肤色与纹理
+
+方向图影响由分区控制。当前腿部采用黑色分区，变化可能很小。 
+
+**风险与回调**　身体出现脸部式的明暗分界时，先检查分区图绿通道。
+
+保持固定　NormalIntansity = 1.45
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_FlatNormal | [局部图](evidence/cards/s24/near-0.webp) | [全图](evidence/cards/s24/look-0.webp) |
+| B | T_Role002_skin01_Normal | [局部图](evidence/cards/s24/near-1.webp) | [全图](evidence/cards/s24/look-1.webp) |
+
+[GIF](evidence/cards/s24/move.gif) · [MP4](evidence/cards/s24/move.mp4)
+
+## S25 · 身体高光分区 · `IsFace(T)`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 高光
+
+切换分区图，比较大腿正面的反光。黑色分区保留 GGX。 
+
+**风险与回调**　腿部出现固定笔触时，清掉分区图对应区域的绿色。
+
+保持固定　Roughness = 0.45
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_CommonRamp | [局部图](evidence/cards/s25/near-0.webp) | [全图](evidence/cards/s25/look-0.webp) |
+| B | CommonTex_Black | [局部图](evidence/cards/s25/near-1.webp) | [全图](evidence/cards/s25/look-1.webp) |
+
+[GIF](evidence/cards/s25/move.gif) · [MP4](evidence/cards/s25/move.mp4)
+
+## S26 · 身体手绘高光图 · `Highlight`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 高光
+
+手绘区域读取 UV1 的红通道。本例保留黑色分区，观察腿部是否仍有固定亮斑。 
+
+**风险与回调**　需要自然反光时，保持身体分区为黑。
+
+保持固定　FaceSpecularIntensity = 0.95，Specular = 0.77，FaceSpecularMaxUVOffset = 0.01，BaseColorScale = 0.849，FaceSpecularViewStrength = 0.04
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | {"gain": [0.25, 1, 1, 1]} | [局部图](evidence/cards/s26/near-0.webp) | [全图](evidence/cards/s26/look-0.webp) |
+| B | T_Face_Hightlight | [局部图](evidence/cards/s26/near-1.webp) | [全图](evidence/cards/s26/look-1.webp) |
+
+[GIF](evidence/cards/s26/move.gif) · [MP4](evidence/cards/s26/move.mp4)
+
+## S27 · 身体笔触强度 · `FaceSpecularIntensity`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 高光
+
+此项仅影响手绘区域。腿部的常规反光可用 Specular 调整。 当前腿部为 GGX 分区，手绘笔触参数在这里应无明显影响。
+
+**风险与回调**　笔触过亮时，先核对分区，再降低强度。
+
+保持固定　Specular = 0.77，FaceSpecularMaxUVOffset = 0.01，BaseColorScale = 0.849，FaceSpecularViewStrength = 0.04
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.12 | [局部图](evidence/cards/s27/near-0.webp) | [全图](evidence/cards/s27/look-0.webp) |
+| B | 0.95 | [局部图](evidence/cards/s27/near-1.webp) | [全图](evidence/cards/s27/look-1.webp) |
+
+[GIF](evidence/cards/s27/move.gif) · [MP4](evidence/cards/s27/move.mp4)
+
+## S28 · 身体笔触移动 · `FaceSpecularViewStrength`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 高光
+
+启用手绘区域后，这项控制笔触随视角移动的幅度。 当前腿部为 GGX 分区，手绘笔触参数在这里应无明显影响。
+
+**风险与回调**　笔触滑出目标区域时，减小偏移幅度。
+
+保持固定　FaceSpecularIntensity = 0.95，Specular = 0.77，FaceSpecularMaxUVOffset = 0.01，BaseColorScale = 0.849
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -0.84 | [局部图](evidence/cards/s28/near-0.webp) | [全图](evidence/cards/s28/look-0.webp) |
+| B | 0.84 | [局部图](evidence/cards/s28/near-1.webp) | [全图](evidence/cards/s28/look-1.webp) |
+
+[GIF](evidence/cards/s28/move.gif) · [MP4](evidence/cards/s28/move.mp4)
+
+## S29 · 身体笔触移动上限 · `FaceSpecularMaxUVOffset`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 高光
+
+限制手绘高光的 UV 偏移距离。 当前腿部为 GGX 分区，手绘笔触参数在这里应无明显影响。
+
+**风险与回调**　转头或移动相机时笔触跳动，先降低上限。
+
+保持固定　FaceSpecularIntensity = 1.0，Specular = 0.845，FaceSpecularViewStrength = 1.0，BaseColorScale = 0.865
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.0 | [局部图](evidence/cards/s29/near-0.webp) | [全图](evidence/cards/s29/look-0.webp) |
+| B | 0.01 | [局部图](evidence/cards/s29/near-1.webp) | [全图](evidence/cards/s29/look-1.webp) |
+
+[GIF](evidence/cards/s29/move.gif) · [MP4](evidence/cards/s29/move.mp4)
+
+## S30 · 身体反射强度 · `Specular`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 高光
+
+调高会增强自然反光，近看膝盖上方。 
+
+**风险与回调**　反光泛白时先降低强度。
+
+保持固定　Roughness = 0.57，BaseColorScale = 0.846
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0 | [局部图](evidence/cards/s30/near-0.webp) | [全图](evidence/cards/s30/look-0.webp) |
+| B | 1.0 | [局部图](evidence/cards/s30/near-1.webp) | [全图](evidence/cards/s30/look-1.webp) |
+
+[GIF](evidence/cards/s30/move.gif) · [MP4](evidence/cards/s30/move.mp4)
+
+## S31 · 身体高光宽度 · `Roughness`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 高光
+
+降低粗糙度让反光更集中，调高让它展宽。 
+
+**风险与回调**　出现针尖状白点时，适当提高粗糙度。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.32 | [局部图](evidence/cards/s31/near-0.webp) | [全图](evidence/cards/s31/look-0.webp) |
+| B | 0.63 | [局部图](evidence/cards/s31/near-1.webp) | [全图](evidence/cards/s31/look-1.webp) |
+
+[GIF](evidence/cards/s31/move.gif) · [MP4](evidence/cards/s31/move.mp4)
+
+## S32 · 腿部散射颜色 · `SubsurfaceColor`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 透光
+
+比较腿环阴影与大腿侧缘的冷暖。 
+
+**风险与回调**　暗部过红时降低散射色饱和度。
+
+保持固定　SkinScatterDistanceScale = 1.45，DeepScatter = 12.0，CurvatureDecrease = 12.0，BaseColorScale = 0.921
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.39 · 0.405 · 0.93 · 1.0 | [局部图](evidence/cards/s32/near-0.webp) | [全图](evidence/cards/s32/look-0.webp) |
+| B | 1.0 · 0.244 · 0.193 · 1.0 | [局部图](evidence/cards/s32/near-1.webp) | [全图](evidence/cards/s32/look-1.webp) |
+
+[GIF](evidence/cards/s32/move.gif) · [MP4](evidence/cards/s32/move.mp4)
+
+## S33 · 身体深层散射 · `DeepScatter`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 透光
+
+厚度图绿通道有值时，观察裙摆下的明暗过渡。 
+
+**风险与回调**　暗部失去层次时，调低深层散射。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 1 | [局部图](evidence/cards/s33/near-0.webp) | [全图](evidence/cards/s33/look-0.webp) |
+| B | 13 | [局部图](evidence/cards/s33/near-1.webp) | [全图](evidence/cards/s33/look-1.webp) |
+
+[GIF](evidence/cards/s33/move.gif) · [MP4](evidence/cards/s33/move.mp4)
+
+## S34 · 身体散射分布 · `Curvature`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 透光
+
+对照膝盖附近的散射范围，红通道控制曲率，绿通道控制厚度。 
+
+**风险与回调**　局部散射异常时先核对贴图通道。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | {"gain": [0.31, 0.42, 1, 1.0]} | [局部图](evidence/cards/s34/near-0.webp) | [全图](evidence/cards/s34/look-0.webp) |
+| B | T_Role002_skin01_3S | [局部图](evidence/cards/s34/near-1.webp) | [全图](evidence/cards/s34/look-1.webp) |
+
+[GIF](evidence/cards/s34/move.gif) · [MP4](evidence/cards/s34/move.mp4)
+
+## S35 · 腿部曲面散射 · `CurvatureDecrease`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 透光
+
+提高曲率图红通道亮处的散射距离，观察膝盖边缘。 
+
+**风险与回调**　膝盖缺少立体感时，减弱曲率影响。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 2 | [局部图](evidence/cards/s35/near-0.webp) | [全图](evidence/cards/s35/look-0.webp) |
+| B | 14 | [局部图](evidence/cards/s35/near-1.webp) | [全图](evidence/cards/s35/look-1.webp) |
+
+[GIF](evidence/cards/s35/move.gif) · [MP4](evidence/cards/s35/move.mp4)
+
+## S36 · 身体散射距离 · `SkinScatterDistanceScale`
+
+MI_Role002_skin01 · 槽 2 · 主光偏航 58° · 身体 · 透光
+
+降低散射距离，观察裙摆和腿环下的明暗交界。 
+
+**风险与回调**　边缘像蜡时缩短距离，过硬时小幅调回。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.3 | [局部图](evidence/cards/s36/near-0.webp) | [全图](evidence/cards/s36/look-0.webp) |
+| B | 1.36 | [局部图](evidence/cards/s36/near-1.webp) | [全图](evidence/cards/s36/look-1.webp) |
+
+[GIF](evidence/cards/s36/move.gif) · [MP4](evidence/cards/s36/move.mp4)
+

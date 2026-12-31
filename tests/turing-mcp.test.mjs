@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.7.3')
+  assert.equal(rpc[0].result.serverInfo.version,'0.7.4')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -482,7 +482,7 @@ nativeTest('native project overrides, cache integrity, version preferences and s
   assert.equal(call('search',{...search,projectId:'second'}).results.notes.status,'ok')
   assert.equal(call('search',{...search,projectId:'unlinked'}).error,'PROJECT_NOT_AUTHORIZED')
   assert.equal(call('search',{...search,root:path.join(root,'unlinked')}).error,'PROJECT_NOT_AUTHORIZED')
-  configure({action:'assign',projectId,packages,items:['version:turing-keeper@0.3.2']})
+  configure({action:'assign',projectId,packages,items:['version:turing-keeper@0.3.3']})
   grant()
   assert.equal(call('search',search).results.notes.reason,'VERSION_MISMATCH')
   fs.appendFileSync(entries['turing-sync'],'\nthrow Error("This must never run")\n')
@@ -793,7 +793,7 @@ nativeTest('pending packages never pre-authorize a future skill on this or a sib
   assert.deepEqual(ready.pending,pack.slots.filter(s=>s.status==='pending').map(s=>s.skillId))
   assert.deepEqual(find().items.map(s=>s.skillId),[skill])
   assert.equal(resolve({root:second,projectId:'other'}).status,'approval_required')
-  assert.equal(call('pack_resolve',{...scope,pluginId:'turing-three-d'}).skills.length,7)
+  assert.equal(call('pack_resolve',{...scope,pluginId:'turing-three-d'}).skills.length,21)
   grant(projectId,['mcp','sync'])
   assert.equal(resolve().error,'GRANT_REQUIRED')
   assert.deepEqual(find().items,[])
@@ -1183,8 +1183,8 @@ test('Sync rejects a forged empty state, a damaged store and duplicate legacy ow
   assert.ok(read().error)
 })
 
-function publicationFixture(t,gitTarget){
-  const f=fixture(t,[...all,'turing-distill'])
+function publicationFixture(t,gitTarget,extra=[]){
+  const f=fixture(t,[...all,'turing-distill',...extra])
   const {scope,env,entries,link,grant,configure,packages,sync,codex}=f
   const data=path.join(env.HOME,'online.json')
   fs.writeFileSync(data,'{"schema":1,"items":[]}')
@@ -1225,8 +1225,8 @@ function publicationFixture(t,gitTarget){
   link()
   configure({action:'settings',switches:{knowledge:true}})
   const enable=(items=['mcp:turing_knowledge_publish','mcp:sync_knowledge_publish'])=>{
-    configure({action:'assign',projectId,packages:[...packages,'turing-distill'],items})
-    grant(projectId,['keeper','sync','mcp','knowledge','distill'])
+    configure({action:'assign',projectId,packages:[...packages,'turing-distill',...extra],items})
+    grant(projectId,['keeper','sync','mcp','knowledge','distill',...extra.map(id=>id.slice(7))])
   }
   const {profile}=sync('git_configure',gitTarget?{url:gitTarget,confirm:true}:{provider:'api',url:'https://hub.invalid/index',confirm:true})
   const {knowledgeRequested,...draft}=args
@@ -1424,7 +1424,7 @@ nativeTest('global agent discovery carries no instructions and role retrieval is
  const rpc=()=>call('mcp',JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'}))
  rpc()
  const folder=path.join(codex,'agents')
- const names=fs.readdirSync(folder)
+ const names=fs.readdirSync(folder).filter(name=>name.startsWith('turing-normal-auditor-'))
  assert.equal(names.length,1)
  const body=fs.readFileSync(path.join(folder,names[0]),'utf8')
  assert.ok(body.includes('turing_agent_resolve')&&body.includes(sha256)&&!body.includes('PRIVATE_ROLE_BODY'))
@@ -1555,6 +1555,200 @@ test('single publication freezes missing fields, passes only approved directory 
   assert.equal(e.sourceVersion,'v3')
   assert.equal(e.evidence,'样例 A')
   assert.equal(remote.items.find(r=>r.id===e.id).entry.body,body)
+})
+
+nativeTest('Baker and rendering solutions require their individual active project grants',t=>{
+  const pluginId='turing-three-d',baker='toon-sdf-normal-baker',payload='turingta-payload'
+  const {scope,link,grant,configure,call,packages}=fixture(t,[...all,pluginId])
+  link()
+  const assign=skill=>{
+    configure({action:'assign',projectId,packages,items:['skill:'+skill]})
+    grant(projectId,['sync','mcp','packs'])
+    const pack=call('pack_resolve',{...scope,pluginId})
+    assert.deepEqual(pack.items,[skill],JSON.stringify(pack))
+  }
+  const find=query=>call('skill_find',{...scope,pluginId,query})
+  const detail=(solutionId,resource)=>call('search',{...scope,query:solutionId,pluginId,solutionId,resource,sources:['solutions']})
+  assign(baker)
+  const task=query=>call('search',{...scope,query}).routing.tasks[0]
+  assert.equal(task('SDF Normal Baker')?.skillId,baker)
+  assert.equal(task('刘海双影'),undefined)
+  for(const q of [baker,'SDF Normal Baker'])assert.ok(find(q).items.some(hit=>hit.skillId===baker),q)
+  assert.equal(find(payload).items.length,0)
+  assert.deepEqual(detail('SKIN-001').items,[])
+  assign(payload)
+  assert.equal(task('虹膜穿边')?.skillId,payload)
+  assert.ok(task('SKIN-001')?.solutions.some(s=>s.solutionId==='SKIN-001'))
+  assert.deepEqual(find(baker).items,[])
+  assert.ok(find('SKIN-001').items.some(hit=>hit.skillId===payload))
+  for(const [id,expected] of [['EYE-003',2],['HAIR-001',1],['SKIN-001',4]]){
+    const row=detail(id).items[0]
+    assert.equal(row.skillId,payload)
+    assert.match(row.body,/mermaid/)
+    assert.equal(row.files.filter(x=>x.name.endsWith('.hlsl')).length,expected)
+    const {resource}=detail(id,'node-01.hlsl').items[0]
+    assert.equal(createHash('sha256').update(resource.text).digest('hex'),resource.sha256)
+    assert.ok(resource.text.length>50)
+  }
+  assert.deepEqual(detail('EYE-002').items,[])
+  assign('turingta-shadow')
+  assert.equal(task('刘海双影')?.skillId,'turingta-shadow')
+  assert.deepEqual(detail('SKIN-001').items,[])
+})
+
+
+import {afterSave} from '../plugins/turing-mcp/after-save.mjs'
+
+for(const kind of ['distill','catalog'])nativeTest('after-save '+kind+' uses Keeper and one gateway push, then verifies without another network request',async t=>{
+  const url='git@github.com:Example/Example.github.io.git'
+  const {env,enable,request,data,call,invoke,scope,sync,keeper}=publicationFixture(t,url,['turing-catalog'])
+  const folder=data+'.seed'
+  fs.mkdirSync(path.join(folder,'public','hub'),{recursive:true})
+  fs.copyFileSync(data,path.join(folder,'public','hub','entries.json'))
+  for(const args of [['init','-q','--initial-branch=main','--template='],['add','public/hub/entries.json'],
+    ['-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','Fixture'],
+    ['clone','--bare','--template=','.',data+'.bare']]){
+    const out=spawnSync('git',args,{cwd:folder,env:{...env,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:path.join(folder,'empty.gitconfig')},windowsHide:true})
+    assert.equal(out.status,0,String(out.stderr))
+  }
+  enable()
+  const profile=sync('git_profile',{})
+  const event={kind,...request,knowledgeRequested:true,visibility:'public',validation:'verified',target:profile.url,branch:profile.branch}
+  const local=(op,fields={})=>invoke('turing-'+kind,op,{...scope,...fields})
+  const save=input=>{
+    const preview=local('preview',input)
+    const result=local('apply',approve({input,preview}))
+    assert.equal(result.status,kind==='distill'?'applied':'saved',JSON.stringify(result))
+    return result
+  }
+  if(kind==='distill'){
+    fs.writeFileSync(path.join(scope.root,'doc.md'),'Compare edges before and after moving.')
+    const record={type:'experience',title:'Graph fix',error:'E_MAP_418',reproduce:'Zoom while filtering.',
+      cause:'The filtered list changed.',evidence:'Four rows were expected.',idea:'Use a snapshot.',
+      implementation:'Keep the original graph intact.',verification:'Four edges remain.',boundary:'Graphs only.'}
+    event.saved=save({action:'record',id:'edge-rule',paths:['doc.md'],citations:[{path:'doc.md',line:1}],record})
+    const {knowledgeRequested,body,...metadata}=args
+    event.knowledge=metadata
+  }else{
+    save({action:'collect',id:'jq'})
+    event.saved=save({action:'review',id:'jq',verified:true})
+    const {revision,items}=local('status')
+    event.handoff={knowledgeRequested:true,id:'jq',fingerprint:items[0].fingerprint,expectedRevision:revision,
+      knowledgeId:'jq-check',version:1,scenario:'设计与创作',reason:'Read JSON',environment:'Shell',
+      usage:'jq .name',example:'Extracted name',lesson:'Validate input',limits:'Requires JSON'}
+  }
+  fs.writeFileSync(data+'.gitlog','')
+  const seen=[]
+  const out=await afterSave({
+    tools:['sync_git_profile','catalog_status','turing_knowledge_publish'],
+    call(name,fields){
+      if(name==='sync_git_profile')return sync('git_profile',fields)
+      if(name==='catalog_status')return local('status',fields)
+      assert.equal(name,'turing_knowledge_publish')
+      const result=call('knowledge_publish',fields)
+      seen.push([fields.action,result.status,result.error])
+      return result
+    },
+    approve({record,...x}){
+      assert.equal(record.visibility,'public')
+      assert.ok(record.body.length>0)
+      return {...x,confirm:true,public:true}
+    }
+  },event)
+  assert.equal(out.status,'git_confirmed',JSON.stringify({out,seen}))
+  assert.equal(out.siteChecked,false)
+  assert.deepEqual(seen.map(x=>x[0]),['preview','apply','verify'])
+  const saved=keeper('knowledge_query',{...scope,knowledgeId:out.ref.knowledgeId})
+  assert.equal(saved.items[0].id,out.ref.contentId)
+  const audit=fs.readFileSync(data+'.gitlog','utf8').trim().split('\n')
+  assert.equal(audit.at(-1),'push')
+  assert.equal(audit.filter(op=>op==='push').length,1)
+})
+
+nativeTest('TA role projections preserve read-only scope, ownership and revocation',t=>{
+ const pluginId='turing-three-d'
+ const {scope,root,second,packages,init,grant,link,entries,codex,call,configure}=fixture(t,[...all,pluginId])
+ const mapping={'turingta-lead':'turingta-route','turingta-assets':'turingta-material','turingta-render':'turingta-payload','turingta-review':'turingta-transfer'}
+ const dir=path.dirname(entries[pluginId]),index=checkedIndex(dir)
+ call('mcp',JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'}))
+ const folder=path.join(codex,'agents'),names=fs.readdirSync(folder)
+ assert.equal(names.length,4)
+ init()
+ link('beta',[second])
+ grant('beta',['sync','mcp'])
+ configure({action:'assign',projectId,packages:[...packages,pluginId],items:[]})
+ grant(projectId,['sync','mcp','packs'])
+ const refs=[]
+ for(const [agentId,skillId] of Object.entries(mapping)){
+  const owner=index.skills.find(s=>s.skillId===skillId)
+  const file=owner.files.find(f=>f.template?.name===agentId)
+  assert.equal(file.template.current,true)
+  const ref={pluginId,skillId,agentId,version:file.template.version,pluginVersion:index.version,sha256:file.sha256}
+  const name=names.find(n=>n.startsWith('turing-'+agentId+'-'))
+  const body=fs.readFileSync(path.join(folder,name),'utf8')
+  assert.ok(body.includes('sandbox_mode = "read-only"')&&body.includes(file.sha256)&&body.includes('turing_agent_resolve'))
+  const hit=call('search',{...scope,query:'*',registry:{kind:'agent',id:agentId}})
+  assert.equal(hit.total,1,JSON.stringify(hit))
+  const result=call('agent_resolve',{root,...ref})
+  assert.equal(result.status,'ready',JSON.stringify(result))
+  assert.equal(result.content,fs.readFileSync(path.join(dir,'skills',skillId,file.path),'utf8').replaceAll('\r\n','\n'))
+  assert.ok(!body.includes(result.content.split('\n')[3]))
+  const check=call('search',{root,query:'请修改 '+agentId})
+  assert.equal(check.routing.tasks[0]?.hostRole+'.toml',name,JSON.stringify(check.routing))
+  assert.equal(check.routing.tasks[0]?.readOnly,true)
+  assert.ok(call('agent_resolve',{root:second,...ref}).error)
+  assert.ok(call('agent_resolve',{root,...ref,sha256:'0'.repeat(64)}).error)
+  refs.push(ref)
+ }
+ configure({action:'assign',projectId,packages:[...packages,pluginId],items:['exclude:turingta-payload']})
+ grant(projectId,['sync','mcp','packs'])
+ for(const ref of refs){
+  const result=call('agent_resolve',{root,...ref})
+  if(ref.agentId==='turingta-render')assert.ok(result.error)
+  else assert.equal(result.status,'ready')
+ }
+})
+
+nativeTest('TA-Rex archive is paged through MCP with the live skill, digest, root and exclusion checks intact',t=>{
+  const pluginId='turing-three-d', skillId='turingta-history'
+  const {scope,link,grant,configure,call,packages}=fixture(t,[...all,pluginId])
+  link()
+  const assign=id=>{
+    configure({action:'assign',projectId,packages,items:['skill:'+id]})
+    grant(projectId,['sync','mcp','packs'])
+  }
+  assign(skillId)
+  const data={...scope,pluginId,query:'interaction-history',archive:true}
+  const run=extra=>call('skill_find',{...data,...extra})
+  const reply=run({})
+  assert.ok(reply.items?.length,JSON.stringify(reply))
+  const a=reply.items[0]
+  assert.equal(a.skillId,skillId)
+  assert(!a.page&&!a.content)
+  // History contains citations of this chapter. Only engine owns the chapter itself.
+  const chapter='===== skills/toon-development/references/toonskin-substrate/07-equivalent-light.md ====='
+  assert.equal(run({query:chapter}).items.length,0)
+  assert.ok(run({query:'equivalent-light'}).items.every(x=>x.skillId===skillId))
+  const ref={skillId,path:a.path,version:a.version,sha256:a.sha256}
+  let text='',offset=0
+  do{
+    const row=run({reference:{...ref,offset}}).items[0]
+    assert.equal(row.page.offset,offset)
+    text+=row.page.text
+    offset=row.page.next
+  }while(offset!==null)
+  assert.equal(createHash('sha256').update(text).digest('hex'),a.sha256)
+  assert.ok(text.length>12288)
+  for(const change of [{sha256:'a'.repeat(64)},{version:'0.0.1'},{path:'../../other'},{skillId:'turingta-engine'},{offset:1048576}]){
+    assert.ok(run({reference:{...ref,...change}}).error)
+  }
+  assert.ok(run({projectId:'other',reference:ref}).error)
+  assign('turingta-engine')
+  assert.ok(run({reference:ref}).error)
+  assert.ok(run({query:chapter}).items.some(i=>i.skillId==='turingta-engine'))
+  assign('turingta-author')
+  assert.ok(run({query:'ue-5.8-material-python'}).items.some(i=>i.skillId==='turingta-author'))
+  assert.deepEqual(run({query:'equivalent-light'}).items,[])
 })
 
 nativeTest('Design methods route separately after grant, including sibling exclusion and revocation',t=>{

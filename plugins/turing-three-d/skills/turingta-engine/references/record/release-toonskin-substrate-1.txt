@@ -1,0 +1,799 @@
+
+===== skills/toon-development/references/toonskin-substrate/01-design-and-history.md =====
+# 设计目标、开发过程与失败方案
+
+返回 [方案入口](README.md)。本方案追求面部作者控制：自定义法线塑造受光分界，贴图决定眼窝/鼻/唇高光，保留 Substrate 的材质组织、SSS 与间接光基础。它不是将 ToonHair 改名，也不是用一张阴影图替代所有光照。
+
+## SKIN-A-D01：为什么选 Slab-compatible 独立身份
+
+保留 Slab 数据结构可复用 shared basis、MFP、环境摘要、原生采样与RT/PT物理回退；独立 ToonSkin identity 允许 raster direct 使用不同的明暗/高光规则。代价是作者 direct 与物理 consumer 不完全一致，必须明确支持边界，不把复用存储误称为完整新 BSDF 的 Eval/Sample/Pdf 已闭合。
+
+ToonSkin 与独立 ToonHair 可以共享 infrastructure，但不要求同接口、同 evaluator 或同 lobe。早期为了排查亮度差复制 Hair 的尝试最终撤回。当前方案最终保留 WS BaseCustomNormal + TS DetailNormal，不保留 CustomShadow。
+
+## SKIN-A-HIST01：早期法线、CustomShadow 与黑 AO 事故
+
+来源为已经同步的早期线程 `019fefeb…`、`019ff9f2…`、`01a01431…`，详细事实复用 [早期会话记录](../../../ta-rex/references/experience/workspace-history-early.md)，本轮没有冒称重新逐条读完所有早期原文。
+
+1. 曾以 CustomShadow 标量替代 BaseCustomNormal：负值不覆盖，非负值覆盖。仅改 SurfaceShadow 后仍受 ToonRamp 限制，随后扩展到最终factor、lightingNoL/early-out，尝试借 Haziness/F90 槽，期间还误改相邻 ToonHair 的 HASF90。
+2. 用户最终要求恢复 CustomNormal；清除 CustomShadow pin、compiler/MIR/factory 参数、宏、借槽和相关分支。基础WS normal替换与detail TS叠加成为锁定接口。
+3. Skin/Hair明暗巨大差异曾被先后归因SSS、F0、Lumen、shared basis；又尝试Hair-like evaluator、双法线编码、整个节点复制。用户在 `01a01431…:L4721` 最终确认**误接黑色AO，一切解决**。
+4. 用户 `L4748–4818` 要求撤销Hair复刻，恢复此前BaseCustomNormal。九个文件按基准还原，CustomShadow残留为零；那次只有静态核对，没有编译/启动。
+
+经验：先确认真实运行工程与资产输入，再改renderer。AO=1、Emissive=0、中性BaseColor和固定曝光是必要对照。黑AO解释当次现象，不自动证明独立F0源码缺陷不存在。
+
+## SKIN-A-HIST02：9月14日 SSS“整理”为什么被回滚
+
+本轮完整复审主线程 `01a09ed4-feb6-7cd2-83f7-72bc5b48dd2e` 的227条可见正文（58用户、169助手）；以下L行号为该线程原JSONL锚。
+
+原图在当时 Black mask=0、Curvature.R=Thickness.R=1 的分支：
+
+```hlsl
+MFPInput = BaseColor * SubsurfaceColor * 0.1 * CurvatureDecrease * Curvature.R;
+MFPScaleInput = 0.1 * DeepScatter * Thickness.R;
+EffectiveMFP = max(MFPInput,0) * saturate(MFPScaleInput); // cm
+```
+
+当 CurvatureDecrease=DeepScatter=1：`EffectiveMFP=0.01*BaseColor*SubsurfaceColor cm`；当时SubsurfaceColor为 `(1,0.523825,0.615643)`。输入颜色不超过1时0.01cm是该输入分支MFP上界，不是最终屏幕扩散半径上界；Thickness.R在这里调制MFPScale，不是实际几何透射厚度。
+
+新增 `SSSMFPRatio` 与 `SSSDistanceCm=0.1`、Scale=1 的方案虽编译保存重载通过，却把非零通道距离放大 `10/BaseColor`，用户后来设置1cm则为 `100/BaseColor`，还移除了BaseColor空间/RGB分布。这不是等价重构。原版已经是Diffusion/HasSubsurface，不能把回归说成新开启SSS导致VSM切换。
+
+原始磁盘125节点，活动预览含用户未保存的7个SDF节点；经授权先保存132节点基线，再做SSS实验。用户L919要求全部回退，L1033/L1076/L1088恢复旧MFP/MFPScale、CurvatureDecrease/DeepScatter，删除新2参数及6个表达式，**保留7个用户节点**。最终source/preview均132节点，历史restore-result记录编译错误空、Registry/磁盘重载通过，原有 `/Game/Test/role/head` dirty包保持。
+
+来源：L235/L304/L318/L860/L890；NextGame `Saved/Codex/MaterialJobs/skin-understanding-20260914/report.md`、`skin-sss-audit-20260914/assessment.md`、`skin-sss-rollback-20260914/restore-result.json`。结论为“旧图回滚和持久化成功”，不是“新独立SSS方案最终接受”。
+
+## SKIN-A-HIST03：高光区域、白环与暗面响应
+
+| 阶段 | 证据 | 结果 |
+|---|---|---|
+| 独立Specular Region | 主线L1310/L1418/L1595/L1894 | 接收已计算0..1标量，负sentinel回GGX，0关闭作者高光；不是旧Specular改名 |
+| 全链存储改动 | L1613/L1845/L1867/L1894 | 节点/Legacy/MIR/factory/budget/pack同步；初版每closure多4字节；UHT/静态通过不等于旧Editor已加载 |
+| 旧签名兼容失败 | 同上 | HLSL增加9参数入口无法弥补旧C++预算/反射，兼容入口撤回；不以“能调用”掩盖ABI不完整 |
+| 白环误归Region=1 | L2109→L2117/L2175 | 用户Region=0仍有，撤回此根因判断 |
+| 动态阴影反例 | L2690 | 用户明确Dynamic Shadows一直关闭 |
+| diffuse阈值0.15试验 | L2773–3109 | threshold0.5→0.15、softness0.03→0.10；深色弧区减少，却丢失用户所需脸部阴影 |
+| 恢复原ramp | L3117/L3121/L3250/L3574 | 用户指出目标是白色高光环；恢复0.5/0.03并重编译；白环整体根因未确证 |
+| authored高光暗面0.15 | L3582–3752 | 只放开作者高光暗侧响应，diffuse不变；SurfaceShadow=0仍为0；Shader热编译通过，原脸部机位未验收 |
+
+两个0.15不能混同：**保留的是作者高光暗面响应；撤回的是diffuse threshold=0.15**。纯BaseColor捕获可见额头浅色界，只说明至少部分来自底色，不能解释整个白环尤其下巴。
+
+## SKIN-A-HIST04：视角微动的简化与真正持久化
+
+最初helper仅有定义，未include/调用，实时材质也没引用（L1816/L1894/L4638）。函数文件存在不能代表效果已接入。
+
+1. L4745–5014：将helper接到T_Face_Speculra采样UV，默认strength0.005/max0.01/depth1，整图平移；保留采样→Multiply→Region。
+2. L5022–5222：用户希望原地轻摆，尝试左右眼窝/鼻/唇四区域绕中心旋转，默认6°、用户MaxOffset0.03。
+3. L5357：用户明确“就在基础UV上做一点深度偏移，不要那么复杂”；删除四区域判定和FaceSpecularSwingDegrees，采用第03篇所示depth0.03/max0.01。
+4. L5604/L5642曾报告保存编译成功，但L5746独立进程读磁盘仍为旧四区域代码。先前完成声明不成立。
+5. L5812/L5830：Editor关闭时修复目标资产，第二独立进程确认128表达式、无摆动参数、UV/Region链正确，脸部实例经中间实例继承正确；保留用户strength约0.237、MaxUVOffset=1（内部仍限0.01）。当时外观仍待验收。
+
+证据目录：`Saved/Codex/MaterialJobs/toonskin-view-parallax-20260918/`、`toonskin-anchored-swing-20260918/`（已撤回实验）、`toonskin-simple-depth-20260918/`。离线读回后曾因项目NxItem类缺失非零退出，必须分别记录材质阶段成功与整进程失败，不能抹掉exit状态。
+
+续作线程 `01a0c309…:L125–183` 讨论五类局部偏移候选，L190用户确认解决，L214/L236更新CHAR-FACE-003/FACE-003。**最终实际选用方案缺证**，不写成某种mask已实施。
+
+## SKIN-A-HIST05：顶点背光层和动态阴影的撤回边界
+
+- L3843–4509曾把原顶点normal和Region压入同一32位字，对背光diffuse施加1→0.65乘数，保持高光/SSS独立。用户L5230指定撤销，L5296–5349移除新增normal传输/打包/乘数，Region恢复完整float32。它不是当前ToonPayload的前置依赖，不能借新payload重新复活。
+- L5881明确“不接收动态阴影”而不是不受动态灯光。L6195报告Deferred/Forward/Mobile Forward修改、1604 Shader jobs完成，空白关卡未视觉验收。
+- L6269–6906修复误覆盖TransmissionShadow的SSS回归，仅隔离SurfaceShadow，保留透射数据。
+- 直接把TransmissionPathValue加diffuse后出现大片白色背光，用户L6914说SSS对了但要求删除白块，L6931–7034删除四行直加；保留MFP/屏幕扩散/透射阴影。热编译通过，没有最终同机位白块消失验收。
+
+后续材质可选择自身阴影排除取代9月无条件隔离，当前源码不再有旧Skin StaticVisibility覆盖。不能因恢复历史把旧策略重新加入。
+
+## SKIN-A-HIST06：9月21日最终安全法线混合
+
+L7122/L7260/L7380–7458/L7470：经授权先保存dirty基线，新增 `Safe ToonSkin World Normal Blend`，float3；vertex/custom分别归一化，同半球校正，以saturate(IsFace.G) NLerp，再归一化，输出BaseCustomNormal。旧Lerp保留断开。
+
+历史回执为编译0错误、Registry通过、保存后非dirty；本轮重读实际apply代码和manifest，但没有重跑资产。半球翻转禁止custom真正背向网格，属于该角色艺术约束，不能作为所有NPR法线的默认要求。
+
+## SKIN-A-HIST07：共享系统后续演进与提交身份
+
+早期文档hash曾经历重写，必须区分“历史引用”与“当前refs确认的内容”。本轮源码归档核对以下当前提交并记录完整hash、作者日期与HEAD包含关系：
+
+| 当前短hash | 内容 | 对迁移的意义 |
+|---|---|---|
+| `75bade91c434` | Skin CustomShadow→CustomNormal | 法线最终合同的演进 |
+| `9fac0c1e2d7d` | Specular Region与相关皮肤实现 | 当前direct文件与该提交版本diff为空 |
+| `c83eff575a7d` | Toon组合身份、逐资产Profile、共享管线 | 不再使用旧类型专位和全局参数直传 |
+| `510dddd100b2` | authored数据改ToonPayload、低频覆盖Skin/Hair/Eye、去sidecar | 搬运最新数据载体，不复活SmoothNormal pass |
+| `d50ead5f2e6d` | 材质控制自身动态阴影隔离 | 移除旧Skin/Eye无条件静态visibility覆盖 |
+
+历史 `2ecad71695eb…` 仍是用户指定的重要设计基线，保留组合feature/Profile/normal所有权/Medium双链原则；10月payload扩展这些原则，而不是把9月布局冻结。`bc63c4e7ef6c`、`2fcbe6879bbd`、`f92c6040f6e5`、`8ef20985f757` 等保留在旧文档作为原时间层引用，不凭短hash拼接一份不明依赖的迁移补丁。
+
+## 本次整理的实际完成范围
+
+完成历史语义复审、当前节点/编译/存储/消费者源码核对、算法与迁移文档、本地源码证据归档。没有修改引擎功能或材质资产，没有重新运行C++/Shader/Material编译、场景渲染或性能测试。既有问题的历史验收层级保持原样。
+
+
+===== skills/toon-development/references/toonskin-substrate/02-normals-and-material.md =====
+# 法线算法与材质图合同
+
+返回 [方案入口](README.md)。本页区分材质中准备 base 的算法、引擎中生成 final normal 的算法，以及 GI 的独立风格化法线。
+
+## SKIN-A-N01：先准备世界空间 base，再叠加 detail
+
+材质历史连接：
+
+```text
+CustomNormal(Tangent) --Normal sampler解码--> Transform(Tangent→World) --+
+VertexNormalWS -------------------------------------------------------+--> Safe World Normal Blend
+IsFace(T).G ----------------------------------------------------------+            |
+                                                                                Base Custom Normal
+Normal/detail texture (TS) -----------------------------------------------------> Normal
+```
+
+`CustomNormal(Tangent)` 是历史参数名。实际空间必须由 sampler、Transform source/destination、材质空间开关和接线证明，不能只看名字。Normal sampler 通常已将贴图编码解码为方向，不能再无条件乘 2 减 1。IsFace.G 是项目资产约定，不是 UE 内置标准。
+
+若输入是普通 TS 贴图，先按原网格基底转 WS，得到作者基础方向。随后节点会围绕该新方向重新构造 detail 的基底。这两步职责不同，不能把 base 图与 detail 图混为同一次原网格 TS→WS。
+
+## SKIN-A-N02：Safe ToonSkin World Normal Blend
+
+历史实际 Custom 代码来自 NextGame `Saved/Codex/MaterialJobs/toonskin-safe-normal-20260921/apply_safe_normal.py` 的 `CODE`，于 9 月 21 日保存并验证；本轮未重新打开资产：
+
+```hlsl
+float3 NVertex = VertexNormal;
+float VertexLengthSq = dot(NVertex, NVertex);
+NVertex = VertexLengthSq > 1.0e-8f
+    ? NVertex * rsqrt(VertexLengthSq) : float3(0, 0, 1);
+
+float3 NCustom = CustomNormal;
+float CustomLengthSq = dot(NCustom, NCustom);
+NCustom = CustomLengthSq > 1.0e-8f
+    ? NCustom * rsqrt(CustomLengthSq) : NVertex;
+NCustom *= dot(NVertex, NCustom) < 0.0f ? -1.0f : 1.0f;
+
+float3 NBlended = lerp(NVertex, NCustom, saturate(IsFace));
+float BlendedLengthSq = dot(NBlended, NBlended);
+return BlendedLengthSq > 1.0e-8f
+    ? NBlended * rsqrt(BlendedLengthSq) : NVertex;
+```
+
+作用顺序是：分别归一化 → custom 与 vertex 同半球 → 线性权重混合 → 再归一化。mask=0 用 vertex，mask=1 用 custom，中间为 NLerp。原 Lerp 节点历史上保留、断开，便于回溯。
+
+**这是艺术限制，不是普适数学修复。** 同半球校正会把与网格法线夹角大于 90° 的作者方向翻转；需要这种反向风格化时不应照搬。NLerp 不提供恒定角速度。长度检查主要处理零向量，不是对 NaN/Inf 的完整保护；迁移需定义非法输入的契约。
+
+历史验证包含目标编译零错误、保存后 clean、Asset Registry 与连接读回、备份指纹检查；它只证明当时资产，不证明当前 Editor 或另一角色的动画表现。
+
+## SKIN-A-N03：引擎内的 FinalNormal resolver
+
+源码中的 `CompileToonFinalNormalWS` 同时服务 Skin/Eye，两条路径分别位于：
+
+- `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionSubstrate.cpp:2966`：Legacy `FMaterialCompiler`。
+- `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp:6073`：MIR。
+
+**Base 未连接**：调用 `CompileWithDefaultNormalWS`，Normal 按原材质 normal-space 设置解释，保持旧资产兼容。
+
+**Base 已连接**：Base 固定为 WS；Normal 固定为新 base 上的 TS detail，默认 `(0,0,1)`。设原网格法线、切线、副切线为 `Nv/T0/B0`，输入 base 为 `b`，detail 为 `d`，等价算法为：
+
+```hlsl
+Nb = NormalizeWithFallback(b, Nv);
+h  = dot(cross(Nv, T0), B0) >= 0 ? 1 : -1;
+Tp = T0 - Nb * dot(T0, Nb);
+T  = NormalizeWithFallback(Tp, cross(B0, Nb));
+B  = NormalizeWithFallback(cross(Nb, T), B0) * h;
+Nf = NormalizeWithFallback(T*d.x + B*d.y + Nb*d.z, Nb);
+```
+
+这是数学转写，非可直接粘贴编译的独立函数；实际 compiler 会构造对应表达式。
+
+切线投影让 `T` 落在 `Nb` 的切平面，handedness 保留镜像 UV 的方向性；detail=(0,0,1) 时得到 `Nb`。不等同于 `normalize(base + detail)`，也不直接套用原始 TBN。
+
+结果 `Nf` 注册为 shared local basis，factory 接收 basis index，不额外传第二份 base normal。Direct 使用该 basis；环境和 GI 在其基础上还有独立摘要与风格化步骤，不能声称所有消费者最终都使用完全相同的 normal。
+
+### 当前实现的数值边界
+
+1. helper 采用长度平方 `1e-8` 附近的回退。Legacy 普通 `If` 生成路径在等号处使用 `>=`，MIR 的 `GreaterThan` 使用 `>`；恰好等于阈值时分支不同。未实测 analytic-derivative permutation。
+2. 选中的 fallback 仍会被归一化；若 fallback 也退化，源码没有递归检查或额外 canonical axis 保底。
+3. resolver 没有显式有限性检查，不能写成对任意 NaN/Inf 都安全。
+4. 直接 light ramp 取最终 normal，detail 会移动窄阈值明暗边界。要判断 base 是否有效，先将 detail 固定 `(0,0,1)`。
+
+## SKIN-A-N04：程序面部方向场与离线法线
+
+历史材质还使用位置投影与脸/鼻分支准备基础方向：
+
+- `MF_PositionProjectionNormal` 的核心为 `Position / Threshold + Offset`；Threshold 是各轴除数，输出本身未归一化。
+- `MF_BendOnX` 中 Location 移动 Y 方向场、Extend 为除数。
+- `MF_ShapeX` 的 ScaleX+/− 分区实际依据 Z；不能按资产名推导数学。
+- `SmoothMaxExp` 为 log-sum-exp，全部参数取 1 不必成为恒等变换。
+- Face 的 XYZ 来自不同分支；Nose 有独立位移、旋转、缩放和 mask，再在方向场层混合。
+
+来源：历史审计 `01a09ed6-51f6-70c2-851a-da247dc10086:L193`；详细旧连线仍以当时 T3D/Editor 证据为准。本页不凭文字恢复一张未读回的生产图。
+
+离线头部法线曾生成 SmoothForeheadChin、SceneAligned 等版本；某次按场景灯补转约 13.15°。生成 PNG 不等于已经导入 `T_Face_Normal`，更不等于当前生产实例引用。UV 重叠、窄唇岛、镜像、正常 sampler 的绿通道约定和骨骼旋转均要重新验证。
+
+## 三类法线必须分开
+
+| 数据 | 生产者 | 作用 |
+|---|---|---|
+| 几何法线/顶点法线 | 网格、蒙皮、TBN | 阴影几何、fallback、基底参照 |
+| FinalNormal shared basis | Base WS + detail TS resolver | ToonSkin 材质受光和物理摘要基础 |
+| authored ToonPayload normal | 独立 Toon Lumen Normal custom output | Profile/Lumen/IBL 法线风格化输入 |
+
+BaseCustomNormal 不自动写成 authored ToonPayload。材质明暗法线也不能移动 shadow-map 中的遮挡物；因此几何投影与作者 ToonRamp 必须分别诊断。
+
+
+===== skills/toon-development/references/toonskin-substrate/03-direct-specular-sss.md =====
+# 直接光、手绘高光、视角偏移与 SSS 的精确算法
+
+返回 [方案入口](README.md)。当前源码主文件为 `Engine/Shaders/Private/Substrate/SubstrateToonSkinBSDF.ush`；调用者为 `SubstrateEvaluation.ush::SubstrateEvaluateBSDFCommon` 的 Skin 分支。以下描述**当前实际公式**，不擅自将其改成更常见的物理写法。
+
+## SKIN-A-L01：统一直接光明暗边界
+
+Ramp 实际为可覆盖宏控制的 smoothstep 形式：
+
+```hlsl
+w = max(Softness, 1e-5);
+u = saturate((Value - (Threshold - w)) / (2*w));
+Ramp = u*u*(3 - 2*u);
+q = min(saturate(SurfaceShadow), Ramp(ToonSkinNoL, 0.5, 0.03));
+```
+
+默认过渡区为 NoL `[0.47,0.53]`；Softness 是半宽。`min` 保留较暗项：艺术受光不能照亮真实遮挡，真实 visibility 也不能越过 ramp。它与 `SurfaceShadow*Ramp` 不同，不能随意互换。
+
+所有直接光共用该 terminator，逐灯独立求值、累积；没有保留早期 Key/Fill 合成规则。多灯可填亮彼此的暗区，不能将单灯效果等同于“全场唯一二分面”。
+
+### Area light 的 NoL
+
+- 非 Rect：先 `x=saturate(dot(N,AreaLight.DiffuseL))`，再 `n=saturate(SphereHorizonCosWrap(x,SphereSinAlpha²))`。当前 helper 在 `x<a` 时为 `(a+x)²/(4a)`，否则为 `x`，其中 `a=SphereSinAlpha`；分支避免在 a=0 的常规情况除零。
+- Rect：`RectIrradianceLambert` 重新给出 diffuse 方向、Falloff、NoL，specular 方向也采用该返回方向。
+- 重建 BxDFContext 后执行 `SphereMaxNoH`，`NoV=saturate(max(abs(NoV),1e-5))`。
+
+因此并非任意光源都能用一个 `dot(N,L)` 完全复现。迁移须保留源半径、Rect 与方向光差异。
+
+## SKIN-A-L02：Burley diffuse 与 GGX 回退
+
+令 `B=BaseColor`、`r=Roughness`、`v=Context.NoV`、`n=ToonSkinNoL`、`h=Context.NoH`、`c=Context.VoH`，`K=ToonSkinFalloff*AreaLight.FalloffColor`。
+
+当前直接光在 `n>0` 时：
+
+```text
+rs = clamp(r, SUBSTRATE_MIN_GGX_ROUGHNESS, 1)    // 当前下限0.02
+A  = rs²
+F0 = ComputeF0(Specular, B, Metallic)
+FD90 = 0.5 + 2*c²*r
+Burley = B/π * [1+(FD90-1)*(1-v)^5] * [1+(FD90-1)*(1-n)^5]
+D = A / (π * [1+(A-1)*h²]²)
+Vis = 0.5 / (n*[v*(1-rs)+rs] + v*[n*(1-rs)+rs])
+Fc = (1-c)^5
+F = saturate(50*F0.g)*Fc + (1-Fc)*F0
+
+E = ComputeGGXSpecEnergyTerms(rs,v,F0)
+P = ComputeEnergyPreservation(E)
+W = ComputeEnergyConservation(E)
+DiffuseIntegrated = Burley * q * K * P
+GGXIntegrated     = D * Vis * F * q * K * W
+```
+
+`P` 在能量保留开启时为 `1-GetEnergyLuminance(E.E)`，关闭时为 1；`W` 为能量 helper 返回的补偿。基础数学见 `BRDF.ush` 和 `ShadingEnergyConservationTemplate.ush`。
+
+**保真移植注意**：当前代码没有在上述 integrated 结果上再乘一次 n；给 D_GGX/Vis 的参数为 `rs²`，不能按常见 roughness→alpha→alpha² 写法自行替换为 `rs⁴`。BaseColor 也没有在该 diffuse 中先乘 `(1-Metallic)`。这些是源码事实，不是推荐所有皮肤采用的物理标准；若修正，应作为独立行为变更建立 A/B 基线。
+
+## SKIN-A-H01：Specular Region 的完整语义
+
+| 输入 | 行为 |
+|---|---|
+| 未接/负值 | 规范化到 −1，使用上述 GGX |
+| 0 | 使用作者分支，直接作者高光为 0；不回退 GGX |
+| (0,1] | 作者图定义高光区域和标量强度 |
+| >1 | 截到 1；额外 HDR 强度需要另行设计 |
+
+作者高光替换公式：
+
+```hlsl
+DarkResponse = min(saturate(SurfaceShadow), 0.15);
+SpecularLightingFactor = max(q, DarkResponse);
+SpecularIntegrated = saturate(SpecularRegion)
+    * SpecularLightingFactor * ToonSkinFalloff * AreaLight.FalloffColor;
+```
+
+该分支位于 `n>0` 的代码块外，所以漫反射/GGX 归零之后仍可有弱高光。0.15 不会穿透完全遮挡：SurfaceShadow=0 时仍为 0；部分遮挡小于 0.15 时也受 visibility 限制。
+
+作者分支**不乘 F0、原始 Specular、GGX、roughness 或 specular energy compensation**；所以不能用 Specular=0 证明作者高光应消失。它仍受灯色、距离/面积衰减和外部 visibility 控制，并非 emissive。漫反射能量保留依然来自物理 F0，这不是作者 lobe 的严格能量守恒模型。
+
+历史图为 `T_Face_Speculra → Multiply → Specular Region`。Region 在 base pass 预计算，多盏灯复用同一标量：当前不是每盏灯重新投影、旋转或采样面部高光图。若要按各灯 L 方向改变图案，需另设计逐灯可用的数据、成本与接口，单个最终标量无法反推出原图。
+
+## SKIN-A-H02：轻微视角深度偏移
+
+当前 helper：`SubstrateToonSkinViewOffset.ush::ToonSkinSpecularViewOffset`。其世界空间相机方向为 `normalize(-ResolvedView.ViewForward)`；RT 宏分支使用 `ResolveView()`。这是全视图的 forward，不是每像素 `(CameraPosition-WorldPosition)`，也不自动跟随头骨。
+
+设归一化面部右、上、前为 R/U/F，相机方向为 V：
+
+```hlsl
+ViewOnFace = float2(dot(V,R), dot(V,U));
+Facing = max(dot(V,F), 0.3);
+Delta = ViewOnFace * saturate(DepthGuide) * ViewStrength / Facing;
+Travel = length(Delta);
+Delta *= min(1, max(MaxUVOffset,0) / max(Travel,1e-5));
+```
+
+历史保留材质 Custom（9 月 18 日独立读回，不是本轮 live 检查）：
+
+```hlsl
+float3 RightWS   = TransformLocalVectorToWorld(Parameters, float3(1,0,0));
+float3 UpWS      = TransformLocalVectorToWorld(Parameters, float3(0,0,1));
+float3 ForwardWS = TransformLocalVectorToWorld(Parameters, float3(0,1,0));
+float2 Offset = ToonSkinSpecularViewOffset(
+    RightWS, UpWS, ForwardWS, 0.03f, ViewStrength, min(MaxUVOffset,0.01f));
+return saturate(UV + float2(Offset.x,-Offset.y));
+```
+
+再用返回 UV 采样高光图。局部轴 `+X/+Z/+Y`、V 反号、0.03 深度与 0.01 UV 上限均是本角色约定。历史 ViewStrength 约 0.236976，MaxUVOffset=1，但实际仍受内部 0.01 限制，不能只看参数数值推断位移。
+
+限制：整图平移近似，不是真实几何深度/视差遮挡；正面观察且面部轴正交时 dot(V,R) 与 dot(V,U)≈0，因此基本不动，此时 dot(V,F)≈1。侧面 `/Facing` 最多放大约 3.3 倍；负强度反转方向；helper 仅规范化各轴，不修正输入轴之间的不正交；局部 mesh transform 不保证反映独立头骨旋转。最终 `saturate(UV)` 会把边界夹住，UV 岛、镜像、多头部布局需重配。
+
+### 分区域位移的候选设计，未记为已实施
+
+9 月 23 日曾给出程序 UV mask、原高光亮度权重、同图额外通道、局部运动、normal/depth 辅助五类方案。可迁移的候选表达是：
+
+```text
+weight = lerp(1, NoseOffsetScale, SmoothNoseMask(originalUV))
+delta  = ClampLength(baseDelta * weight, MaxUVOffset)
+region = SampleHighlight(originalUV + delta)
+```
+
+先从原 UV 得到权重，再偏移采样，避免循环依赖。若使用同图 R=region/G=motion weight，独立的两次坐标采样可能增加 fetch，不能说拆通道永远零成本；线性数据通道要核对 sRGB/压缩/mips。
+
+单独 `UV-Pivot+Offset+Pivot` 代数上仍是 `UV+Offset`，**不会产生局部摆动**。真实 pivot 运动必须有旋转/缩放等非平移变换；历史复杂四区域旋转后来已由用户撤回。用户最终确认鼻子偏移解决，但未说明选择哪种算法，本专题不补造该实现。
+
+## SKIN-A-SSS01：MFP、扩散和背光分别记录
+
+factory 对 MFP 的分类、Scale 截断见第 04 篇。opaque/bottom Diffusion 的后处理分流由 `HasSSSDiffusion() && SUBSTRATE_SSS_MATERIAL_OVERRIDE` 控制，并传入 `LightAccumulator_AddSplit`。后续屏幕空间扩散会读取邻域的 diffuse lighting，不会重新按目标像素的 ToonRamp 分区；增大半径可能改变二分面形状。
+
+历史 SSS 重构将有效 MFP 从 `0.01*BaseColor*ratio cm` 改为 `0.1*ratio cm`，之后又到 `1*ratio cm`。对非零颜色通道放大 `10/BaseColor`、`100/BaseColor`，且丢失原来的空间/RGB 分布；这不是等价整理。用户最终要求回滚，恢复旧 MFP/MFPScale、CurvatureDecrease、DeepScatter，保留原有七个用户 SDF 节点。新 `SSSMFPRatio/SSSDistanceCm` 不是最终生产接口。
+
+### 自定义背光 helper
+
+当前计算：
+
+```text
+b = saturate(-dot(N,ToonSkinDiffuseL))
+M = max(MFP.r,MFP.g,MFP.b)
+w = saturate(1-exp(-4*M))
+TransmissionPathValue = BaseColor*b²*Ramp(b,0.2,0.08)
+                      *saturate(TransmissionShadow)*(w+(1-w)*b)
+TransmissionPDF = 1/(4π)
+DiffusePDF = max(0,dot(N,V))/π
+ThroughputV = TransmittanceAlongN = 0
+```
+
+MFP=0 时 helper 仍有 `BaseColor*b³*Ramp*visibility`，不能以其存在宣称“关闭 MFP 必然无背光”。
+
+更关键的是 **当前标准 Deferred 累积未使用这个 TransmissionPathValue**：Skin 分支复制它后提前 break，未加入 IntegratedDiffuse，也未继续原生 Slab transmission 分支；`SubstrateDeferredLighting.ush` 累积 integrated diffuse/specular。保留下来的是 diffusion 后处理分流，不能说完整继承全部原生 direct SSS。
+
+历史曾把该背光值直接加到 diffuse，用户看到大片白色背光后要求删除，相关四行直加代码已撤回。不能为了“让 helper 有用”再次无条件接回。11 月 6 日某目标 DeepScatter 由 10 调至 1 的改善属于另一场景参数证据，不是所有 ToonSkin 的引擎标准值。
+
+## SKIN-A-SH01：阴影接收的版本变化
+
+9 月版本曾在逐灯求值前把 Skin SurfaceShadow 替换为预计算静态 visibility，并跳过部分 Forward 云影；保留动态灯方向/颜色/衰减、保留投射能力。错误同时覆盖 TransmissionShadow 后引起 SSS 回归，随后修正。
+
+**当前已没有 Skin 无条件 StaticVisibility 覆盖。** 现行 evaluator 消费公共 shadow/contact visibility。当前公共公式以 S=静态 visibility、A=LightAttenuation、f=fade 为记号：
+
+```text
+Radial/Mobile: Surface=Az*S, Transmission=Aw*S
+Directional: Surface=lerp(Ax,S,f)*Az
+             Transmission=min(lerp(Ay,S,f),Aw)*Az
+```
+
+来源 `DeferredLightingCommon.ush::GetShadowTermsBase`，完整行为仍受对应 permutation 和 contact shadow 后续项限制。`SubstrateToonSkinPrecomputedShadow` 目前只发现定义，无调用；不能因 helper 还在就判定旧隔离有效。
+
+材质控制自身动态阴影排除是后续独立功能，维护在其专题档案；11 月头发阴影工作树也不能并入本方案当作已完成结果。迁移时先选择阴影产品行为，再按 backend 审 consumer，不能把三个时期的分支叠起来。
+
+## SKIN-A-R01：两个尚未关闭的 F0 风险
+
+| 路径 | 当前事实 |
+|---|---|
+| inline direct | evaluator `ComputeF0(Specular,B,Metallic)`，介质项 0.08*s |
+| non-inline direct | caller 使用 s=0.5,m=0，介质 F0=0.04 |
+| factory Slab 摘要 | `ComputeF0(0.08*saturate(s),B,saturate(m))`，内部再乘0.08，介质项0.0064*saturate(s) |
+
+TS-001/TS-002 因此不是历史黑 AO 问题的同义词，也未被 Region 通道修复。迁移可选择先忠实复现再独立修正，或先定义统一 F0 后移植；两者都要记录视觉改变，并同时验证 direct/env/RT/PT。不得在文档整理时暗中更改当前源码。
+
+
+===== skills/toon-development/references/toonskin-substrate/04-engine-integration.md =====
+# 引擎源码接入与存储协议
+
+返回 [方案入口](README.md)。下列行号来自 2026-11-17 UE5.8.4 工作树，后续以符号检索为准。源码确认不等于本轮编译通过。
+
+## SKIN-A-S01：完整数据链
+
+```text
+UMaterialExpressionSubstrateToonSkinBSDF
+    → Topology / Features / Budget / Parameter-blending decisions
+    ├─ Legacy Compile → FMaterialCompiler/Proxy → FHLSLMaterialTranslator
+    └─ MIR Build → FExternSimpleHLSL + finalize/promote
+                  ↓
+CompileToonFinalNormalWS → RegisterSharedLocalBasis
+                  ↓
+GetSubstrateToonSkinBSDF → Slab + ISTOONSKIN + Profile + Region
+                  ↓
+运行时 Export/Header/Pack
+                  ↓
+Unpack → BSDFContext → Direct / Env / Lumen / RT / PT
+```
+
+新输入不能只改头文件与 evaluator。编译器生成签名、shared basis、CPU 预算与 shader 实际存储必须一起更新。
+
+## SKIN-A-S02：节点合同与默认值
+
+定义 `Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h:1080`；Legacy `MaterialExpressionSubstrate.cpp:3058`；类型表 `:3110`。
+
+| 输入序号 | 图输入 | 类型 | 未连接默认/解释 |
+|---|---|---|---|
+| 0 | BaseColor | float3 | 0.18 |
+| 1 | Roughness | float | 0.5 |
+| 2 | Specular | float | 0.5，物理 Specular 语义 |
+| 3 | Metallic | float | 0 |
+| 4 | SSSMeanFreePath | float3 | 0，非负 MFP |
+| 5 | SSSMeanFreePathScale | float | 1；factory 内 saturate |
+| 6 | Normal | float3 | 未接 base 时按材质空间；接 base 后为 TS detail |
+| 7 | BaseCustomNormal | float3 | 可选 WS base |
+| 8 | EmissiveColor | float3 | 0 |
+| 9 | SpecularRegion | float | **−1** 表示回退 GGX |
+
+`ToonProfile` 是 `UToonProfile` 资产属性，不是另一条图输入。不要迁移历史 `CustomShadow` pin 或旧 Hair 同构接口。
+
+Legacy 的 `GatherSubstrateMaterialInfo` 收集 Profile；`SubstrateGenerateMaterialTopologyTree`（`:3189`）注册 BSDF operator、Slab 类型与 `Skin | Toon` feature；`HasSSS()` 另设置 SSS/MFPPluggedIn。反射输入改变需要 UHT 和正常构建，不能依赖旧 Editor 的 Live Coding 更新节点布局。
+
+## SKIN-A-S03：两条编译器必须一致
+
+| 层 | 文件与符号 | 本方案变化 |
+|---|---|---|
+| 抽象 compiler 与 proxy | `Public/MaterialCompiler.h:755/:1601` | ToonSkin API 及转发链带 Region |
+| Legacy 声明 | `Private/Materials/HLSLMaterialTranslator.h` | 参数顺序与抽象 API 一致 |
+| Legacy 实现 | `HLSLMaterialTranslator.cpp:13702::SubstrateToonSkinBSDF` | 生成 factory 调用及必要 parameter-blend promote |
+| MIR | `MaterialExpressionsToMIR.cpp:7134::UMaterialExpressionSubstrateToonSkinBSDF::Build` | extern HLSL 调用、basis 注册、finalize/promote |
+| normal resolver | 两个 cpp 的 `CompileToonFinalNormalWS` | 先合成一个 WS final normal；见第 02 篇 |
+
+两条路径传给 HLSL factory 的参数顺序为：
+
+```cpp
+GetSubstrateToonSkinBSDF(
+    ToonProfileId, BaseColor, Roughness,
+    SSSMeanFreePath, SSSMeanFreePathScale, Emissive,
+    bIsAtTheBottomOfTopology, SharedLocalBasisIndex,
+    Specular, Metallic, SpecularRegion);
+```
+
+Normal 以 `SharedLocalBasisIndex` 关联，不作为独立 float3 再传一遍。MIR 采用 `FExternSimpleHLSL`，不是必须新增一种独立 IR instruction。目标 UE 版本若已重写 IR 接口，应适配目标机制而非照抄当前类布局。
+
+## SKIN-A-S04：factory 如何复用 Slab
+
+源码 `Engine/Shaders/Private/Substrate/Substrate.ush:2237::GetSubstrateToonSkinBSDF`：
+
+```hlsl
+MFP = max(SSSMeanFreePath, 0);
+Scale = saturate(SSSMeanFreePathScale);
+bMFPPlugged = any(MFP > 0);
+EffectiveMFP = MFP * Scale;
+```
+
+原始非零 MFP 决定 `bMFPPlugged`，不由 EffectiveMFP 判定；Scale=0 可能保留 SSS presence。SSS type 的执行顺序是：有 MFP 先选 Diffusion；非 opaque 把 Diffusion 置 None；非 bottom 且有 MFP 再选 SimpleVolume。因此不能把所有带 MFP 材质都说成屏幕空间 Diffusion。
+
+factory 设置：
+
+- `BSDF_SETTYPE(..., SUBSTRATE_BSDF_TYPE_SLAB)`、`BSDF_SETISTOONSKIN(...,1)`。
+- `SLABTOON_PROFILEID=ToonProfileId`，注册共享 basis ID、emissive。
+- BaseColor→Slab diffuse albedo；roughness、EffectiveMFP→对应 Slab 字段。
+- anisotropy=0、F90=1、haziness=0、fuzz=0；其他状态按 fast-path 宏设置。
+- `SpecularRegion < 0 ? -1 : saturate(SpecularRegion)` 保留未连接语义。
+- 当前 F0 实际为 `ComputeF0(0.08*saturate(Specular), BaseColor, saturate(Metallic))`，有 TS-001 风险；注释中“所有路径同 F0”不能替代实际求值链。
+- 原始 Specular/Metallic 写 scratch slot 的代码受 `SUBSTRATE_INLINE_SHADING` 控制。非 inline 解码不能假定仍有原输入，参见 TS-002。
+
+## SKIN-A-S05：identity、feature、kind 不能互相替代
+
+| 层 | 当前合同 | 作用 |
+|---|---|---|
+| compiler feature | `Toon=1<<12`、`Skin=1<<13`，组合使用 OR | 编译、预算和支持能力 |
+| BSDF type | Slab=0 | 基础存储/物理摘要格式 |
+| runtime state | `ISTOONSKIN` 当前为 State bit20 | 解码后 evaluator dispatch |
+| complex storage | `COMPLEXPATH_MODE_SLABTOON=3` | 扩展 Slab 编码 |
+| Toon kind | `TOON_MATERIAL_KIND_SKIN=3` | Profile normal / Lumen 语义分类 |
+
+定义在 `Public/Rendering/SubstrateMaterialShared.h:29`、`Substrate.ush:440/:510`；classifier 在 `SubstrateEvaluation.ush:1857::SubstrateGetToonKind`。上述数字只是本次 ABI 快照，迁移不能假设目标空槽仍相同。
+
+检查变体需同时满足家族与类型，`Skin | Toon` 用于写入，读取用两项 test；不能把两个不同 bit 的按位 AND 当作 family identity。当前 kind 已覆盖 Eye/HairCard，不复活旧类型专位。
+
+Export 中 Toon runtime flag 强制 complex/SlabToon 路径（`SubstrateExport.ush:211/:252`）。kind 不是 decoder 选择器；不能仅根据 `kind=Hair` 把 Slab ToonHair 与原生 Hair/HairCard 布局混读。
+
+## SKIN-A-S06：Region、Profile 与 Payload 的独立存储
+
+当前独立字段如下：
+
+| 数据 | 内存表达 | 写/读 | 常规非 blendable Skin 的附加预算 |
+|---|---|---|---|
+| SpecularRegion | `VGPRs[4].x` / `TOONSKIN_SPECULARREGION` | float→asuint→asfloat | 4 bytes |
+| ProfileId | 独立 `FSubstrateBSDF::ToonProfileId` | float 位模式保持 | 4 bytes |
+| ToonPayload | 独立 uint | bit pack/unpack | 4 bytes |
+
+Region 写在 `SubstrateExport.ush:845`，读在 `Substrate.ush:5425`；Profile/payload 在 export `:890` 与 unpack `:5470` 附近对称处理。payload 受 `SUBSTRATE_GBUFFER_FORMAT != 0` 条件控制；各 format/fast-path 应按真实分支审查。
+
+**这不是整个像素固定 12 bytes，也不是整个 closure 只有 12 bytes。** 普通 Slab、MFP optional data、header、shared basis、colored weight、closure state 均另计。CPU 预算 `SubstrateTranslatorCommon.cpp:1217` 与实际 writer 条件必须配对。blendable format 在这些 optional feature 预算之前有提前退出，不能套用同一布局。
+
+保护负哨兵的要求：不能对 Region 统一 `saturate`，不能借用通用 sanitization 把 −1 变为 0。历史曾出现此风险；−1 是“不采用作者高光”，0 是“采用作者高光但亮度为零”，视觉行为不同。
+
+## SKIN-A-S07：拓扑简化与 RT 不是默认全保真
+
+预算判定要求 `RequestedBytes <= BytesPerPixel` 且 `ClosureCount <= ClosuresPerPixel`。超限逐步请求 parameter blending，后续阶段可能清空 `BSDFFeatures`；代码在 `SubstrateTranslatorCommon.cpp:693/:711/:1361` 附近。
+
+当前 shader operator 必须分别说明：
+
+| operator | 对 Toon 数据的静态结论 |
+|---|---|
+| Horizontal / Add / Vertical parameter blend | 重建 Slab，未复制完整 Skin flag / Profile / Payload / Region 合同 |
+| Weight parameter blend | 复制整份 A，保留 Toon 数据；inline 下缩放 Coverage，开发着色器另缩放 PreviewColor |
+| Select parameter blend | 返回选中 A/B 并调整 basis id，保留选中数据 |
+
+源码从 `Substrate.ush:3187/:3335/:3482/:3637/:3667` 起。不能把“有 Toon feature”当作混合后 closure 一定保留专用 lobe，也不能把所有 operator 都写成必然丢失。
+
+Fully-simplified 是独立编译 context；MIR 有第二轮生成（`MaterialIRModuleBuilder.cpp:316`）。当前 fully-simplified RT data 为 8 uint / 32 bytes，TopLayer 另加 4 或 8 bytes，见 `Shaders/Shared/SubstrateDefinitions.h:31` 与 `RenderCore/Private/RenderUtils.cpp:2404`。RT hit export 当前显式传 `0u /*ToonPayload*/`（`RayTracingMaterialHitShaders.usf:330`）。
+
+**待验证风险**：feature 清除、factory 无条件设 Skin identity、MFP 可选项及多层树组合后的实际布局/容量，不能由静态预算直接证明安全。迁移应查看实际生成 shader、round-trip 与输出 buffer，不能只加大预算。
+
+## SKIN-A-S08：协议版本与源码范围
+
+当前 `SubstrateDefinitions.h:12` 的 shader metadata 为 `A1933505-6CF4-4D2F-9587-832D0BCC9F24`。这是来源指纹，目标项目修改序列化布局后应按目标缓存/metadata 机制失效，不能永久复用该值，也不应无理由改全局 shader version。
+
+最低源码影响面包括：
+
+1. Engine 模块的节点 header/cpp、MaterialCompiler API/proxy、Legacy translator header/cpp、MIR cpp、SubstrateTranslatorCommon。
+2. shader 的 Substrate.ush、SubstrateExport.ush、SubstrateEvaluation.ush、SubstrateToonSkinBSDF.ush、SubstrateToonSkinViewOffset.ush、相关 shared definitions。
+3. Profile、ToonPayload 及消费者的附加文件见第 05 篇；RT/PT/debug/summary 要同步审查。
+
+本机源码归档保存实际版本与哈希；文档内代码是有范围标注的算法摘录或转写，不是对 vanilla UE 任意版本可直接应用的一份 patch。迁移先复核目标 producer/storage/consumer，再按功能切分改动。
+
+
+===== skills/toon-development/references/toonskin-substrate/05-profile-consumers.md =====
+# Profile、ToonPayload 与渲染消费者
+
+返回 [方案入口](README.md)。共享系统的完整规格仍见 [toon-profile-pipeline.md](../toon-profile-pipeline.md)；此页只说明本皮肤方案需要携带的链路和迁移边界。以下为本轮静态源码确认。
+
+## SKIN-A-P01：逐资产 Profile 与全局法线参数所有权
+
+```text
+节点 UToonProfile.Guid
+  → 参数名 "__ToonProfile" + Guid.ToString()
+  → Material / MaterialInstance render proxy 解析运行时 allocation id
+  → factory ToonProfileId → 独立 SlabToon字段 → pack/unpack
+  → ToonProfile Texture2DArray slice → consumer 读取
+```
+
+运行时 ID 可释放、复用，不是可长期保存或跨机器复用的 GUID。slot0 是共享默认基座。无 Profile 和 Profile 资产/实例覆盖需分别检查，不把默认 ID 当作所有路径相同的常量。
+
+源码锚点：
+
+| 功能 | 文件/符号 |
+|---|---|
+| UObject 设置和 GUID | `Engine/Classes/Engine/ToonProfile.h` |
+| 参数名、allocation、atlas | `Engine/Private/Rendering/ToonProfile.cpp`，命名`:894`、allocation`:278/:307` |
+| Material binding | `Engine/Private/Materials/Material.cpp:521`、`MaterialInstance.cpp:360` |
+| 图集格式 | `ToonProfile.cpp:411`，PF_FloatRGBA Texture2DArray |
+| CPU 合并规则 | `ToonProfile.cpp:433` 附近 |
+| shader 布局 | `Shaders/Shared/ToonProfileDefinitions.h` |
+| 图集写入/读取 | `Shaders/Private/ToonProfile.usf`、`ToonProfileCommon.ush` |
+
+上述 C++ 路径均相对 `Engine/Source/Runtime/`；Shaders 路径相对 `Engine/`。
+
+GI composite 的 12 项参数按 `bOverrideGIComposite` 在 CPU 端决定资产覆盖或继承 slot0；shader 读取已经合并的行。全部 normal 风格参数仍 global-only，包括 Mode、总 Strength、各 kind Strength 和 AO weighting；图集中存在对应字段不等于它们可逐资产 override。逐材质例外应使用 authored output 的 weight。
+
+共享参数行 y=4 的部分列 ABI：x6 为 Generic/Skin/Hair/Eye Strength，x9 为 NormalStrength/AOWeight/NormalMode/0，x10 为 EyeSpecularMin/EyeSpecularScale/0/0。Eye 参数不控制 Skin 的 0.15 宏。
+
+Legacy Profile 参数声明默认 1，MIR named primitive uniform 默认 0，绑定机制也不同；本轮未实测两者的动态 Profile/MI override 运行等价性，不能只凭参数名一致认证。
+
+## SKIN-A-P02：独立 authored normal 数据的 producer
+
+10 月实现已将 authored 数据迁入 closure `ToonPayload`，删除旧 SmoothNormal sidecar pass/texture/binding。不能把历史 sidecar 作为最新迁移依赖。
+
+producer 为 `BasePassPixelShader.usf:2091` 附近独立 Toon Lumen Normal custom output，读取 `GetToonLumenNormal0/1/2`。BaseCustomNormal 与此 output 是两条链路，前者不自动充当后者。
+
+当前 producer：
+
+- payload 初始化为 0；若缺第三 output，RegionWeight 默认 1。
+- normal 按 `MATERIAL_TANGENTSPACENORMAL` 决定是否变换 WS。
+- 检查 normal 与 Weight 的有限性、Weight>0、normal 长度平方>1e-6，再 normalize/pack。
+- RegionWeight 没有独立有限性检查。文档不能将该路径描述为所有输入都已完全 sanitize。
+- 一个公共 payload 送入 `PackSubstrateOut`，写到符合条件的 closure；不是每个 closure 自动拥有独立作者输出。
+
+## SKIN-A-P03：Payload 位布局与有效性
+
+```text
+bits 0..7   = oct normal X
+bits 8..15  = oct normal Y
+bits16..23  = authored Weight
+bits24..31  = RegionWeight
+Q(x) = uint(saturate(x)*255 + 0.5)
+e = Oct(normalize(WorldNormal))*0.5 + 0.5
+P = Q(e.x) | (Q(e.y)<<8) | (Q(Weight)<<16) | (Q(RegionWeight)<<24)
+```
+
+`Substrate.ush:4655::ToonPackPayload` / `:4665::ToonUnpackPayload` 对称处理；decode 以 1/255 恢复 byte 并还原 oct normal。8-bit normal 量化与权重量化要重新检查细节稳定性。0 payload 与有效 authored weight 的判断由实际 decoder/resolver 决定，不可只看解码 normal 是否非零。
+
+**RegionWeight 不是 SpecularRegion。** 前者是间接风格化数据，UNorm8、无负哨兵；后者是作者直接高光，独立 float32、−1 回退。两者同名片段不能作为合并字段理由。
+
+RT hit 当前 `PackSubstrateOut` 传 `0u /*ToonPayload*/`；因此 base pass 有 authored normal 不等于 RT material hit 仍有它。各 Lumen path 的 screen/material buffer/RT 数据来源不同，应看实际读取路径而非一次全局搜索命中。
+
+## SKIN-A-P04：共享 normal resolver 的算法
+
+`ToonProfileCommon.ush::ResolveToonNormal` 选择 target：
+
+| Mode | target 规则 |
+|---|---|
+| 0 | 原始 normal |
+| 1 | 调用者允许且有有效 camera-facing 时使用它，否则原始 normal |
+| 2 | 有 authored 使用 authored，否则原始 normal |
+| 3 | authored 优先，缺失尝试允许的 camera-facing，再缺失回原始 normal |
+
+对可用 target 同半球校正后：
+
+```text
+k = saturate(ProfileStrength * KindStrength * ApplicationWeight)
+Nout = normalize(lerp(Noriginal, Ntarget, k))
+```
+
+authored 分支的 ApplicationWeight=AuthoredWeight，不额外乘 AO；camera-facing 分支在启用 AO weighting 时取 saturate(MaterialAO)，否则为 1。RegionWeight 不参与当前 normal resolver，另供 GI composite 使用。迁移应沿 producer 与调用参数核实；Env 当前给 AO 中性值 1，Lumen 可使用实际 MaterialAO。
+
+`bToonCameraFacingAvailable` 默认 false；ReflectionEnvironment/AmbientCubemap 显式允许。任意 RT ray 的 V 不等于真实相机方向，不能默认启用相机朝向补偿。
+
+## SKIN-A-C01：支持矩阵
+
+| 消费者 | 实际使用 | 支持级别 / 边界 |
+|---|---|---|
+| Raster direct Skin dispatch | FinalNormal、ramp、GGX或Region、visibility | 专用作者响应；本轮仅源码确认 |
+| Env/IBL | Slab diffuse/F0/roughness 摘要；Profile 解算 diffuse normal | **摘要近似**；不执行 Skin ramp/Region |
+| Lumen Card capture | 各 closure Env DiffuseWeight+DiffuseBackFaceWeight 按 weight 汇总 | **摘要近似**；不是 Skin direct 高光 |
+| Lumen diffuse/gather | Profile、kind、可用 payload、共享 normal resolver | 法线风格化；USE_TOON_LUMEN_NORMAL关闭回原法线 |
+| Lumen GI composite | Profile低频化、对比/强度、遮蔽放松、rough specular缩放 | 间接结果风格化，独立于 direct lobe |
+| Importance sampling | Slab diffuse/GGX proposal、SLAB_F0 | 原生 proposal；无 Region 专用 Sample/Pdf |
+| RT material hit | fully-simplified material/TopLayer；当前payload=0 | 需按路径审计；不保证作者normal或Region保真 |
+| Path Tracing | Slab→BASIC，读取 B/F0/roughness/MFP | **显式物理回退**；无 Skin ramp/作者Region/上述背光函数 |
+| Debug/visualize | identity、Profile、normal/SSS摘要等 | 可视化存在不等于所有 light consumer原生支持 |
+
+Env 基础权重形式为 `DiffuseWeight=B*DiffuseEnergy.E*EnergyPreservation`，`SpecularWeight=SpecularEnergy.E`；它们读取 factory 的 `SLAB_F0`，受 TS-001 影响。Profile 修改 diffuse normal 不能把作者高光自动加入 IBL。
+
+源锚点：`SubstrateEvaluation.ush` 的 Env（`:1921/:2058/:2175/:2180`）、importance sampling（`:1562`）；`Lumen/LumenCardBasePass.ush:65`、`LumenMaterial.ush:374`、`ToonLumenComposite.ush:403/:540`；`PathTracing/PathTracingMaterialHitShader.usf:399/:549`、`PathTracing/Material/PathTracingSubstrate.ush:70`。
+
+## SKIN-A-C02：Lumen Medium 迁移必须审两条链
+
+共享系统组织为 `ToonLumenCommon.ush`、`ToonLumenLowFrequency.usf`、`ToonLumenComposite.ush`，C++ 对应 LowFrequency/Composite/Settings。主 IndirectLightRendering 保留集成点，不重新塞回全部实现。
+
+Medium 的低频 setup 可能输入降采样 diffuse GI，必须按 DownsampleFactor 与 `GetStochasticBilinearOffsetForUpsample` 从 scene pixel 映射 GI pixel，再按 view/integrate 范围 clamp。`TOON_SETUP_UPSCALE_LUMEN_GI` 是现行 permutation；不能直接用 scene pixel 采样低分辨率 GI。
+
+此外，不经过 ScreenProbeGather 的 IrradianceFieldGather 也必须读取同一套 Profile normal。只修低频 setup 或只修 ScreenProbe 都不算完成。
+
+完整消费者审查应包含 IrradianceFieldGather、RadianceCache、ReSTIR、Reflections/HWRT、ShortRangeAO、ScreenProbeGather/importance sampling。旧 `ToonLumenSmoothNormal.*` 与旧 uniform/CVar 不是当前必需依赖。
+
+当前 CVar 命名沿用 `r.Toon.Env.*` / `r.Toon.GI.*`；normal所有权与slot0合并不能由旧 `r.ToonFace*` 或全局参数直传方案覆盖。目标平台是否实际开启某档Lumen应读运行配置，不能仅由“Scalability Medium/Low”名称认定。
+
+
+===== skills/toon-development/references/toonskin-substrate/06-migration-validation.md =====
+# 跨项目迁移实施与验收
+
+返回 [方案入口](README.md)。这是一份有缺口标注的可迁移设计，不是对任意 UE 版本一键安装的插件。
+
+## SKIN-A-M01：先选择迁移层次
+
+| 层 | 可以复用什么 | 仍需要什么 |
+|---|---|---|
+| 材质层 | 安全NLerp、作者高光图、轻微UV偏移的数学 | 节点/Custom include支持、实际UV/TBN/骨骼、纹理空间与资产重建 |
+| 最小引擎皮肤方案 | Slab identity、base+detail resolver、direct ramp/Region | Engine模块与Shaders修改、Legacy/MIR、budget/pack/unpack及降级 |
+| 共享风格化间接光 | ToonProfile、ToonPayload、normal resolver、Lumen composite | Profile管理/binding、BasePass输出、全部消费者及质量档接入 |
+| 自阴影排除 | 独立阴影方案与材质/primitive身份合同 | 后端支持与外部mask机制，不能拷9月无条件隔离替代 |
+
+全量复现本项目应沿当前共享管线；若目标只需材质层算法，可以不移植完整Lumen系统，但必须明确删减后的行为和接口，不能留下未绑定的Profile/payload调用。
+
+## SKIN-A-M02：迁移前环境记录
+
+记录源/目标 UE Build.version、branch/HEAD、staged/unstaged、目标RHI/平台/SM、Substrate开关、bytes/closure预算、Legacy/MIR选择、SSS配置、GI/反射后端、shadow backend、实际Editor二进制、项目插件挂载点、角色mesh/UV/骨骼和资产parent链。
+
+历史绝对路径 `{WORKSPACE}/Project/unrealengine` 与 `{WORKSPACE}/Project/dev` 只是来源；执行脚本必须解析目标路径。不能将本地 `demo` 副本当作真实运行的 `dev`，也不能把知识插件安装成功当作引擎特性已加载。
+
+当前工作树有其它阴影开发；不要将全工作树 diff 一次当作Skin补丁。提交hash历史曾重写，先 `git show` 确认符号/内容，再检查父链和ancestor关系。原提交名字相同或hash可找到，不代表目标HEAD已有全部前置。
+
+## SKIN-A-M03：推荐迁移顺序
+
+1. **建立中性物理基线**：单Slab、BaseColor中灰、AO=1、Emissive=0、normal=vertex、固定曝光/相机/白灯。保存PBR对照和作者资产，不先全局删缓存。
+2. **统一接口合同**：定义pin/default/单位、base WS/detail TS、Region负哨兵、Profile所有权与非支持消费者；确定TS-001/TS-002是忠实保留还是独立修正。
+3. **引擎节点和编译链**：UPROPERTY、类型/序号、MaterialCompiler/proxy、Legacy/MIR、basis resolver、topology同步。涉及反射/布局时保存用户认可的工作，正常关闭Editor并构建目标Editor，不依赖Live Coding。
+4. **数据与协议**：factory/state、feature/kind、预算、export/unpack、header/format、simplification、RT容量、metadata同步。先确认round-trip，再评价视觉。
+5. **最小direct**：验证Base-only/ramp/GGX；再接Region=−1/0/0.5/1和真实图，区分面积灯、阴影和多灯行为。
+6. **资产接线**：用目标Editor API创建/编辑，不能二进制修改uasset。先确认source/active preview差异和dirty，再只改本轮目标。纹理采样前偏UV，保留既有实例override。
+7. **SSS**：先精确复现旧MFP公式和单位，再做扩散半径/颜色/Scale sweep；背光helper不默认直加diffuse，分别测front/back与TransmissionShadow。
+8. **共享Profile与间接光**：移植Guid绑定、slot0合并、atlas ABI、独立authored output/payload与consumer；Medium双链、Env显式camera-facing与RT无payload回退均检查。
+9. **持久化**：目标编译→保存→AssetRegistry→clean→独立进程/重新加载完整语义读回→真实mesh slot/实例parent→运行A/B。每一步单独记录失败/成功。
+10. **冻结迁移产物**：文件hash、源与目标版本、限定patch、资产清单、参数、截图/日志、消费者支持矩阵与剩余缺口；不把本地编译升级成全平台验收。
+
+## SKIN-A-M04：源码依赖清单
+
+必须逐项审查，不仅复制专用ush：
+
+| 区域 | 文件/模块 |
+|---|---|
+| 节点与编译 | MaterialExpressionSubstrate.h/.cpp、MaterialCompiler.h、HLSLMaterialTranslator.h/.cpp、MaterialExpressionsToMIR.cpp、SubstrateTranslatorCommon.cpp、MaterialIRModuleBuilder.cpp |
+| BSDF和存储 | Substrate.ush、SubstrateExport.ush、SubstrateEvaluation.ush、SubstrateToonSkinBSDF.ush、SubstrateToonSkinViewOffset.ush、SubstrateDefinitions.h、SubstrateMaterialShared.h |
+| Profile | ToonProfile.h/.cpp、Material.cpp/MaterialInstance.cpp绑定、ToonProfileDefinitions.h、ToonProfile.usf、ToonProfileCommon.ush |
+| authored producer | Toon Lumen Normal output节点/编译、BasePassPixelShader.usf、pack/decoder与有效性检查 |
+| Direct/Shadow/SSS | SubstrateDeferredLighting.ush、DeferredLightingCommon.ush、目标Forward/Mobile入口、Subsurface后处理与backend阴影入口 |
+| GI/Env | ToonLumenCommon/LowFrequency/Composite/Settings，LumenMaterial/Card/ScreenProbe/IrradianceField等实际consumer，ReflectionEnvironment/AmbientCubemap |
+| RT/PT/摘要 | RayTracingMaterialHitShaders.usf、PathTracingMaterialHitShader.usf、PathTracingSubstrate.ush、RenderUtils.cpp payload-size，TopLayer/fully-simplified/debug |
+| 项目资产 | M_Player_Skin_BSDF及实际实例链、法线函数、IsFace/Normal/高光/Curvature/Thickness/SSS图、mesh/UV/骨骼/测试场景 |
+
+本机 `TA-Rex/source-archives/toonskin-2026-11-17/` 保存选定源文件原文、SHA-256、Git状态、关键历史提交限定patch及归档说明。它是**源码参考快照**，不保证涵盖全部Lumen/阴影依赖，不自动应用，不是完整fork。知识包只携带文档/算法与源码索引；原始UE文件和私有uasset不公开分发。
+
+## SKIN-A-M05：最小验收矩阵
+
+| 技术点 | 输入与对照 | 观察/断言 |
+|---|---|---|
+| base/detail | base未接/已接；detail=(0,0,1)/真实贴图 | 默认兼容；无detail时输出base；两编译器方向一致 |
+| 退化/镜像/动画 | 零向量、近平行切线、镜像UV、头骨旋转 | fallback明确、handedness正确、无闪烁/非有限输出；非法输入不能默认已安全 |
+| Ramp | NoL扫0.47/0.5/0.53；单灯/相反方向双灯 | 阈值与半宽正确；多灯合成符合目标 |
+| Region | 断线/−1/0/0.5/1；Specular/Metallic sweep | 断线回GGX，0不回退；作者分支与F0独立 |
+| 光源 | Directional/Point/Spot/Rect；source radius sweep | Rect/horizon行为、falloff、色彩与暗面响应正确 |
+| visibility | surface=0/0.1/1；contact；静态/外部/自身遮挡 | 0时无作者高光，0.15不穿透遮挡；阴影策略按选定版本 |
+| UV微动 | strength=0/正/负，limit=0/0.01，正侧背视、近远相机 | 原UV恢复、长度上限、边界/岛稳定；头骨与角色轴适配 |
+| SSS | MFP=0/非零；Scale=0/1/>1；opaque/nonbottom | presence/type与实际贡献分别观察；无大白块和非预期ramp扩散 |
+| F0 | s=0/0.5/1、m=0/1，inline与deferred/Env | 确认现有限制，或证明独立修复后同一合同 |
+| Profile | 无资产、两资产、override off/on、实例覆盖 | 运行时ID绑定正确、slot0继承、global normal所有权不冲突 |
+| Payload | 缺失/有效、weight=0/1、RegionWeight sweep | oct/byte往返、缺失回退、base normal不被误当authored |
+| Operator/预算 | 单closure，Weight/Select，Add/Horizontal/Vertical，多层超限 | identity/Region/Profile保留或显式降级，容量安全 |
+| 消费者 | Deferred/inline、IBL、Lumen Medium/High/Card/HWRT、PT | 按专用/摘要/回退分别验收，不要求未实现lobe假装同图 |
+| 持久化 | source/active preview/磁盘独立重载、实例链 | 参数/代码/连线/实际使用对象一致，保留用户dirty |
+
+这是迁移验收设计，**本轮未执行这些渲染测试**。历史目标材质编译通过只覆盖其当时的输入、引擎和场景。
+
+## SKIN-A-M06：已知风险与未补证项
+
+- TS-001、TS-002 仍保留；不要把黑AO修复、Region接入或新Profile版本当自动关闭。
+- 负哨兵在任意sanitize/parameter-blend/summary边界可能丢语义，要对最终生成与存储实际检查。
+- 当前normal resolver fallback也可能退化，Legacy/MIR阈值等号不同，非有限输入未完全保护。
+- payload producer未独立检查RegionWeight有限性；RT hit没有同份authored payload。
+- 非底层SSS、fully-simplified及超预算feature清除与factory identity组合的容量/路由需要实测。
+- 当前SSS背光helper未进入标准Deferred累积；不凭存在函数宣称可见贡献，也不擅自补回曾被用户删除的白块直加。
+- 鼻子偏移用户已验收，但最终局部算法缺证；白环历史也没有可推广的单一根因。FACE-001的跨角度/多灯回归不因FACE-003关闭而自动完成。
+- 本轮只完成知识与源证据整理，没有新Editor编译、实时资产图、运行截图或性能结果。
+
+后续新项目应把以上风险作为迁移选择与验收条件，不把旧项目所有临时参数升级为团队全局标准。
+
+
+===== skills/toon-development/references/toonskin-substrate/README.md =====
+# ToonSkin 方案 A：Slab 基础上的面部法线、Toon 直接光与手绘高光
+
+范围补充：用户随后明确要求整理**整个Toon NPR/PBR混合开发经验**，总入口为 [完整角色渲染档案](../toon-npr-pbr/README.md)。本目录保留皮肤定向深挖资料；新增跨部位接口、消费者和迁移状态统一回写总专题，避免两套规格漂移。
+
+记录日期：2026-11-17。状态：**历史开发过程已整理，当前源码静态复核；本轮未编译或运行 UE，也未读取实时生产材质图。** 本方案是项目可选择的一条 ToonSkin 设计路线，不是所有 NPR 皮肤的唯一标准。
+
+历史目标为 `/GameMaterials/Material/Character/M_Player_Skin_BSDF`，关联工程 `NextGame`。当前复核为 UE **5.8.4**、`ue-5.8-dev`、HEAD `a6de8fd99abe94557f96ab06600d9bddb466dde0`；工作树已有头发阴影等未提交修改，未将其当作本方案已验收部分。9 月开发记录使用 UE5.8.1；10 月 ToonPayload、Profile 和后续阴影改造是另一个时间层。
+
+## 阅读顺序
+
+| 内容 | 文档 | 可回答的问题 |
+|---|---|---|
+| 设计与完整演进 | [01-design-and-history.md](01-design-and-history.md) | 为何这样设计；哪些试验失败、回滚；用户最后保留什么 |
+| 基础法线与材质图 | [02-normals-and-material.md](02-normals-and-material.md) | WS base、TS detail、重建 TBN、安全混合、资产空间与接线 |
+| 直接光、高光与 SSS 算法 | [03-direct-specular-sss.md](03-direct-specular-sss.md) | Ramp、GGX/Region、暗面响应、UV 微动、散射尺度与白块 |
+| 引擎源码接入 | [04-engine-integration.md](04-engine-integration.md) | 节点、两条编译器、factory、feature、预算、pack/unpack、ABI |
+| Profile 与消费者 | [05-profile-consumers.md](05-profile-consumers.md) | ToonPayload、IBL、Lumen、RT/PT 的数据来源与支持边界 |
+| 跨项目迁移与验收 | [06-migration-validation.md](06-migration-validation.md) | 应移植什么、顺序、依赖、回退、回归矩阵及尚未解决的风险 |
+
+## 方案的核心契约
+
+1. 使用 **Slab 存储与原生 Substrate 基础**，通过 ToonSkin identity 路由专用 raster direct evaluator；不等于新增一个完全独立的通用 path-traced BSDF。
+2. 世界空间 `Base Custom Normal` 替换基础法线，切线空间 `Normal` 在重建基底上增加 detail；下游使用一个 FinalNormal shared basis。
+3. 直接漫反射为 Burley × ToonRamp 与真实 visibility 的较暗项；未连接 Region 时使用 GGX，连接后由预计算标量替换直接高光形状。
+4. `Specular Region=-1` 为未连接/物理高光回退，`0` 为作者高光关闭，正值为作者高光强度。它与物理 `Specular`、ToonPayload 的 `RegionWeight` 是三个不同契约。
+5. 视角微动在**纹理采样前**改变 UV；evaluator 收到最终 Region 标量后，不能再把区域移到别处。
+6. 保留原生 MFP/屏幕空间 SSS、环境与 GI 的基础；专用 direct 风格不自动被 IBL、Lumen summary、RT/PT sampling 复现。
+
+## 必须先知道的限制
+
+- TS-001：factory 中 Specular 的重复 F0 换算仍是当前源码风险。
+- TS-002：非 inline 直接光缺少原始 Specular/Metallic 的完整持久化；连接作者 Region 不等于修复此问题。
+- 鼻子偏移 CHAR-FACE-003 / FACE-003 已于 2026-09-23 用户确认解决；**最终采用的局部权重算法未记录**。不要补写为 NoseMask 已实施，也不要为补档重新打开该需求。
+- 9 月“无条件忽略动态表面阴影”已退役；后续排自身阴影方案和 11 月头发合成仍要按当前源码分开审查。
+- Horizontal/Add/Vertical 参数混合不保证保留 ToonSkin 专属信息；Weight/Select 的当前代码有保留行为，不能笼统说所有 operator 都相同。
+
+## 知识归属与证据
+
+本专题保留 ToonSkin 的定向深挖技术资料，TA-Rex 负责索引与跨项目迁移调度，不另存一套相同规格。共享机制继续以 [Profile 管线](../toon-profile-pipeline.md)、[Substrate 编译与存储](../../../ue-substrate/references/compiler-and-storage.md) 为归属；任务和 Bug 仍见 [project-status.md](../project-status.md)、[bug-registry.md](../bug-registry.md)。
+
+历史来源含 Skin 主线 `01a09ed4-feb6-7cd2-83f7-72bc5b48dd2e`、续作 `01a0c309-cb14-7050-9253-cc746955f37e`、早期法线/AO 对照及共享 Profile 迁移。文内 `线程:L行` 指原 JSONL 物理行，不是源码行。2026-11-17 较早皮肤定向任务快照采集全项目 192 线程（随后整个角色任务的新快照为200线程），机器解析与本专题语义审阅分开记录，见 TA-Rex 本次报告。
+
+当前源码文件和符号在第 04/05 篇列出；本机另留带 SHA-256 的源码证据归档 `TA-Rex/source-archives/toonskin-2026-11-17/`。该归档不自动应用，不代表完整独立引擎补丁，不进入公开知识发行面。旧 `CodexContext/README.md` 当前已不存在，恢复依据使用现有 TA-Rex 归档和本次聊天投影，不能声称重新读到了缺失文件。
+

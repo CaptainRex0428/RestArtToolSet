@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-three-d",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "solutions": [
     {
       "schema": 1,
@@ -95,6 +95,417 @@
         }
       ],
       "fingerprint": "a67a988482b9314a390f2f4ec3c5ff2ec214b41d05440c76822dad19223ed208"
+    },
+    {
+      "schema": 1,
+      "id": "EYE-003",
+      "version": 1,
+      "domain": "rendering",
+      "object": "Eye",
+      "skillId": "turingta-payload",
+      "title": "蒙皮参考帧眼球折射",
+      "goal": "转头时让虹膜稳定地留在眼球内，保留深度感和可控的手绘亮点。表面直接高光跟随真实光源与遮挡。",
+      "features": [
+        "蒙皮前与世界空间双参考帧",
+        "有界折射与掠射角回退",
+        "手绘层与逐灯镜面双输出"
+      ],
+      "requirements": [
+        "眼球几何与 UV0",
+        "蒙皮前位置插值",
+        "像素导数与 ToonEye"
+      ],
+      "tradeoffs": [
+        "图集内部边界和非均匀蒙皮需要另验。最终保存版未重新拍摄。",
+        "依赖对应的 UE 材质图、资产和编译路径，单个着色器片段不能独立编译。"
+      ],
+      "origin": "SeaSun-SDC-Game · 定制 UE 5.8.4 · 44b3202566ef · TuringTA 0.9.0 · rendering.eye.pre-skin-refraction",
+      "license": "项目原始实现与自有扩展，适用于有对应引擎与资产使用权限的工程。保留文件内的授权说明。",
+      "verification": "原包校验及 reference.py 合成测试。历史 Role001 同相对视角眼区平均绝对误差 41.4512 → 0.0230。沿用历史遮罩统计，动作图逐张核对摘要。自然转头画面不要求逐帧相同。",
+      "resources": [
+        "reference.py",
+        "technical.txt",
+        "parameters.txt",
+        "assets.txt",
+        "source.txt",
+        "replay.txt",
+        "node-01.hlsl",
+        "node-02.hlsl",
+        "EyeNPR.ush",
+        "SubstrateToonEyeBSDF.ush",
+        "ParallaxMappingFormTexture.ush",
+        "PathTracingSubstrateToonEye.ush",
+        "profile.txt",
+        "roles.txt",
+        "versions.txt"
+      ],
+      "path": "solutions/rendering/Eye/EYE-003/SOLUTION.md",
+      "files": [
+        {
+          "name": "EyeNPR.ush",
+          "bytes": 17493,
+          "sha256": "3524762ebbd09cad7b4dc1d12eb9a20fc02a723b8534f77a45e6903a72efab1f"
+        },
+        {
+          "name": "ParallaxMappingFormTexture.ush",
+          "bytes": 5272,
+          "sha256": "7ae46b3d65a389a519a0bfac1030c1f772b760d75a990ff733d93501360106f6"
+        },
+        {
+          "name": "PathTracingSubstrateToonEye.ush",
+          "bytes": 12171,
+          "sha256": "d063c55c3fa38ee4cf46eef5840273282423eaea232d1e3dcdebc38a90ba428c"
+        },
+        {
+          "name": "SOLUTION.md",
+          "bytes": 3746,
+          "sha256": "78de2af3c6464a81b6091b8b9a6502f8080404b31bde00495a1023c331357000"
+        },
+        {
+          "name": "SubstrateToonEyeBSDF.ush",
+          "bytes": 2160,
+          "sha256": "ffcaab3d54a5a8a2ad17fd0126abdd8cef1781277bd2e9e78e60ff2e11a45328"
+        },
+        {
+          "name": "assets.txt",
+          "bytes": 9649,
+          "sha256": "fcd43bebd7e6daea1f03f69a109fa9fda6dff196c6bf13626ec32a5dcb8e90fd"
+        },
+        {
+          "name": "node-01.hlsl",
+          "bytes": 515,
+          "sha256": "1fb514175cd4a45e631ad909e8c71e60e5ead6865574a4ccae06c8f3b9a4bb3a"
+        },
+        {
+          "name": "node-02.hlsl",
+          "bytes": 1319,
+          "sha256": "bd4774fa591a1fa7559ee097337e0b73cadc8b168a1155617ce5623b2b5f4884"
+        },
+        {
+          "name": "parameters.txt",
+          "bytes": 46679,
+          "sha256": "7056dc3e66719cde036016e6167e31236f481f40c32e9d0ef4769feee5c23c67"
+        },
+        {
+          "name": "profile.txt",
+          "bytes": 1759,
+          "sha256": "8a2e08a5183bd1fa357373a8410119ffc68112963ec93f20002b5b7108b70b14"
+        },
+        {
+          "name": "reference.py",
+          "bytes": 2097,
+          "sha256": "e698ee7c83cb688c8c94ada84cc887090efa7f571b2d39da05050d02c465cba6"
+        },
+        {
+          "name": "replay.txt",
+          "bytes": 5418,
+          "sha256": "1880555a985a05f79670e42155dc742a2b1da156d68b87ccd5e2a0b8a2c3501d"
+        },
+        {
+          "name": "roles.txt",
+          "bytes": 5755,
+          "sha256": "b3da13751164be15e95d94aff09c6e46a612785b78ca34141f12fe90bdc8c77a"
+        },
+        {
+          "name": "solution.json",
+          "bytes": 1659,
+          "sha256": "94d8f9aa72173b5c54643d1bfbfece0dd669168f242cf0c3170bf2bc03e36354"
+        },
+        {
+          "name": "source.txt",
+          "bytes": 6594,
+          "sha256": "834af6094f92ba4ff893cac6c233999a67068c69d5b6c3df14f96f8ed5c3cc2f"
+        },
+        {
+          "name": "technical.txt",
+          "bytes": 7272,
+          "sha256": "3c0b2843834e7d9051beb1dbf9f87c74b153c7163317f78e2dd694b2e162f30b"
+        },
+        {
+          "name": "versions.txt",
+          "bytes": 746,
+          "sha256": "aa8ec59d357c9b4e22fe4ef8df4b6fe90289538afe370a657ed50b410097e884"
+        }
+      ],
+      "fingerprint": "b54ef21978486cfdaab4a4e8fdb54bd41f546d34de1e6f446ff0bd5d1754a83d"
+    },
+    {
+      "schema": 1,
+      "id": "HAIR-001",
+      "version": 1,
+      "domain": "rendering",
+      "object": "Hair",
+      "skillId": "turingta-payload",
+      "title": "发片分层反射与透射",
+      "goal": "保留顺着发束的高光和逆光透光感，控制发片内部泛白与暗纹，让刘海在脸上只产生预期的投影。",
+      "features": [
+        "R / TT / TRT 分量与独立透射粗糙度",
+        "双 UV 遮蔽与局部补光散射",
+        "按灯和 Section 处理刘海投影"
+      ],
+      "requirements": [
+        "Hair Card 发片与纤维切线",
+        "UV0 / UV1 遮蔽数据",
+        "ToonHairCard 与逐段投影"
+      ],
+      "tradeoffs": [
+        "适用于发片。帽檐亮边仍需带帽复测，发束偏移属于实验。",
+        "依赖对应的 UE 材质图、资产和编译路径，单个着色器片段不能独立编译。"
+      ],
+      "origin": "SeaSun-SDC-Game · 定制 UE 5.8.4 · 44b3202566ef · TuringTA 0.9.0 · rendering.hair.card-r-tt-trt",
+      "license": "项目原始实现与自有扩展，适用于有对应引擎与资产使用权限的工程。保留文件内的授权说明。",
+      "verification": "原包校验及 reference.py 合成测试。历史右侧发束采样区的 8 位亮度由 127.44 到 148.69。该读数只描述局部显示变化，不作为跨项目亮度目标。",
+      "resources": [
+        "reference.py",
+        "technical.txt",
+        "parameters.txt",
+        "assets.txt",
+        "source.txt",
+        "replay.txt",
+        "node-01.hlsl",
+        "HairPBR.ush",
+        "SubstrateToonHairCardBSDF.ush",
+        "HairBsdf.ush",
+        "PathTracingToonHairCard.ush",
+        "shadow.txt",
+        "backlight.txt",
+        "profile.txt",
+        "roles.txt",
+        "versions.txt"
+      ],
+      "path": "solutions/rendering/Hair/HAIR-001/SOLUTION.md",
+      "files": [
+        {
+          "name": "HairBsdf.ush",
+          "bytes": 13741,
+          "sha256": "79c382f98c5013368caf77c411cac4f17d59a8a153a1009a3b0dc48d8a3735a0"
+        },
+        {
+          "name": "HairPBR.ush",
+          "bytes": 5217,
+          "sha256": "e6cca35ae0deee5d68f92b59350b9eda704bc884cbbb1a4e499c1af70ee3e8bc"
+        },
+        {
+          "name": "PathTracingToonHairCard.ush",
+          "bytes": 489,
+          "sha256": "7930c57762144b6d6585a5a45c3ccd7ad1fa61bd55a2be4190f69146c18267bd"
+        },
+        {
+          "name": "SOLUTION.md",
+          "bytes": 3646,
+          "sha256": "b6555ba882b4034724e7ff29cd6f9bf5493447f5fea431b92adb358bd96ab40b"
+        },
+        {
+          "name": "SubstrateToonHairCardBSDF.ush",
+          "bytes": 3351,
+          "sha256": "6a7f8de477c58dc395f1fff6c2c00ff11b7ef4780d628ff049d8d2f7ffdc62dd"
+        },
+        {
+          "name": "assets.txt",
+          "bytes": 6106,
+          "sha256": "aa7eb9e84a828a31eb8f2ba57ce2979195fc9ad4e686c80fb60e887241c8dc9a"
+        },
+        {
+          "name": "backlight.txt",
+          "bytes": 3562,
+          "sha256": "8bfc1210e18b1662e5a4152e000cda996e164c1d2ea926563a5b073bc8a58ad2"
+        },
+        {
+          "name": "node-01.hlsl",
+          "bytes": 424,
+          "sha256": "733c37e04178e7c52aa02f231144592d5a6ef06231e6ab811e4dc5cdab311a7a"
+        },
+        {
+          "name": "parameters.txt",
+          "bytes": 14995,
+          "sha256": "b825923e4e5b3c4a91da13171e13da391e692f60de0ff197d3bcc49d9f51a1e3"
+        },
+        {
+          "name": "profile.txt",
+          "bytes": 1748,
+          "sha256": "47941d4a9ac2c956012caf930b30fc83cd324dca489246119bd37aa1aab32cf0"
+        },
+        {
+          "name": "reference.py",
+          "bytes": 1547,
+          "sha256": "30eaef020a5857edc98f42917cec1f5b77b6fbbc3b6103006ac3a2114835e134"
+        },
+        {
+          "name": "replay.txt",
+          "bytes": 5494,
+          "sha256": "ac79ed9d26d9b698f36f2747b4d625cd79a83f14d0385b313a16566eed1b74e4"
+        },
+        {
+          "name": "roles.txt",
+          "bytes": 2721,
+          "sha256": "5462837c2ee45ffbd01c2fe4fae8ec5ce59ff7c089420a82eec6c249fd7348fa"
+        },
+        {
+          "name": "shadow.txt",
+          "bytes": 5293,
+          "sha256": "e51c87315f3d64c723d8f748f91a62523e44772142bb02d5b169df5a5fc84f1a"
+        },
+        {
+          "name": "solution.json",
+          "bytes": 1642,
+          "sha256": "40b907bc23334d837cb724d1cbfe387575447e463e2cf5032b6b40ca44fd345a"
+        },
+        {
+          "name": "source.txt",
+          "bytes": 7694,
+          "sha256": "69c1b0a1c284bd6295ffa5435dd585f3eb046b025e0749744416b464a086c2d5"
+        },
+        {
+          "name": "technical.txt",
+          "bytes": 7274,
+          "sha256": "c2de51b47e867c5127ef8b6ba720c58b690b6d27ed1de2f69f8415f284d7b847"
+        },
+        {
+          "name": "versions.txt",
+          "bytes": 541,
+          "sha256": "4cf6dec6cf4b9cc8ec02db8faa8b30a98e142560d3995087c3a25833c54839c3"
+        }
+      ],
+      "fingerprint": "8c31a159c712a98e9ca71fdcc05ee716bf65b4da2122f9e441d742f800c0c4db"
+    },
+    {
+      "schema": 1,
+      "id": "SKIN-001",
+      "version": 1,
+      "domain": "rendering",
+      "object": "Skin",
+      "skillId": "turingta-payload",
+      "title": "NPR SDF 脸部阴影方案",
+      "goal": "脸部保留干净的手绘明暗分界与高光笔触，身体保留连续的 GGX 高光。多灯下保持脸部造型并保留真实遮挡。",
+      "features": [
+        "BC5 方向场与共享 SDF 分界",
+        "UV1 手绘高光与身体 GGX 分流",
+        "逐灯可见性与暗侧能量合成"
+      ],
+      "requirements": [
+        "脸部方向图与 IsFace.G",
+        "UV1 高光形状",
+        "Substrate 延迟管线与匹配的光照路径"
+      ],
+      "tradeoffs": [
+        "侧逆光限幅仍为实验，最终发白待复测。淡出函数有原始资产，内部节点未导出。",
+        "依赖对应的 UE 材质图、资产和编译路径，单个着色器片段不能独立编译。"
+      ],
+      "origin": "SeaSun-SDC-Game · 定制 UE 5.8.4 · 44b3202566ef · TuringTA 0.9.0 · rendering.skin.sdf-painted-ggx",
+      "license": "项目原始实现与自有扩展，适用于有对应引擎与资产使用权限的工程。保留文件内的授权说明。",
+      "verification": "原包校验及 reference.py 合成测试。历史钟楼 97° 的两种景别中，半身脸颊直接光由 3.0000 到 1.6230，近景显示由 251.37 到 246.29。两种量纲不能互换。",
+      "resources": [
+        "reference.py",
+        "technical.txt",
+        "parameters.txt",
+        "assets.txt",
+        "source.txt",
+        "replay.txt",
+        "node-01.hlsl",
+        "node-02.hlsl",
+        "node-03.hlsl",
+        "node-04.hlsl",
+        "ToonSkinShadow.ush",
+        "SubstrateToonSkinBSDF.ush",
+        "SubstrateToonSkinFaceShadow.ush",
+        "SubstrateToonSkinSpecular.ush",
+        "SubstrateToonSkinViewOffset.ush",
+        "ToonSkinFaceIrradiance.usf"
+      ],
+      "path": "solutions/rendering/Skin/SKIN-001/SOLUTION.md",
+      "files": [
+        {
+          "name": "SOLUTION.md",
+          "bytes": 4183,
+          "sha256": "58b92970e17ce475fe6cc48e27cba4af98f163f9dcc9864f3cd66fda9e10d00d"
+        },
+        {
+          "name": "SubstrateToonSkinBSDF.ush",
+          "bytes": 9958,
+          "sha256": "98c19c9bd1cf7ae6135c7d21141abf337b07be0ae40ad7e6fff328878e8421d3"
+        },
+        {
+          "name": "SubstrateToonSkinFaceShadow.ush",
+          "bytes": 1696,
+          "sha256": "158f9a51876db7f9c2be7b59aee6c6c9fa0e145cde77984fab30657003b6fde0"
+        },
+        {
+          "name": "SubstrateToonSkinSpecular.ush",
+          "bytes": 1520,
+          "sha256": "b415b7f2130f172db64f0570062d1127df230656162f1394df0e1563c0840652"
+        },
+        {
+          "name": "SubstrateToonSkinViewOffset.ush",
+          "bytes": 766,
+          "sha256": "c2f1d7edc880a1aef86cf60f9b30222da5e8326d8c19ddfc80502f344bbcff9a"
+        },
+        {
+          "name": "ToonSkinFaceIrradiance.usf",
+          "bytes": 719,
+          "sha256": "fa84e6b55c0fef74e8e1e3c15e4e522faa2555eba95a0b8a92fdc16788c35824"
+        },
+        {
+          "name": "ToonSkinShadow.ush",
+          "bytes": 1190,
+          "sha256": "2fdda252a6c7548775881eadcb8309224e3fc4d939a181790bcde3f87023cc52"
+        },
+        {
+          "name": "assets.txt",
+          "bytes": 12882,
+          "sha256": "dd42191b86a9981fef902cfe4085549ba40479e4835c57d360d877728e62a5f6"
+        },
+        {
+          "name": "node-01.hlsl",
+          "bytes": 391,
+          "sha256": "361ba511f6948df8438706af1e4c12a0ce5f9ba5f7647c9e5fa9e043e8715933"
+        },
+        {
+          "name": "node-02.hlsl",
+          "bytes": 2242,
+          "sha256": "5f11bf7a0d83e66ef220fde4b3e156a41a560e725fb6e7da8465abf2ef5aa6d3"
+        },
+        {
+          "name": "node-03.hlsl",
+          "bytes": 51,
+          "sha256": "295bc55295a1bf21e420201848b4d821b7305210961a47acd4ba169c1aa1b144"
+        },
+        {
+          "name": "node-04.hlsl",
+          "bytes": 4608,
+          "sha256": "7a19a4af9bc7e7e6d4f30d2fb43b2a735931ddc451f7ac40be88158c5cb6c15e"
+        },
+        {
+          "name": "parameters.txt",
+          "bytes": 25820,
+          "sha256": "e4688371efeb4c88117c7b9221a9c84585f2f709400c5a2bbcf6dc94a0f0b91d"
+        },
+        {
+          "name": "reference.py",
+          "bytes": 1921,
+          "sha256": "442e9e3eee58d7e981e762aa9c446e65ba4cd9a0d12c1f05ff4c9a2fdc91a837"
+        },
+        {
+          "name": "replay.txt",
+          "bytes": 5527,
+          "sha256": "3c1c20c2e6b9a0a435d11841e02434afa72e75f17da5d0644ace863bc4ccdfee"
+        },
+        {
+          "name": "solution.json",
+          "bytes": 1758,
+          "sha256": "d996d1210c930c778737625e622afc25453c6db25f7eb5abdcac86e14f6ddb43"
+        },
+        {
+          "name": "source.txt",
+          "bytes": 8856,
+          "sha256": "935dc94796c8d1397f3df10211d3cbc448ee8de40d14f7c7d175f90c3497e130"
+        },
+        {
+          "name": "technical.txt",
+          "bytes": 10516,
+          "sha256": "e307e50ce566a8846d2975411237b2aade1ffbda707f3676481903a5b27eb97d"
+        }
+      ],
+      "fingerprint": "1a26df7091ef6ebff22f41da506ae43144e08bea4f0f785ab97c412d9068b621"
     }
   ]
 }

@@ -1,0 +1,1408 @@
+
+===== docs/rendering/ToonNPRShadow/source-map.md =====
+# 当前源码地图与迁移文件清单
+
+此文件由evidence/capture-source.py生成；符号摘录中的方括号以全角显示以避免误识别为Markdown链接，原始代码在ZIP；每行号对应本次worktree原始文件，不保证其他版本行号不变。完整SHA与HEAD/index/worktree差异见evidence/manifest.json。源码在source-snapshot.zip/worktree/内按原目录保存；包含普通external基线、原生轮廓、可选补光、兼容插件及必要consumer上下文，不代表每份文件都需要修改。
+
+## Engine/Build/Build.version
+
+角色：engine-pipeline-and-context；最终SHA-256：`fd2de6c15b12300c4747d4cb7a8af5eef436adde562d4093637368ac4a66e6e1`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Private/ToonCameraLightEditorModule.cpp
+
+角色：optional-camera-fill-producer；最终SHA-256：`ea84caef09e3f61fa17a576b74b91e4f94e007cb6749f956c546e970991805da`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1 | `#include "ToonCameraLightEditorModule.h"` |
+| 3 | `#include "ToonCameraLightWorldSettingsDetails.h"` |
+| 9 | `#define LOCTEXT_NAMESPACE "FToonCameraLightEditorModule"` |
+| 11 | `void FToonCameraLightEditorModule::StartupModule()` |
+| 24 | `ClassName, FOnGetDetailCustomizationInstance::CreateRaw(this, &FToonCameraLightEditorModule::MakeDetailsInstance), Params);` |
+| 28 | `TSharedRef<IDetailCustomization> FToonCameraLightEditorModule::MakeDetailsInstance()` |
+| 35 | `return MakeShared<FToonCameraLightWorldSettingsDetails>(MoveTemp(BaseCustomization));` |
+| 38 | `void FToonCameraLightEditorModule::ShutdownModule()` |
+| 65 | `IMPLEMENT_MODULE(FToonCameraLightEditorModule, ToonCameraLightEditor)` |
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Private/ToonCameraLightWorldSettingsDetails.cpp
+
+角色：optional-camera-fill-producer；最终SHA-256：`36a92226bac07d0998672b6fc9722672a6ba77649ce0569906e04f473f758245`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1 | `#include "ToonCameraLightWorldSettingsDetails.h"` |
+| 9 | `#include "ToonCameraLightUserData.h"` |
+| 13 | `FToonCameraLightWorldSettingsDetails::FToonCameraLightWorldSettingsDetails(TSharedPtr<IDetailCustomization> InBaseCustomization)` |
+| 16 | `FEditorSupportDelegates::PrepareToCleanseEditorObject.AddRaw(this, &FToonCameraLightWorldSettingsDetails::HandlePrepareToCleanseEditorObject);` |
+| 19 | `FToonCameraLightWorldSettingsDetails::~FToonCameraLightWorldSettingsDetails()` |
+| 24 | `void FToonCameraLightWorldSettingsDetails::HandlePrepareToCleanseEditorObject(UObject* Object)` |
+| 33 | `TSharedRef<IDetailCustomization> FToonCameraLightWorldSettingsDetails::MakeInstance()` |
+| 35 | `return MakeShared<FToonCameraLightWorldSettingsDetails>();` |
+| 38 | `FName FToonCameraLightWorldSettingsDetails::GetSupports()` |
+| 43 | `void FToonCameraLightWorldSettingsDetails::CustomizeDetails(IDetailLayoutBuilder& DetailBuilder)` |
+| 68 | `UserData.Reset(Cast<UToonCameraLightUserData>(WorldSettings->GetAssetUserDataOfClass(UToonCameraLightUserData::StaticClass())));` |
+| 72 | `UserData.Reset(NewObject<UToonCameraLightUserData>(WorldSettings, NAME_None, RF_Transient \| RF_Transactional));` |
+| 76 | `const TWeakObjectPtr<UToonCameraLightUserData> WeakUserData = UserData.Get();` |
+| 80 | `UToonCameraLightUserData* EditedData = WeakUserData.Get();` |
+| 87 | `const UToonCameraLightUserData* Existing = Cast<UToonCameraLightUserData>(Settings->GetAssetUserDataOfClass(UToonCameraLightUserData::StaticClass()));` |
+| 91 | `for (TFieldIterator<FProperty> Property(UToonCameraLightUserData::StaticClass(), EFieldIterationFlags::None); Property; ++Property)` |
+| 105 | `IDetailCategoryBuilder& Category = DetailBuilder.EditCategory(TEXT("Toon\|CameraLight"), NSLOCTEXT("ToonCameraLight", "WorldSettingsCategory", "Toon Camera Light"));` |
+| 109 | `GET_MEMBER_NAME_CHECKED(UToonCameraLightUserData, bEnableInEditor),` |
+| 110 | `GET_MEMBER_NAME_CHECKED(UToonCameraLightUserData, Intensity),` |
+| 111 | `GET_MEMBER_NAME_CHECKED(UToonCameraLightUserData, ContributionScale),` |
+| 112 | `GET_MEMBER_NAME_CHECKED(UToonCameraLightUserData, LightColor),` |
+| 113 | `GET_MEMBER_NAME_CHECKED(UToonCameraLightUserData, DirectionOffset),` |
+| 114 | `GET_MEMBER_NAME_CHECKED(UToonCameraLightUserData, SpecularScale),` |
+| 115 | `GET_MEMBER_NAME_CHECKED(UToonCameraLightUserData, DiffuseScale),` |
+| 116 | `GET_MEMBER_NAME_CHECKED(UToonCameraLightUserData, LightSourceAngle),` |
+| 117 | `GET_MEMBER_NAME_CHECKED(UToonCameraLightUserData, LightSourceSoftAngle),` |
+| 118 | `GET_MEMBER_NAME_CHECKED(UToonCameraLightUserData, bCastShadows),` |
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Public/ToonCameraLightEditorModule.h
+
+角色：optional-camera-fill-producer；最终SHA-256：`7c3c21125f1a7680440d637662019570df53af11ff9afa22aa2449e0ca995ef6`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 6 | `class FToonCameraLightEditorModule : public IModuleInterface` |
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Public/ToonCameraLightWorldSettingsDetails.h
+
+角色：optional-camera-fill-producer；最终SHA-256：`ec6708a44cfe35411094039c891ee8aff6df09db98da15d3e43d7059f231941a`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 4 | `#include "ToonCameraLightUserData.h"` |
+| 7 | `class FToonCameraLightWorldSettingsDetails : public IDetailCustomization` |
+| 10 | `explicit FToonCameraLightWorldSettingsDetails(TSharedPtr<IDetailCustomization> InBaseCustomization = nullptr);` |
+| 11 | `virtual ~FToonCameraLightWorldSettingsDetails() override;` |
+| 19 | `TStrongObjectPtr<UToonCameraLightUserData> UserData;` |
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/ToonCameraLightEditor.Build.cs
+
+角色：optional-camera-fill-producer；最终SHA-256：`7f14af511fdcc228ece5e1c680db7d25e15028d7d953ff67c6f6378626b3363b`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 3 | `public class ToonCameraLightEditor : ModuleRules` |
+| 5 | `public ToonCameraLightEditor(ReadOnlyTargetRules Target) : base(Target)` |
+| 19 | `"ToonCameraLightRuntime",` |
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightRuntimeModule.cpp
+
+角色：optional-camera-fill-producer；最终SHA-256：`09c43a8f082ecb2764f34cc9209b52eae340151e3cee725dcf72d39197e0a7cb`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1 | `#include "ToonCameraLightRuntimeModule.h"` |
+| 5 | `#define LOCTEXT_NAMESPACE "FToonCameraLightRuntimeModule"` |
+| 7 | `void FToonCameraLightRuntimeModule::StartupModule()` |
+| 11 | `void FToonCameraLightRuntimeModule::ShutdownModule()` |
+| 17 | `IMPLEMENT_MODULE(FToonCameraLightRuntimeModule, ToonCameraLightRuntime)` |
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightSubsystem.cpp
+
+角色：optional-camera-fill-producer；最终SHA-256：`860b7b1f4b5f02189767d9e4839e35d2cab38158fc86fc2e05a5fdc98c064eff`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1 | `#include "ToonCameraLightSubsystem.h"` |
+| 4 | `#include "ToonCameraLightViewExtension.h"` |
+| 7 | `bool UToonCameraLightSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const` |
+| 14 | `void UToonCameraLightSubsystem::Initialize(FSubsystemCollectionBase& Collection)` |
+| 24 | `SceneViewExtension = FSceneViewExtensions::NewExtension<FToonCameraLightViewExtension>(World);` |
+| 27 | `void UToonCameraLightSubsystem::Deinitialize()` |
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightUserData.cpp
+
+角色：optional-camera-fill-producer；最终SHA-256：`f3e2ea4357b64f1b5ff14e425f94d4b7c1f30a910caed08992818898ea396610`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1 | `#include "ToonCameraLightUserData.h"` |
+| 6 | `const UToonCameraLightUserData* UToonCameraLightUserData::Get(const UWorld* World)` |
+| 19 | `return Cast<UToonCameraLightUserData>(WorldSettings->GetAssetUserDataOfClass(UToonCameraLightUserData::StaticClass()));` |
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightViewExtension.cpp
+
+角色：optional-camera-fill-producer；最终SHA-256：`eb08d2dae0d94458cfd929079883af96eb773b72fedda624c0a7b923a3c4b5d2`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1 | `#include "ToonCameraLightViewExtension.h"` |
+| 7 | `#include "ToonCameraLightUserData.h"` |
+| 42 | `FToonCameraLightViewExtension::FToonCameraLightViewExtension(const FAutoRegister& AutoRegister, UWorld* InWorld)` |
+| 47 | `void FToonCameraLightViewExtension::ResetGameThreadFrameCacheIfNeeded()` |
+| 54 | `GameThreadCachedViewData = FToonCameraLightViewData();` |
+| 58 | `void FToonCameraLightViewExtension::SetupView(FSceneViewFamily& InViewFamily, FSceneView& InView)` |
+| 69 | `const UToonCameraLightUserData* UserData = UToonCameraLightUserData::Get(RuntimeWorld);` |
+| 75 | `FToonCameraLightViewData& ViewData = GameThreadCachedViewData;` |
+| 93 | `void FToonCameraLightViewExtension::BeginRenderViewFamily(FSceneViewFamily& InViewFamily)` |
+| 106 | `PublishToonCameraLightViewData(InViewFamily, GameThreadCachedViewData);` |
+| 112 | `bool FToonCameraLightViewExtension::ShouldPopulateView(const FSceneView& InView) const` |
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightRuntimeModule.h
+
+角色：optional-camera-fill-producer；最终SHA-256：`a7c02817458249f118acdf994c1695655cd47d49f49e33f9c843632f39176edc`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 6 | `class FToonCameraLightRuntimeModule : public IModuleInterface` |
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightSubsystem.h
+
+角色：optional-camera-fill-producer；最终SHA-256：`3a573bb64e8d16c189af22f05890c611d3edbb34d88d11cf9bbf64dd14534912`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 6 | `#include "ToonCameraLightSubsystem.generated.h"` |
+| 8 | `class FToonCameraLightViewExtension;` |
+| 11 | `class TOONCAMERALIGHTRUNTIME_API UToonCameraLightSubsystem : public UWorldSubsystem` |
+| 21 | `TSharedPtr<FToonCameraLightViewExtension, ESPMode::ThreadSafe> SceneViewExtension;` |
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightUserData.h
+
+角色：optional-camera-fill-producer；最终SHA-256：`9f829b78770383c616cbdcf240c8c44c6b36161cb7e34922fb8281ef578ce624`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 6 | `#include "ToonCameraLightUserData.generated.h"` |
+| 12 | `class TOONCAMERALIGHTRUNTIME_API UToonCameraLightUserData : public UAssetUserData` |
+| 17 | `/** 是否在编辑器视口中启用 ToonCameraLight（运行时 Game/PIE 始终按正常逻辑生效） */` |
+| 18 | `UPROPERTY(EditAnywhere, Category = "ToonCameraLight")` |
+| 21 | `UPROPERTY(EditAnywhere, Category = "ToonCameraLight", meta = (ClampMin = "0.0", UIMin = "0.0", UIMax = "150.0", Units = "lx"))` |
+| 25 | `UPROPERTY(EditAnywhere, Category = "ToonCameraLight", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))` |
+| 28 | `UPROPERTY(EditAnywhere, Category = "ToonCameraLight")` |
+| 31 | `UPROPERTY(EditAnywhere, Category = "ToonCameraLight")` |
+| 34 | `UPROPERTY(EditAnywhere, Category = "ToonCameraLight", AdvancedDisplay, meta = (UIMin = "0", UIMax = "1"))` |
+| 37 | `UPROPERTY(EditAnywhere, Category = "ToonCameraLight", AdvancedDisplay, meta = (UIMin = "0", UIMax = "1"))` |
+| 40 | `UPROPERTY(EditAnywhere, Category = "ToonCameraLight", meta = (UIMin = "0", UIMax = "5", DisplayName = "Source Angle", Units = "deg"))` |
+| 43 | `UPROPERTY(EditAnywhere, Category = "ToonCameraLight", meta = (UIMin = "0", UIMax = "5", DisplayName = "Source Soft Angle", Units = "deg"))` |
+| 46 | `UPROPERTY(EditAnywhere, Category = "ToonCameraLight")` |
+| 50 | `static const UToonCameraLightUserData* Get(const UWorld* World);` |
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightViewExtension.h
+
+角色：optional-camera-fill-producer；最终SHA-256：`96f8c256f5a0b1d741ab31478b6861c5cb78ed5111080ef0ee4ea1a342397d99`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 4 | `#include "ToonCameraLightViewData.h"` |
+| 10 | `class TOONCAMERALIGHTRUNTIME_API FToonCameraLightViewExtension : public FWorldSceneViewExtension` |
+| 13 | `FToonCameraLightViewExtension(const FAutoRegister& AutoRegister, UWorld* InWorld);` |
+| 25 | `FToonCameraLightViewData GameThreadCachedViewData;` |
+
+## Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/ToonCameraLightRuntime.Build.cs
+
+角色：optional-camera-fill-producer；最终SHA-256：`3afa5b5d1bc23c81ac2028a93e44d41c5dee29738a2f81800dc34e0cdf5591f0`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 3 | `public class ToonCameraLightRuntime : ModuleRules` |
+| 5 | `public ToonCameraLightRuntime(ReadOnlyTargetRules Target) : base(Target)` |
+
+## Engine/Plugins/ToonCameraLight/ToonCameraLight.uplugin
+
+角色：optional-camera-fill-producer；最终SHA-256：`5fbcd80c9bd850cbf55a5ecbb0710f00b04e89f773a5a7878559cf22186b13e8`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 5 | `"FriendlyName": "ToonCameraLight",` |
+| 15 | `"Name": "ToonCameraLightRuntime",` |
+| 20 | `"Name": "ToonCameraLightEditor",` |
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowPairComponent.cpp
+
+角色：legacy-compatibility；最终SHA-256：`d0371b349d7be945d0082d4b988738c30d536240899dd45e90c1746ad12c1f94`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 3 | `#include "ToonHairShadowPairComponent.h"` |
+| 5 | `UToonHairShadowPairComponent::UToonHairShadowPairComponent()` |
+| 10 | `void UToonHairShadowPairComponent::OnRegister()` |
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowRuntimeModule.cpp
+
+角色：legacy-compatibility；最终SHA-256：`fdf26f7745d6424b270fc29e29bb20aa23a4f2f608a99645d5944d0dd5b8d1d0`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 3 | `#include "ToonHairShadowRuntimeModule.h"` |
+| 7 | `#define LOCTEXT_NAMESPACE "FToonHairShadowRuntimeModule"` |
+| 9 | `void FToonHairShadowRuntimeModule::StartupModule()` |
+| 13 | `void FToonHairShadowRuntimeModule::ShutdownModule()` |
+| 19 | `IMPLEMENT_MODULE(FToonHairShadowRuntimeModule, ToonHairShadowRuntime)` |
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowSubsystem.cpp
+
+角色：legacy-compatibility；最终SHA-256：`507c29c76111b0a12eedd2e2e2e14db05c8d64d3a46a3d108a8ce1bf38456d32`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 3 | `#include "ToonHairShadowSubsystem.h"` |
+| 7 | `#include "ToonHairShadowViewExtension.h"` |
+| 9 | `bool UToonHairShadowSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const` |
+| 14 | `void UToonHairShadowSubsystem::Initialize(FSubsystemCollectionBase& Collection)` |
+| 24 | `SceneViewExtension = FSceneViewExtensions::NewExtension<FToonHairShadowViewExtension>(World);` |
+| 27 | `void UToonHairShadowSubsystem::Deinitialize()` |
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowViewExtension.cpp
+
+角色：legacy-compatibility；最终SHA-256：`7eff505049aee2bc15b422e8896ec5caa6e3ed9b8099e2ee4a225cdb6353e482`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 3 | `#include "ToonHairShadowViewExtension.h"` |
+| 10 | `#include "ToonHairShadowPairComponent.h"` |
+| 11 | `#include "ToonHairShadowViewData.h"` |
+| 47 | `FToonHairShadowViewExtension::FToonHairShadowViewExtension(const FAutoRegister& AutoRegister, UWorld* InWorld)` |
+| 52 | `void FToonHairShadowViewExtension::SetupView(FSceneViewFamily& InViewFamily, FSceneView& InView)` |
+| 56 | `void FToonHairShadowViewExtension::BeginRenderViewFamily(FSceneViewFamily& InViewFamily)` |
+| 78 | `FToonHairShadowViewData ViewData;` |
+| 80 | `for (TObjectIterator<UToonHairShadowPairComponent> It; It; ++It)` |
+| 82 | `UToonHairShadowPairComponent* Pair = *It;` |
+| 88 | `FToonHairShadowPair Entry;` |
+| 89 | `auto AddSections = ［］(TArray<FToonHairShadowSection>& Out, const TArray<TObjectPtr<UPrimitiveComponent>>& In)` |
+| 95 | `FToonHairShadowSection Section;` |
+| 112 | `PublishToonHairShadowData(InViewFamily, ViewData);` |
+| 115 | `bool FToonHairShadowViewExtension::ShouldPopulateView(const FSceneView& InView) const` |
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowPairComponent.h
+
+角色：legacy-compatibility；最终SHA-256：`dfa3f1f0fb405dd53a52986d5c72d298d59cc71956a4aaf51e21afd90989785d`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 7 | `#include "ToonHairShadowPairComponent.generated.h"` |
+| 13 | `class TOONHAIRSHADOWRUNTIME_API UToonHairShadowPairComponent : public UActorComponent` |
+| 18 | `UToonHairShadowPairComponent();` |
+| 21 | `UPROPERTY(EditAnywhere, BlueprintReadWrite, Category=ToonHairShadow)` |
+| 25 | `UPROPERTY(EditAnywhere, BlueprintReadWrite, Category=ToonHairShadow)` |
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowRuntimeModule.h
+
+角色：legacy-compatibility；最终SHA-256：`2a9b4d8863151987c81431be8f1f4edba712e5079348ad1b943412be9d357f47`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 8 | `class FToonHairShadowRuntimeModule : public IModuleInterface` |
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowSubsystem.h
+
+角色：legacy-compatibility；最终SHA-256：`7f5fe4ba925c5a4d6b906baf0640ebc0fb55061bfc019aa469013e160648669e`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 8 | `#include "ToonHairShadowSubsystem.generated.h"` |
+| 10 | `class FToonHairShadowViewExtension;` |
+| 13 | `class TOONHAIRSHADOWRUNTIME_API UToonHairShadowSubsystem : public UWorldSubsystem` |
+| 23 | `TSharedPtr<FToonHairShadowViewExtension, ESPMode::ThreadSafe> SceneViewExtension;` |
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowViewExtension.h
+
+角色：legacy-compatibility；最终SHA-256：`11ad6d73a3b79b2eb13f40e43477cfe725c0fe91cfef854d45b0d975be872e71`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 12 | `class FToonHairShadowViewExtension : public FWorldSceneViewExtension` |
+| 15 | `FToonHairShadowViewExtension(const FAutoRegister& AutoRegister, UWorld* InWorld);` |
+
+## Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/ToonHairShadowRuntime.Build.cs
+
+角色：legacy-compatibility；最终SHA-256：`1eb752d14b740b61c3b1040f1ba14b44bc66f0acc7b24db64fee278fadbd7a5f`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 3 | `public class ToonHairShadowRuntime : ModuleRules` |
+| 5 | `public ToonHairShadowRuntime(ReadOnlyTargetRules Target) : base(Target)` |
+
+## Engine/Plugins/ToonHairShadow/ToonHairShadow.uplugin
+
+角色：legacy-compatibility；最终SHA-256：`ff75e87abadf7e31483e49db93d40ea7219cd90c29d229a3919788d7db6fdfac`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 5 | `"FriendlyName": "ToonHairShadow",` |
+| 15 | `"Name": "ToonHairShadowRuntime",` |
+
+## Engine/Shaders/Private/Common.ush
+
+角色：engine-pipeline-and-context；最终SHA-256：`d6d43d5200e269bc38136cf644054e5c0ae372a61dce21d3a97ef6e9450ec8e5`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1195 | `MaterialFloat EncodeLightAttenuation(MaterialFloat InColor)` |
+| 1203 | `MaterialFloat4 EncodeLightAttenuation(MaterialFloat4 InColor)` |
+| 1209 | `MaterialFloat DecodeLightAttenuation(MaterialFloat InColor)` |
+| 1215 | `MaterialFloat4 DecodeLightAttenuation(MaterialFloat4 InColor)` |
+| 1323 | `return DecodeLightAttenuation(Texture2DSampleLevel(LightAttenuationTexture, LightAttenuationTextureSampler, UV, 0));` |
+
+## Engine/Shaders/Private/DeferredLightPixelShaders.usf
+
+角色：engine-pipeline-and-context；最终SHA-256：`dc039ae55c32e649aae142ed3eb2a45092405a3673b0fd88e4cbeaaa71030d70`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 73 | `#include "ToonCameraLightCommon.ush"` |
+
+## Engine/Shaders/Private/DeferredLightingCommon.ush
+
+角色：engine-pipeline-and-context；最终SHA-256：`2155f50de6b82153f1398e285077a447d4d00509ee6635b089ec2a36877d25b0`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Shaders/Private/ShadowProjectionCommon.ush
+
+角色：engine-pipeline-and-context；最终SHA-256：`0f0bfd068ddced2f233dbfb02c21e672cd92bf44ed1e13c8b1a57d6718410d35`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Shaders/Private/ShadowProjectionPixelShader.usf
+
+角色：engine-pipeline-and-context；最终SHA-256：`5b1a1c0247daa64425e4c526bcd5742c5b8fd70ea6310f785892ee27967aea56`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 49 | `uint bCharacterExternalDirectionalShadow;` |
+| 279 | `Settings.TransitionScale = SoftTransitionScale.z * (bCharacterExternalDirectionalShadow ? 1.0f : lerp(ProjectionDepthBiasParameters.z, 1.0, NoL));` |
+| 461 | `OutColor = EncodeLightAttenuation(FadedShadow);` |
+| 467 | `half2 WholeSceneShadow = bCharacterExternalDirectionalShadow ? half2(1, 1) : half2(FadedShadow, FadedSSSTransmittanceOrOpticalDepth);` |
+| 468 | `OutColor = EncodeLightAttenuation(half4(WholeSceneShadow, FadedShadow, FadedSSSTransmittanceOrOpticalDepth));` |
+| 570 | `OutColor = EncodeLightAttenuation(FadedShadow);` |
+| 574 | `OutColor.b = EncodeLightAttenuation(FadedShadow);` |
+| 613 | `OutColor.a = IsSubsurfaceProfile ? EncodeLightAttenuation(EncodedOpticalDepth) : OutColor.b;` |
+
+## Engine/Shaders/Private/Substrate/Substrate.ush
+
+角色：engine-pipeline-and-context；最终SHA-256：`807644a8c535bc126e49eeba9cbccda16cdf608c71fbb932d8239795c88d4298`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Shaders/Private/Substrate/SubstrateDeferredLighting.ush
+
+角色：engine-pipeline-and-context；最终SHA-256：`5e7f1c09450fe7313493b772bfe33ad1dbd57f525497b0bbe72ab1da475fb780`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush
+
+角色：engine-pipeline-and-context；最终SHA-256：`927fb4991c7c249835f09cc1336c7d53b0421dbb0d867672238ce4cb877469a4`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1306 | `Sample.SpecularPathValue = SubstrateToonHairCardEvaluateDirect(GBuffer, BSDFContext.L, BSDFContext.V, BSDFContext.N, ToonWorldNormal, HAIR_SHADOWINTENSITY(BSDFContext.BSDF), ShadowTerms.TransmissionShadow, Hair` |
+
+## Engine/Shaders/Private/Substrate/SubstrateExport.ush
+
+角色：engine-pipeline-and-context；最终SHA-256：`0c3e3354d6326cb5be29c6f30daf904b82d3c9dfaecbcb225a93cc0ac83866d1`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Shaders/Private/Substrate/SubstrateForwardLighting.ush
+
+角色：engine-pipeline-and-context；最终SHA-256：`948fcdcefe9544354ca0f58d6a3cb971810317994e48f2dcc5d57749c95be7c8`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Shaders/Private/Substrate/SubstrateLightingCommon.ush
+
+角色：engine-pipeline-and-context；最终SHA-256：`95c511fe74a38c4a5f11ab3744fdbf13c5c7ce7bb60f1fcc230202ae69222fae`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Shaders/Private/Substrate/SubstrateMobileForwardLighting.ush
+
+角色：engine-pipeline-and-context；最终SHA-256：`7f424c3561bddf633d58dc8ba52fa3294e1d44d91bc087e8eb9641593b193859`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Shaders/Private/Substrate/SubstrateToonHairBSDF.ush
+
+角色：engine-pipeline-and-context；最终SHA-256：`705b2abe32e9a48365c6a6900305583113db78c9fefe6b27e344fa3be4954001`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Shaders/Private/Substrate/SubstrateToonHairCardBSDF.ush
+
+角色：engine-pipeline-and-context；最终SHA-256：`108e1c168cc17f56f382f5a81f2325ff07125791828a3e242220d235990052fd`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 15 | `float3 SubstrateToonHairCardEvaluateDirect(FGBufferData GBuffer, float3 L, float3 V, float3 Tangent, float3 WorldNormal, float ShadowIntensity, float Shadow, FHairTransmittanceData Transmittance, float Backlit,` |
+
+## Engine/Shaders/Private/Substrate/SubstrateToonSkinBSDF.ush
+
+角色：engine-pipeline-and-context；最终SHA-256：`e9012a932fc7f2a96e16fb1e2d87052aa6d4d612887200e0100adc54c23749a7`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 64 | `float SubstrateToonSkinEvaluateDirectLightingFactor(float SurfaceShadow, float ToonSkinNoL)` |
+| 142 | `const float ToonDirectLightingFactor = SubstrateToonSkinEvaluateDirectLightingFactor(SurfaceShadow, ToonSkinNoL);` |
+
+## Engine/Shaders/Private/Toon/ToonCharacterMask.usf
+
+角色：engine-pipeline-and-context；最终SHA-256：`fc3dce860b7142064c2d7198cb63d007d0a470fefc2dfa59086ad640962f0976`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Shaders/Private/ToonCameraLightCommon.ush
+
+角色：engine-pipeline-and-context；最终SHA-256：`0c73d9376d265d80d7462955edcc2c35d38217db5769ae3b09279c03b85ee72a`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 7 | `Texture2D<float4> ToonCameraLightMaskTexture;` |
+| 12 | `Input.bEnabled = ToonCameraLight.bApplyToonCameraLight != 0;` |
+| 15 | `const float4 CameraMask = ToonCameraLightMaskTexture.Load(int3(PixelPos, 0));` |
+| 19 | `Input.LightData.Direction = ToonCameraLight.ToonCameraLightDirection;` |
+| 20 | `Input.LightData.Color = ToonCameraLight.ToonCameraLightColor;` |
+| 21 | `Input.LightData.SpecularScale = ToonCameraLight.ToonCameraLightSpecularScale;` |
+| 22 | `Input.LightData.DiffuseScale = ToonCameraLight.ToonCameraLightDiffuseScale;` |
+| 23 | `Input.LightData.SourceRadius = ToonCameraLight.ToonCameraLightSourceRadius;` |
+| 24 | `Input.LightData.SoftSourceRadius = ToonCameraLight.ToonCameraLightSoftSourceRadius;` |
+| 26 | `Input.LightData.ShadowedBits = ToonCameraLight.bHasCameraShadowMask != 0 ? 1 : 0;` |
+| 32 | `Input.ShadowInput.bEvaluateShadowTerm = ToonCameraLight.bHasCameraShadowMask != 0;` |
+| 36 | `Input.ShadowInput.LightAttenuation = DecodeLightAttenuation(float4(1.0f, 1.0f, CameraMask.b, CameraMask.a));` |
+
+## Engine/Shaders/Private/ToonHairShadowComposite.usf
+
+角色：engine-pipeline-and-context；最终SHA-256：`ab7c943473beef838661ad4b54f8549050ca233ed086e4f49925143285ed8a34`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 13 | `bool HasVisibleRole(int2 Pixel, uint Role)` |
+| 31 | `float HairCoverage(float2 Position)` |
+| 36 | `const float C00 = HasVisibleRole(Base, 1) ? 1.0f : 0.0f;` |
+| 37 | `const float C10 = HasVisibleRole(Base + int2(1, 0), 1) ? 1.0f : 0.0f;` |
+| 38 | `const float C01 = HasVisibleRole(Base + int2(0, 1), 1) ? 1.0f : 0.0f;` |
+| 39 | `const float C11 = HasVisibleRole(Base + int2(1, 1), 1) ? 1.0f : 0.0f;` |
+| 45 | `if (!HasVisibleRole(int2(SvPosition.xy), 2))` |
+| 56 | `Coverage += HairCoverage(Center + TapOffsets［Tap］ * (0.5f * Softness));` |
+| 62 | `OutColor = EncodeLightAttenuation(float4(1.0f, 1.0f, Visibility, 1.0f));` |
+
+## Engine/Source/Editor/MaterialEditor/Private/MaterialEditorInstanceDetailCustomization.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`5335224b738a8071253a75def411919fb4246c4897da90b9845a48bbf99ed360`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1263 | `CREATE_BASE_OVERRIDE_ROW_BOOL(ExcludeSelfDynamicShadow, ShouldExcludeSelfDynamicShadow);` |
+| 1383 | `IMPLEMENT_OVERRIDE_MEMBER_FUNCS_BOOL(ExcludeSelfDynamicShadow, true)` |
+
+## Engine/Source/Editor/MaterialEditor/Private/MaterialEditorInstanceDetailCustomization.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`a3b787e771c14061c22cea790093cd1baa557b6dfd4b4b6244ad71c61dad66de`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 129 | `DECLARE_OVERRIDE_MEMBER_FUNCS(ExcludeSelfDynamicShadow)` |
+
+## Engine/Source/Editor/UnrealEd/Private/PreviewMaterial.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`852a7e69edf29ea0ae9555027924ece0f3baff99faaa3b7d3110ab459a4d565a`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1185 | `if (!BasePropertyOverrides.bOverride_bExcludeSelfDynamicShadow)` |
+| 1187 | `BasePropertyOverrides.bExcludeSelfDynamicShadow = SourceInstance->ShouldExcludeSelfDynamicShadow();` |
+
+## Engine/Source/Runtime/Engine/Classes/Components/DirectionalLightComponent.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`6e5c96087dad20d4c5423d047cddf5eb580280701f197efaefb0476267e6b926`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 134 | `bool bToonMainLight = false;` |
+| 326 | `ENGINE_API void SetToonMainLight(bool bNewValue);` |
+
+## Engine/Source/Runtime/Engine/Classes/Components/PrimitiveComponent.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`35f41d218b0b4597e052f19f2c62b69321d0cc1a61ffea5a2eec3b17a57199d3`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 618 | `EToonHairShadowRole ToonHairShadowRole;` |
+| 1999 | `ENGINE_API void SetToonCharacter(bool bNewValue);` |
+| 2002 | `EToonHairShadowRole GetToonHairShadowRole() const { return ToonHairShadowRole; }` |
+| 2005 | `ENGINE_API void SetToonHairShadowRole(EToonHairShadowRole NewRole);` |
+
+## Engine/Source/Runtime/Engine/Classes/GameFramework/WorldSettings.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`9dfaf77749f8a50a1721da0607e4ae9c9b6e62df8d7657d5ddfb2590df0a45b2`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Source/Runtime/Engine/Private/Components/DirectionalLightComponent.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`f1cfdd9cde2a8398007720fdfad47acf35a3a7ed76e05ce299a6206232baae9b`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 217 | `bool bToonMainLight;` |
+| 218 | `virtual bool IsToonMainLight() const override { return bToonMainLight; }` |
+| 318 | `bToonMainLight(Component->bToonMainLight),` |
+| 1461 | `void UDirectionalLightComponent::SetToonMainLight(bool bNewValue)` |
+| 1463 | `if (AreDynamicDataChangesAllowed() && bToonMainLight != bNewValue)` |
+| 1465 | `bToonMainLight = bNewValue;` |
+
+## Engine/Source/Runtime/Engine/Private/Components/PrimitiveComponent.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`ef5852588f7c7b7db7866f300b195cccfd540ff495d6d9cf7602e6805089de59`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 351 | `ToonHairShadowRole = EToonHairShadowRole::None;` |
+| 1554 | `\|\| PropertyName == GET_MEMBER_NAME_CHECKED(UPrimitiveComponent, ToonHairShadowRole))` |
+| 2256 | `void UPrimitiveComponent::SetToonCharacter(bool bNewValue)` |
+| 2265 | `void UPrimitiveComponent::SetToonHairShadowRole(EToonHairShadowRole NewRole)` |
+| 2267 | `if (ToonHairShadowRole != NewRole)` |
+| 2269 | `ToonHairShadowRole = NewRole;` |
+
+## Engine/Source/Runtime/Engine/Private/LightSceneProxy.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`0ea93deecbe86da8af1a13daeaf632982c7a3b2fbfbeb6b6dba1de645c641fcf`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Source/Runtime/Engine/Private/Materials/Material.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`39939fc6473ed955e0d458f867f2fbad1c73cc30e685dd36f7114ffa9cdb287d`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1172 | `bExcludeSelfDynamicShadow = false;` |
+| 7445 | `bool UMaterial::ShouldExcludeSelfDynamicShadow() const` |
+| 7447 | `return bExcludeSelfDynamicShadow;` |
+
+## Engine/Source/Runtime/Engine/Private/Materials/MaterialInstance.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`b2c9d06afa6dfeae5e9c5eae37565e0274e99f6cb3ad32f801464197892d48d3`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 2076 | `bool UMaterialInstanceDynamic::ShouldExcludeSelfDynamicShadow() const` |
+| 2078 | `return Parent ? Parent->ShouldExcludeSelfDynamicShadow() : false;` |
+| 2584 | `bExcludeSelfDynamicShadow = false;` |
+| 2619 | `if (BasePropertyOverrides.bOverride_bExcludeSelfDynamicShadow)` |
+| 2621 | `bExcludeSelfDynamicShadow = BasePropertyOverrides.bExcludeSelfDynamicShadow;` |
+| 2625 | `bExcludeSelfDynamicShadow = Parent->ShouldExcludeSelfDynamicShadow();` |
+| 2626 | `BasePropertyOverrides.bExcludeSelfDynamicShadow = bExcludeSelfDynamicShadow;` |
+| 5306 | `GetPropertyOverrideHash(ShouldExcludeSelfDynamicShadow(), Mat->ShouldExcludeSelfDynamicShadow(), TEXT("bOverride_bExcludeSelfDynamicShadow"));` |
+| 5343 | `ShouldExcludeSelfDynamicShadow() != Parent->ShouldExcludeSelfDynamicShadow() \|\|` |
+| 5365 | `BasePropString.Appendf(TEXT("bOverride_bExcludeSelfDynamicShadow_%d, "), (ShouldExcludeSelfDynamicShadow() != Parent->ShouldExcludeSelfDynamicShadow()));` |
+| 5385 | `bool UMaterialInstance::ShouldExcludeSelfDynamicShadow() const` |
+| 5387 | `return bExcludeSelfDynamicShadow;` |
+
+## Engine/Source/Runtime/Engine/Private/Materials/MaterialInterface.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`d13afced6c0b78009684f392d883c199226832ebee483072ceafcd4eec061788`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1838 | `bool UMaterialInterface::ShouldExcludeSelfDynamicShadow() const` |
+
+## Engine/Source/Runtime/Engine/Private/Materials/MaterialShared.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`98951c19eca4c521ddbc75327f390fd722ac081b185475d57893621caae5dfc1`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 2128 | `bool FMaterialResource::ShouldExcludeSelfDynamicShadow() const` |
+| 2130 | `return MaterialInstance ? MaterialInstance->ShouldExcludeSelfDynamicShadow() : Material->ShouldExcludeSelfDynamicShadow();` |
+| 2902 | `SET_SHADER_DEFINE(OutEnvironment, MATERIAL_EXCLUDE_SELF_DYNAMIC_SHADOW, ShouldExcludeSelfDynamicShadow());` |
+| 5483 | `,bOverride_bExcludeSelfDynamicShadow(false)` |
+| 5501 | `,bExcludeSelfDynamicShadow(false)` |
+| 5526 | `bOverride_bExcludeSelfDynamicShadow == Other.bOverride_bExcludeSelfDynamicShadow &&` |
+| 5547 | `bExcludeSelfDynamicShadow == Other.bExcludeSelfDynamicShadow &&` |
+| 6086 | `bExcludeSelfDynamicShadow = InMaterial->ShouldExcludeSelfDynamicShadow();` |
+| 7043 | `COMPARE_BOOL(bExcludeSelfDynamicShadow);` |
+
+## Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxy.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`4966b8a3c37b576ceaa3d2315ab6cf125ade74fadbdd1baa7fe1c28bf97c92dd`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 373 | `,	bHasSelfShadowExclusion(false)` |
+| 442 | `,	ToonHairShadowRole(InProxyDesc.ToonHairShadowRole)` |
+| 573 | `SelfShadowOwnerId = InProxyDesc.Owner ? InProxyDesc.Owner->GetUniqueID() : 0;` |
+| 585 | `if (MaterialInterface && IsOpaqueOrMaskedBlendMode(MaterialInterface->GetBlendMode()) && MaterialInterface->ShouldExcludeSelfDynamicShadow())` |
+| 587 | `bHasSelfShadowExclusion = true;` |
+
+## Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxyDesc.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`465f21820c79d7303805d6ad0bd189712b13f26c56117adbf14c1da82324dd4e`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 116 | `ToonHairShadowRole = InComponent->GetToonHairShadowRole();` |
+
+## Engine/Source/Runtime/Engine/Private/SceneView.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`c42aa179ec082dfb4edfa4014f93aa2872f6de8ef21a1e30fa03d21a1fdc4a23`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Source/Runtime/Engine/Private/ShaderCompiler/ShaderGenerationUtil.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`d94a7e77c6058bf8ed07c88a0dfdabd4a5e3b42854288d3e238da91f0091fb20`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Source/Runtime/Engine/Private/ToonCameraLightViewData.cpp
+
+角色：optional-camera-fill-producer；最终SHA-256：`1e3188132c5c666693f1f8a17591ae5cd2c2e2e8363875cc63f0527b8dc4f455`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1 | `#include "ToonCameraLightViewData.h"` |
+| 11 | `struct FToonCameraLightProviderEntry` |
+| 14 | `FToonCameraLightViewDataQuery Query;` |
+| 17 | `TArray<FToonCameraLightProviderEntry>& GetToonCameraLightProviders_RenderThread()` |
+| 20 | `static TArray<FToonCameraLightProviderEntry> Providers;` |
+| 25 | `class FPublishedToonCameraLightViewData : public ISceneViewFamilyExtentionData` |
+| 28 | `inline static const TCHAR* const GSubclassIdentifier = TEXT("FPublishedToonCameraLightViewData");` |
+| 35 | `void Publish(const FToonCameraLightViewData& ViewData)` |
+| 40 | `Snapshot = MakeUnique<const FToonCameraLightViewData>(ViewData);` |
+| 44 | `const FToonCameraLightViewData* GetSnapshot() const` |
+| 50 | `TUniquePtr<const FToonCameraLightViewData> Snapshot;` |
+| 54 | `void RegisterToonCameraLightViewDataProvider(const void* OwnerKey, FToonCameraLightViewDataQuery&& InProvider)` |
+| 62 | `ENQUEUE_RENDER_COMMAND(RegisterToonCameraLightViewDataProvider)(` |
+| 65 | `TArray<FToonCameraLightProviderEntry>& Providers = GetToonCameraLightProviders_RenderThread();` |
+| 66 | `Providers.RemoveAll(［OwnerKey］(const FToonCameraLightProviderEntry& Entry)` |
+| 71 | `FToonCameraLightProviderEntry& Entry = Providers.AddDefaulted_GetRef();` |
+| 77 | `void UnregisterToonCameraLightViewDataProvider(const void* OwnerKey)` |
+| 85 | `ENQUEUE_RENDER_COMMAND(UnregisterToonCameraLightViewDataProvider)(` |
+| 88 | `GetToonCameraLightProviders_RenderThread().RemoveAll(［OwnerKey］(const FToonCameraLightProviderEntry& Entry)` |
+| 99 | `bool QueryToonCameraLightViewData(const FSceneView& View, FToonCameraLightViewData& OutViewData)` |
+| 102 | `OutViewData = FToonCameraLightViewData();` |
+| 103 | `for (const FToonCameraLightProviderEntry& Entry : GetToonCameraLightProviders_RenderThread())` |
+| 109 | `OutViewData = FToonCameraLightViewData();` |
+| 114 | `void PublishToonCameraLightViewData(FSceneViewFamily& ViewFamily, const FToonCameraLightViewData& ViewData)` |
+| 117 | `ViewFamily.GetOrCreateExtentionData<FPublishedToonCameraLightViewData>()->Publish(ViewData);` |
+| 120 | `bool GetPublishedToonCameraLightViewData(const FSceneView& View, FToonCameraLightViewData& OutViewData)` |
+| 122 | `OutViewData = FToonCameraLightViewData();` |
+| 125 | `const FPublishedToonCameraLightViewData* Data = View.Family->GetExtentionData<FPublishedToonCameraLightViewData>();` |
+
+## Engine/Source/Runtime/Engine/Private/ToonHairShadowViewData.cpp
+
+角色：legacy-compatibility；最终SHA-256：`41f371f23f1df6bce67fc07368babe72b2a653ce94e249c2b52f4d66ef05b8f5`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 3 | `#include "ToonHairShadowViewData.h"` |
+| 13 | `struct FToonHairShadowProviderEntry` |
+| 16 | `FToonHairShadowQuery Query;` |
+| 19 | `TArray<FToonHairShadowProviderEntry>& GetToonHairShadowProviders_RenderThread()` |
+| 22 | `static TArray<FToonHairShadowProviderEntry> Providers;` |
+| 27 | `class FPublishedToonHairShadowData : public ISceneViewFamilyExtentionData` |
+| 30 | `inline static const TCHAR* const GSubclassIdentifier = TEXT("FPublishedToonHairShadowData");` |
+| 37 | `void Publish(const FToonHairShadowViewData& ViewData)` |
+| 42 | `Snapshot = MakeUnique<const FToonHairShadowViewData>(ViewData);` |
+| 46 | `const FToonHairShadowViewData* GetSnapshot() const` |
+| 52 | `TUniquePtr<const FToonHairShadowViewData> Snapshot;` |
+| 56 | `void RegisterToonHairShadowDataProvider(const void* OwnerKey, FToonHairShadowQuery&& InProvider)` |
+| 64 | `ENQUEUE_RENDER_COMMAND(RegisterToonHairShadowDataProvider)(` |
+| 67 | `TArray<FToonHairShadowProviderEntry>& Providers = GetToonHairShadowProviders_RenderThread();` |
+| 68 | `Providers.RemoveAll(［OwnerKey］(const FToonHairShadowProviderEntry& Entry)` |
+| 73 | `FToonHairShadowProviderEntry& Entry = Providers.AddDefaulted_GetRef();` |
+| 79 | `void UnregisterToonHairShadowDataProvider(const void* OwnerKey)` |
+| 87 | `ENQUEUE_RENDER_COMMAND(UnregisterToonHairShadowDataProvider)(` |
+| 90 | `GetToonHairShadowProviders_RenderThread().RemoveAll(［OwnerKey］(const FToonHairShadowProviderEntry& Entry)` |
+| 101 | `bool QueryToonHairShadowData(FToonHairShadowViewData& OutViewData)` |
+| 104 | `OutViewData = FToonHairShadowViewData();` |
+| 105 | `for (const FToonHairShadowProviderEntry& Entry : GetToonHairShadowProviders_RenderThread())` |
+| 116 | `void PublishToonHairShadowData(FSceneViewFamily& ViewFamily, const FToonHairShadowViewData& ViewData)` |
+| 119 | `ViewFamily.GetOrCreateExtentionData<FPublishedToonHairShadowData>()->Publish(ViewData);` |
+| 122 | `bool GetPublishedToonHairShadowData(const FSceneView& View, FToonHairShadowViewData& OutViewData)` |
+| 124 | `OutViewData = FToonHairShadowViewData();` |
+| 127 | `const FPublishedToonHairShadowData* Data = View.Family->GetExtentionData<FPublishedToonHairShadowData>();` |
+
+## Engine/Source/Runtime/Engine/Public/LightSceneProxy.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`0eadbbd269a068f811703a20e9f0daa6c7272745c89e2c9a1442e853d8e1d857`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Source/Runtime/Engine/Public/MaterialShared.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`b5eda03c0d55eea7a7d03c31b3edcde19d6b9f46fc0749538af41613b171ab81`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1254 | `uint64 bExcludeSelfDynamicShadow : 1;` |
+| 2500 | `virtual bool ShouldExcludeSelfDynamicShadow() const { return false; }` |
+| 3348 | `ENGINE_API virtual bool ShouldExcludeSelfDynamicShadow() const override;` |
+
+## Engine/Source/Runtime/Engine/Public/Materials/Material.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`f7e6563f319267a1bc7bd0282dc04a6d5650363150aab6b44f9b66c345268a95`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 519 | `UPROPERTY(EditAnywhere, Category = Material, meta = (DisplayName = "ExcludeSelfDynamicShadow"))` |
+| 520 | `uint8 bExcludeSelfDynamicShadow : 1;` |
+| 1330 | `ENGINE_API virtual bool ShouldExcludeSelfDynamicShadow() const override;` |
+
+## Engine/Source/Runtime/Engine/Public/Materials/MaterialInstance.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`928964782d64ea092da2a3b85a35a45d1ae48ffde57d11a0fe4e7e29d55b1df3`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 711 | `uint8 bExcludeSelfDynamicShadow : 1;` |
+| 973 | `ENGINE_API virtual bool ShouldExcludeSelfDynamicShadow() const override;` |
+
+## Engine/Source/Runtime/Engine/Public/Materials/MaterialInstanceBasePropertyOverrides.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`78ee684e9682533cb27efdb4bf78204a0097abb160cb9ba10da43d4ea504acb1`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 42 | `uint8 bOverride_bExcludeSelfDynamicShadow : 1;` |
+| 113 | `UPROPERTY(EditAnywhere, Category = Material, meta = (editcondition = "bOverride_bExcludeSelfDynamicShadow", NoSpinbox = true))` |
+| 114 | `uint8 bExcludeSelfDynamicShadow : 1;` |
+
+## Engine/Source/Runtime/Engine/Public/Materials/MaterialInstanceDynamic.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`0d474b09012a3fdd122bcd1e23c74cfe078c25fe0b8763d075bac08161ea3b10`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 211 | `ENGINE_API virtual bool ShouldExcludeSelfDynamicShadow() const override;` |
+
+## Engine/Source/Runtime/Engine/Public/Materials/MaterialInterface.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`8310c9cfa82c6b9bf01e95b6432df65358f578cf8ca84ef97c0d2daab503451b`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1249 | `ENGINE_API virtual bool ShouldExcludeSelfDynamicShadow() const;` |
+
+## Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxy.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`fde2438d88e1a225c702fb3014b57691f6ac0f02beec58e75bf97f1d245d1233`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 834 | `inline EToonHairShadowRole GetToonHairShadowRole() const { return ToonHairShadowRole; }` |
+| 835 | `inline bool HasSelfShadowExclusion() const { return bHasSelfShadowExclusion; }` |
+| 836 | `inline uint32 GetSelfShadowOwnerId() const { return SelfShadowOwnerId; }` |
+| 1506 | `uint8 bHasSelfShadowExclusion : 1;` |
+| 1736 | `EToonHairShadowRole ToonHairShadowRole = EToonHairShadowRole::None;` |
+| 1755 | `uint32 SelfShadowOwnerId = 0;` |
+
+## Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxyDesc.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`e16b13e3c2df7d1e2d4da7bddf5b342ed30ac7cabcf809a81ba5e0f64b64cf6c`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 29 | `EToonHairShadowRole ToonHairShadowRole = EToonHairShadowRole::None;` |
+
+## Engine/Source/Runtime/Engine/Public/SceneTypes.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`7a5dec675428b100030aa9eeed5d2a633ef4b896360f45322c3cfe7cdc41d8fd`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 221 | `enum class EToonHairShadowRole : uint8` |
+
+## Engine/Source/Runtime/Engine/Public/SceneView.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`46ea2ac6daa629fd8b97538d65c91e08869f48d26a7fff18f23bafd57ae2eeca`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Source/Runtime/Engine/Public/ToonCameraLightViewData.h
+
+角色：optional-camera-fill-producer；最终SHA-256：`54511de08b7ff4e383db75124da644533a44077bb8e41528aa8b9d3386685110`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 9 | `struct FToonCameraLightViewData` |
+| 44 | `using FToonCameraLightViewDataQuery = TFunction<bool(const FSceneView&, FToonCameraLightViewData&)>;` |
+| 50 | `ENGINE_API void RegisterToonCameraLightViewDataProvider(const void* OwnerKey, FToonCameraLightViewDataQuery&& InProvider);` |
+| 53 | `ENGINE_API void UnregisterToonCameraLightViewDataProvider(const void* OwnerKey);` |
+| 56 | `ENGINE_API bool QueryToonCameraLightViewData(const FSceneView& View, FToonCameraLightViewData& OutViewData);` |
+| 59 | `ENGINE_API void PublishToonCameraLightViewData(FSceneViewFamily& ViewFamily, const FToonCameraLightViewData& ViewData);` |
+| 62 | `ENGINE_API bool GetPublishedToonCameraLightViewData(const FSceneView& View, FToonCameraLightViewData& OutViewData);` |
+
+## Engine/Source/Runtime/Engine/Public/ToonHairShadowViewData.h
+
+角色：legacy-compatibility；最终SHA-256：`116fc7412729d49a457e53cdf38ffc687a7924b47e083a86a83b39b70445e136`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 16 | `struct FToonHairShadowSection` |
+| 23 | `struct FToonHairShadowPair` |
+| 25 | `TArray<FToonHairShadowSection> HairCasters;` |
+| 26 | `TArray<FToonHairShadowSection> FaceReceivers;` |
+| 30 | `struct FToonHairShadowViewData` |
+| 35 | `TArray<FToonHairShadowPair> Pairs;` |
+| 38 | `using FToonHairShadowQuery = TFunction<void(FToonHairShadowViewData&)>;` |
+| 44 | `ENGINE_API void RegisterToonHairShadowDataProvider(const void* OwnerKey, FToonHairShadowQuery&& InProvider);` |
+| 47 | `ENGINE_API void UnregisterToonHairShadowDataProvider(const void* OwnerKey);` |
+| 50 | `ENGINE_API bool QueryToonHairShadowData(FToonHairShadowViewData& OutViewData);` |
+| 53 | `ENGINE_API void PublishToonHairShadowData(FSceneViewFamily& ViewFamily, const FToonHairShadowViewData& ViewData);` |
+| 56 | `ENGINE_API bool GetPublishedToonHairShadowData(const FSceneView& View, FToonHairShadowViewData& OutViewData);` |
+
+## Engine/Source/Runtime/RenderCore/Public/ShaderMaterial.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`8b10114bdc89de3260425c64843b6b32318b77c8902b1301d48e534880a164ae`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`f6ad0600cc8df2f8a236e047e59b64d57ec14eb1ef75a8ed3469766046d60c9d`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 3197 | `View.ToonCharacterMaskTexture = (bRenderToonCharacterLightingBalance \|\| IsToonCameraLightEnabledForView(View))` |
+| 3214 | `RenderToonHairShadowMasks(GraphBuilder, *this, SceneTextures, InstanceCullingManager);` |
+
+## Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`550e335a94bd506e9415f26eeb1fb0181e8af1947b5359167d9a0d8b64c810a1`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Source/Runtime/Renderer/Private/DepthRendering.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`b581958e69a4c117f1dcaccd159f67fd36b3181747ef642ecbe99ba0972e1a58`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 918 | `// Also cache with project shadow depth stencil state (see FProjectedShadowInfo::SetupMeshDrawCommandsForProjectionStenciling)` |
+
+## Engine/Source/Runtime/Renderer/Private/DepthRendering.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`1ce06adee214e401a10dba60c0df1fe309d93600270359b9967e6fda6bf5aae6`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Source/Runtime/Renderer/Private/LightRendering.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`38aaa74fc42cd6887952f75bb24bdc59c7268e1d2efbf8c739ff882caa8eec21`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 937 | `class FToonCameraLightDim : SHADER_PERMUTATION_BOOL("USE_TOON_CAMERA_LIGHT");` |
+| 956 | `FToonCameraLightDim,` |
+| 966 | `SHADER_PARAMETER_RDG_UNIFORM_BUFFER(FToonCameraLightUniformParameters, ToonCameraLight)` |
+| 967 | `SHADER_PARAMETER_RDG_TEXTURE(Texture2D, ToonCameraLightMaskTexture)` |
+| 999 | `if (PermutationVector.Get<FToonCameraLightDim>()` |
+| 1171 | `PermutationVector.Set< FToonCameraLightDim >(false);` |
+| 1442 | `ResolveToonCameraLightHosts(Scene, Views);` |
+| 1516 | `return View.ToonCameraLightSceneInfo == LightSceneInfo;` |
+| 1518 | `const bool bHasCharacterExternalShadow = VisibleLightInfos［LightSceneInfo->Id］.AllProjectedShadows.ContainsByPredicate(［］(const FProjectedShadowInfo* Shadow)` |
+| 1520 | `return Shadow->bCharacterExternalShadow;` |
+| 1523 | `&& !bHasCharacterExternalShadow` |
+| 1540 | `&& !bHasCharacterExternalShadow` |
+| 1677 | `if (View.bHasToonCameraLightShadowMask)` |
+| 1679 | `RenderToonCameraLightShadowProjections(GraphBuilder, View, SceneTextures);` |
+| 2852 | `const bool bCameraLightHost = View.ToonCameraLightSceneInfo == LightSceneInfo;` |
+| 2853 | `Out.ToonCameraLight = CreateToonCameraLightUniformBuffer(GraphBuilder, View, bCameraLightHost);` |
+| 2854 | `Out.ToonCameraLightMaskTexture = bCameraLightHost && View.ToonCameraLightMaskTexture` |
+| 2855 | `? View.ToonCameraLightMaskTexture : GSystemTextures.GetBlackDummy(GraphBuilder);` |
+| 3281 | `PermutationVector.Set<FDeferredLightPS::FToonCameraLightDim>(View.ToonCameraLightSceneInfo == LightSceneInfo);` |
+
+## Engine/Source/Runtime/Renderer/Private/PrimitiveSceneInfo.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`59b9bb6dcf1e4465cc0ade2fb89a207646c8db2270f5c442aa9eaec23435091a`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Source/Runtime/Renderer/Private/SceneOcclusion.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`64efa6550e50c251bc8fdda0173067d1f22b69b52c65b17e3bc4b54ace04f5e5`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 1124 | `if (ProjectedShadowInfo.bToonCameraLightShadow \|\| ProjectedShadowInfo.bCharacterExternalShadow)` |
+
+## Engine/Source/Runtime/Renderer/Private/ScenePrivate.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`062b74a9d22cb0da528ce55d751b196971f1163778349b8f81d1af808c889010`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Source/Runtime/Renderer/Private/SceneRenderBuilder.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`8e5733eba794220758fa576a56267a93de755d030179e295027828861e3058ac`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Source/Runtime/Renderer/Private/SceneRendering.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`94fdebddf8e47d2f8239b3198e10cb6d85c97b60bcde5dae6c49780afdb940b7`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 8 | `#include "ToonCameraLightRendering.h"` |
+| 741 | `if (!ProjectedShadowInfo->bToonCameraLightShadow && ProjectedShadowInfo->bAllocated && !ProjectedShadowInfo->HasVirtualShadowMap())` |
+| 2856 | `for (FSortedShadowMapAtlas& Atlas : ToonCameraLightShadowMapAtlases)` |
+| 4471 | `InitializeToonCameraLightViews(Scene, Views);` |
+
+## Engine/Source/Runtime/Renderer/Private/SceneRendering.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`947b0a92fcbcefb692168d354264f3674be224f611049a175bd5c602cd4e362a`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 44 | `#include "ToonHairShadowRendering.h"` |
+| 85 | `#include "ToonCameraLightViewData.h"` |
+| 86 | `#include "ToonCameraLightRendering.h"` |
+| 741 | `SHADER_PARAMETER(uint32, HasToonCameraLight)` |
+| 742 | `SHADER_PARAMETER(FVector3f, ToonCameraLightDirection)` |
+| 743 | `SHADER_PARAMETER(FVector3f, ToonCameraLightColor)` |
+| 744 | `SHADER_PARAMETER(float, ToonCameraLightSpecularScale)` |
+| 745 | `SHADER_PARAMETER(float, ToonCameraLightDiffuseScale)` |
+| 746 | `SHADER_PARAMETER(float, ToonCameraLightSourceRadius)` |
+| 747 | `SHADER_PARAMETER(float, ToonCameraLightSoftSourceRadius)` |
+| 1601 | `FToonCameraLightViewData ToonCameraLightData;` |
+| 1602 | `const FLightSceneInfo* ToonCameraLightSceneInfo = nullptr;` |
+| 1603 | `bool bToonCameraLightHostResolved = false;` |
+| 1604 | `FRDGTextureRef ToonCameraLightMaskTexture = nullptr;` |
+| 1605 | `bool bHasToonCameraLightShadowMask = false;` |
+| 1606 | `bool bToonCameraLightCharacterVisibilityBuilt = false;` |
+| 1607 | `TArray<FPrimitiveSceneInfo*, SceneRenderingAllocator> ToonCameraLightVisibleCharacters;` |
+| 1608 | `mutable TRDGUniformBufferRef<FToonCameraLightUniformParameters> ToonCameraLightUniformBuffer = nullptr;` |
+| 1609 | `mutable TRDGUniformBufferRef<FToonCameraLightUniformParameters> DisabledToonCameraLightUniformBuffer = nullptr;` |
+| 1610 | `TArray<FProjectedShadowInfo*, SceneRenderingAllocator> ToonCameraLightShadows;` |
+| 2138 | `TArray<FSortedShadowMapAtlas,SceneRenderingAllocator> ToonCameraLightShadowMapAtlases;` |
+| 2155 | `for (const FSortedShadowMapAtlas& Atlas : ToonCameraLightShadowMapAtlases)` |
+| 2183 | `VirtualShadowMapShadows.IsEmpty() && CompleteShadowMapAtlases.IsEmpty() && ToonCameraLightShadowMapAtlases.IsEmpty();` |
+| 2348 | `TArray<FToonHairShadowPairContext, SceneRenderingAllocator> ToonHairShadowPairContexts;` |
+| 2754 | `void RenderToonCameraLightShadowDepthMaps(FRDGBuilder& GraphBuilder);` |
+| 2755 | `void RenderToonCameraLightShadowProjections(FRDGBuilder& GraphBuilder, FViewInfo& View, const FSceneTextures& SceneTextures);` |
+| 2771 | `void CreateCharacterExternalShadows();` |
+| 2772 | `void CreateToonCameraLightShadows(FDynamicShadowsTaskData& TaskData);` |
+
+## Engine/Source/Runtime/Renderer/Private/ShadowDepthRendering.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`88e705f70d6c57997dade72dff9d897f54f77b5d88ebc9332dc7aeba4e92b466`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 861 | `else if (bToonCameraLightShadow)` |
+| 1276 | `bool bRequiresBorderClamp = !bToonCameraLightShadow && !SupportsShadowStencilCulling(SceneRenderer->ShaderPlatform);` |
+| 1533 | `auto& CharacterExternalShadowsToEmit = *GraphBuilder.AllocObject<TArray<FProjectedShadowInfo*, SceneRenderingAllocator>>();` |
+| 1544 | `if (ProjectedShadowInfo->bCharacterExternalShadow)` |
+| 1546 | `CharacterExternalShadowsToEmit.Add(ProjectedShadowInfo);` |
+| 1562 | `auto DrawShadows = ［&］(const TArray<FProjectedShadowInfo*, SceneRenderingAllocator>& ShadowsToEmit, Nanite::EFilterFlags HiddenFilterFlags, bool bCharacterExternal = false)` |
+| 1567 | `if (bCharacterExternal)` |
+| 1571 | `for (const FPrimitiveSceneInfo* Caster : ShadowsToEmit［ViewIndex］->CharacterShadowNaniteCasters)` |
+| 1592 | `［&ShadowsToEmit, AtlasSize, AtlasIndex, bCharacterExternal］ (Nanite::FPackedViewArray::ArrayType& PackedViews)` |
+| 1618 | `if (!bCharacterExternal)` |
+| 1648 | `FRDGTextureRef PrevAtlasHZB = (!bCharacterExternal && bUseHZB && PrevAtlasHZBs［AtlasIndex］) ? GraphBuilder.RegisterExternalTexture(PrevAtlasHZBs［AtlasIndex］) : nullptr;` |
+| 1652 | `CullingConfig.bTwoPassOcclusion = !bCharacterExternal;` |
+| 1683 | `if (bCharacterExternal)` |
+| 1697 | `if (!bCharacterExternal && bUseHZB)` |
+| 1712 | `else if (!bCharacterExternal)` |
+| 1740 | `DrawShadows(CharacterExternalShadowsToEmit, Nanite::EFilterFlags::None, true);` |
+| 1894 | `void FSceneRenderer::RenderToonCameraLightShadowDepthMaps(FRDGBuilder& GraphBuilder)` |
+| 1896 | `RDG_EVENT_SCOPE(GraphBuilder, "ToonCameraLightShadowDepths");` |
+| 1898 | `for (FSortedShadowMapAtlas& Atlas : SortedShadowsForShadowDepthPass.ToonCameraLightShadowMapAtlases)` |
+| 1904 | `check(Shadow->bToonCameraLightShadow && !Shadow->bNaniteGeometry && !Shadow->HasVirtualShadowMap());` |
+| 1959 | `RenderToonCameraLightShadowDepthMaps(GraphBuilder);` |
+
+## Engine/Source/Runtime/Renderer/Private/ShadowRendering.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`e0f6a7c6c6f7ed5bc73039358f483b895ac312dca53c6deb6c206957089c1472`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 912 | `if (bCharacterExternalShadow && !bProjectingForForwardShading && !bMobileModulatedProjections)` |
+| 1073 | `static void ClearToonCameraLightStencil(FRHICommandList& RHICmdList)` |
+| 1082 | `ToonCameraLightStencilMask, ToonCameraLightStencilMask>::GetRHI();` |
+| 1087 | `static void ClearCharacterExternalShadowStencil(FRHICommandList& RHICmdList)` |
+| 1117 | `if (bToonCameraLightShadow)` |
+| 1123 | `if (bCharacterExternalShadow)` |
+| 1125 | `ClearCharacterExternalShadowStencil(RHICmdList);` |
+| 1370 | `bool bClearToonCameraLightStencilBefore) const` |
+| 1372 | `if (bToonCameraLightShadow && bClearToonCameraLightStencilBefore)` |
+| 1378 | `RDG_EVENT_NAME("ToonCameraLightShadowStencilClear"),` |
+| 1383 | `ClearToonCameraLightStencil(RHICmdList);` |
+| 1488 | `const bool bIsInstancedStereo = View->IsInstancedStereo() && !bToonCameraLightShadow;` |
+| 1545 | `const bool bStencilTestEnabled = bToonCameraLightShadow \|\| bCharacterExternalShadow \|\| (!bDepthBoundsTestEnabled && !bSubPixelSupport && UseShadowStencilCulling(*View));` |
+| 1546 | `const uint32 StencilRef = bToonCameraLightShadow \|\| bCharacterExternalShadow \|\| (bSubPixelSupport && !IsWholeSceneDirectionalShadow() && !bCameraInsideShadowFrustum) ? 1u : 0u;` |
+| 1555 | `if (!bCharacterExternalShadow)` |
+| 1569 | `if (bToonCameraLightShadow)` |
+| 1575 | `ToonCameraLightStencilMask, 0>::GetRHI();` |
+| 1577 | `else if (bCharacterExternalShadow)` |
+| 1629 | `GraphicsPSOInit.BlendState = bToonCameraLightShadow` |
+| 1676 | `const bool bIsInstancedStereo = View->IsInstancedStereo() && !bToonCameraLightShadow;` |
+| 1677 | `const uint32 NumberOfInstances = bToonCameraLightShadow \|\| bIsInstancedStereo ? 1 : View->GetStereoPassInstanceFactor();` |
+| 1690 | `if (bToonCameraLightShadow)` |
+| 1692 | `ClearToonCameraLightStencil(RHICmdList);` |
+| 1694 | `else if (bCharacterExternalShadow)` |
+| 1696 | `ClearCharacterExternalShadowStencil(RHICmdList);` |
+| 2163 | `float FProjectedShadowInfo::ComputeTransitionSize() const` |
+| 2167 | `if (bCharacterExternalShadow && bDirectionalLight)` |
+| 2272 | `if (ProjectedShadowInfo->bToonCameraLightShadow)` |
+| 2299 | `void FSceneRenderer::RenderToonCameraLightShadowProjections(FRDGBuilder& GraphBuilder, FViewInfo& View, const FSceneTextures& SceneTextures)` |
+| 2301 | `if (!View.bHasToonCameraLightShadowMask \|\| !View.ToonCameraLightMaskTexture)` |
+| 2308 | `FRDGTextureRef OutputTexture = View.ToonCameraLightMaskTexture;` |
+| 2322 | `RDG_EVENT_SCOPE(GraphBuilder, "ToonCameraLightShadowProjection");` |
+| 2324 | `for (int32 ShadowIndex = 0; ShadowIndex < View.ToonCameraLightShadows.Num(); ++ShadowIndex)` |
+| 2326 | `const FProjectedShadowInfo* Shadow = View.ToonCameraLightShadows［ShadowIndex］;` |
+| 2329 | `check(Shadow->bToonCameraLightShadow && Shadow->DependentView == &View);` |
+| 2330 | `Shadow->RenderProjection(GraphBuilder, Parameters, ViewIndex, &View, View.ToonCameraLightSceneInfo->Proxy, this, false, false, !bScheduledInitialStencilClear);` |
+| 2395 | `if (bSubPixelShadow && ProjectedShadowInfo->bCharacterExternalShadow)` |
+| 2439 | `if (ProjectedShadowInfo->bCharacterExternalShadow && !bProjectingForForwardShading)` |
+| 2669 | `auto& CharacterExternalShadows = *GraphBuilder.AllocObject<FProjectedShadowInfoArray>();` |
+| 2672 | `if (Shadow->bCharacterExternalShadow)` |
+| 2674 | `CharacterExternalShadows.Add(Shadow);` |
+| 2677 | `if (!CharacterExternalShadows.IsEmpty())` |
+| 2680 | `RDG_EVENT_SCOPE(GraphBuilder, "CharacterExternalShadows");` |
+| 2682 | `LightSceneInfo->Proxy, CharacterExternalShadows, false, bProjectingForForwardShading);` |
+| 2685 | `for (FProjectedShadowInfo* Shadow : CharacterExternalShadows)` |
+| 2687 | `if (!Shadow->ToonHairShadowPairIndices.IsEmpty())` |
+| 2689 | `CompositeToonHairShadowMasks(GraphBuilder, *this, SceneTextures, ScreenShadowMaskTexture, *LightSceneInfo, *Shadow);` |
+
+## Engine/Source/Runtime/Renderer/Private/ShadowRendering.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`0e7284042e3c428bc4b4aa03b66b18afee32256aaa321d6eee64a7c76aa5cb70`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 110 | `constexpr uint32 ToonCameraLightStencilMask = 0x01u;` |
+| 478 | `uint32 bToonCameraLightShadow : 1;` |
+| 479 | `FVector ToonCameraLightDirection = FVector::ZeroVector;` |
+| 480 | `PrimitiveArrayType ToonCameraLightReceivers;` |
+| 483 | `uint32 bCharacterExternalShadow : 1;` |
+| 484 | `PrimitiveArrayType CharacterShadowReceivers;` |
+| 485 | `PrimitiveArrayType CharacterShadowNaniteCasters;` |
+| 488 | `TSet<FPrimitiveSceneInfo*, DefaultKeyFuncs<FPrimitiveSceneInfo*>, SceneRenderingSetAllocator> ToonHairShadowExcludedCasters;` |
+| 489 | `/** Indices into FSceneRenderer::ToonHairShadowPairContexts composited after this map's projection. */` |
+| 490 | `TArray<int32, SceneRenderingAllocator> ToonHairShadowPairIndices;` |
+| 664 | `bool bClearToonCameraLightStencilBefore = false) const;` |
+| 793 | `void SetupMeshDrawCommandsForProjectionStenciling(FSceneRenderer& Renderer, FInstanceCullingManager& InstanceCullingManager);` |
+| 841 | `float ComputeTransitionSize() const;` |
+| 1234 | `const float TransitionSize = ShadowInfo->ComputeTransitionSize();` |
+| 1279 | `const FVector LightDirection = ShadowInfo->bToonCameraLightShadow ? ShadowInfo->ToonCameraLightDirection : ShadowInfo->GetLightSceneInfo().Proxy->GetDirection();` |
+| 1352 | `CharacterExternalDirectionalShadow.Bind(Initializer.ParameterMap, TEXT("bCharacterExternalDirectionalShadow"));` |
+| 1399 | `SetShaderValue(BatchedParameters, CharacterExternalDirectionalShadow, ShadowInfo->bCharacterExternalShadow && ShadowInfo->bDirectionalLight ? 1u : 0u);` |
+| 1422 | `LAYOUT_FIELD(FShaderParameter, CharacterExternalDirectionalShadow);` |
+| 1842 | `if (A.bCharacterExternalShadow != B.bCharacterExternalShadow)` |
+| 1845 | `return !A.bCharacterExternalShadow;` |
+
+## Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`3b73482c4f768b9a2dd9c61ce197d8d7b4c2dd0ff3ed7ccb8bb30d8954957449`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 35 | `#include "ToonCameraLightRendering.h"` |
+| 205 | `static TAutoConsoleVariable<int32> CVarToonCameraLightPerCharacterShadowMaxGroups(` |
+| 211 | `static TAutoConsoleVariable<int32> CVarToonCameraLightPerCharacterShadowMaxTexels(` |
+| 217 | `static TAutoConsoleVariable<int32> CVarCharacterExternalShadowMaxGroups(` |
+| 218 | `TEXT("r.Shadow.CharacterExternal.MaxGroups"),` |
+| 223 | `static TAutoConsoleVariable<int32> CVarCharacterExternalShadowMaxTexels(` |
+| 224 | `TEXT("r.Shadow.CharacterExternal.MaxTexels"),` |
+| 229 | `static TAutoConsoleVariable<int32> CVarCharacterExternalShadowDebug(` |
+| 230 | `TEXT("r.Shadow.CharacterExternal.Debug"),` |
+| 942 | `, bToonCameraLightShadow(false)` |
+| 943 | `, bCharacterExternalShadow(false)` |
+| 1079 | `if (bCharacterExternalShadow)` |
+| 1466 | `FProjectedShadowInfoList ToonCameraLightShadows;` |
+| 2029 | `if (bCanCache && !bToonCameraLightShadow && !bCharacterExternalShadow && UseCachedMeshDrawCommands(ShadowDepthType))` |
+| 2826 | `void FProjectedShadowInfo::SetupMeshDrawCommandsForProjectionStenciling(FSceneRenderer& Renderer, FInstanceCullingManager& InstanceCullingManager)` |
+| 2831 | `if (!bCharacterExternalShadow)` |
+| 2836 | `return Material && Material->ShouldExcludeSelfDynamicShadow() && IsOpaqueOrMaskedBlendMode(Material->GetBlendMode());` |
+| 2842 | `if (bToonCameraLightShadow \|\| bCharacterExternalShadow \|\| bPreShadow \|\| bSelfShadowOnly \|\| bMobileModulatedShadowsAllowSelfShadow)` |
+| 2851 | `if (View.ShouldRenderView() && (!bToonCameraLightShadow \|\| DependentView == &View))` |
+| 2854 | `ProjectionStencilingPasses.Add(new FSimpleMeshDrawCommandPass(View, &InstanceCullingManager, !bToonCameraLightShadow));` |
+| 2860 | `if (bToonCameraLightShadow)` |
+| 2867 | `ToonCameraLightStencilMask, ToonCameraLightStencilMask` |
+| 2871 | `else if (bCharacterExternalShadow)` |
+| 2924 | `const PrimitiveArrayType& MaskPrimitives = bToonCameraLightShadow ? ToonCameraLightReceivers : bCharacterExternalShadow ? CharacterShadowReceivers : bPreShadow ? ReceiverPrimitives : DynamicSubjectPrimitives;` |
+| 2966 | `if (bSelfShadowOnly && !bToonCameraLightShadow && !bPreShadow && !bMobileModulatedShadowsAllowSelfShadow)` |
+| 3560 | `void FSceneRenderer::CreateCharacterExternalShadows()` |
+| 3562 | `const bool bDebugCharacterExternalShadow = CVarCharacterExternalShadowDebug.GetValueOnRenderThread() != 0;` |
+| 3565 | `if (bDebugCharacterExternalShadow)` |
+| 3567 | `UE_LOG(LogRenderer, Display, TEXT("CharacterExternalShadow skipped: requires desktop deferred shading and enabled per-object shadows."));` |
+| 3580 | `ResolveToonHairShadowPairs(*this, ToonHairShadowPairContexts);` |
+| 3602 | `return Proxy->IsSkinnedMesh() \|\| Proxy->IsToonCharacter() \|\| Proxy->HasSelfShadowExclusion();` |
+| 3609 | `const uint32 OwnerId = Primitive->Proxy->GetSelfShadowOwnerId();` |
+| 3619 | `if (FPrimitiveSceneInfo* const* OwnerRoot = OwnerRoots.Find(Primitive->Proxy->GetSelfShadowOwnerId()))` |
+| 3657 | `bool bIsToonCameraLight = false;` |
+| 3660 | `bIsToonCameraLight \|= View.ToonCameraLightSceneInfo == LightSceneInfo;` |
+| 3662 | `if (bIsToonCameraLight && !ToonHairShadowPairContexts.ContainsByPredicate(［LightSceneInfo］(const FToonHairShadowPairContext& Pair)` |
+| 3674 | `if (!Primitive \|\| !Primitive->Proxy->HasSelfShadowExclusion() \|\| Primitive->Proxy->IsNaniteMesh()` |
+| 3683 | `for (int32 Index = 0; Index < ToonHairShadowPairContexts.Num(); ++Index)` |
+| 3685 | `const FToonHairShadowPairContext& Pair = ToonHairShadowPairContexts［Index］;` |
+| 3692 | `if (bIsToonCameraLight && PairIndex == INDEX_NONE)` |
+| 3728 | `const int32 MaxExternalShadowGroups = FMath::Max(0, CVarCharacterExternalShadowMaxGroups.GetValueOnRenderThread());` |
+| 3729 | `const int64 MaxExternalShadowTexels = FMath::Max<int64>(0, CVarCharacterExternalShadowMaxTexels.GetValueOnRenderThread());` |
+| 3795 | `Shadow->bCharacterExternalShadow = true;` |
+| 3828 | `Shadow->CharacterShadowReceivers = MoveTemp(Group.Receivers);` |
+| 3831 | `const FToonHairShadowPairContext& Pair = ToonHairShadowPairContexts［Group.HairShadowPairIndex］;` |
+| 3832 | `Shadow->ToonHairShadowExcludedCasters.Append(Pair.HairPrimitives);` |
+| 3833 | `Shadow->ToonHairShadowPairIndices.Add(Group.HairShadowPairIndex);` |
+| 3837 | `if (Shadow->ToonHairShadowExcludedCasters.Contains(Caster))` |
+| 3846 | `Shadow->CharacterShadowNaniteCasters.Add(Caster);` |
+| 3864 | `if (bDebugCharacterExternalShadow)` |
+| 3866 | `UE_LOG(LogRenderer, Display, TEXT("CharacterExternalShadow: lights=%d skippedCamera=%d skippedUnsupported=%d candidatePrimitives=%d groups=%d maps=%d casters=%d downscaledMaps=%d budgetSkippedMaps=%d maxTexelsP` |
+| 3867 | `NumLights, NumCameraLightsSkipped, NumUnsupportedLightsSkipped, NumCandidatePrimitives, NumGroups, NumShadowMaps, NumCasters, NumDownscaledMaps, NumBudgetSkippedMaps, CVarCharacterExternalShadowMaxTexels.GetVal` |
+| 3872 | `void FSceneRenderer::CreateToonCameraLightShadows(FDynamicShadowsTaskData& TaskData)` |
+| 3874 | `ResolveToonCameraLightHosts(Scene, Views);` |
+| 3892 | `const int32 MaxCameraShadowGroups = FMath::Max(0, CVarToonCameraLightPerCharacterShadowMaxGroups.GetValueOnRenderThread());` |
+| 3893 | `const int64 MaxCameraShadowTexels = FMath::Max<int64>(0, CVarToonCameraLightPerCharacterShadowMaxTexels.GetValueOnRenderThread());` |
+| 3895 | `struct FToonCameraLightShadowCandidate` |
+| 3909 | `if (!ShouldRenderToonCameraLightShadows(View))` |
+| 3914 | `const FVector LightDirection = (-View.ToonCameraLightData.LightDirection).GetSafeNormal();` |
+| 3915 | `BuildToonCameraLightCharacterVisibility(Scene, View);` |
+| 3917 | `TArray<FToonCameraLightShadowCandidate, SceneRenderingAllocator> Candidates;` |
+| 3929 | `for (FPrimitiveSceneInfo* Primitive : View.ToonCameraLightVisibleCharacters)` |
+| 4007 | `FToonCameraLightShadowCandidate Candidate;` |
+| 4018 | `Candidates.Sort(［］(const FToonCameraLightShadowCandidate& A, const FToonCameraLightShadowCandidate& B)` |
+| 4029 | `for (FToonCameraLightShadowCandidate& Candidate : Candidates)` |
+| 4053 | `Shadow->bToonCameraLightShadow = true;` |
+| 4056 | `Shadow->ToonCameraLightDirection = LightDirection;` |
+| 4058 | `if (!Shadow->SetupPerObjectProjection(const_cast<FLightSceneInfo*>(View.ToonCameraLightSceneInfo), Candidate.GroupRoot, Initializer, false, Candidate.Resolution, MaxShadowResolutionY, SHADOW_BORDER, Candidate.S` |
+| 4069 | `Shadow->ToonCameraLightReceivers = MoveTemp(Candidate.Receivers);` |
+| 4076 | `VisibleLightInfos［View.ToonCameraLightSceneInfo->Id］.AllProjectedShadows.Add(Shadow);` |
+| 5331 | `if (ProjectedShadowInfo.bToonCameraLightShadow)` |
+| 5343 | `if (ProjectedShadowInfo.bCharacterExternalShadow)` |
+| 5348 | `for (const FPrimitiveSceneInfo* Receiver : ProjectedShadowInfo.CharacterShadowReceivers)` |
+| 5546 | `for (const FSortedShadowMapAtlas& Atlas : SortedShadowsForShadowDepthPass.ToonCameraLightShadowMapAtlases)` |
+| 5644 | `ProjectedShadowInfo.SetupMeshDrawCommandsForProjectionStenciling(*this, TaskData.InstanceCullingManager);` |
+| 5681 | `ProjectedShadowInfo->SetupMeshDrawCommandsForProjectionStenciling(*this, TaskData.InstanceCullingManager);` |
+| 6687 | `AllocateAtlasedShadowDepthTargets(RHICmdList, ShadowArrays.ToonCameraLightShadows, SortedShadowsForShadowDepthPass.ToonCameraLightShadowMapAtlases);` |
+| 6743 | `bool bCanUseShadowDepthAtlas = Shadows［0］->bToonCameraLightShadow \|\| FProjectedShadowInfo::SupportsShadowStencilCulling(ShaderPlatform);` |
+| 6813 | `const TCHAR *ShadowMapName = Shadows［0］->bToonCameraLightShadow ? TEXT("ToonCameraLightShadowDepthAtlas")` |
+| 7320 | `CreateCharacterExternalShadows();` |
+| 7323 | `CreateToonCameraLightShadows(TaskData);` |
+| 7379 | `if (ProjectedShadowInfo->bToonCameraLightShadow)` |
+| 7384 | `ProjectedShadowInfo->DependentView->ToonCameraLightShadows.Add(ProjectedShadowInfo);` |
+| 7385 | `ShadowArrays.ToonCameraLightShadows.Add(ProjectedShadowInfo);` |
+| 7437 | `&& !ProjectedShadowInfo->bCharacterExternalShadow` |
+| 7698 | `for (FSortedShadowMapAtlas& ShadowMapAtlas : SortedShadowsForShadowDepthPass.ToonCameraLightShadowMapAtlases)` |
+
+## Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`c00b055d2d993c079074e0598a4906d8cd3f32857fa8dfc52cc1470ffbf2d9d9`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 3 | `#include "ToonCameraLightRendering.h"` |
+| 9 | `#include "ToonCameraLightViewData.h"` |
+| 11 | `IMPLEMENT_GLOBAL_SHADER_PARAMETER_STRUCT(FToonCameraLightUniformParameters, "ToonCameraLight");` |
+| 13 | `static TAutoConsoleVariable<int32> CVarToonCameraLight(` |
+| 17 | `static TAutoConsoleVariable<int32> CVarToonCameraLightPerCharacterShadow(` |
+| 32 | `void InitializeToonCameraLightViews(const FScene* Scene, TArrayView<FViewInfo> Views)` |
+| 37 | `View.ToonCameraLightData = FToonCameraLightViewData();` |
+| 38 | `View.ToonCameraLightSceneInfo = nullptr;` |
+| 39 | `View.bToonCameraLightHostResolved = false;` |
+| 40 | `if (!Scene \|\| CVarToonCameraLight.GetValueOnRenderThread() == 0 \|\| !Substrate::IsSubstrateEnabled()` |
+| 53 | `FToonCameraLightViewData Data;` |
+| 54 | `if (!QueryToonCameraLightViewData(View, Data) && !GetPublishedToonCameraLightViewData(View, Data))` |
+| 68 | `View.ToonCameraLightData = Data;` |
+| 72 | `const FLightSceneInfo* FindToonMainDirectionalLight(const FScene* Scene, const FViewInfo& View)` |
+| 91 | `void ResolveToonCameraLightHosts(const FScene* Scene, TArrayView<FViewInfo> Views)` |
+| 95 | `if (View.bToonCameraLightHostResolved)` |
+| 99 | `View.bToonCameraLightHostResolved = true;` |
+| 100 | `if (!Scene \|\| !View.ToonCameraLightData.bEnabled)` |
+| 104 | `View.ToonCameraLightSceneInfo = FindToonMainDirectionalLight(Scene, View);` |
+| 117 | `if (!View.ToonCameraLightSceneInfo)` |
+| 119 | `View.ToonCameraLightData.bEnabled = false;` |
+| 124 | `bool IsToonCameraLightEnabledForView(const FViewInfo& View)` |
+| 126 | `return View.ToonCameraLightData.bEnabled && View.ToonCameraLightSceneInfo != nullptr;` |
+| 129 | `bool ShouldRenderToonCameraLightShadows(const FViewInfo& View)` |
+| 131 | `return IsToonCameraLightEnabledForView(View) && View.ToonCameraLightData.bCastShadows` |
+| 132 | `&& CVarToonCameraLightPerCharacterShadow.GetValueOnRenderThread() != 0` |
+| 136 | `void BuildToonCameraLightCharacterVisibility(const FScene* Scene, FViewInfo& View)` |
+| 138 | `if (View.bToonCameraLightCharacterVisibilityBuilt)` |
+| 142 | `View.bToonCameraLightCharacterVisibilityBuilt = true;` |
+| 143 | `View.ToonCameraLightVisibleCharacters.Reset();` |
+| 159 | `View.ToonCameraLightVisibleCharacters.Add(Primitive);` |
+| 164 | `TRDGUniformBufferRef<FToonCameraLightUniformParameters> CreateToonCameraLightUniformBuffer(` |
+| 167 | `TRDGUniformBufferRef<FToonCameraLightUniformParameters>& CachedBuffer = bEnabled` |
+| 168 | `? View.ToonCameraLightUniformBuffer : View.DisabledToonCameraLightUniformBuffer;` |
+| 173 | `FToonCameraLightUniformParameters* Parameters = GraphBuilder.AllocParameters<FToonCameraLightUniformParameters>();` |
+| 175 | `if (bEnabled && IsToonCameraLightEnabledForView(View))` |
+| 177 | `const FToonCameraLightViewData& Data = View.ToonCameraLightData;` |
+| 178 | `Parameters->bApplyToonCameraLight = 1;` |
+| 179 | `Parameters->bHasCameraShadowMask = View.bHasToonCameraLightShadowMask;` |
+| 180 | `Parameters->ToonCameraLightDirection = FVector3f(Data.LightDirection);` |
+| 181 | `Parameters->ToonCameraLightColor = FVector3f(Data.FinalLightColor);` |
+| 182 | `Parameters->ToonCameraLightSpecularScale = Data.SpecularScale;` |
+| 183 | `Parameters->ToonCameraLightDiffuseScale = Data.DiffuseScale;` |
+| 184 | `Parameters->ToonCameraLightSourceRadius = Data.SourceRadius;` |
+| 185 | `Parameters->ToonCameraLightSoftSourceRadius = Data.SoftSourceRadius;` |
+
+## Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`07398f8465b0cd0c3784205e630251e7599dfb1ef1651e393f528c111cc26dcb`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 14 | `BEGIN_GLOBAL_SHADER_PARAMETER_STRUCT(FToonCameraLightUniformParameters, )` |
+| 15 | `SHADER_PARAMETER(uint32, bApplyToonCameraLight)` |
+| 17 | `SHADER_PARAMETER(FVector3f, ToonCameraLightDirection)` |
+| 18 | `SHADER_PARAMETER(FVector3f, ToonCameraLightColor)` |
+| 19 | `SHADER_PARAMETER(float, ToonCameraLightSpecularScale)` |
+| 20 | `SHADER_PARAMETER(float, ToonCameraLightDiffuseScale)` |
+| 21 | `SHADER_PARAMETER(float, ToonCameraLightSourceRadius)` |
+| 22 | `SHADER_PARAMETER(float, ToonCameraLightSoftSourceRadius)` |
+| 25 | `void InitializeToonCameraLightViews(const FScene* Scene, TArrayView<FViewInfo> Views);` |
+| 26 | `const FLightSceneInfo* FindToonMainDirectionalLight(const FScene* Scene, const FViewInfo& View);` |
+| 27 | `void ResolveToonCameraLightHosts(const FScene* Scene, TArrayView<FViewInfo> Views);` |
+| 28 | `bool IsToonCameraLightEnabledForView(const FViewInfo& View);` |
+| 29 | `bool ShouldRenderToonCameraLightShadows(const FViewInfo& View);` |
+| 31 | `void BuildToonCameraLightCharacterVisibility(const FScene* Scene, FViewInfo& View);` |
+| 32 | `TRDGUniformBufferRef<FToonCameraLightUniformParameters> CreateToonCameraLightUniformBuffer(` |
+
+## Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`e815a30d8e520db94872e7e2d56662af1310bf57498b7b13aaf44252cd448edc`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 194 | `const bool bRenderCameraIdentity = IsToonCameraLightEnabledForView(View);` |
+| 204 | `BuildToonCameraLightCharacterVisibility(Scene, View);` |
+| 247 | `for (FPrimitiveSceneInfo* Primitive : View.ToonCameraLightVisibleCharacters)` |
+| 336 | `View.bHasToonCameraLightShadowMask = View.ToonCameraLightShadows.ContainsByPredicate(［］(const FProjectedShadowInfo* Shadow)` |
+| 343 | `View.bHasToonCameraLightShadowMask ? PF_B8G8R8A8 : PF_R8,` |
+| 346 | `View.ToonCameraLightMaskTexture = GraphBuilder.CreateTexture(CameraMaskDesc, TEXT("ToonCameraLightMask"));` |
+| 366 | `View.ToonCameraLightMaskTexture, ERenderTargetLoadAction::EClear);` |
+| 372 | `Permutation.Set<FCopyToonCharacterDepthPS::FCameraShadowMask>(View.bHasToonCameraLightShadowMask);` |
+| 403 | `View.ToonCameraLightMaskTexture = nullptr;` |
+| 404 | `View.bHasToonCameraLightShadowMask = false;` |
+
+## Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`cd5cc27eb3ad9e129d12ed73c9bbd0432de934e33c25ee86a44bfec0f8cf1e71`。
+
+包含在快照中作依赖上下文；无本主题专用符号。
+
+## Engine/Source/Runtime/Renderer/Private/ToonHairShadowRendering.cpp
+
+角色：engine-pipeline-and-context；最终SHA-256：`06140274b53efc3fab9bd64732aaf054674292612096f012694c8fd20b1a2da5`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 3 | `#include "ToonHairShadowRendering.h"` |
+| 20 | `#include "ToonCameraLightRendering.h"` |
+| 22 | `static TAutoConsoleVariable<int32> CVarToonHairShadowEnable(` |
+| 27 | `static TAutoConsoleVariable<float> CVarToonHairShadowStrength(` |
+| 31 | `static TAutoConsoleVariable<float> CVarToonHairShadowOffsetScale(` |
+| 35 | `static TAutoConsoleVariable<float> CVarToonHairShadowMinOffsetPixels(` |
+| 39 | `static TAutoConsoleVariable<float> CVarToonHairShadowMaxOffsetPixels(` |
+| 43 | `static TAutoConsoleVariable<float> CVarToonHairShadowSoftness(` |
+| 47 | `static TAutoConsoleVariable<int32> CVarToonHairShadowDebug(` |
+| 51 | `static bool SupportsToonHairShadowView(const FViewInfo& View)` |
+| 61 | `void ResolveToonHairShadowPairs(FSceneRenderer& SceneRenderer, TArray<FToonHairShadowPairContext, SceneRenderingAllocator>& OutPairs)` |
+| 64 | `if (CVarToonHairShadowEnable.GetValueOnRenderThread() == 0 \|\| SceneRenderer.Views.IsEmpty())` |
+| 71 | `if (!SupportsToonHairShadowView(View))` |
+| 77 | `const FLightSceneInfo* MainLight = FindToonMainDirectionalLight(SceneRenderer.Scene, SceneRenderer.Views［0］);` |
+| 101 | `const EToonHairShadowRole Role = Proxy->GetToonHairShadowRole();` |
+| 102 | `if ((Role != EToonHairShadowRole::HairCaster && Role != EToonHairShadowRole::FaceReceiver)` |
+| 103 | `\|\| (Role == EToonHairShadowRole::HairCaster && (!Proxy->CastsDynamicShadow() \|\| Proxy->CastsSelfShadowOnly()))` |
+| 104 | `\|\| (Role == EToonHairShadowRole::FaceReceiver && !Proxy->HasSelfShadowExclusion())` |
+| 123 | `(Role == EToonHairShadowRole::HairCaster ? OutPairs［GroupIndex］.HairPrimitives : OutPairs［GroupIndex］.FacePrimitives).Add(Primitive);` |
+| 137 | `if (Proxy->GetSelfShadowOwnerId() != 0)` |
+| 139 | `JoinGroup(TPair<uint32, uint32>(1u, Proxy->GetSelfShadowOwnerId()));` |
+| 156 | `OutPairs.RemoveAll(［］(const FToonHairShadowPairContext& Pair) { return !Pair.IsValid(); });` |
+| 159 | `BEGIN_SHADER_PARAMETER_STRUCT(FToonHairShadowRasterParameters, )` |
+| 165 | `static bool ProjectToonHairShadowReceivers(` |
+| 166 | `const FViewInfo& View, const FToonHairShadowPairContext& Pair, FIntRect& OutRect, float& OutHeight)` |
+| 204 | `void RenderToonHairShadowMasks(` |
+| 208 | `for (int32 PairIndex = 0; PairIndex < SceneRenderer.ToonHairShadowPairContexts.Num(); ++PairIndex)` |
+| 210 | `FToonHairShadowPairContext& Pair = SceneRenderer.ToonHairShadowPairContexts［PairIndex］;` |
+| 214 | `return Shadow->bAllocated && Shadow->RenderTargets.DepthTarget && Shadow->ToonHairShadowPairIndices.Contains(PairIndex);` |
+| 224 | `FToonHairShadowViewMask& Mask = Pair.ViewMasks［ViewIndex］;` |
+| 225 | `if (!ProjectToonHairShadowReceivers(View, Pair, Mask.ReceiverRect, Mask.ReceiverHeight))` |
+| 232 | `Mask.Depth = GraphBuilder.CreateTexture(Desc, TEXT("ToonHairShadowCharacterDepth"));` |
+| 233 | `auto* Parameters = GraphBuilder.AllocParameters<FToonHairShadowRasterParameters>();` |
+| 258 | `if (Role == 1 \|\| (Material && Material->GetRenderingThreadShaderMap() && Material->ShouldExcludeSelfDynamicShadow()))` |
+| 308 | `GraphBuilder.AddPass(RDG_EVENT_NAME("ToonHairShadowCharacterRaster"), Parameters, ERDGPassFlags::Raster,` |
+| 319 | `class FToonHairShadowCompositePS : public FGlobalShader` |
+| 321 | `DECLARE_GLOBAL_SHADER(FToonHairShadowCompositePS);` |
+| 322 | `SHADER_USE_PARAMETER_STRUCT(FToonHairShadowCompositePS, FGlobalShader);` |
+| 341 | `IMPLEMENT_GLOBAL_SHADER(FToonHairShadowCompositePS, "/Engine/Private/ToonHairShadowComposite.usf", "MainPS", SF_Pixel);` |
+| 343 | `void CompositeToonHairShadowMasks(` |
+| 348 | `for (int32 PairIndex : ProjectedShadowInfo.ToonHairShadowPairIndices)` |
+| 350 | `const FToonHairShadowPairContext& Pair = SceneRenderer.ToonHairShadowPairContexts［PairIndex］;` |
+| 360 | `const FToonHairShadowViewMask& Mask = Pair.ViewMasks［ViewIndex］;` |
+| 362 | `const float Scale = CVarToonHairShadowOffsetScale.GetValueOnRenderThread() * Mask.ReceiverHeight;` |
+| 366 | `const float MaxOffset = FMath::Max(0.0f, CVarToonHairShadowMaxOffsetPixels.GetValueOnRenderThread());` |
+| 367 | `const float MinOffset = FMath::Clamp(CVarToonHairShadowMinOffsetPixels.GetValueOnRenderThread(), 0.0f, MaxOffset);` |
+| 377 | `auto* Parameters = GraphBuilder.AllocParameters<FToonHairShadowCompositePS::FParameters>();` |
+| 383 | `Parameters->Strength = FMath::Clamp(CVarToonHairShadowStrength.GetValueOnRenderThread(), 0.0f, 1.0f) * ProjectedShadowInfo.FadeAlphas［ViewIndex］;` |
+| 384 | `Parameters->Softness = FMath::Max(0.0f, CVarToonHairShadowSoftness.GetValueOnRenderThread());` |
+| 386 | `Parameters->DebugVisualize = CVarToonHairShadowDebug.GetValueOnRenderThread() != 0;` |
+| 388 | `TShaderMapRef<FToonHairShadowCompositePS> PixelShader(View.ShaderMap);` |
+| 389 | `FPixelShaderUtils::AddFullscreenPass(GraphBuilder, View.ShaderMap, RDG_EVENT_NAME("ToonHairShadowComposite"),` |
+
+## Engine/Source/Runtime/Renderer/Private/ToonHairShadowRendering.h
+
+角色：engine-pipeline-and-context；最终SHA-256：`ccb365b17dcf30fbbd298e9fd1efb55d7199143a1cb76319201fef5da58490eb`。
+
+| 行 | 关键符号/调用 |
+|---:|---|
+| 18 | `struct FToonHairShadowViewMask` |
+| 25 | `struct FToonHairShadowPairContext` |
+| 29 | `TArray<FToonHairShadowViewMask, SceneRenderingAllocator> ViewMasks;` |
+| 38 | `void ResolveToonHairShadowPairs(FSceneRenderer& SceneRenderer, TArray<FToonHairShadowPairContext, SceneRenderingAllocator>& OutPairs);` |
+| 40 | `void RenderToonHairShadowMasks(` |
+| 46 | `void CompositeToonHairShadowMasks(` |
+
+
+## 补充上下文：独立Atlas、occlusion、HairStrands与参数结构
+
+这些文件用于理解已有相机shadow的消费者/过滤边界；参数写入Forward结构不意味着Forward支持。SHA由evidence/context-supplement-manifest.json绑定。
+
+### Engine/Source/Runtime/Renderer/Private/LightGridInjection.cpp
+
+`1ba0a05ab9f1215b17e951b82bf17a8139c815e682cba862b4f492f8f005364d`
+
+- L23: `#include "ToonCameraLightRendering.h"`
+- L1929: `if (IsToonCameraLightEnabledForView(View))`
+- L1931: `const FToonCameraLightViewData& Data = View.ToonCameraLightData;`
+- L1932: `Parameters.HasToonCameraLight = 1;`
+- L1933: `Parameters.ToonCameraLightDirection = FVector3f(Data.LightDirection);`
+- L1934: `Parameters.ToonCameraLightColor = FVector3f(Data.FinalLightColor);`
+- L1935: `Parameters.ToonCameraLightSpecularScale = Data.SpecularScale;`
+- L1936: `Parameters.ToonCameraLightDiffuseScale = Data.DiffuseScale;`
+- L1937: `Parameters.ToonCameraLightSourceRadius = Data.SourceRadius;`
+- L1938: `Parameters.ToonCameraLightSoftSourceRadius = Data.SoftSourceRadius;`
+
+### Engine/Source/Runtime/Renderer/Private/HairStrands/HairStrandsTransmittance.cpp
+
+`84e309b5ba66f4eedef0df297440eb17179933190ecc17389dd8d105d57b7793`
+
+- L957: `if (ShadowInfo->bToonCameraLightShadow)`
+
+### Engine/Shaders/Private/LightGridCommon.ush
+
+`cce90529864b1003f77517c05f58e9dcfcd34ed244e4e1783f5608d2b466a3b1`
+
+- L164: `FToonCameraLightData GetToonCameraLightData()`
+- L166: `FToonCameraLightData Result;`
+- L167: `Result.HasToonCameraLight = ForwardLightStruct.HasToonCameraLight;`
+- L168: `Result.ToonCameraLightDirection = ForwardLightStruct.ToonCameraLightDirection;`
+- L169: `Result.ToonCameraLightColor = ForwardLightStruct.ToonCameraLightColor;`
+- L170: `Result.ToonCameraLightSpecularScale = ForwardLightStruct.ToonCameraLightSpecularScale;`
+- L171: `Result.ToonCameraLightDiffuseScale = ForwardLightStruct.ToonCameraLightDiffuseScale;`
+- L172: `Result.ToonCameraLightSourceRadius = ForwardLightStruct.ToonCameraLightSourceRadius;`
+- L173: `Result.ToonCameraLightSoftSourceRadius = ForwardLightStruct.ToonCameraLightSoftSourceRadius;`
+
+### Engine/Shaders/Private/LightData.ush
+
+`63c46d7bab3c389325e2e8056626a90f334de29f96fbf100310080edf4b35873`
+
+- L79: `struct FToonCameraLightData`
+- L81: `uint HasToonCameraLight;`
+- L82: `float3 ToonCameraLightDirection;`
+- L83: `float3 ToonCameraLightColor;`
+- L84: `float ToonCameraLightSpecularScale;`
+- L85: `float ToonCameraLightDiffuseScale;`
+- L86: `float ToonCameraLightSourceRadius;`
+- L87: `float ToonCameraLightSoftSourceRadius;`
+

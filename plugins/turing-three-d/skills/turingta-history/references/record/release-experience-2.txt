@@ -1,0 +1,747 @@
+
+===== skills/ta-rex/references/experience/existing-agent-inventory.md =====
+# TA-Rex 的既有 skills、agents 和工具调用清单
+
+盘点日期：2026-10-29。此清单描述已发现的真实能力与入口，供 TA-Rex 统一调度。目录存在只证明源码/参考可读；本轮没有连接 Editor、验证安装缓存、调用付费生成服务、安装服务或执行生产任务。
+
+`<EngineRoot>` 表示含 `Engine/` 的实际引擎根，`<ProjectRoot>` 表示含目标 `.uproject` 的工程根。采集源分别是当前 UE fork、NextGame 工程的 `Tools/`/`Plugins/`，以及用户级 skills。迁移时通过目标工程绑定定位，不复制采集机器绝对路径当作运行默认值。
+
+## 1. TA-Rex 的统一职责
+
+TA-Rex 负责识别任务、检索经验、选择领域 skill/已有 agent、交付可复查结果并沉淀新经验。统一入口不改变既有工具的协议、源码维护权、任务身份、授权边界或成功定义。
+
+每个接入对象应记录：稳定 ID、种类、源码根和版本、实际加载位置/版本、触发范围、输入输出、必要依赖、只读/写入动作、验证办法和已知不支持项。没有当前工具连接时，TA-Rex 可以做源码分析、准备 manifest/任务文件和迁移说明，但不能伪造工具回执。
+
+## 2. 引擎仓库内的领域 skills
+
+| ID / skill | 当前维护源 | TA-Rex 何时调用 | 输出与边界 |
+|---|---|---|---|
+| `skill.ue-substrate` / `ue-substrate` | `<EngineRoot>/.agents/skills/ue-substrate` | Substrate 编译/存储/分类/消费者、新 BSDF、源码诊断、实现评审、机制沉淀 | 当前分支符号与证据；不替代资产验证 |
+| `skill.toon-development` / `toon-development` | `<EngineRoot>/.agents/skills/toon-development` | ToonSkin/Hair/HairCard/Eye、Profile/ToonLumen、资产影响、锁定决策与状态 | 项目状态、决策、bug 和验收；改 renderer 同时使用 ue-substrate |
+| `skill.ta-rex` / `ta-rex` | 本目录所属 skill | 跨域技术美术、经验对齐/记录、能力发现、迁移打包 | 调度和经验入口；不复制领域真相形成第二权威 |
+
+Substrate 的稳定机制进入其 `learning-ledger` 与主题参考；Toon 的项目决定、资产和支持状态进入 toon-development；跨工具调试、交互/插件迁移共性进入 TA-Rex 经验库。不能每次在三处复制同一结论然后分别演化。
+
+## 3. 用户级自研/个人 skills
+
+| ID / skill | 采集时来源 | 真实能力 | 迁移合同 |
+|---|---|---|---|
+| `skill.ue-material-agent` | 用户 `.codex/skills/ue-material-agent` | UE Material/MI/MF/MPC 的创建、检查、编译、保存和语义验证 | 需目标 Editor/Python 或有效 bridge，随具体依赖声明安装；不负责 renderer C++/HLSL |
+| `skill.token-hub-media` | 用户 `.agents/skills/token-hub-media` | Token Hub 图片、视频、Luban 歌曲/深度图/风格转换；固定 CLI 与 job 恢复 | CLI、供应商账户/认证和渠道需目标机器配置；任务恢复沿用原 job/model，不凭包重复付费创建 |
+| `skill.grill-me` | 用户 `.agents/skills/grill-me` | 用户主动要求的设计压力访谈，一次一个问题 | 仅在用户要求 grill/压力访谈时调用，不把所有开发都变成提问流程 |
+
+全局 skill 的语义和引用需要完整携带；不能仅复制 `SKILL.md` 丢失 scripts/references。Token Hub 的凭据、可执行缓存、生成图片和历史 jobs 不是技能知识包内容；不能打包个人认证。`ue-material-agent` 的已记录 UE 5.8.1 API 经验需在新关联引擎重新核对。
+
+系统/平台提供的 `skill-creator`、`openai-docs`、`imagegen`、documents/pdf/presentations/spreadsheets/template-creator 等作为宿主能力依赖登记。不要默认把平台插件缓存整包复制为 TA-Rex 私有源码；目标宿主按其原有分发方式提供对应 skill。
+
+## 4. 已有 NextGame UI 插件：七个 skills
+
+源码根：`<ProjectRoot>/Tools/CodexMarketplace/plugins/nextgame-ui/`。现有 marketplace 入口为 `Tools/CodexMarketplace/.agents/plugins/marketplace.json`，登记 `nextgame-ui` 的本地 source。该目录作为发布/源码维护源，与已安装插件缓存不是同一状态。
+
+| ID / skill | 输入 | 主要输出 | TA-Rex 路由与边界 |
+|---|---|---|---|
+| `ui.analyze` / `analyze-nextgame-ui-requirements` | 原始截图/图文、项目规则、参考 Widget | 待审 UIRequirementSpec、角色 findings/context/review views | 分析阶段；不写 Unreal 资产；保持原分析角色图 |
+| `ui.receive-design` / `receive-nextgame-design` | 已有结构化 `design-contract/1` 与来源 | 校验并编译 UIRequirementSpec 0.2 | 保留锁定决定；只补缺项/冲突，不重复九角色视觉解释 |
+| `ui.build` / `build-nextgame-umg` | 已接受 Requirement + accepted build view，或其支持的 legacy Layout | WidgetBlueprint、Bundle、实际编译/保存/读回/预览 | 真实调用 Unreal；严格区分 prototype/formal，保留当前验收合同 |
+| `ui.refine-art` / `refine-nextgame-ui-art` | 已有被接受 UI、真实美术资源、当前 Bundle/读回 | 定向美术修整、art plan、视觉和状态验证 | 沿用当前 request identity，不重放 Create 或另建重复需求 |
+| `ui.spec-maintain` / `maintain-nextgame-ui-spec` | 新增/调整/弃用规范的具体需求 | 唯一源、版本/schema/验证器与迁移更新 | 维护可复用规范；不是每个页面都发明新规则 |
+| `ui.document` / `document-nextgame-umg` | accepted Requirement、最终 Bundle、保存后 readback、独立结果接受 | UIProgramHandoff、确定内容合同、DOCX 和逐页验证 | 文档内容来自验证数据，不发明 runtime API；结果授权不能由文档 agent 补造 |
+| `ui.document-template` / `artifact-template-nextgame-umg` | 已核对内容与明确模板需求 | NextGame UMG 界面说明格式 | 模板提供展示结构，不提供业务事实/构建授权 |
+
+UI 当前有版本化接受合同：普通 0.1 路径使用用户对具体结果的后续接受；已明确选择的一次任务委托 0.2 路径可按其完整合同由主协调器实际审阅结果。TA-Rex 读取适用版本和当前用户授权，不能把“统一调度”当成绕过门槛，也不因历史存在 0.1 就无条件忽略当前有效 0.2 授权。
+
+## 5. UI 需求分析的既有 agent 角色图
+
+权威参考：`nextgame-ui/skills/analyze-nextgame-ui-requirements/references/portable-multi-agent-runtime.md`。这些是 **工作流角色**，不等于宿主已经安装了九个永久命名 agent。TA-Rex 按可用 runtime 分派真实子任务，并保留文件合同。
+
+| 顺序组 | 角色 | 职责 |
+|---|---|---|
+| Discovery 并行组 | `visual-structure` | 视觉区域与结构发现 |
+| Discovery 并行组 | `text-requirements` | 文本要求、语义与明示条件 |
+| Discovery 并行组 | `project-pattern` | 项目模式与共享候选发现 |
+| Normalize 后并行组 | `state-modeling` | 状态和复合视觉模型 |
+| Normalize 后并行组 | `data-adaptation` | 数据与业务字段适配 |
+| Normalize 后并行组 | `asset-decomposition` | 资产边界与拆分 |
+| Synthesis 后审查组 | `state-visual-review` | 状态/视觉审阅 |
+| Synthesis 后审查组 | `schema-feasibility-review` | schema/可行性审阅 |
+| Synthesis 后审查组 | `coverage-review` | 需求覆盖审阅 |
+
+另有唯一 normalizer、唯一 synthesizer、主协调器和完整 validator 职责。每个 worker 收到自己经过确定性投影的 packet，fresh no-history，不附原始 RequestPacket、全聊天、别人的 packet 或完整 Draft；只写自己指定 findings。协调器持有 authority 并运行 barrier 验证。
+
+无原生并行能力时，保持组依赖顺序和角色隔离执行，不合并 findings、不假报已并行。失败只按相同 immutable 输入重跑受影响角色。TA-Rex 自己的普通跨域研究子 agent 不应冒用这九个角色名称输出不符合 schema 的“UI findings”。
+
+## 6. UI 设计、规范、美术、资源的既有独立工具
+
+| ID | 维护源/发现入口 | 实际命令/接口 | 依赖与限制 |
+|---|---|---|---|
+| `tool.ui-framework` | `Tools/README.md`、`Tools/TOOL-FRAMEWORK.md` | 职责/输入输出路由文档 | 是工具地图，不是可执行 pipeline |
+| `tool.ui-design` | `Tools/NextGameUIDesign/AI_ENTRY.md` | `python tools/resolve_ui_spec.py catalog/rules/build`；`design_module_catalog.py`；`current_run.py resolve` | 在相应工具根执行；精确版本与 Draft/Approved 状态保留 |
+| `tool.ui-art` | `Tools/NextGameUIArt/README.md`、`AI_ENTRY.md` | `python tools/art_tool.py catalog`，后续 `style/spec/create/figma/handoff` | 以该版本 `--help`、catalog 和协议为准，不复制参数到 TA-Rex |
+| `tool.ui-figma` | `Tools/NextGameUIArt/tools/figma_art_adapter.js` | 宿主 helper 的 capture/exportPreview/applyAnnotations | helper 缺省不是独立 CLI；Figma 连接/授权与图像生产另配 |
+| `tool.ui-resource` | `Tools/UIResourceImport/README.md` | `python ui_resources.py doctor/classify/prepare/pack/publish/import/verify-engine/register/run` | Python 3.10+、Pillow；图集需许可 TexturePacker；导入需 Python/Paper2D/项目与 bridge 或手工入口 |
+| `tool.ui-program-doc` | nextgame-ui/document-nextgame-umg | prepare/validate handoff/content、build_program_docx、validate_program_docx | 最终内容/验收绑定、转换器和逐页视觉检查；不能仅提供未渲染 docx |
+
+资源工具已记录整批指纹、pending 和项目锁。已有图集自动覆盖尚未接通，不能把工具登记成完整增量同步器。业务资源表和真实素材由各工程维护，包里只带无凭据示例和 schema，不带本机 `.env/.local` 或资产。
+
+规范目录当前 catalog 0.9.0、设计到制作流程 1.0.0 是 **采集时文档值**。使用时解析实际版本；Draft 参数不因 TA-Rex 打包变成批准。既有 NextGame `2560×1440`、`umg_*/uw_*`、目录命名和材质引用是项目约束，其他项目通过 profile/adapters 重新绑定。
+
+## 7. NxUEAgent：项目 Editor 自动化与官方 MCP 后备
+
+源码插件：`<ProjectRoot>/Plugins/NxUEAgent`。当前 descriptor 为 `VersionName=0.1.0`、Editor module、`PostEngineInit`、默认关闭、Win64/Mac/Linux allowlist。依赖 `PythonScriptPlugin`、Chooser、EditorScriptingUtilities；C++ 还依赖 UnrealEd、HTTPServer、AssetTools、BlueprintGraph、KismetCompiler 等。
+
+主体是 `UNxUeAgentSubsystem`（`UEditorSubsystem`）和 `FNxUeAgentServer`，不是空的 `NxUEAgentModule.cpp`。服务默认 loopback `127.0.0.1`；本机连接信息与认证在运行时 instance 文件或环境中提供，不属于可分发技能包。
+
+入口：
+
+```powershell
+Tools/nxue/nxue.ps1 status
+Tools/nxue/nxue.ps1 logs --lines 100
+Tools/nxue/nxue.ps1 list-tools
+Tools/nxue/nxue.ps1 describe-tool manage-chooser
+Tools/nxue/nxue.ps1 scripts list --query chooser
+Tools/nxue/nxue.ps1 scripts describe inspect_chooser_semantics
+Tools/nxue/nxue.ps1 exec-python --file <job.py> --args-file <args.json>
+```
+
+`nxue.ps1` 选择真实 Python 应用并避开 WindowsApps 空壳，找不到 python 时尝试 `py -3`，仍无则失败。Python CLI 的 `scripts list/describe` 读取本地 manifest，不需要 Editor；`status/list-tools/describe-tool/logs` 等运行连接命令要求 bridge 在线。复杂任务先轻量发现，再读确定要用的脚本，不把全目录一次注入上下文。
+
+### 当前 bridge 能力家族
+
+从 `NxUeAgentSubsystemGetToolCatalog` 确认：
+
+| 家族 | 主要能力 | 必须注意 |
+|---|---|---|
+| `status`、`get-logs` | 当前 bridge/工程/版本/world 与捕获日志 | 本轮未调用，不能据源码称在线 |
+| `batch-call` | 一个请求组合多个工具 | 批量不自动意味着原子事务或全失败回滚 |
+| `exec-python` | Editor 内执行 Python | 按动作实质判断副作用；参数通过 `unreal.get_nxue_args()` |
+| `call-function` | 反射函数调用 | CDO/对象/Actor/临时实例有不同语义，不盲目调用 |
+| `exec-console-command` | world 控制台命令 | 不用它冒充资产图编辑 API |
+| `manage-asset` | 存在/查询/inspect/依赖/引用与创建、复制、移动、删除、保存等 | 目录/schema 读写能力不授予任务外资产修改 |
+| `manage-property` | list/get/set Editor 属性 | get 与 set 区分，嵌套类型核对 |
+| `manage-blueprint` | 图/节点/引脚/变量/接口、编译和图修复 | 结构修改后 compile/save/重读，不能只看执行成功 |
+| `manage-scs` | Blueprint SCS 组件/层级/transform | 默认子对象、父级与重实例化边界 |
+| `manage-datatable` | row 查询和增删改/保存 | row struct 与引用验证 |
+| `manage-type` | 类型检查、引用归并 | consolidate 是写操作，不属普通诊断 |
+| `manage-chooser` | context/row/column/cell/result 查询、编辑、编译、保存 | 遍历 nested 及 fallback，校验真实 property binding |
+
+catalog 的 `writes/writeActions/requiresEditor` 是发现元数据，调用前以 `describe-tool` 和当前 schema 为准。`exec-python` 能力很广，不应为每个临时需求新增大量细粒度工具；仅当现有官方 toolset 和特化后备都不足且有复用价值时扩展 bridge。
+
+### 已登记的 24 个项目侧复用脚本
+
+权威索引：`Tools/nxue/scripts/manifest.json`，实际参数读 `scripts describe` 和单脚本帮助。
+
+| 领域 | 脚本名 | 可复用经验/边界 |
+|---|---|---|
+| Chooser | `dump_nested_choosers` | 遍历 nested 与 fallback，不只导出根表 |
+| Chooser | `compare_nested_chooser_columns` | 支持两工程各自导出后离线比较；无需为检查复制 .uasset |
+| Chooser | `inspect_chooser_property_bindings` | 检查字段缺失与 Blueprint struct GUID 后缀 |
+| Chooser | `inspect_chooser_semantics` | 检查 contexts/输入输出/叶结果类型与期望 |
+| Chooser | `fix_chooser_property_bindings` | 迁移属性链；dry-run/保存范围必须明确 |
+| 动画 | `batch_ik_retarget` | Duplicate/Retarget/目标命名/RootMotion/删轨等，覆盖行为需授权 |
+| 动画 | `create_anim_montages` | 由真实序列创建，验证 Skeleton/引用/时长/RootMotion |
+| 动画 | `manage_animation_tracks` | 查轨、移除轨、验证存在/缺失 |
+| 动画 | `inspect_ik_retarget_setup` | IK Rig/chain/op/excluded bone；可选写入不等同纯 inspect |
+| 蓝图 | `inspect_blueprint_graph` | 图节点引脚的实际读取 |
+| 蓝图 | `apply_blueprint_graph_patch` | Select enum、getter、collapsed tunnel/default/link 的受控补丁 |
+| 蓝图 | `dump_blueprint_function_graph` | 从 T3D 导出摘要/trace；manifest 标为 usesBridge=false，仍需核对导出来源 |
+| 蓝图 | `replace_blueprint_interface_calls` | 接口调用改直接调用及接口移除，验证语义保持 |
+| AnimBP | `insert_overlay_layer_blending` | Overlay AnimLayer 链插入；pose/slot/cached link 核对 |
+| CDO | `set_blueprint_cdo_property` | 单个 property，后续 compile/save |
+| CDO | `ensure_blueprint_asset` | 创建/加载，父类身份和同名冲突 |
+| CDO | `set_blueprint_cdo_properties` | 多属性含嵌套 struct，目标范围保持 |
+| 资产文本 | `export_asset_property_text` | 导出真实 Editor property，而非解析 uasset 二进制 |
+| InstancedStruct | `patch_instanced_struct_text` | 精确文本补丁，不做全文件无边界替换 |
+| InstancedStruct | `set_instanced_fragment_property` | 按 struct 类型匹配嵌套 fragment |
+| 引用 | `validate_asset_references` | 资产/类引用与基类验证 |
+| GAS | `create_gameplay_effect` | GE Blueprint duration/period/modifier 与 ability cost 等 |
+| GAS | `inspect_gameplay_effect` | duration/period/周期执行/modifier 读回 |
+| GAS | `inspect_gameplay_ability_config` | cost/cooldown/tag/policy 配置读取 |
+
+这些脚本是已有实现清单，不代表本轮全套编译/执行通过。它们适用 Editor、反射 API 与目标业务类型有版本边界；迁移应同时带 manifest 和辅助模块，不只复制脚本名。
+
+## 8. 蓝图读取与 Lua/业务参考
+
+NextGame `.claude/skills/unreal-mcp-read-blueprint.md` 已有读取合同：`BlueprintTools.list_graphs` → 获取真实 `refPath` → `read_graph_dsl`，必要时 `list_variables/get_parent/find_nodes/get_connected_subgraph`。EdGraph refPath 用实际返回值，不猜 `资产.资产:图名`。
+
+Lua 成员读取要结合实际使用点和 `Tools/lua_intellisense` 生成声明。声明可提供完整字段列表但可能过期，实际 Blueprint 资产才是反射成员源头；不能把缺失于旧智能提示当成成员不存在。`cpp-lua-bridge.md`、`common-patterns.md`、`gm-system.md` 是 NextGame 业务参考，TA-Rex 在相应任务按需读取，不强制为纯 renderer 问题加载。
+
+## 9. 其他已有工具，不冒认成已安装 agent
+
+| ID | 发现源/入口 | 当前可确认 | 未确认/迁移前提 |
+|---|---|---|---|
+| `tool.engine-resolver` | `Tools/Get-EngineRoot.ps1` | 显式路径、项目关联/注册表/Launcher/环境等解析，并检查引擎标志 | 新工程显式传 ProjectFile；多工程不能随意取首个 |
+| `tool.nxlog` | Engine NxLog plugin + NxLogViewer Program | 高频二进制日志与离线机器查询 | 写端/Viewer/协议对应版本，实际采集和查询另验 |
+| `tool.crash-dump` | `Tools/PC/parselastcrash.bat` 等 | 查找 dump 并交给解析工具的本地入口 | dump、PDB、build 身份和本机配置；未读取真实 dump |
+| `tool.multiuser-orchestrator` | `Tools/MultiUserOrchestrator/pyproject.toml`、`mu_orch/cli.py` | Python 3.11+；`mu-orch` console script；status/start/stop/run/archive/apply-config/apply-preset 等 | 配置、Concert helper、服务部署与权限；部署/start/stop 不能由普通盘点自动执行 |
+| `tool.multiuser-service` | 同目录 `winsw`、`deployment` | 已有 Windows service 安装/卸载及 MultiUser 二进制构建脚本 | 本轮未安装/卸载/构建，不把存在脚本当部署完成 |
+| `tool.level-map-image` | `Tools/LevelMapImage` | 采集时仅发现示例 PNG | 无确认执行入口，登记为资料而非可用生成 agent |
+| `tool.nxtests` | `Plugins/NxTests`、测试指南 | 已有 C++/Lua 统一组织、报告和工具 | 当前 NextGame 要求用户明确请求才新增/运行用例；打包知识不触发测试任务 |
+
+## 10. 一个任务如何经 TA-Rex 接续既有能力
+
+### 例 A：ToonEye 颜色不对
+
+TA-Rex 先用 toon-development 的 pipeline/bug/decision 和 ue-substrate consumer 路由核对源码状态；需要读资产再调用 ue-material-agent，沿项目约定选择官方 MCP 或 NxUEAgent。返回 producer/pack/consumer/资产证据及验证缺口，不能看到单张截图就覆盖已锁定设计或宣称 RT/PT 完整支持。
+
+### 例 B：读取并修复 Chooser 迁移问题
+
+先确认目标 Editor/工程身份，走官方 MCP 当前能力；若需项目特化 binding 检查，发现 NxUE 对应脚本，读取 semantics/bindings 报告。仅诊断时不运行 fix/save。已授权修复时在原任务范围内执行 dry-run/明确变更、compile/save/readback，把字段 GUID/类型迁移经验回写而非记录个人 bridge token。
+
+### 例 C：把一张 UI 图变成正式 UMG
+
+原始图文 → `ui.analyze`；已有结构化合同 → `ui.receive-design`。之后沿实际接受版本 → `ui.build`；需要正式美术则接 `ui.refine-art` 和已有 art/resource 工具；实际 final readback/结果接受后再 `ui.document`。TA-Rex 保持 request、revision、hash 与已有业务合同，不能为了“统一调用”启动第二套分析流程或随意跳阶段。
+
+### 例 D：把能力迁移到新项目
+
+先导出 TA-Rex 知识与可分发技能；按依赖清单安装需要的 nextgame-ui、媒体工具、Editor bridge 或 Runtime/Editor 插件。目标工程用 profile 绑定资源/命名/规范/引擎/API；再分别验证发现、连接和真实业务输出。缺安装、凭据或生产素材时给出精确缺口，继续可独立完成的源码分析和准备，不编造成功回执。
+
+## 11. 清单维护
+
+每次新增、重命名或移植工具时在唯一 registry 中登记稳定 ID、能力/禁区、实际入口、依赖和最小验证；本文只保留解释和盘点证据，机器路由以 TA-Rex 主 registry 的实际版本为准。废弃工具保留指向新入口的兼容映射与迁移理由，不因统一名字修改已有不可变 protocol kind、历史 request 或 hash。
+
+当前未确认永久命名 agent 配置、已安装 nextgame-ui 缓存和 Editor 在线状态；已确认的是 skills、角色运行合同、项目 CLI 和源码插件。TA-Rex 的安装/命名角色配置由主入口维护，不能把这份 Markdown 清单当作宿主已注册 agent 的证明。
+
+
+===== skills/ta-rex/references/experience/project-experience-overview.md =====
+# 全项目经验总览与核心方案续作
+
+同步日期：2026-10-29。维护者：Rex / TA-Rex。本轮在前一版经验库基础上，把工作区active/archived聊天、项目保存副本、指定8线程、Git图与三套工作树差异统一对齐。详细经验不设文件大小上限；此页提供全局关系与续作入口，真实细节留在主题文档。
+
+## 全量读取与证据的含义
+
+本轮发现898份候选JSONL，按真实工作区归属选择171份来源，合并为167个唯一线程；包含24个用户聊天、141个子agent记录和2个未声明source类型的记录。727份无关聊天未读取正文。主快照约1.319GB、98,363行、3,183条可见消息和36,799个工具记录，解析错误0，8个指定聊天与引用闭包均无缺失。四份427,077,860字节的仓库副本另外完整解析，可见消息逐role/SHA序列与主来源等价，不把它们当四次新开发。
+
+可见工程对话按[早期30线程](workspace-history-early.md)、[Eye/工具69线程](workspace-history-eye-tools.md)、[后期50线程](workspace-history-late.md)三个批次全部复核，8个指定聊天单独深读，另10条本轮任务/文档子线程按冻结边界登记。初始化指令、推荐插件注入、approval包装与重复继承上下文保留覆盖分类，不虚增用户决策或开发次数。完整工具记录已机器解析，对关键构建、失败、patch和验收做定向复查；**没有声称1.7GB工具输出、历史图片和所有源码逐字语义审计**。确切快照、逐线程阅读归属与统计见同步报告（原工程来源定位：`../sync/report-2026-10-29.md`；不随公开知识包分发）。
+
+## 八个指定聊天的当前落点
+
+| 用户指定 | 核心结论与状态 | 详细记录 |
+|---|---|---|
+| [角色整体](codex://threads/01a143c4-aced-7521-bf48-bb872931dd99) | 外部阴影图+材质receiver stencil，Owner身份，VSM场景合成后替换；用户反馈暂时解决，完整回归仍有限 | [角色与材质](core-character-material.md)，原项目自阴影专题 |
+| [Translation](codex://threads/01a133f8-ad7a-7ae0-a582-0d9c48a5eb59) | 元数据显示与参数身份分离；当前UI为原名-翻译，历史UHT/语法通过，不能追溯认定UI验收 | [角色与材质](core-character-material.md) |
+| [编译报错](codex://threads/01a0c868-4380-71e1-a0dc-acfaafdb234d) | 禁用插件前审真实依赖；CommonLoadingScreen误禁回归；UBT0-actions不证明Shader编译 | [核心B](core-plans-b.md) |
+| [Eye](codex://threads/01a0c30b-65d7-7580-a70f-6e213c07a237) | 独立EyeShadowColor、世界空间CustomNormal替换；新眼白lit压暗问题未被旧验收关闭 | [核心A](core-plans-a.md) |
+| [Hair](codex://threads/01a0c30a-7930-7870-a52f-716991d6edae) | 保留ToonHair与Hair-based HairCard身份；TT隔离、Backlit实际输入、视角边缘/背光范围；突变截断独立暂停 | [核心A](core-plans-a.md) |
+| [Skin](codex://threads/01a0c309-cb14-7050-9253-cc746955f37e) | 用户已确认鼻部高光偏移解决，但没确认最终采用哪一候选算法，不补写已实现方案 | [核心A](core-plans-a.md) |
+| [共享管线](codex://threads/01a0c865-8899-7003-bfa0-cf9b89686615) | 组合feature、Profile、共享normal resolver和参数所有权维持；后续ToonPayload替代sidecar | [核心B](core-plans-b.md) |
+| [Head Normal](codex://threads/01a0c30b-c7cc-7631-adb6-4d4233bc6880) | 按用户场景光方向离线生成与校验；源图/报告存在，UE实际导入和最终资产需读回确认 | [核心B](core-plans-b.md) |
+
+## 1. 渲染与材质开发的共同经验
+
+**完整数据闭环。** 任何BSDF/参数/开关都要沿MaterialExpression→Legacy HLSL/MIR→feature/topology→预算与简化→pack/unpack→pass分类→direct/Env/Lumen/RT/PT→fallback/debug追踪。MaterialEditor能亮、源码有枚举、某个constructor有值，都不足以证明消费者完整。
+
+**身份、载体、参数所有权分开。** Toon家族与Hair/Skin/Eye类型轴组合是身份；ToonPayload/持久Profile字段是载体；normal风格全局CVar、GI逐资产override、Eye高光Profile是不同所有权。迁移到Profile消费不等于全部参数逐资产可编辑。Hair-based HairCard与Slab ToonHair共享某些身份位，不等于相同存储ABI。
+
+**版本对齐。** 当前UE5.8.3，而旧CLAUDE总览仍停在5.7；9月SmoothNormal sidecar、Eye不进入closure kind等规则已被10月提交替换。当前HairCard非blendable布局20bytes，7+3输入含BacklitRange；不要恢复16byte旧预算。自阴影排除最终又明确不占用新的Substrate bit，与仍有效ToonPayload法线/权重机制区分。
+
+**支持矩阵。** 一条路径的native/摘要近似/显式降级/unsupported要分开。SSS、importance sample、PT Eval/Sample/Pdf、fully-simplified与材质shader permutation都需独立检查。Medium Lumen也有GI坐标上采样与材质/法线消费两条链，不能只移动一个composite就宣称覆盖。
+
+进一步读[渲染经验](rendering.md)、[历史提交](rendering-history.md)、[ue-substrate](../../../ue-substrate/SKILL.md)、[toon-development](../../../toon-development/SKILL.md)。
+
+## 2. ToonSkin、Eye、HairCard的排障经验
+
+先固定曝光、光源、材质中性输入和原生对照，拆开direct、Env、GI、真实阴影、SDF、法线、ramp、后处理。画面发白不一定是光照强度，黑洞不一定是normal，背光粉斑不一定是TRT，旧候选材质不是场景绑定材质。
+
+- 早期Skin/Hair巨大亮度差最终由用户确认是黑AO连接，之前Profile/双法线/Hair复制等尝试均未解决并已回滚；该结论不关闭仍有独立源码证据的TS-001/TS-002。
+- Skin白色圆环与深色ramp边界曾被混淆；改ramp误删脸影后已还原，白环当时没有最终定论。用户撤销的0.65背光层、四区域UV摆动与透射直加也不能恢复为现行默认。
+- SDF有sRGB/线性、通道、归一化与实测校准；UV倍数/轴交换、世界/切线normal与相机方向契约要用数值对照。
+- `get_scalar_parameter_value("Backlit") == 0`不能证明节点实际Backlit=0，可能是根本不存在该参数，而节点连常量1。
+- 拆R/TT/TRT贡献定位到某瓣，只能说明贡献来源，不自动证明该瓣公式错误。之后还需输入、光源、法线与算法对照。
+- EyeShadowColor应独立RGB，不得挪用ScleraColor槽位；Custom接口与项目preview函数、生成HLSL签名要同步。
+- “整理”SSS/MFP、TransmissionShadow、ramp或反射合成时不能顺便重定义已验收能量与美术行为；历史已有放大MFP、透射直加发白、误删脸影等回滚。
+- 当前HairCard ShadowIntensity对完整Direct只乘一次；旧scatter-only tooltip/文档是历史漂移。世界surface normal与Hair Tangent独立，强度0应回到中性。
+- 用户暂停的独立问题保持暂停；新问题不能因同领域旧截图验收而自动关闭。
+
+进一步读[旧会话经验](conversation-evidence.md)、[核心A](core-plans-a.md)、[核心B](core-plans-b.md)。
+
+## 3. 自阴影排除的最终设计
+
+材质决定哪些接收表面启用；Mesh组件直接Owner与成员条件决定自身分组；为该组生成排除自身caster的外部深度图；按实际材质batch绘制receiver stencil；在VSM等遮罩合成后替换相应像素的阴影。别的Actor即使共享材质仍是外部caster。`head`和`hair_fapian`独立Actor相互投影保留已获用户确认。
+
+实现难点集中在信息丢失与管线顺序：最终深度/阴影值无法恢复所有caster身份；普通per-object投影范围不一定容纳外部caster；空图也要替换；stencil必须隔离；缓存/HZB/query不能复用未筛选来源；方向光需要避免通道二次相乘；VSM场景的插入点、Nanite外部实例、快路径灯光分类都要形成闭环。
+
+当前是桌面Deferred中的常规外部图方案，不是原生VSM页面身份筛选。预算每光源8组/2,097,152texels、边框与降分辨率规则有明确约束。Nanite receiver、Forward/Mobile、RT/MegaLights、Contact/FirstPersonSelfShadow不自动获得支持。已保存最终工作树补丁与基线快照；首次快照的旧payload暂存差异已在后续index中消失，历史cached补丁仍不可代替最终实现。
+
+进一步读[角色整体深读](core-character-material.md)，领域skill中的D-029及原工程`Docs/Rendering/ExcludeSelfDynamicShadow`专题（完整包保留归档）。
+
+## 4. GT7、物理曝光、Glare与后处理
+
+曝光、白平衡、灰卡、光强、单位与显示变换要建立可重现输入，避免只凭截图调参。PreExposure、半透明和后处理插入位置跨pass必须一致。GT7运行时依赖Renderer/Engine核心修改，Editor Glare生成器与项目验证插件是不同交付层，不能把其中一个.uplugin拷走就宣称完整移植。
+
+采样/资源生成的色彩空间、纹理格式、cook、动态分辨率、历史累积和失效条件都影响结果。DirtMask/Glare/temporal EMA需检查历史初始化、重置、尺寸与相机运动。当前依据源码/历史，设备性能与完整物理测量不在本轮重测范围。
+
+## 5. 交互、3D UI和UI生产工具
+
+3D Slate重写的收益来自坐标、命中、缓存、生命周期和输入分发协同，不是简单去掉MSAA/SSAA。Widget重建、布局失效、透明/可见性、touch、button/checkbox、gizmo的空间变换与绘制顺序要分别验证。
+
+UI生产保持单一权威链：原图文分析/结构化design contract→已接受Requirement→布局与Bundle→实际WidgetTree→保存/重读→视觉/状态验证→当前结果验收→程序交接。九角色是可并行职责，不是九套竞争树；accepted合同、原请求ID/revision/hash和受影响范围持续绑定。更新现有UMG走保树属性更新协议，不重放Create/Add。
+
+NextGameUIArt的style/spec/create/figma/handoff与UIResourceImport的PNG分类/图集/导入职责不同。生成图板不自动成为切好资源，导入回执不替代UMG读回，文档存在不等于正式结果验收。移植保留原NextGame UI插件目录、manifest身份、根scripts/assets、DOCX模板和authority验证；TA-Rex统一调度，不把协议扁平化。
+
+进一步读[交互经验](interaction-network-editor.md)、[既有能力](existing-agent-inventory.md)、[工具经验](tooling-plugins-debug.md)。
+
+## 6. Mover、NPP、GAS、Iris与生命周期
+
+网络问题按输入产生→去重/发送→服务器权威状态→预测/回滚→纠错/插值→视觉呈现拆开。长时间断流与环形缓冲容量、Teleport本tick末位置、重连session、LayeredMove结束速度、竖直速度覆盖不能合并成同一个“平滑Bug”。NxLog关联帧、对象、输入与状态，时间邻近本身不构成跨端因果。
+
+GameplayTags同步不能直接替换携带委托的真实ASC容器；预测拥有者、模拟端、Iris push/fragment与事件回调有独立规则。修复还需验证增减tag、委托保留、DS/客户端一致性和回滚，不只看某一次value正确。GC、对象池与延迟回调需要确认所有权、注册/解绑和复用状态清理。
+
+## 7. AI、能力、关卡与编辑器协作
+
+AI感知、仇恨/警戒、SubSight1、GOAP、Patrol/Encircle与StateTree资产绑定分别维护；配置指南可能落后于源码。Patrol速度已实现Resolve/Apply/Recover，不等于实际StateTree已使用；Blackboard继承默认值覆盖与池化节点重置有明确生命周期。
+
+交互/IOD、滑索梯子、双开门、Capability、抛射物预算/Niagara合批等保持正式业务流程与对象身份；预算降级限定Client Simulated而非服务器权威模拟。视觉slot、append-only hit协议、trail/local origin与回收是跨系统契约。
+
+WP/OFPA/SVN/MultiUser中，Actor Label与外部包hash、provider wrapper、文件删除/迁出/持久化、session sandbox与多人fork加载分开。引擎插件不能隐式依赖项目插件；表面删掉一个module名可能破坏上游需要的功能。多人和版本管理性能优化要保留缓存失效和批处理语义。
+
+进一步读[交互网络编辑器经验](interaction-network-editor.md)、[项目实践](project-practices.md)。
+
+## 8. 构建、平台、日志、插件与debug
+
+先确认目标引擎/工程/配置/实际模块，再从首个错误定位，不从数百条cascade最后一条猜根因。完整构建、UHT、单文件语法、UBT up-to-date、ShaderCompile、Editor启动、资产保存、运行画面是不同证据。Live Coding/DLL锁、SDK选择、缺gitdeps文件、依赖模块、API导出和Shader作用域是不同修复入口。
+
+NxLog高频二进制日志需考虑每log消费预算、公平轮询、crash flush、耐久cursor、64bit数值、快照和机器CLI；缺日志不能直接证明事件没发生。Cook完成钩子、分pak、pakextradirs显式输入、Android Stored .ucas/OBB mmap的子段偏移与生命周期、Windows原生拖动modal loop都应保留原根因与平台边界。
+
+历史修复插件的启停清单不能永久充当当前状态；9月CommonLoadingScreen误禁导致MapManager回归、0-action误报Shader成功、本机旧launcher启动失败都是必须保留的反例。不同功能的Git提交统一各自功能前缀，避免错误聚类。
+
+## 9. 自动化、脚本、测试和经验治理
+
+普通源码操作不连接Editor；需要Editor真实状态时官方Unreal MCP优先，缺能力再用NxUEAgent。先发现tool/schema和已登记脚本，不能把文档里的agent名当成可用服务。C++/Lua bridge、正式初始化、GM、事件解绑按实际源码核对，过期intellisense或旧OnTarget示例不能覆盖当前OnTable/Cancel(handle)。
+
+NextGame默认构建NextGameEditor；未获用户要求不新增/运行游戏测试。反射/布局变更正常关闭Editor构建，不能靠Live Coding掩盖重实例化问题。工具包自己的隔离安装/哈希/解析验证属于本次交付验证，和游戏业务回归区分。
+
+经验库使用小入口+详尽主题，记录用户决策、失败尝试、有效修复、源码/commit、实际验证与迁移条件。源码、安装缓存、工具连接、资产、运行与用户验收单独标状态。用户说“同步”时执行[全工作区同步](../synchronization.md)，采集后继续语义复核和版本升级，不停在“扫描完了”。
+
+## 当前优先续作与不应重新引入的方案
+
+| 项目 | 继续前必须知道 | 不应回退 |
+|---|---|---|
+| Eye lit压暗 | 新问题EYE-007，先固定曝光隔离EyeNPR/Slab/coat/GI，读实际资产 | 用旧CHAR-FACE-001验收关闭新问题；改ScleraColor冒充ShadowColor |
+| Eye CustomNormal | 当前C++/MIR接口已实现，实际资产接线需匹配Editor读回 | 只改一个外部Custom节点；叠加而非替换WS基础normal |
+| Eye PixelDepth衰减 | 历史near Attr.a/far1验收与当前源码极性相反，须复核用户意图及当前资产 | 把历史截图验收自动当作当前实现正确 |
+| HairCard背光 | TT定位、Backlit实际连线、BacklitRange、当前完整Direct遮蔽 | 恢复已被用户否定的TRT/R猜测；把不存在参数的0当实际输入 |
+| 自阴影排除 | 用户接受独立Actor互投影，当前外部图+stencil工作树 | 暂存旧payload、全局关闭dynamic shadow、按共享材质合并身份 |
+| Head法线 | 离线文件与源光方向已记录，当前导入状态未证明 | 把离线验证当UE/BC5/生产资产验收 |
+| 经验同步 | 项目scope持续授权、原始对话本地、可移植经验分发 | 仅读最后回执；把机器解析等同全部语义/运行验证 |
+
+
+===== skills/ta-rex/references/experience/project-practices.md =====
+# 项目架构、脚本协作、验证与工具维护经验
+
+记录日期：2026-10-29（Asia/Shanghai）。范围：关联 NextGame 项目的 `Source/`、`Plugins/`、`.claude/references/`、`Tools/` 和适用的 AGENTS；作为 TA-Rex 对渲染、交互专项资料的补充。本文只做源码、描述符与文档盘点，没有运行游戏测试、Editor、Maya、编译或发布命令。
+
+**证据标记**：`S`=本轮选读源码确认机制；`D`=读取既有开发文档/维护规则；`M`=目录、模块或 descriptor 元数据确认；`U`=未深入审计。标记不表示编译、运行、资产或性能验收通过。全部路径默认相对 NextGame 项目根，具体盘符不属于可迁移契约。引擎源码与业务项目是不同根；不要把本项目的 `Plugins/` 解析成引擎插件目录。
+
+详细交互/网络/AI/道具经验见 [interaction-network-editor.md](interaction-network-editor.md)，工具与已有 agent 路由见 [existing-agent-inventory.md](existing-agent-inventory.md)，日志/构建/平台经验见 [tooling-plugins-debug.md](tooling-plugins-debug.md)。本文记录跨领域维护方法、补充遗漏和覆盖缺口，不另造同义业务实现。
+
+## 1. 指令、经验和机器配置分别维护
+
+### PRAC-GOV-001：根规则的适用域不能在经验打包后丢失
+
+`AGENTS.md` 是当前目标目录的工作约束；经验文档是可供选择的知识。把源项目规则复制到新项目时，要保留来源、原适用目录、日期、授权背景与迁移前提，不能因被收录到 TA-Rex 就变成所有工程的默认行为。
+
+本轮发现的规则入口：
+
+| 文件 | 实际范围和要点 | 迁移方式 |
+| --- | --- | --- |
+| 项目根 `AGENTS.md` | NextGame 构建目标、游戏测试授权、Live Coding、Editor 工具优先级、代码风格、Blueprint/Lua 读取 | 新项目重新确认；不整段写入全局 AGENTS |
+| `AGENTS.local.md`（根规则要求若存在需读） | 个人或临时补充；本轮未发现该文件 | 保留可选入口，不打包机器私有内容 |
+| `Tools/NextGameUIArt/AGENTS.md` | 版本化规范、合同恢复、统一制作链和精确路由 | 作为该工具的 caller 规则，仍由当前入口解析 |
+| `Tools/NextGameUIDesign/AGENTS.md` | data/spec/任务合同的唯一源、发布范围、版本/manifest、显式迁移 | 提炼治理机制，不转移旧工作区批准 |
+| `Tools/UIResourceImport/AGENTS.md` | 环境路径外置、2+2+4 ID、原子写、真实资产读回、相关离线测试 | 分类映射和 ID 空间属于项目配置 |
+| `Plugins/TrajectoryAnalyzer/MayaTool/AGENTS.md` | Maya 宿主、PySide6/shiboken6、格式 v1、轴映射、手动验证 | 宿主缺失时不可当普通 Python CLI 运行 |
+
+根 `AGENTS.md` 引用了 `.claude/skills/unreal-mcp-read-blueprint.md`，涉及蓝图逻辑要走真实图读取；Lua intellisense 仅是可过期的生成视图。目录搜索确认上述入口，不意味着所有第三方源码、忽略目录和未来新增子目录永远没有规则。
+
+### PRAC-GOV-002：明确记录规则冲突，不把历史指南当自动授权
+
+**已确认冲突**：当前根 `AGENTS.md` 要求“只有用户明确要求时，才新增、修改或运行测试用例”；`Plugins/NxTests/Tests/测试用例编写指南.md` 的“修改功能后的自动回归要求”仍写“修改 C++ 后必须主动执行测试，无需用户再次提出”。根当前明确规则与本轮用户范围优先，读指南不构成运行授权。本轮没有执行游戏测试。
+
+可复用处理方法：确定冲突文件与具体段落 → 判断适用域/优先级和当前会话授权 → 继续不受冲突影响的盘点/实现 → 在交付记录冲突和未执行阶段。不要在经验中同时保留互相矛盾的强制指令而不说明采用哪一条，也不要把这条 NextGame 特定授权方式推广到普通脚本测试。
+
+**另一个过期例子**：巡逻指南和 `LevelDefine.h` 旧注释称巡逻速度尚未应用，而当前 Resolve/Apply/Recover task 已有实现；完整差异见 `INT-AI-006`。文档、注释、存在的 C++ 实现、StateTree 资产绑定和实际运行是五种证据，逐层记录。
+
+### PRAC-GOV-003：源代码、经验、授权、运行产物和凭据不是同一发布集合
+
+可分发的知识应保留稳定规则、案例、原因、必要符号和公开/可授权的源元数据。工作区中的具体任务批准、聊天、用户审核凭据、真实业务资产、内部连接、token、个人绝对路径和运行产物由所属项目私有存储维护，不因要打包 TA-Rex 而自动变成可公开材料。
+
+`Tools/NextGameUIDesign/AGENTS.md` 明确“克隆源码不继承原工作区授权”，但也明确当前有效授权按实际范围继续执行。经验工具应分别表示 availability、capability、installation、authorization 和 verification；不要把“已登记工具”写成“已连接且可任意操作”，也不要让已授权任务重复审批。
+
+## 2. 架构地图与模块边界
+
+### PRAC-ARCH-001：从 `.uproject` 与 Build.cs 确认真实模块，而非按目录猜加载能力
+
+**证据 S/M**：`NextGame.uproject`、`Source/NextGame/NextGame.Build.cs`、`NextGameEditor/NextGameEditor.Build.cs` 与三个 Target 文件。
+
+| 模块 | descriptor 类型/阶段 | 责任与边界 |
+| --- | --- | --- |
+| `NxGameplayTags` | Runtime / PreDefault | 原生 Tag 定义早于普通游戏模块；不能随意挪后加载 |
+| `NxDeveloperTools` | DeveloperTool / Default | 开发功能，需要单独核对目标和配置支持 |
+| `NextGame` | Runtime / Default | 主要业务、脚本桥接与 Gameplay 集成 |
+| `NextGameEditor` | Editor / Default | 编辑器资产/关卡/PIE/工具集成，不进入普通 runtime 依赖 |
+| `NxAnimGraph` | UncookedOnly / Default | 编辑动画图节点，Cook/包内支持按类型限制 |
+| `NextGameBlueprintGraph` | UncookedOnly / Default | Blueprint 编辑/编译图相关支持 |
+| `Source/Programs/ConcertAdminHelper` | 独立 Program Target | 不能用项目 runtime module 的加载方式推断程序启动和发布 |
+
+`NextGame.Build.cs` 当前 `SetupIrisSupport(Target)` 是项目使用 Iris FastArray 类型的构建配套。公共头或模板直接引用接口时，消费者可能需要直接模块依赖；不是头文件可见就自动链接成功。`NextGameEditor.Build.cs` 明确直接链接 Lua 导入模块：内联 `ULuaVM::Call` 可使消费者生成 `__imp_lua_gettop` 等引用，只有传递依赖不足以解决 DLL import。
+
+`PLUGIN_ENABLER_MODIFY` 是自动依赖工具使用的插入标记；清理“看似多余注释”前先查 caller，不把工具协议标记当普通冗余文字删除。
+
+### PRAC-ARCH-002：目标、平台与加载阶段的差异应成为移植清单
+
+NextGameEditor Target 当前包含编辑器模块；源码引擎在 Win64/Mac 预构建 NxLogViewer，installed engine 与 Linux 分支不这样做。Game 与 Server Target 是独立目标；根工作约定默认只构建 Editor，不能为验证一处文档或编辑器修改随意扩成全套包。
+
+Runtime Build.cs 在非 Server 才添加 WebBrowser，理由是 Linux DS 的 Chrome sandbox 启动问题；Android/iOS 的 Launch/WebBrowserTexture 分支与 Editor 的 UnrealEd/NiagaraEditor 等分支独立。迁移插件时先查 target/platform/LoadingPhase 再决定依赖，不能因 Windows Editor 编译通过就声称 DedicatedServer、Linux 或 Shipping 支持。
+
+同样，`NxTests` runtime 需要 Default 时注册 Lua 原生导出，不能改为 PostEngineInit 后才注册：正式 GameInstance 可能已先创建 VM。注册全局 shader 的 `NxOutlineRenderer` 采用 PostConfigInit；编辑器 UI 模块仍可 Default。职责相同目录不代表加载阶段相同。
+
+### PRAC-ARCH-003：业务目录覆盖地图只描述存在，不等于完成代码审计
+
+`Source/NextGame/` 当前有以下业务目录；本轮对部分入口和既有文档做选读，其余登记为后续审计范围：
+
+| 领域 | 目录 | 本轮覆盖 |
+| --- | --- | --- |
+| 角色/战斗/能力 | `AbilitySystem`、`Character`、`Combat`、`Downed`、`Effects`、`Input`、`Player` | 交互/GAS/Capability 相关选读；战斗全集 U |
+| AI 与移动 | `AI`、`Movement`、`Camera`、`Animation`、`Physics` | 感知/GOAP/Patrol/Encircle 与 Mover 接口经验；动画/物理深层算法部分 U |
+| 关卡和物品 | `Level`、`Gameplay`、`Interaction`、`Item`、`Placement`、`Map` | IOD/道具/容器测试文档与入口；全部 Item 状态机/序列化 U |
+| 联机与账号 | `AccountSystem`、`Login`、`MatchSubsystem`、`Network`、`Online` | 构建依赖与 GM/RPC 调用点；账号/协议/后端链 U |
+| 表现与性能 | `UI`、`Projectile`、`Preview`、`Significance` | Lua UI 输入及抛射物预算/合批文档；完整 UMG/Niagara 资产 U |
+| 基础设施 | `Developer`、`GameFeatures`、`PIESettings`、`Serialization`、`Utils` | startup/LuaHelper/Build/工具协作选读；通用序列化全集 U |
+
+可迁移的模块经验首先是边界：runtime 业务不反向依赖 Editor 测试与渲染调试模块；功能插件自身单元测试与项目集成测试分开；目录索引让 TA-Rex 能定位下一条证据，而不是宣称已掌握每个函数。
+
+## 3. C++ / Lua / GM 协作与生命周期
+
+### PRAC-LUA-001：正式初始化链比临时 require 更重要
+
+**证据 S/D**：`Source/NextGame/NxGameApplication.cpp`、`Utils/LuaHelper.cpp`；`.claude/references/cpp-lua-bridge.md`；NxTests 指南。
+
+`UNxGameApplication::Init/OnStart`、`Lua::Initialize`、`FGameGlobalEvents::OnAppResourcesReady` 与 `require 'preload'` 形成正式启动链。不同游戏模式的资源就绪时机按当前实现处理。创建一个 Lua VM 后手工 require 几个脚本，不等价于完成 GameInstance、资源模板、UI、输入与 Map 初始化。
+
+真实玩法自动化必须等正式初始化，切图时仍保留 GameInstance/runner，但旧 World/Pawn/Controller/Widget 引用必须失效并重取。调“Lua 缺接口/表为空”时先确认 VM 与世界归属、module LoadingPhase、资源就绪和 preload，再怀疑脚本语法。
+
+### PRAC-LUA-002：ProcessEvent 覆写、反射访问与静态导出是不同通道
+
+**证据 S**：`Plugins/LuaFramework/Source/LuaFramework/Public/LuaMicros.h`。
+
+`GENERATED_LUA_BINDING()` 覆写 ProcessEvent：无 LuaImpl 时走 Super；有 table 时查函数名，若是 Lua function 则经 `FLuaReflection::CallLuaFromUFunction` 调用，否则 fallback Super。`BindLuaImpl` 取模块执行结果中的 table，注入 `__pBinding`，在 LinkManager 登记引用保护。模块返回不是 table、VM 不存在或模块为空会记录错误，不应通过任意创建空表掩盖绑定失败。
+
+只需要覆写 Actor 已有反射事件（如 ReceiveEndPlay）时，Lua 可实现同名函数；真正新增事件要有适当 UFUNCTION 声明。普通 C++ 非反射方法不能仅靠同名 Lua 函数自动覆写。Lua 调 C++ 的可用性同时受反射、注册器、生命周期和类型转换限制。
+
+同头还提供 `DEFINE_LUA_UE_FUNCTION`、`DEFINE_LUA_UE_TABLE_BEGIN`、`DECLARE_LUA_USTRUCT`、`DECLARE_LUA_CLASS` 与 property/getter/setter 宏等静态导出机制。经验不是“所有 C++ 都加 BlueprintCallable”，而是先复用项目现有反射/静态导出通道；测试需要未反射原生状态时采用 C++，不只为测试增加生产反射接口。
+
+### PRAC-LUA-003：路径、缓存与 intellisense 是三个不同层级
+
+`LuaModuleNameToFilePath` 的项目约定将模块名中的 `.` 转为 `/`，加 `.lua`，映射到 `Content/Scripts/`。包内通过项目 require / VFS 加载，不依赖普通 Python 或宿主文件目录扫描。移植时脚本 staging、加密/挂载和资源就绪必须配套确认。
+
+`package.loaded` 可能保留模块状态；测试热重载 `_tests.*` 不代表业务模块自动重载。需要隔离执行的测试用局部 `_ENV` 与当前 VFS，恢复原函数/cache；临时替换全局 I/O 时禁止跨帧挂起，避免其他业务观察到测试 stub。
+
+`Tools/lua_intellisense/blueprints/classes_*.lua`、`native/`、`lua_bindings.lua` 是生成提示，可能漏新增或残留旧成员。追 Widget `__pBinding` 时结合真实代码使用和 Editor Blueprint graph；不得用 `.uasset` 二进制字符串或旧提示替代节点图。
+
+### PRAC-LUA-004：Event 注册方式应匹配对象、关卡和全局寿命
+
+**证据 D/S**：`.claude/references/common-patterns.md`、`Content/Scripts/misc/event.lua`（本轮确认 On/OnLevelEvent/OnObjectEvent/ResetLevelEvent/Cancel 入口）。
+
+- `Event.On`：全局订阅，caller 保留 handle 并取消；once 语义按当前实现。
+- `Event.OnLevelEvent`：切图经 ResetLevelEvent 清理；不能假设每条非正式切图路径都自动触发原 MapManager hook。
+- `Event.OnObjectEvent`：callback 前检查 UObject 有效性；对象失效后取消，仍需避免闭包额外持有错误的生命周期。
+- table 事件：当前 `OnTable` / `TriggerTable` 按 table 维护，使用通用 `Cancel(handle)` 取消。原 `common-patterns.md` 提及 OnTarget/TriggerTarget/CancelTarget，但当前 `event.lua` 没有这些符号。调用者需要按源码改用真实 API 或补明确适配，不能只照抄旧文档接口名；表身份也不能自动等同 UObject 生命周期。
+
+C++ `Lua::FireEvent` 将事件转到 `Event.Trigger`，事件字符串集中在 `misc/event.lua`。重复回调的第一检查项是重复订阅、owner 跨图未清、重载重复注册，不先在 consumer 加“只执行一次”变量掩盖根因。全局事件登记表不能替代对象自身的 ownership。
+
+### PRAC-LUA-005：GM 的客户端 UI 与服务器命令分工必须保留
+
+**准确入口 D/S**：`Content/Scripts/gm/gm_register.lua`（RegisterUICommand/CallDSCmd）、`gm_cmd.lua`（`GM.ExecServerCommand` 与服务端具体实现）、`gm.lua`。这里没有名为 `dev/gm` 的源路径，也没有本轮确认的 `gm_module.lua`。
+
+客户端 UI → CallDSCmd → `ANxPlayerControllerBase::ServerExecGM` RPC → `ULuaVM::Call("GM", "ExecServerCommand", ...)` → 解析 JSON 并调 GM 函数。纯客户端调试不必绕服务器；改变权威 gameplay 状态的命令不应只在 client 修改。调试工具需要明确 world/player/controller/role，GM 面板显示一个按钮并不说明 DS 实际执行或成功。
+
+迁移时保留指令身份、参数类型、权限/配置和错误回执；本轮未审计所有 GM 命令权限，不能把既有开发入口视为正式发行包的远程管理安全保证。
+
+## 4. 测试基础设施经验：方法可移植，执行授权依目标项目
+
+### PRAC-TEST-001：项目测试、插件测试与测试宿主分开
+
+**证据 S/D**：`Plugins/NxTests/NxTests.uplugin`、两个 Build.cs、`Tests/测试用例编写指南.md`。
+
+NextGame 集成 C++ 用例集中于 NxTestsEditor；Lua 用例集中于 `Content/Scripts/_tests/suites`，registry 统一登记。AircraftLab、QuadrupedMover 等独立插件保有自己的 unit/integration。默认 `StartsWith:NextGame.` 不覆盖全部第三方/独立插件测试。
+
+NxTests 是非 Shipping runtime，NxTestsEditor 是 Editor；两者均排除 Shipping。需要 Client/ServerContext 的特殊 C++ 用例须另行设计宿主与 Cook 内容。UE `Test` build configuration 与运行 Automation 是不同概念，不为普通 Editor 用例擅自改 `bForceCompileDevelopmentAutomationTests`。
+
+当前指南记录 45 个原生 C++ 与 24 个 Lua 用例，这是文档登记快照，本轮没有运行 discovery 或重计源码宏，不能当实际执行数量。零发现、skip、无资产和 early return 必须单独报告。
+
+### PRAC-TEST-002：唯一发现、稳定身份与语言筛选避免重复/漏测
+
+一个 Lua suite 在 `_tests/registry.lua` 只注册一次；`case_id = suite.id + '.' + case.name`，Automation 全名 `NextGame.<automation_path>.<case.name>`。Gameplay/Infrastructure/Performance 是业务分类；Lua 叶子额外带 `[Lua]`，不需要为了语言复制一套平行业务路径。GM shortcuts 只引用 suite ID，不生成重复 Automation 叶子。
+
+配置优先级是 defaults → suite → 本次 options。测试过滤是名称条件与语言条件的 AND。Gauntlet 当前前缀筛选分支用 StartsWith+TagFilter；项目 RunTests 通过全局 SetTagFilter，普通名称子串可用。迁移时查目标 UE 代码，不从某次命令推定所有 filter 表达式都通用。
+
+### PRAC-TEST-003：同一 runner 服务 GM 与 Editor，图形输入走真实 Slate 链
+
+GM.Tests.Run 与 Editor Automation adapter 调同一执行器，不在 C++ wrapper 重写具体 Lua case。runner 用 GameInstance 绑定的 UE.NextFrame 调度，切图不依赖旧 world timer；进入 World 首次等待项目延迟初始化，再重新获取对象。
+
+输入接口 `click_widget`、`mouse_down/move/up`、`press_key`、`mapped_key`、`input_text` 通过实际 Slate 命中/捕获/按键处理，只对当前游戏窗口发送，不用 Windows 全局模拟输入。隐藏/禁用/遮挡/未布局时应失败；直接调 OnClicked、OnDrop 或业务委托不证明 UI 输入链正确。测试结束、失败、超时、手动停止都释放按键并恢复光标/焦点相关临时状态。
+
+`-Headless` 只用于不依赖图形的用例。真实 UMG 输入与 Nanite benchmark 不能 NullRHI。`UnrealEditor-Cmd.exe` 是命令行 Editor，不因名字带 Cmd 就成为 Commandlet；当前项目没有 `-run=NxTests` 宿主，不能机械替换命令。
+
+### PRAC-TEST-004：共享临时世界只能复用初始化，不能复用上个用例业务状态
+
+`FScopedItemTestWorld` 为兼容同步道具测试提供 RAII scope；同会话复用只读模板、World/GameInstance 的初始化。scope 禁重叠/嵌套；每用例创建自身对象，销毁新增 Actor/component，清 timer/latent/global hook，重置 IDs/GS mapping/缓存与临时全局绑定。无 UObject 绑定的 lambda timer 需要显式 TrackTimer。
+
+模板和基础 Actor 是共享只读基线；真实 BeginPlay、地图、网络、异步 gameplay 或生命周期测试需要独立环境。清理不完整使当前用例失败并销毁共用环境，下一用例重建。Lua 真 PIE 开始前释放强引用的临时 GameInstance，防止 PIE 退出检查受污染。
+
+**迁移经验**：Fixture 共享能降低初始化成本，但必须定义所有共享状态的归属与 reset；“销毁玩家”不等于清掉 GameInstance subsystem。强引用保护与最终释放缺一不可，不能只靠 GC 随机发生。
+
+### PRAC-TEST-005：报告绑定 run/case/attempt，重跑不能复用旧成功
+
+统一报告根 `Saved/Automation/NxTests/<时间__Scope__GUID8>/`，主报告 Automation/index.html，Lua 详情另有可读名称与 attemptID。schema_version=2，root 保存 run_id/attempt_id，case 保存 stable case_id/full automation_name。合并只接受同批次和精确身份，缺最终报告就明确缺失，不按文件时间、名称后缀或“最近成功”填补。
+
+UE Error 捕获进入 case failure；所有步骤通过但进程日志有 Error 时应分别显示。预期错误只精确匹配限定内容/次数，不全局屏蔽。HTML 日志作为 text node，内嵌 JSON 转义 HTML 特殊字符；自包含页面可离线查看，不依赖某开发机服务。报告保留最近批次时只处理报告根并跳过链接/活动批次，不能把自动清理扩展到工作目录。
+
+本机 Editor/Gauntlet 的标签发现和报告路径不自动支持远端 worker：controller 的标签 map 属于本进程，远端 HTML 也不会自己传回。远程支持需要另建发现、产物同步或可访问 URL，不能拿本机通过证明。
+
+### PRAC-TEST-006：性能采集、截图和数据质量分别记录
+
+NxTests Nanite benchmark 当前指南描述三阶段 PIE 与临时 Nanite 数据构建；结束恢复原 mesh setting/dirty，不保存资产。GM 单 PIE 入口不执行相同 Editor 预构建，报告必须标覆盖差异。
+
+点位截图在采样停止后执行，耗时计入流程时间，不计入 FPS/Game/Render/GPU 性能样本；当前同步 viewport readback/PNG encode 不能被一个异步 timeout 字段真正中断。HDR 转 SDR PNG 会裁高光，不能拿它作 HDR 像素等价证据。截图缺失产生 warning，与配置非法/性能验收失败分开。
+
+跨点位离群、近零样本、Nanite 有效数据覆盖率与怪物隔离情况必须保留，不删异常点制造平均收益。测试图形状态、预构建数据、采样点/帧数、轮次与硬件/配置需要一起归档。本轮只阅读方法，没有采集 benchmark。
+
+### PRAC-TEST-007：测试依赖单向，访问权限与 DLL 导出独立
+
+依赖方向 `NxTestsEditor → NextGame/NxGoap/NxLevelEditor`，不让生产模块反向依赖测试。`.uplugin` 引用插件名，Build.cs 依赖模块名，AircraftLab 与 AircraftNavigation 即是不同命名层级。Editor-only 测试依赖不能流进 Runtime NxTests。
+
+friend 只解决 C++ access；跨 DLL 调用还需 API export。不要 include 生产 `.cpp` 绕过 linker。白盒 PrivateIncludePaths 只暴露必要内部子目录并由 PluginDirectory 计算，不公开整个 Private，不写机器绝对路径。反射/布局/依赖变更正常关 Editor 后构建，编译与模块加载均不自动运行测试。
+
+## 5. 工具链治理与发布经验
+
+### PRAC-TOOL-001：统一入口先选阶段，避免第二套同义工具链
+
+**证据 D**：`Tools/README.md`、`TOOL-FRAMEWORK.md`；细节以现有能力盘点与原工具入口为准。
+
+现有主链：规范/版本 → 设计接收（结构化或原图文）→ 可选美术 style/spec/create/figma/handoff → 资源分类/图集/导入/配表 → UMG Bundle/Layout 执行/读回/验收 → 程序交接 DOCX/逐页验证。职责图不是一条可以无条件自动执行到最后的命令。
+
+已有任务从 current-run.json 校验合同、文件身份和 hash；修改输入/Bundle/asset/readback 后重新验证受影响结果，不重放历史 Create。PNG handoff 不能代替 resource import contract，导入 receipt 不能代替 UMG BuildBundle，执行 completed 不能代替独立 acceptance。
+
+`NextGameUIArt` 是当前对外总名，旧 ArtStyle/ArtSpec/CreationRequest/FigmaAdapter/Handoff 保留兼容 ID。目录中的旧 AGENTS 文案仍有阶段名，读取当前 tool-framework/art-toolchain 注册后确定实际职责，不能通过改名字破坏旧协议 kind、脚本路径和冻结 snapshot。
+
+### PRAC-TOOL-002：数值、判断、设计决定、执行映射和证据各有唯一源
+
+**来源 D**：`Tools/NextGameUIArt/spec/07-spec-maintenance.md`（NG-UI-GOV-015/016）与 NextGameUIDesign 对应规则。
+
+| 内容 | 权威位置 | 维护重点 |
+| --- | --- | --- |
+| 固定尺寸/枚举/容量/条件 | `data/` 版本化 JSON | 不在 prose/模板再手填一套默认 |
+| 适用场景、取舍、例外理由 | `spec/` 稳定规则 | rule_refs、migration-map 与按需读取入口 |
+| 页面选择与可复用结构意图 | 当前任务合同 / versioned template | 页面特例不升通用默认，缺项回写 revision |
+| UE 控件/slot/字体颜色/单位转换 | 当前实际执行器 | 项目策略引用 executor 精确版本，避免重复转换公式 |
+| 可机器判定验收 | 原规则机器条件与 validator | 正反例、冲突/缺项/超界/状态覆盖 |
+| Figma、截图、运行输出 | task/evidence 输出 | 保留来源/hash，不反向改权威参数 |
+
+通用方法：先查重职责与 ID → 判明变更层 → 确定唯一源 → 更新 schema/registry/routes/rule_refs/migration-map → 按兼容性升级独立版本 → 处理显式选择的存量任务 → 验证并记日志。数据 manifest 只证明字节匹配，不证明 Draft 已批准、运行正确或用户接受。
+
+### PRAC-TOOL-003：冻结必须覆盖完整依赖根，旧脚本配旧数据才能叫重放
+
+参数目录、流程、组件/模板/映射策略、合同 format 和内容 revision 独立版本；同一个目录版本只要 recorded bytes 变了就是不同 snapshot。冻结不只保留 module JSON，还包括 data/spec/tools/templates/examples 和所有实际依赖、入口/config，再生成 file/hash manifest。
+
+旧任务核对 manifest 后调用冻结根自身 resolver；当前脚本读取旧数据是兼容解析，不能称原样重放。旧任务是否迁移要明确选择并生成新 revision/输出，保留未发生的历史审查缺口；不把旧九角色 findings 编造为新版结构化审查。
+
+失败先保留证据，再按明确范围恢复 source/index/template/executor/cache/asset；回退 current-run.json 也要核对它引用的文件真实存在和 hash 匹配。回滚文件不能把失败轮次改名藏起来。
+
+### PRAC-TOOL-004：发布四阶段分别核对 stage/source/install/consumer
+
+独立 stage 组合并检查清单 → 同步权威 source 并核字节 → 按正式打包/重装流程确认实际 cache/plugin ID/version/path/hash → 实际 consumer 最小检查。每阶段状态独立；源码 Git push 不证明已安装，安装不证明已连 Figma/Editor，脚本返回成功不证明业务资产正确。
+
+不直接手改 cache 作为维护源；不只改 SKILL 文案后声称执行链更新。发布包排除 credentials、内部连接、真实任务批准、个人临时路径、.git、缓存/Saved、真实生产图片与 UE 资产；不可变且 manifest 绑定的内容不能原地“脱敏后重算 hash”伪装成同一版本，需形成新版本并更新绑定。
+
+### PRAC-TOOL-005：2026-10-17 发布审计是有边界的历史证据
+
+**来源 D/M**：`Tools/PUBLICATION-AUDIT.md`、`Tools/SOURCE-PUBLICATION.json`。JSON 当前登记 **814 个文件**，date=2026-10-17，scope=`source-only; no cache installation or engine execution`；本轮只读取元数据，没有将当前所有文件重新 hash 与 baseline 比对，也没有验证远端状态。
+
+审计记录 SVN r9914 主发布、r9915 补入默认忽略规则跳过的 12 个 README/.gitignore。经验是 `svn status` 默认输出看不见 ignored file 不等于发布集合完整，需要按实际版本控制文件列表/manifest 核对。
+
+历史验证记录分别有 UMG 1,718 unittest 与 11 skip、设计 89+16、资源 100+5、基础工具语法/索引检查等；美术只完成 54 个定向测试，全量曾中止，没有冒称全通过。以上是原文的**历史报告**，本轮未复跑，不能被 TA-Rex package check 的成功升级为本日运行结果。
+
+旧 Git history 未改写，过去 commit 可能仍含旧来源路径；新分发干净快照与旧 history 的风险不是一回事。纳管现有 SVN 候选时保留其原字节，公开分发包装与本地 `.env.example`/requirements/template 等差异未自动覆盖。发布工具应保留这个“源工作区与分发包装可有明确差异”的能力，避免为了 hash 一致误写用户当前文件。
+
+### PRAC-TOOL-006：资源 ID、像素、保存结果与表写入按顺序建立证据
+
+**来源 D**：`Tools/UIResourceImport/AGENTS.md`。源 PNG 不改；分类由项目配置，ID 采用该项目确认的 2+2+4 结构，现有 ID 不重排、保留位不复用。gui/icon 走 atlas、pic/por standalone，仅 icon/por 默认自动登记；这些 prefix 是源项目协议，新工程如需不同分类应明确映射，不硬编码游戏名称学。
+
+先验证 packed pixels 与实际保存的 engine assets，再写 resource table。表原字节需保留，pending/atomic state 与锁要保护并发运行；单进程“先检查不存在再写”不足以保证多 agent 安全。导入脚本在目标 Editor 执行，普通离线 Python 不具备资产写入上下文。普通单元测试不得修改真实 resource.txt 和工程资产。
+
+### PRAC-TOOL-007：引擎定位有显式优先级，猜测路径只能作为候选
+
+**证据 S**：`Tools/Get-EngineRoot.ps1`。入口支持 EngineRoot、ProjectFile、Source、Check、SearchRoot。
+
+当前优先级：显式 EngineRoot → 项目 `.local/engine-root.json` → `UE_ENGINE_ROOT/UE_ROOT/UNREAL_ENGINE/UE` → `.uproject` EngineAssociation（路径/registry/LauncherInstalled/Epic manifest）→ search roots。每个候选必须通过 Engine/Build/BatchFiles/Build.bat、Engine/Build、Engine/Binaries 等 marker 校验，输出 attempted reasons 便于排错。
+
+搜索根里仍有若干传统盘符目录候选，它们是启发式，不是团队固定约束。目标存在 marker 也不证明该 binary 与当前源码/plugin/configuration 匹配；建立连接、编译和测试前继续核引擎版本、association、Editor executable、module build ID。不要把源机器 registry GUID 或本地 `.local` 配置打进便携插件当统一默认。
+
+### PRAC-TOOL-008：Tools 目录覆盖清单防止把未归档工具遗忘
+
+| 当前目录/入口 | 已确认事实 | 本轮缺口 |
+| --- | --- | --- |
+| `Tools/CodexMarketplace` | nextgame-ui 插件、既有 skills/九角色在总入口登记 | 具体执行链以 existing-agent-inventory 及原 SKILL 为准 |
+| `Tools/NextGameUIArt` | 本轮读取 AGENTS、维护规则、总框架与发布报告 | 未跑全部 art suite，未操作 Figma/生成美术 |
+| `Tools/NextGameUIDesign` | 本轮读取 AGENTS、精确版本/唯一源/冻结职责 | 未重算参数全集或模拟真实设计任务 |
+| `Tools/UIResourceImport` | 本轮读取维护规则与输入/ID/并发/读回要求 | 未打图集、导入或写表 |
+| `Tools/nxue` | 项目 Editor automation fallback 已由根 AGENTS 登记 | bridge/工具索引见 tooling 与能力盘点；未连接 Editor |
+| `Tools/Get-EngineRoot.ps1` | 本轮读取定位优先级与 marker 校验 | 没有读取个人 `.local` 内容；没有改变 association |
+| `Tools/MultiUserOrchestrator` | 当前有 deployment、mu_orch、tests、winsw、pyproject.toml | 本轮该目录无 README.md；实现/部署/多机调度 U，不能因目录名宣称可用 |
+| `Tools/LevelMapImage` | 目录存在，本轮看到 demolevel01.png | 无本轮确认的 README/CLI；不把一张图片当作自动生成工具 |
+| `Tools/lua_intellisense` | root AGENTS 说明生成提示的布局和过期风险 | 未重新生成，也不视为 Blueprint 权威 |
+| `Tools/PC` | 根发布审计包含部分基础工具，parselastcrash.bat 有入口登记 | 其余 PC 脚本未逐一审查；运行环境和作用域待核 |
+| `Tools/README.md` / `TOOL-FRAMEWORK.md` | 总职责与依赖图，本轮已读 | 不能代替各阶段精确协议与运行回执 |
+| `Tools/PUBLICATION-AUDIT.md` / `SOURCE-PUBLICATION.json` | 历史源码发布与 814 文件基线 | 未重核远端/当前哈希/安装状态 |
+
+## 6. 本轮补齐的性能与技术美术领域
+
+### PRAC-PROJ-001：抛射物预算只作用于观察客户端，保留权威命中与原时间欠债
+
+**来源 D**：`Source/NextGame/Projectile/BudgetAllocator/README.md`，对应同目录实现尚未在本轮逐行审计。
+
+安全边界是 NM_Client 的 Simulated projectile；Standalone、Listen/DedicatedServer 的权威模拟和 Predicted 弹保留原流程。CollisionDisabled 只减少观察客户端本地 query，不改变服务端伤害与事件广播。不开启、shadow mode、subsystem 缺失/未注册时 fallback 原核心，不修改 Actor TickInterval/TickEnabled、FixedMovementStep、CDO、pool 或 RPC 协议。
+
+PendingMovementTime 继续持有积时，关闭预算后由正常 tick 按原步长与补算上限消费。Bounce/Stop 回包按原逻辑校正并清积时，改向/归属变化前消费旧段积时并强制下次 full；pool actor 再注册清预算状态。只跳过 Tick 而丢弃时间会改变轨迹与事件时序。
+
+质量从 Full/Reduced/Minimal 到 CollisionDisabled，每种降级必须有类规则独立授权；最近实际类规则整体覆盖默认，不混合授权。增大步长、Sweep→LineTrace、跳过本地碰撞不是同一个开关。Project default 初始不降级，不能因预算目标存在就默认对所有追踪/反弹弹种启用。
+
+预算按实测 query 路线成本平滑估计，结合保护对象、重要性、错峰、滞回与切档冷却分配，是 CPU 软预算，不是到毫秒上限就中断。shadow mode 的质量/理论成本只是计划，实测仍来自原模拟，不能把理论节省写成性能收益。保护、最低质量、补算和外部 EarlyWarning/Cable/Niagara/网络开销都可能使总帧超预算。
+
+**建议验证**：开关/shadow；client simulated 与 predicted/server role；高低帧率积时；回包、改向、pool reuse；飞行/追踪/反弹/重力；规则优先级；快速压力变化。记录实测模拟成本、计划成本、延迟/步数/质量分布与轨迹误差，不只看 FPS。
+
+### PRAC-PROJ-002：NiagaraComposite 是显式数组协议，普通单弹资产不能只加参数就复用
+
+**来源 D**：`Source/NextGame/Projectile/NiagaraComposite/README.md`。对应 `UNxProjectileNiagaraCompositeSubsystem`；当前本轮不加载 Niagara graph。
+
+相同 World、用途和 NiagaraSystem 的弹体/拖尾/命中分组共享组件；跨用途不混用。当前组容量 256 是槽/事件容量，不是粒子数量上限。组件停留创建原点，Positions 是相对原点的 Vector Array，不是 Position Array；Local/World Space 需要正确转换。CPP 已插值/应用 offset 时资产不能重复积分或再乘一遍变换。
+
+弹体持久 slot particle 通过 scale=0 隐藏空槽，不能永久 kill 后失去复用；读取按明确 index，不随机采数组。拖尾每粒子保存当时 ProjectileId，RibbonID 用整数 projectile identity，不只用 slot index；slot 复用时历史粒子不得串线。Killed 只停新点，保留旧粒子自然消散；延时回收覆盖尾迹寿命，bounding box 覆盖历史轨迹。
+
+命中事件 append-only，HitCount 单调增加，先写所有数组再发布 count；累计满组创建新组，不因旧粒子消失复用事件 index。consumer 保留 consumed count，逐个只消费一次，不能每 tick 对全部历史 hit 再生成粒子。初始化/激活顺序和每组清理同样属于协议。
+
+**建议验证**：满容量、跨组、slot reuse、高速大世界 origin、延迟回收、world teardown、多个弹种共资产、表面 override 为空时的声音/贴花行为、trail ribbon 连续性、CPP/Niagara 双重插值。仅声明 User.* 不证明 graph 正确消费。
+
+**文档缺口**：BudgetAllocator README 的“固定模拟与表现插值”链接指向 `Projectile/README.md`，本轮该文件不存在。已读到的预算与合批文档保留来源，但不把该缺失链接背后的说明想象成已归档；下一次专项应补回真正权威资料。
+
+### PRAC-DEBUG-001：编辑器调试渲染与正式业务以只读快照隔离
+
+**来源 D**：`Plugins/NxLevelEditor/Source/NxLevelEditor/Private/Debug/README.md`。
+
+统一可停靠面板由 `NxInteractionDebugCommands` 管命令/适配，`SNxInteractionDebugPanel` 管 UI，地图预览只负责打开。多 World 的 manager 属性/重随机操作要求明确目标，不猜当前任意世界；SCC/Editor 可持久属性与 PIE 临时修改区分。调试开关是进程范围，关闭面板不自动关闭绘制。
+
+容器密度由 Editor 模块独立读取 AContainerManager 的 WITH_EDITOR 只读快照，runtime NextGame 不依赖 NxOutlineRenderer，不加运行时绘制 timer/component。server 的生成快照不自动在独立 client 可见，排查要选择拥有数据的 world/viewport。空快照提示先生成，不在绘制 command 中暗中触发业务生成。
+
+密度细分按统一层级处理所有有效 cube，空 cube 保持叶；有上限与明确 StopReason，不能异常小格子让 Editor 无限分配。数量、缓存、最大细分的精确值属于当前实现，移植重查。
+
+### PRAC-DEBUG-002：CPU 快照、后台拓扑与 GPU 相机相关工作分离
+
+外轮廓全局 shader 由小 Editor 模块 PostConfigInit 注册，World 各有 SceneViewExtension/RDG；GPU 常驻端点和面法线，每 view 批量处理 silhouette、distance、projection、near clipping/pixel length。CPU 低频采集 component/instance transform，后台只访问自有 plain data 与 immutable edge cache，不碰 UObject；相机旋转不触发全场景拓扑重建。
+
+关闭命令/world 退出后立即禁用，后台旧结果不能重新开启；module unload 等待任务并释放 rendering resources。大世界用 relative cache origin 降 float 精度误差。统计 gpuEdges/workerMs/tickMs 分别表示快照数/最近后台任务/本工具 GT 更新，不能当屏幕可见线数或完整 GPU 帧耗时。
+
+回退黄色 bbox 表示没有可读几何/等待缓存/预算限制，不是物理 collision。Nanite 使用 fallback mesh，不代表实际 Nanite topology；Landscape、骨骼变形、SplineMesh/WPO 等当前不支持。显示保留 Character/UI 或隐藏环境是 debug override，记录并恢复原 per-view flags，不改材质/资产/全局 CVar。
+
+### PRAC-DEBUG-003：调试可视化的取舍、恢复和上限必须对用户可见
+
+DropPoint 是 GPU 光晕，不创建 light，也不靠 scene Bloom；开启相关模式会对目标视口关闭 Bloom，影响该 viewport 其他物体，应明确说明。编辑世界可显示当前加载点，不主动加载全部 WP；PIE 按半径/激活筛选和上限截断，Stats 的符合条件点数不等于实际屏幕可见数。
+
+接缝消线基于几何端点相近，不判断物体语义：完全重叠的独立物体也会互相消线；比较预算耗尽回退不过滤，不能把未完成统计写成功。绘制有刷新延迟，不能用它证明逐帧碰撞或变形。开启、PIE、结束、world destroy、卸载、用户中途改显示设置分别定义恢复行为，避免关工具时覆盖用户新选择。
+
+## 7. Maya 轨迹工具与 DCC 迁移
+
+### PRAC-DCC-001：宿主、格式和轴约定要一起交付
+
+**来源 D**：`Plugins/TrajectoryAnalyzer/MayaTool/AGENTS.md`。这是 Maya plugin，依赖 Maya、PySide6、shiboken6，不是 standalone Python app。
+
+入口分别为 Maya userSetup 菜单安装、drag-and-drop shelf 安装、`src/MainWindow.py::open_my_editor`；UI singleton 复用，SelectionChanged callback 维护目标对象。Reader→Parser→Array 读 trajectory JSON 并映射 time→FTransform，本版只有 parser_data_v1。
+
+translation/rotation 的 forward/left/up 由用户选 world axis 映射；Euler rotation 单位为度，scale 固定 XYZ。`cmds.setKeyframe` 在 undo chunk 内，验证应包含中断/异常时 chunk 是否闭合与 Undo 完整性。文件名解析假设 route_maxSpeed_maxAccel_maxDecel，缺段展示 Invalid，不从模糊文件名猜物理参数。
+
+本地 config 的 default_path 被原规则标为未引用，不能写入它后宣称改了实际默认。该工具无现成 build/linter/test suite；按 AGENTS 用 Maya 手动 reload/操作验证，本轮没有宿主操作。移植需记录 time unit、sampling interval、skeleton root、坐标手性/轴、rotation order、scale 与 format version，不把 JSON 能解析等同于烘焙轨迹正确。
+
+## 8. 插件覆盖清单与遗漏登记
+
+以下是对 **59 个实际 `.uplugin` 文件**的元数据盘点，不是 59 项功能均已完成专项审查。`Nav3D` 等目录存在但本轮未在其下找到 descriptor，目录本身不自动算可加载插件。M 只表示读取 descriptor，D/S 表示本文相关局部资料；全量源码、资产、平台、license/再分发权与运行验收均需按任务继续核对。
+
+`NxLevelEditor.uplugin` 含 trailing comma，Python 标准 json.loads 本轮拒绝；下表对它使用**只供盘点**的尾逗号正规化取得模块元数据，并记录该差异。这个结果不等于 UE parser 无法加载。TA-Rex inventory 应逐文件记录 parse_error 并继续，不因一个非标准 JSON 丢失其余清单；不能静默改源 descriptor 或声称格式已修复。
+
+| Descriptor（相对项目根） | VersionName | 模块及类型 | 覆盖状态 |
+| --- | --- | --- | --- |
+| `Plugins/AircraftLab/AircraftLab.uplugin` | `0.1.0` | AircraftRuntimeInterface (Runtime), AircraftNavigation (Runtime), AircraftDiagnostics (Runtime), AircraftAutopilot (Runtime), AircraftRuntimeCommon (Runtime), Aircraft (Runtime), AircraftEditor (Editor), AircraftAsset (Runtime), AircraftAssetEngine (Runtime), AircraftAssetDataflowNodes (Editor), AircraftAssetEditor (Editor), AircraftAssetEditorTools (Editor), AircraftAssetTools (UncookedOnly) | M；项目集成接口见交互/测试文档，插件全量 U |
+| `Plugins/BackupAndRestore/BackupAndRestore.uplugin` | `1.0` | BackupAndRestore (Editor) | M；实现、资产和运行 U |
+| `Plugins/CommonLoadingScreen/CommonLoadingScreen.uplugin` | `1.0` | CommonLoadingScreen (Runtime), CommonStartupLoadingScreen (ClientOnly) | M；实现、资产和运行 U |
+| `Plugins/DLSS/DLSS.uplugin` | `8.9.0-NGX310.9.16` | DLSSUtility (Runtime), DLSS (Runtime), DLSSBlueprint (Runtime), NGXRHI (Runtime), NGXD3D11RHI (Runtime), NGXD3D12RHI (Runtime), NGXVulkanRHIPreInit (Runtime), NGXVulkanRHI (Runtime), DLSSEditor (Editor) | M；实现、资产和运行 U |
+| `Plugins/FlyingNavSystem/FlyingNavSystem.uplugin` | `1.0.23` | FlyingNavSystem (Runtime) | M；实现、资产和运行 U |
+| `Plugins/GameCustomRender/GameCustomRender.uplugin` | `1.0` | GameCustomRender (Runtime) | M；渲染专项选读；全量 U |
+| `Plugins/GameFeatures/GoapTest/GoapTest.uplugin` | `1.0` | GoapTestRuntime (Runtime) | M；实现、资产和运行 U |
+| `Plugins/GameMaterials/GameMaterials.uplugin` | `1.0` | GameMaterials (Runtime), GameMaterialsEditor (Editor) | M；实现、资产和运行 U |
+| `Plugins/GameplayMessageRouter/GameplayMessageRouter.uplugin` | `1.0` | GameplayMessageRuntime (Runtime), GameplayMessageNodes (UncookedOnly) | M；实现、资产和运行 U |
+| `Plugins/GameUtils/GameUtils.uplugin` | `1.0` | GameUtils (Runtime), GameUtilsEditor (Editor) | M；实现、资产和运行 U |
+| `Plugins/GT7Validation/GT7Validation.uplugin` | `1.0` | GT7ValidationRendering (Editor), GT7Validation (Editor) | M；渲染专项另见 rendering；资产/运行 U |
+| `Plugins/HotPatch/HotPatch.uplugin` | `1.0` | HotPatch (Runtime), HotPatchEd (Editor) | M；既有平台/打包经验另见 tooling；全量 U |
+| `Plugins/HyperTextBlock/HyperTextBlock.uplugin` | `1.0` | HyperTextBlock (Runtime) | M；实现、资产和运行 U |
+| `Plugins/I18n/I18n.uplugin` | `1.0` | I18n (Runtime), I18nEd (Editor) | M；实现、资产和运行 U |
+| `Plugins/LuaFramework/LuaFramework.uplugin` | `1.0` | Lua (Runtime), LuaFramework (Runtime), LuaFrameworkEd (Editor) | M/D/S；LuaMicros 与初始化调用；VM 全量 U |
+| `Plugins/ModularGameplayActors/ModularGameplayActors.uplugin` | `1.0` | ModularGameplayActors (Runtime) | M；实现、资产和运行 U |
+| `Plugins/NetworkInterface/NetworkInterface.uplugin` | `1.0` | NetworkInterface (Runtime) | M；实现、资产和运行 U |
+| `Plugins/NIS/NIS.uplugin` | `8.9.0` | NISCore (Runtime), NISShaders (Runtime), NISBlueprint (Runtime) | M；实现、资产和运行 U |
+| `Plugins/NxAbilityFrameTimeline/NxAbilityFrameTimeline.uplugin` | `1.0` | NxAbilityFrameTimeline (Runtime), NxAbilityFrameTimelineBlueprint (UncookedOnly), NxAbilityFrameTimelineEditor (Editor) | M；实现、资产和运行 U |
+| `Plugins/NxAnimationTable/NxAnimationTable.uplugin` | `1.0` | NxAnimationTable (Runtime), NxAnimationTableEditor (Editor) | M；实现、资产和运行 U |
+| `Plugins/NxClusterSwarm/NxClusterSwarm.uplugin` | `0.8.0` | NxClusterRuntime (Runtime), NxClusterSurface (Runtime), NxClusterNiagara (Runtime), NxClusterEditor (Editor) | M；实现、资产和运行 U |
+| `Plugins/NxGameData/NxGameData.uplugin` | `1.0` | NxGameData (Runtime), NxGameDataEditor (Editor), NxGameDataBlueprintGraph (UncookedOnly) | M；实现、资产和运行 U |
+| `Plugins/NxGoap/NxGoap.uplugin` | `0.1.0` | NxGoap (Runtime), NxGoapUI (Runtime), NxGoapEditor (Editor) | M/D；规划/性格/交互文档；算法全量 U |
+| `Plugins/NxLevelEditor/NxLevelEditor.uplugin` | `0.1.0` | NxOutlineRenderer (Editor), NxLevelEditor (Editor) | M/D；Debug README；源码/资产验收 U；严格 JSON parse_error 已保留 |
+| `Plugins/NxLogUpload/NxLogUpload.uplugin` | `1.0` | NxLogUpload (Editor) | M；实现、资产和运行 U |
+| `Plugins/NxLuaWrap/NxLuaWrap.uplugin` | `0.1.0` | NxLuaWrap (Runtime) | M/D；ALuaActor 约定；全量 U |
+| `Plugins/NxPIELan/NxPIELan.uplugin` | `1.0` | NxPIELan (Editor) | M；实现、资产和运行 U |
+| `Plugins/NxStepPipeline/NxStepPipeline.uplugin` | `1.0` | NxStepPipeline (Runtime) | M；实现、资产和运行 U |
+| `Plugins/NxTeamSystem/NxTeamSystem.uplugin` | `1.0` | NxTeamSystem (Runtime) | M；实现、资产和运行 U |
+| `Plugins/NxTests/NxTests.uplugin` | `0.1.0` | NxTests (Runtime), NxTestsEditor (Editor) | M/D/S；descriptor、Build.cs、指南；未运行 |
+| `Plugins/NxUEAgent/NxUEAgent.uplugin` | `0.1.0` | NxUEAgent (Editor) | M/D；工具路由见 existing-agent-inventory；连接 U |
+| `Plugins/ObjectPoolSystem/ObjectPoolSystem.uplugin` | `1.0` | ObjectPoolSystem (Runtime) | M；实现、资产和运行 U |
+| `Plugins/PCGExtendedToolkit/PCGExtendedToolkit.uplugin` | `0.76` | PCGExtendedToolkit (Runtime), PCGExtendedToolkitEditor (Editor), PCGExBlending (Runtime), PCGExCollections (Runtime), PCGExCollectionsEditor (Editor), PCGExCore (Runtime), PCGExCoreEditor (Editor), PCGExElementsActions (Runtime), PCGExElementsBridges (Runtime), PCGExElementsClipper2 (Runtime), PCGExElementsClusters (Runtime), PCGExElementsClustersDecomp (Runtime), PCGExElementsClustersDiagrams (Runtime), PCGExElementsClustersEditor (Editor), PCGExElementsClustersRefine (Runtime), PCGExElementsClustersRelax (Runtime), PCGExElementsFloodFill (Runtime), PCGExElementsMeta (Runtime), PCGExElementsMetaEditor (Editor), PCGExElementsPathfinding (Runtime), PCGExElementsPathfindingNavmesh (Runtime), PCGExElementsPaths (Runtime), PCGExElementsProbing (Runtime), PCGExElementsSampling (Runtime), PCGExElementsShapes (Runtime), PCGExElementsSpatial (Runtime), PCGExElementsTensors (Runtime), PCGExElementsTopology (Runtime), PCGExFilters (Runtime), PCGExFoundations (Runtime), PCGExFoundationsEditor (Editor), PCGExGraphs (Runtime), PCGExHeuristics (Runtime), PCGExMatching (Runtime), PCGExNoise3D (Runtime), PCGExPickers (Runtime), PCGExProperties (Runtime), PCGExPropertiesEditor (UncookedOnly), PCGExSpatialDomains (Runtime) | M；实现、资产和运行 U |
+| `Plugins/ProductionPipeline/AssetGallery/AssetGallery.uplugin` | `1.1` | AssetGallery (Editor) | M；实现、资产和运行 U |
+| `Plugins/ProductionPipeline/LookDevEditorMode/LookDevEditorMode.uplugin` | `0.1` | LookDevEditorMode (Editor), LookDevFrameWorkMode (Editor), LookDevLightingViewer (Editor), LookDevViewportUMG (Editor) | M；实现、资产和运行 U |
+| `Plugins/ProductionPipeline/MeshLodChannelTools/MeshLodChannelTools.uplugin` | `0.1` | MeshLodChannelTools (Editor) | M；实现、资产和运行 U |
+| `Plugins/ProductionPipeline/ProductionPipelineToolset/ProductionPipelineToolset.uplugin` | `1.0` | ProductionPipelineToolset (Editor), ProductionPipelineUtilities (Editor) | M；实现、资产和运行 U |
+| `Plugins/ProductionPipeline/SceneSync/SceneSync.uplugin` | `0.3.11` | SceneSyncAssetCheck (Editor), SceneSyncImportSetup (Editor), SceneSyncEditor (Editor), SceneSyncCore (Editor) | M；实现、资产和运行 U |
+| `Plugins/QuadrupedMover/QuadrupedMover.uplugin` | `1.0.0` | QuadrupedMoverRuntime (Runtime), QuadrupedMoverEditor (Editor), QuadrupedMoverTests (Editor) | M；自身 Tests 模块存在；算法与测试 U |
+| `Plugins/RootMotionEditor/RootMotionEditor.uplugin` | `1.0` | RootMotionEditor (Editor) | M；实现、资产和运行 U |
+| `Plugins/SeasunConcertClientSharedSlate/SeasunConcertClientSharedSlate.uplugin` | `0.1` | SeasunConcertClientSharedSlate (UncookedOnly) | M；实现、资产和运行 U |
+| `Plugins/SeasunConcertSyncClient/SeasunConcertSyncClient.uplugin` | `0.2` | SeasunConcertSyncClient (UncookedOnly) | M；引擎 fork 依赖经验见交互文档；全量 U |
+| `Plugins/SeasunHDRIBackdrop/SeasunHDRIBackdrop.uplugin` | `1.0` | 无 Modules 字段/空；内容/蓝图能力待核 | M；实现、资产和运行 U |
+| `Plugins/SeasunImpostorBaker/SeasunImpostorBaker.uplugin` | `1.0` | 无 Modules 字段/空；内容/蓝图能力待核 | M；实现、资产和运行 U |
+| `Plugins/SeasunLandmass/SeasunLandmass.uplugin` | `1.0` | SeasunLandmass (Runtime), SeasunLandmassEditor (Editor) | M；实现、资产和运行 U |
+| `Plugins/SeasunMultiUserClient/SeasunMultiUserClient.uplugin` | `0.2` | SeasunMultiUserClient (UncookedOnly), SeasunMultiUserClientLibrary (Runtime), SeasunMultiUserReplicationEditor (Editor) | M；协作依赖经验见交互文档；全量 U |
+| `Plugins/SeasunPCGBiomeCore/SeasunPCGBiomeCore.uplugin` | `0.2` | SeasunPCGBiomeCore (Runtime), SeasunPCGBiomeCoreEditor (Editor) | M；实现、资产和运行 U |
+| `Plugins/StreamlineCore/StreamlineCore.uplugin` | `8.9.0-SL2.14.16` | StreamlineShaders (Runtime), StreamlineExtension (Runtime), StreamlineCore (Runtime), StreamlineBlueprint (Runtime), StreamlineRHI (Runtime), StreamlineDXGIRHI (Runtime), StreamlineD3D11RHI (Runtime), StreamlineD3D12RHI (Runtime) | M；实现、资产和运行 U |
+| `Plugins/StreamlineDeepDVC/StreamlineDeepDVC.uplugin` | `8.9.0-SL2.14.16` | StreamlineDeepDVCBlueprint (Runtime) | M；实现、资产和运行 U |
+| `Plugins/StreamlineDLSSG/StreamlineDLSSG.uplugin` | `8.9.0-SL2.14.16` | StreamlineDLSSGBlueprint (Runtime) | M；实现、资产和运行 U |
+| `Plugins/StreamlineNGXCommon/StreamlineNGXCommon.uplugin` | `8.9.0` | StreamlineNGXCommon (Runtime) | M；实现、资产和运行 U |
+| `Plugins/StreamlineReflex/StreamlineReflex.uplugin` | `8.9.0-SL2.14.16` | StreamlineReflexBlueprint (Runtime) | M；实现、资产和运行 U |
+| `Plugins/Substance/Substance.uplugin` | `5.8.1` | SubstanceCore (Runtime), SubstanceEditor (Editor), SubstanceConnector (Editor) | M；实现、资产和运行 U |
+| `Plugins/TabFileEditor/TabFileEditor.uplugin` | `1.0` | TabFileEditor (Editor) | M；实现、资产和运行 U |
+| `Plugins/TextureSets/TextureSets.uplugin` | `0.0.1` | TextureSetsCommon (Runtime), TextureSetsCompiler (UncookedOnly), TextureSetsMaterialBuilder (UncookedOnly), TextureSets (Runtime), TextureSetsEditor (Editor), TextureSetsStandardModules (UncookedOnly) | M；版本/模块已登记；完整功能 U |
+| `Plugins/TrajectoryAnalyzer/TrajectoryAnalyzer.uplugin` | `1.0` | TrajectoryAnalyzer (Editor) | M/D；Maya AGENTS；Maya 运行 U |
+| `Plugins/UIFramework/UIFramework.uplugin` | `1.0` | UIFramework (Runtime) | M；调用与测试关联已记录；全量 U |
+| `Plugins/UIWidgetsLib/UIWidgetsLib.uplugin` | `1.1` | 无 Modules 字段/空；内容/蓝图能力待核 | M；实现、资产和运行 U |
+| `Plugins/VolumeNav/VolumeNav.uplugin` | `0.0.6` | VolumeNav (Runtime) | M；实现、资产和运行 U |
+
+## 9. 后续审计优先级与补录契约
+
+### PRAC-COV-001：先补影响当前决策的缺口，再按真实模块扩展
+
+1. 原子性/身份/生命周期：UI resource 并发锁与 ID、防重复请求、Item UniqueID 和 pool、World teardown、Lua timer/delegate 清理、网络 session 归属。
+2. 消费闭环：未读 Blueprint/StateTree/Niagara/UAsset 与代码协议是否匹配；构建目标、LoadingPhase、shader/反射 ABI 配套。
+3. 性能证据：3D UI、projectile budget、Niagara composite、NxOutline、大地图工具、GOAP 等已有 profile 和对照，保留理论/实测/数据质量边界。
+4. 新领域：AircraftLab、QuadrupedMover、NxClusterSwarm、NxAbilityFrameTimeline、NxAnimationTable、NxGameData、NxStepPipeline、Volume/FlyingNav、ProductionPipeline、TextureSets、HotPatch、账号网络/序列化等各自读入口后独立补档。
+5. 外部依赖：第三方 SDK/plugin/platform 工具的版本、可用 API、二进制、安装和再分发边界，只记录实测/正式来源；本轮 descriptor 不是 license 审计。
+
+### PRAC-COV-002：每条补录明确从“目录存在”前进到了哪一级
+
+建议保留字段：stable ID、项目/engine/tool 版本、日期、问题与复现条件、来源与符号、事实/推断/提案、失败尝试和原因、有效方案、producer/consumer/asset、验收方法/实际结果、性能成本、授权/操作范围、迁移依赖、已失效的旧结论和替代入口。没有运行证据就停在 D/S，不因为文件很长或 zip 校验通过升成已验证。
+
+经验库可以详尽且按主题持续增长，但 skill 路由应让下一次只读相关章节。不要复制全部插件源码到知识包冒充经验；需要实际插件移植时，分别交付知识、可授权工具源码、配置模板、UE source patch 和必要资产/第三方依赖清单。
+

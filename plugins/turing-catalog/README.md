@@ -1,4 +1,4 @@
-# Turing Catalog 0.3.3
+# Turing Catalog 0.3.4
 
 下次装 3D 包时，想一起装上常用的模型预览工具？用 Catalog 收录工具，核对原作者、许可和版本，再把它关联到 3D 包。如果包里已经有你要的工具，直接在 Manager 预览安装就行，无需先装 Catalog。
 

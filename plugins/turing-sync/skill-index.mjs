@@ -9,7 +9,7 @@ import path from 'node:path'
 import {hash,canonical,check} from './scan.mjs'
 import {text} from './installed.mjs'
 import {approvedItems,describeFeatures,featureInventory as inventory} from './pack-state.mjs'
-import {projectEnabled,packageIds,featurePackages,packAccess,projectScope,readRegistry,assigned} from './project-policy.mjs'
+import {projectEnabled,packageIds,featurePackages,packAccess,projectScope,readRegistry,assigned,uniqueReadOwner} from './project-policy.mjs'
 
 const requireIndex=v=>check(v,'SKILL_INDEX_INVALID')
 const id=v=>typeof v==='string'&&/^[a-z][a-z0-9_-]{0,79}$/.test(v)
@@ -226,10 +226,9 @@ export function resolveAgent(o){
   const root=canonical(o.root)
   function authorize(){
     const state=readRegistry()
-    const matches=state?.projects.filter(p=>p.linked&&p.roots.includes(root))
-    check(matches?.length===1&&!state.ambiguousRoots.includes(root)&&
-      (o.projectId===undefined||matches[0].projectId===o.projectId),'PROJECT_NOT_AUTHORIZED')
-    const p=matches[0],projectId=p.projectId
+    const p=uniqueReadOwner(state,root)
+    check(p&&(o.projectId===undefined||p.projectId===o.projectId),'PROJECT_NOT_AUTHORIZED')
+    const projectId=p.projectId
     for(const service of ['mcp','sync'])projectScope(root,projectId,service,undefined,'skill_find')
     const scope=packAccess(root,projectId,pluginId)
     check(scope.items.includes(skillId)&&approvedItems(p,pluginId).includes(skillId)&&

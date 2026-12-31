@@ -424,7 +424,7 @@ export function run(key,args,{automatic=false}={}){
   const requested=args.root
   if(resolve)args={...args,...automaticProject(requested)}
   if(key==='agent_resolve'){
-    const scope=mappedProject(requested)
+    const scope=mappedProject(requested,'agent_resolve')
     check(!automatic&&(args.projectId===undefined||args.projectId===scope.projectId),'PROJECT_NOT_AUTHORIZED')
     args={...args,...scope}
   }
@@ -473,7 +473,7 @@ export function run(key,args,{automatic=false}={}){
   if(solutionLookup)result.solutionLookup=solutionLookup
   access.finish()
   if(resolve||key==='agent_resolve'){
-    const current=resolve?automaticProject(requested):mappedProject(requested)
+    const current=resolve?automaticProject(requested):mappedProject(requested,'agent_resolve')
     check(current.projectId===args.projectId&&current.root===args.root,'STALE_AUTHORIZATION')
   }
   return result

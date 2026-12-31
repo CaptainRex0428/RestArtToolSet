@@ -67,7 +67,7 @@ function snapshot(file) {
     throw e
   }
 }
-const VERSION='0.12.0'
+const VERSION='0.12.1'
 export function run(op,o={}) {
   if(op==='plugin_publish'){
     const gitPath=preflight('turing-sync',VERSION,'git_run')
@@ -115,6 +115,10 @@ export function run(op,o={}) {
   check(project===state.project && Array.isArray(state.current.rows),'Invalid index')
   const info={revision:state.revision,counts:summary(state.current.rows),canRollback:!!state.previous}
   if(op==='status') {
+    if(auth.managed&&o.projectId===undefined){
+      const current=projectScope(root,undefined,'sync',undefined,op)
+      check(current.projectId===auth.projectId&&current.epoch===auth.epoch&&current.indexKey===project,'Project authorization changed')
+    }
     if(o.terms){
       const prefix='workspace-0/'+path.basename(root)+'/'
       const rows=state.current.rows.filter(r=>(r.kind==='tool'&&r.source===prefix.slice(0,-1))||r.source.startsWith(prefix)&&

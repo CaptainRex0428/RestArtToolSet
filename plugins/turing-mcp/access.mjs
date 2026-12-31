@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {fold,text,inventory as inspectPackages} from './installed.mjs'
 import {featureInventory as inventory} from './pack-state.mjs'
-import {readRegistry,projectScope,assigned} from './project-policy.mjs'
+import {readRegistry,projectScope,assigned,uniqueReadOwner} from './project-policy.mjs'
 
 const win=process.platform==='win32'
 const self=fold(fileURLToPath(new URL('./mcp.mjs',import.meta.url)))
@@ -127,14 +127,14 @@ function projectFor(root,projectId,action){
 
 // The host supplies the working directory, never a project ID or a path
 // from message text. Ambiguous, nested or retired roots require manual scope.
-export function mappedProject(cwd){
+export function mappedProject(cwd,operation){
   directory(cwd)
   const dir=fold(cwd),state=readRegistry()
   const matches=state?.projects.flatMap(p=>p.roots.filter(r=>under(r,dir)).map(root=>({p,root})))??[]
   check(matches.length===1&&matches[0].p.linked,'PROJECT_ID_REQUIRED')
   const {root,p:{projectId}}=matches[0]
-  check(!state.ambiguousRoots.includes(root)&&!state.protectedRoots.some(r=>r!==root&&
-    (under(r,root)||under(root,r))),'PROJECT_ID_REQUIRED')
+  check(uniqueReadOwner(state,root)===matches[0].p&&
+    (operation==='search'||operation==='agent_resolve'||!state.ambiguousRoots.includes(root)),'PROJECT_ID_REQUIRED')
   // Only inherit across ordinary folders, never across a child checkout
   // or a second native scope, even if it has not been linked yet.
   for(let current=dir;current!==root;current=path.dirname(current)){
@@ -145,7 +145,7 @@ export function mappedProject(cwd){
   return {root,projectId}
 }
 export function automaticProject(cwd){
-  const scope=mappedProject(cwd)
+  const scope=mappedProject(cwd,'search')
   projectFor(scope.root,scope.projectId,'search')
   return scope
 }

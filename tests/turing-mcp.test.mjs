@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.6.0')
+  assert.equal(rpc[0].result.serverInfo.version,'0.6.1')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -995,6 +995,16 @@ nativeTest('authorized task hook checks effective search permissions and keeps u
   link('second',[root])
   assert.equal(hook(),'')
   assert.equal(call('search',payload).error,'PROJECT_ID_REQUIRED')
+  configure({action:'remove',projectId:'second',mode:'local'})
+  const ordinary=path.join(root,'ordinary')
+  fs.mkdirSync(ordinary)
+  assert.match(hook({cwd:ordinary}),/turing_search/)
+  assert.equal(call('search',{...payload,root:ordinary}).projectId,projectId)
+  assert.equal(hook({cwd:child}),'')
+  assert.equal(call('search',{...payload,root:child}).error,'PROJECT_ID_REQUIRED')
+  assert.match(hook(),/turing_search/)
+  assert.equal(call('search',payload).projectId,projectId)
+  assert.equal(call('search',{...payload,projectId:'second'}).error,'PROJECT_NOT_AUTHORIZED')
 })
 
 

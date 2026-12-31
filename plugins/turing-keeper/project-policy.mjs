@@ -73,6 +73,14 @@ export function assigned(p,plugin,op){
   }
   return op?operations[plugin].includes(op) && allowed(op):operations[plugin].some(allowed)
 }
+// Historical overlap still protects mutations and telemetry. A read may
+// infer only one current owner of this root, never a preferred/granted one.
+export function uniqueReadOwner(state,root){
+  const matches=state?.projects.filter(p=>p.roots.includes(root))
+  if(matches?.length!==1||!matches[0].linked)return
+  if(state.protectedRoots.some(r=>r!==root&&(under(r,root)||under(root,r))))return
+  return matches[0]
+}
 export function projectScope(root,projectId,grant,keeperHome=process.env.TURING_KEEPER_HOME||path.join(os.homedir(),'.turing/toolset/keeper'),operation){
   const state=readRegistry()
   if(['mcp','catalog','distill'].includes(grant))check(state && projectId && operation,'PROJECT_NOT_AUTHORIZED')
@@ -84,7 +92,12 @@ export function projectScope(root,projectId,grant,keeperHome=process.env.TURING_
     check(!['mcp','catalog','distill'].includes(grant) && !isStrict(state) && !specific && !state.protectedRoots.some(r=>under(r,root)||under(root,r)),'PROJECT_NOT_AUTHORIZED')
     return legacy
   }
-  check((matches.length===1 && !state.ambiguousRoots.includes(root)) || projectId!==undefined,'PROJECT_ID_REQUIRED')
+  if(projectId===undefined){
+    const lookup=(grant==='keeper'&&['status','query','knowledge_query'].includes(operation))||
+      (grant==='sync'&&['status','skill_find'].includes(operation))
+    check(matches.length===1 && (!state.ambiguousRoots.includes(root)||
+      (lookup&&uniqueReadOwner(state,root)===matches[0])),'PROJECT_ID_REQUIRED')
+  }
   const p=projectId===undefined?matches[0]:matches.find(p=>p.projectId===projectId)
   check(p?.linked && p.grants.includes(grant),'PROJECT_NOT_AUTHORIZED')
   const plugin=grant==='knowledge'?'sync':grant

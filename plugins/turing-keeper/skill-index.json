@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-keeper",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "skills": [
     {
       "skillId": "keeper-design-context",
@@ -60,7 +60,7 @@
   "mcp": {
     "server": "turing_keeper",
     "entry": "./keeper.mjs",
-    "fingerprint": "8b0e165e1b880f10689f8ae31dbbff1640a86271e2aa9cb97ad31d583be3de25",
+    "fingerprint": "16a9ceb3d1984f007c01694cc09cefc9f358d4cc619c304083047957ced3491e",
     "operations": [
       {
         "id": "keeper_apply",

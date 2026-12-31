@@ -463,3 +463,10 @@
 - 根因。旧来源使用冒号，触发站点对协议的检查。
 - 修法。新定稿采用 `distill/<id>/v<version>/<sha256>`，新旧标识均核对当前公开版本与正文。用隔离裸库校验完整链路。
 - 边界。保留站点检查，私有修订阻止旧预览和旧队列继续发送。
+
+## Turing MCP 0.6.1 / Sync 0.12.1 · Lookup after duplicate project cleanup
+
+- Symptom. Automatic search still requested a project ID after the user removed a duplicate directory mapping.
+- Cause. The resolver treated a retained entry in `ambiguousRoots` as proof of a current conflict.
+- Fix. Check current mappings for one exact root match before an automatic read. Verify the active link, grants, operation assignment and protected directory boundaries.
+- Limits. Keep the historical marker intact. Do not infer a project for overlapping roots, writes or usage observation from this exception.

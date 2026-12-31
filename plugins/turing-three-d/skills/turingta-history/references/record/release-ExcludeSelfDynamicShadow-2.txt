@@ -1,0 +1,92 @@
+
+===== docs/rendering/ExcludeSelfDynamicShadow/native-hair-shadow-configuration.md =====
+# 原生 Toon 头发轮廓影
+
+2026-11-17，UE 5.8.4 工作树。状态：NextGameEditor 正常构建通过，新模块已在 Role001 单角色、两个视角完成截图对照。多角色、身体可见区和性能矩阵仍未验收。
+
+## 引擎配置
+
+1. 桌面 Deferred、透视视口；开启动态阴影及 `r.Shadow.PerObject`。VSM 可以保留。主光须走 shadow map，当前不接入 RT shadows / MegaLights。
+2. 方向光组件 Lighting：开启 **Toon Main Light**，保留 Cast Shadows / Cast Dynamic Shadows。建议只指定一盏；多个候选按 LightGuid/SceneId 稳定选择。不依赖相机补光开关。
+3. 头发 Mesh 组件 Lighting：开启 **Toon Character**，**Toon Hair Shadow Role = Hair Caster**。保留 Cast Shadow / Cast Dynamic Shadow，不启用 Self Shadow Only。
+4. 独立脸部 Mesh 组件：开启 Toon Character，**Role = Face Receiver**，脸部材质开启 **Exclude Self Dynamic Shadow**。当前每组恰好一个脸部组件；不要把全身组件标作 Face Receiver。
+5. 同 Actor 自动配对。跨 Actor 将两者挂到同一个显式 Lighting Attachment Group，在根 PrimitiveComponent 开启 **Light Attachments As Group**，参与组件保持 **Exclude From Light Attachment Group = false**。挂接到 Movable 骨骼组件的头发也必须为 Movable；Static 组件的 AttachTo 会被引擎拒绝。普通 attachment、共享材质或相同 Toon 标记不足以跨 Actor 配对。该配对不更改原有 SelfShadowOwner 身份。
+6. 无需 ToonHairShadowPairComponent、CustomDepth 或 CustomStencil ID。旧插件保留类/字段以读取旧资产，但停止 world subsystem 和 OnRegister 的 CustomDepth 修改。已有保存的 CustomDepth 配置不自动清除，避免破坏其他功能。
+
+新增反射属性和 Shader 参数布局要求正常编译、重启 Editor，材质热编译或 Live Coding 不能完整加载本次迁移。
+
+## 参数
+
+| CVar | 默认值 | 作用 |
+|---|---:|---|
+| `r.Toon.HairShadow.Enable` | 1 | 0 回退原几何阴影 |
+| `r.Toon.HairShadow.Strength` | 1 | 0 保留几何发影排除，但不添加轮廓影 |
+| `r.Toon.HairShadow.OffsetScale` | 0.05 | 按脸的投影包围盒高度缩放二维偏移 |
+| `r.Toon.HairShadow.MinOffsetPixels` | 0 | 非零偏移的长度下限，内部渲染像素；不超过 MaxOffsetPixels |
+| `r.Toon.HairShadow.MaxOffsetPixels` | 64 | 偏移长度上限，内部渲染像素 |
+| `r.Toon.HairShadow.Softness` | 2 | 轮廓滤波跨度，内部渲染像素 |
+| `r.Toon.HairShadow.Debug` | 0 | 1 忽略 Strength 显示完整遮蔽；不是独立覆盖层 |
+
+HairCard 节点 ShadowIntensity 控制头发自身法线明暗，与以上 Strength 无关。
+
+## 算法与顺序
+
+`组件 Role → SceneProxy → Owner/显式 Lighting Group 配对 → 主光脸部 external map 排除配对头发 → BasePass 后绘制相机轮廓 → 外部阴影投射 → 合成轮廓影 → Deferred Lighting`
+
+- `ToonHairShadowRendering.cpp::ResolveToonHairShadowPairs`：同 Owner 与显式 lighting group 做并集，每组恰好一个脸。Family 所有 view 都支持才允许替换。
+- `ShadowSetup.cpp::CreateCharacterExternalShadows`：脸与身体拆成独立接收组；只在匹配主光的脸部 external map 移除配对头发。预算不足或未分配 map 保留原阴影。局部光、其他方向光不移除头发。CameraLight host 特例只放行匹配 pair 的脸。
+- `RenderToonHairShadowMasks`：只为成功分配 external map 的组创建专用 DepthStencil。复用 DepthPass 绘制可见 static/dynamic mesh，沿用 opacity、WPO、skinning、fallback；内部 stencil 头发=1，脸=2，不占 CustomStencil。
+- `ToonHairShadowComposite.usf`：SceneDepth 只做来源/接收可见性过滤，线性深度容差 0.01cm。主光方向投到相机 right/up，形成统一二维偏移，不按发脸几何距离求光线交点。四组双线性覆盖采样得到柔边。
+- 输出使用 `EncodeLightAttenuation`，Min blend 只写 B；保留 A 光学厚度语义，多组不覆盖前组结果，环境物体遮挡继续保留。
+
+## 复审修订与失败原因
+
+- 直接写线性 Visibility 到编码 mask 不成立；改用公共 attenuation 编码。
+- 逐组复制旧 mask 会覆盖前组；改原位 Min。
+- 相机矩阵行向量不是旋转后所需的 right/up；使用 View getter。
+- 全光源/全接收组移除头发会影响身体；限制到主光脸组，并限制 CameraLight host 的放行范围。
+- hair 在原材质缺 ShaderMap 时不能提前跳过；交给 DepthPass fallback，与正常绘制一致。Face 要求原材质有 ShaderMap 且开启接收开关，fallback 不会凭空获得接收资格。Hair 同时遵循 mesh section 的 CastShadow。
+- 固定 device-depth 容差在远处扩大成世界空间误差；改线性深度比较。
+- attachment key 优先会拆开同 Owner；改并集。
+- 默认禁用旧插件会破坏已序列化组件的类加载；保留默认兼容加载，但停用逐帧发布和注册副作用。
+
+## 边界与后续
+
+不支持 Mobile、Forward、Nanite 接收、正交、instanced stereo、SceneCapture/ReflectionCapture、PathTracer。无有效 pair 时回退原动态阴影。每组只支持独立脸组件，不能根据材质名称自动识别全身组件中的脸。
+
+每组每 view 暂用场景完整 extent 的 DepthStencil，合成限制到脸的屏幕包围框。多角色显存和 GPU 时间未测；后续可做带偏移 guard band 的局部纹理，同时修正坐标/裁剪。当前离屏来源没有 guard band。Contact Shadow、RT/Lumen/AO 不受此替换自动管理。不改脸部 BRDF 法线或 Lit 鼻侧黑块。
+
+## 证据
+
+关联游戏工程 `Saved/Codex/MaterialJobs/hair-external-shadow-20261117-filter/pipeline-compile.log`：初次 7 文件编译成功，NoLink。该目录 `native-pipeline-build.log`：首轮 3771 项重编遇到 Wwise AudiokineticTools、DLSS NGXVulkanRHI 的 LNK1104 输出文件错误，没有源码编译错误；无运行中的 Editor、磁盘空间正常，Wwise 按原 rsp 单独重试成功，具体写出失败根因未确认。随后 `Saved/Codex/MaterialJobs/hair-native-shadow-20261117/final-build.log`：正常 NextGameEditor Win64 Development 增量构建 6 项全部成功，14.96 秒，包含最后的 section CastShadow 修订及 Renderer 链接。该构建记录当时仍待运行复测；后续运行结果见下节。
+
+此前环境物体→头发投影恢复的诊断与截图见 [历史问题与当前方案](../../../skills/toon-development/references/toon-npr-pbr/05-shadow-camera-light.md)。该旧 Shader 证据不能替代本次新管线运行验证。
+
+### 2026-11-17 新模块运行检查
+
+证据根目录：关联游戏工程 `Saved/Codex/MaterialJobs/hair-native-shadow-20261117/`。新 Editor PID 40632 加载 `/Game/Test/OldLibrary/Maps/OldLibraryTest_SunLGK`，`editor.log` 确认新的 FToonHairShadowCompositePS 编译成功。`inspection.json` 记录修改前 map/content 全部 clean，Role001 使用 Skin 开关=true、Eye/M_Hide=false，两个角色组件默认 Role=None、未挂接。
+
+`configured.json`：Role001.SkeletalMeshComponent0 设 FaceReceiver、LightAttachmentsAsGroup=true；hair_1_.StaticMeshComponent0 设 ToonCharacter=true、HairCaster，Mobility 从 Static 改为 Movable 后 KeepWorld 挂到 Role001。最初 Static→Movable AttachTo 失败已从日志确认，未改写世界位置。所有设置仅在内存，不保存地图或材质。
+
+`capture.py` / `captures.json` 保存 7 张固定机位对照，自动恢复 CVar、两个顶棚 Cube13/Cube14 的 CastShadow 和后台限帧设置；dirty_content=[]，只有本任务的场景配置使 map dirty。
+
+| 截图 | 运行观察 |
+|---|---|
+| `native-blocked.png` / `native-unblocked.png` | 保留两个顶棚的投影时头发显著变暗，关闭后恢复亮色；新路径仍接收外部物体遮挡 |
+| `native-unblocked.png` / `native-strength0.png` | Strength=1 有刘海边缘/额头轮廓遮蔽，0 时消失，头发自身高光仍存在 |
+| `original-enable0.png` | 回到原投影路径，额头/刘海阴影形状与 native 不同，不把 Enable=0 等同 Strength=0 |
+| `native-customdepth0.png` | CustomDepth=0 仍有相同轮廓影，新路径不依赖 CustomDepth/Stencil |
+| `native-offset0.png` | OffsetScale=0 时投影主体退到头发遮住的边缘，和 Strength=0 接近，验证二维位移参与计算 |
+| `native-filloff.png` / `strength0-filloff.png` | 相机补光关闭时继续对照主光的轮廓遮蔽 |
+
+`angle-corrected-native.png` / `angle-corrected-strength0.png`：相机 yaw 从 150.1535° 改到 170.1535°，Native 轮廓遮蔽与强度开关继续生效，见 `angle-captures-corrected.json`。较早的 `angle-native.png` / `angle-strength0.png` 只有天空，不属于有效证据：Python Rotator 位置参数按 roll/pitch/yaw 构造，脚本误把 yaw 放入 pitch。改为显式 `pitch= / yaw= / roll=` 后重拍；该失败是诊断脚本的相机参数问题，没有修改 C++ 方案来迎合空画面。
+
+最终恢复全部验证 CVar、两个顶棚 CastShadow、后台限帧设置；保留测试角色的原生配置和 120cm 检查机位在 Editor 内存中，场景未保存，材质/内容包无 dirty。编辑器保持打开供用户复核。
+
+本轮没有性能量化、多角色遮挡与身体可见区的独立截图覆盖，不能据单角色结果宣布这些矩阵全部验收。
+
+### 2026-11-17 偏移量级和长度上下限
+
+沿用 OffsetScale 控制量级，新增 MinOffsetPixels，保留 MaxOffsetPixels。先按主光屏幕投影和脸投影高度计算向量，再只钳制向量长度，不分别钳制 X/Y，因此方向不变。有效区间为 [clamp(Min, 0, max(Max, 0)), max(Max, 0)]；最小值大于最大值时以最大值为准。Scale=0 或向量长度退化时保持零，不凭空指定方向；负 Scale 仍可反向。默认 Min=0 保持原效果。
+
+本次只改变 Renderer cpp，不修改反射、对象布局或 Shader 参数布局。2026-11-17 19:34:25 当前 Editor Live Coding 编译及补丁加载成功，LiveCodingConsole 记录从 1 个文件构建补丁并成功链接；存在 .voltbl image-section 诊断，未阻止补丁完成。19:35:44 将 MinOffsetPixels 临时设为 12，实际读回 12 后恢复 0；OffsetScale 保留用户当前的 0.005，MaxOffsetPixels 保留 64。证据：关联游戏工程 Saved/Codex/MaterialJobs/hair-shadow-offset-limits-20261117/runtime-readback.json 和 live-coding-evidence.log。本轮确认编译、加载和参数注册；未新增自动化用例或重拍完整视觉矩阵。当前加载属于 Live Coding 补丁，后续关闭 Editor 后正常构建才能固化主 DLL。

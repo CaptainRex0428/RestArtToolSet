@@ -1,8 +1,25 @@
-# Turing 3D 0.2.1
+# Turing 3D 0.3.0
 
 在 RestArtToolSet 市场安装 3D，打开 Manager 的「工程配置」选择项目。点 3D 标题计数旁的 **All** 可以全选或全部取消。只需要一两项时，展开列表逐项勾选。保存分配后，给这个项目授予功能包和 Sync 权限，允许 `sync_pack_resolve` 核对分配结果。技能会核对项目和目录，遇到项目暂停、版本冲突或权限缺失时会停下。
 
 动画与绑定、材质与贴图这两个方向仍待蒸馏，已有的材质复核技能可以单独选用。玩法设计已迁入 Turing Gamer。需要继续用游戏原型或 Godot 排错时，请在市场单独安装 Gamer，在项目中分配「玩法设计」并重新授权。
+
+## 技术美术与 SDF Normal Baker
+
+按单项选择并核对新增权限。原有七个入口继续可用。新入口和方法如下。
+
+- [toon-sdf-normal-baker](skills/toon-sdf-normal-baker/SKILL.md) · 从多角度手绘脸部明暗图构建 NPR SDF 形状预览、拟合可编辑法线，或排查转光变灰、左右镜像错误和跨引擎法线不一致时使用。适用于有明确水平角度和脸部对应关系的角色资产。
+- [turingta-route](skills/turingta-route/SKILL.md) · 把离线资产保留、源码收录和二进制转换交给 turingta-transfer，按 TA 和渲染TA 拆分角色搭建、特效TA 制作与调试、着色排查及跨层复现。
+- [turingta-material](skills/turingta-material/SKILL.md) · TA 层角色搭建、骨架与装备装配、材质实例和 DCC 往返核验。
+- [turingta-payload](skills/turingta-payload/SKILL.md) · 渲染TA 层检查材质数据通路、BSDF、Pass、源码和调试证据。涵盖虹膜穿边、发片逆光发白、脸身高光分流、暗侧重复累加、闭包读写错位。
+- [turingta-lookdev](skills/turingta-lookdev/SKILL.md) · TA 层验收角色镜头和灯光，渲染TA 层分离材质、光照和显示响应。涵盖远近亮度跳变、无缝扫光和参数图卡。
+- [turingta-shadow](skills/turingta-shadow/SKILL.md) · 核对逐灯投影、几何深度、轮廓阴影和自遮挡的合成。底色与曝光检查使用外观方法。涵盖自投排除、刘海双影和投影外泛。
+- [turingta-transfer](skills/turingta-transfer/SKILL.md) · 执行三类经验收录与离线依赖检查，评估 TA 和渲染TA 跨项目复用、版本适配及退役条件。
+- [turingta-trace](skills/turingta-trace/SKILL.md) · 按事件标识和时钟追踪编辑器、网络、协作、资源读取及性能。纯美术判断不适用。
+- [turingta-ui](skills/turingta-ui/SKILL.md) · 核对控件规格、状态绑定、绘制与命中。适用于平面和透视界面，不负责图像生成或风格选择。
+- [turingta-vfx](skills/turingta-vfx/SKILL.md) · TA 层的特效TA。独立设计技能、场景粒子、拖尾与命中特效，规划 Niagara 制作，核对挂接、触发、回收、表现和预算。纯角色装配用 turingta-material，已定位的着色与合成问题转渲染TA。
+
+在角色渲染资料中按目标选择 [EYE-003 蒙皮参考帧折射](solutions/rendering/Eye/EYE-003/SOLUTION.md)、[HAIR-001 发片反射与透射](solutions/rendering/Hair/HAIR-001/SOLUTION.md) 或 [SKIN-001 NPR SDF 脸部阴影](solutions/rendering/Skin/SKIN-001/SOLUTION.md)。三套方案均绑定 turingta-payload，未分配该技能时不提供对应正文与附件。
 
 ## 内置眼睛渲染方案
 
@@ -32,3 +49,20 @@
 - [GLB 结构检查](skills/three-d-export-check/references/glb.md)仅使用 Node.js 22.13 或以上版本和内置模块。按用户指定的二进制流检查网格定义与默认场景，外部资源只计数。可用[回导检查表](skills/three-d-export-check/references/roundtrip.md)继续定位目标端差异。
 
 两份脚本只在选定任务中使用。索引和安装不会执行它们。检查报告默认只留在当前项目，只有用户明确要求时才走知识库预览。
+
+## 只读角色与原有工程
+
+技术美术的分工、角色装配、着色和迁移四项技能分别提供 turingta-lead、turingta-assets、turingta-render、turingta-review。启用插件后，角色在调用时核对项目、所属技能、版本及正文指纹。角色只能读取其所在项目获准的内容。使用前同步更新 Manager、Sync、MCP 和 3D，让三处角色注册程序都保留只读限制。
+
+四个角色在只读沙盒中核验。主会话按照当前工程授权调用写入或恢复入口。任何历史文档里的许可、路径和命令仅作追溯。
+
+## TA-Rex 迁移
+
+- [材质资产写入](skills/turingta-author/SKILL.md) · 核对目标、编译、保存与跨进程读回。
+- [引擎着色研发](skills/turingta-engine/SKILL.md) · 对照分支、编译器、着色路径和历史依据。
+- [项目历史经验](skills/turingta-history/SKILL.md) · 按来源和版本回查旧案，核对当前结论。
+- [技能备份与恢复](skills/turingta-recovery/SKILL.md) · 核对快照、冲突和隔离恢复证据。
+
+原有四个核心入口映射到 3D 包的独立权限。ta-rex 对应分工、项目历史与恢复，ue-material-agent 对应材质资产写入，ue-substrate 和 toon-development 对应引擎着色研发与原有渲染方法卡。Agent、手册、方案、脚本分开核验。升级整包不会默许新技能。引擎、项目自有的 unreal-editor HTTP 服务、NxUEAgent、UI 工具和渲染分支仍由目标项目提供。
+
+通过 turing_skill_find 查询历史时选 turing-three-d 并传 archive=true。按命中的 skillId、path、sha256 和 version 传 reference，沿用查询、包和项目。返回的 page 为资料，按 next 偏移分页，只可读取该技能归属的历史文本。获取资料不会执行代码。

@@ -1,0 +1,90 @@
+# 资源标注 · 头发
+
+`/Game` 对应 Content，`/GameMaterials` 对应插件 Content，`/GameShaders` 对应插件 Shaders。后两者是不同挂载。表格中源于摄影的绑定是读回值。当前硬盘快照为迁移输入，两者时间不同。
+
+## Role001 · LOD0
+
+| Section | 槽 | 实例 | 普通投影 | Toon 投射 | Exclude Self |
+|---|---|---|---|---|---|
+| 0 | 0 | MI_Role001_hair01 | 开 | Caster | 开 |
+| 1 | 1 | MI_Role001_prop01 | 开 | None | 关 |
+| 2 | 2 | MI_Role001_prop02 | 开 | None | 关 |
+| 3 | 3 | MI_Role001_face01 | 开 | None | 开 |
+| 4 | 4 | MI_Role001_eye01 | 开 | None | 关 |
+| 5 | 5 | MI_Role001_body01 | 开 | None | 关 |
+| 6 | 6 | MI_Role001_body03 | 开 | None | 关 |
+| 7 | 7 | MI_Role001_skin01 | 开 | None | 关 |
+
+### MI_Role001_hair01
+
+| 材质输入 | 资源 | 包内原件 |
+|---|---|---|
+| Feature | T_Role001_hair01_Ao | [查看资源](private/UE/project/Content/Players/Role001/Materials/T_Role001_hair01_Ao.uasset) |
+| Attr | T_Role001_hair01_Attr | [查看资源](private/UE/project/Content/Players/Role001/Materials/T_Role001_hair01_Attr.uasset) |
+## Role002 · LOD0
+
+| Section | 槽 | 实例 | 普通投影 | Toon 投射 | Exclude Self |
+|---|---|---|---|---|---|
+| 0 | 0 | MI_Role002_body03 | 开 | None | 关 |
+| 1 | 1 | MI_Role002_body01 | 开 | None | 关 |
+| 2 | 2 | MI_Role002_skin01 | 开 | None | 关 |
+| 3 | 3 | MI_Role002_body02 | 开 | None | 关 |
+| 4 | 4 | MI_Role002_face01 | 开 | None | 开 |
+| 5 | 5 | MI_Role002_eye01 | 开 | None | 关 |
+| 6 | 6 | MI_Role002_hair01 | 开 | Caster | 开 |
+| 7 | 7 | MI_Role002_prop01 | 开 | None | 关 |
+
+### MI_Role002_hair01
+
+| 材质输入 | 资源 | 包内原件 |
+|---|---|---|
+| Feature | T_Role002_hair01_Ao | [查看资源](private/UE/project/Content/Players/Role002/Materials/T_Role002_hair01_Ao.uasset) |
+| Attr | T_Role002_hair01_Attr | [查看资源](private/UE/project/Content/Players/Role002/Materials/T_Role002_hair01_Attr.uasset) |
+
+## 包内资产
+
+| 包名 | 文件 | SHA-256 前缀 |
+|---|---|---|
+| /Game/Players/Role001/Materials/MI_Role001_hair01 | [uasset](private/UE/project/Content/Players/Role001/Materials/MI_Role001_hair01.uasset) | 6e4f4a17a4a4 |
+| /Game/Players/Role001/Materials/T_Role001_hair01_Ao | [uasset](private/UE/project/Content/Players/Role001/Materials/T_Role001_hair01_Ao.uasset) | d6527c66e114 |
+| /Game/Players/Role001/Materials/T_Role001_hair01_Attr | [uasset](private/UE/project/Content/Players/Role001/Materials/T_Role001_hair01_Attr.uasset) | 74f39833d961 |
+| /Game/Players/Role001/MDT_Role001 | [uasset](private/UE/project/Content/Players/Role001/MDT_Role001.uasset) | 59686e30f81f |
+| /Game/Players/Role001/Role001 | [uasset](private/UE/project/Content/Players/Role001/Role001.uasset) | 5957e5c65798 |
+| /Game/Players/Role001/Role001_PhysicsAsset | [uasset](private/UE/project/Content/Players/Role001/Role001_PhysicsAsset.uasset) | 30363d80d3d2 |
+| /Game/Players/Role001/Role001_Skeleton | [uasset](private/UE/project/Content/Players/Role001/Role001_Skeleton.uasset) | 3d811b455dec |
+| /Game/Players/Role002/Materials/MI_Role002_hair01 | [uasset](private/UE/project/Content/Players/Role002/Materials/MI_Role002_hair01.uasset) | c37f67cad8d1 |
+| /Game/Players/Role002/Materials/T_Role002_hair01_Ao | [uasset](private/UE/project/Content/Players/Role002/Materials/T_Role002_hair01_Ao.uasset) | 40ccc5f34192 |
+| /Game/Players/Role002/Materials/T_Role002_hair01_Attr | [uasset](private/UE/project/Content/Players/Role002/Materials/T_Role002_hair01_Attr.uasset) | 64bbd05751b7 |
+| /Game/Players/Role002/MDT_Role002 | [uasset](private/UE/project/Content/Players/Role002/MDT_Role002.uasset) | 45dbef7993a9 |
+| /Game/Players/Role002/Role002 | [uasset](private/UE/project/Content/Players/Role002/Role002.uasset) | ac59952a9c6d |
+| /Game/Players/Role002/Role002_PhysicsAsset | [uasset](private/UE/project/Content/Players/Role002/Role002_PhysicsAsset.uasset) | f27078e1e46e |
+| /Game/Players/Role002/Role002_Skeleton | [uasset](private/UE/project/Content/Players/Role002/Role002_Skeleton.uasset) | 5a6a045cd1f6 |
+| /Game/Test/role/hair_fapian | [uasset](private/UE/project/Content/Test/role/hair_fapian.uasset) | a6cde51cd02b |
+| /GameMaterials/BaseTexture/T_Default_LC | [uasset](private/UE/project/Plugins/GameMaterials/Content/BaseTexture/T_Default_LC.uasset) | 5410853baf16 |
+| /GameMaterials/BaseTexture/T_Hair_Attr | [uasset](private/UE/project/Plugins/GameMaterials/Content/BaseTexture/T_Hair_Attr.uasset) | 0107de101b6f |
+| /GameMaterials/Material/Character/M_Player_Hair_PBR | [uasset](private/UE/project/Plugins/GameMaterials/Content/Material/Character/M_Player_Hair_PBR.uasset) | 3aea9d5f874d |
+
+## 需要目标工程核实的名称
+
+这里只列在二进制可见名称中识别到、未打包的引用或目录。包含衣服、其它部位实例、预览引用和仅为目录的字符串。不能把它当成精确依赖列表。全角色穿搭与完整关卡没有随某个部位打包。用 Reference Viewer 核对硬依赖和软依赖；孤立测试只显示指定 Section，其余槽在测试副本换中性材质。缺少目标部位贴图或材质函数必须中止并补齐。
+
+- `/Game/Players/Role001`
+- `/Game/Players/Role001/Materials`
+- `/Game/Players/Role001/Materials/MI_Role001_body01`
+- `/Game/Players/Role001/Materials/MI_Role001_body03`
+- `/Game/Players/Role001/Materials/MI_Role001_eye01`
+- `/Game/Players/Role001/Materials/MI_Role001_face01`
+- `/Game/Players/Role001/Materials/MI_Role001_prop01`
+- `/Game/Players/Role001/Materials/MI_Role001_prop02`
+- `/Game/Players/Role001/Materials/MI_Role001_skin01`
+- `/Game/Players/Role002`
+- `/Game/Players/Role002/Materials`
+- `/Game/Players/Role002/Materials/MI_Role002_body01`
+- `/Game/Players/Role002/Materials/MI_Role002_body02`
+- `/Game/Players/Role002/Materials/MI_Role002_body03`
+- `/Game/Players/Role002/Materials/MI_Role002_eye01`
+- `/Game/Players/Role002/Materials/MI_Role002_face01`
+- `/Game/Players/Role002/Materials/MI_Role002_prop01`
+- `/Game/Players/Role002/Materials/MI_Role002_skin01`
+- `/Game/Weapon/AR_a_001/Rigs/AR_a_001`
+- `/GameMaterials/BaseTexture`

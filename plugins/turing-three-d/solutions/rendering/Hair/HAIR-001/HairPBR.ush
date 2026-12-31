@@ -1,0 +1,171 @@
+#pragma once
+
+#include "/Engine/Private/Common.ush"
+
+half CheapContrast(half input, half contrast)
+{
+    return saturate(lerp(-contrast,1+contrast,input));
+}
+
+half AnimatedDither(FMaterialPixelParameters Parameters, Texture2D DitherNoiseTex, SamplerState DitherNoiseTexSampler)
+{
+    // 5 translucency steps, high frequency regular pattern
+    half2 pixelPos = Parameters.SvPosition.xy;
+    half2 temperalCoord = pixelPos + View.TemporalAAParams.r;
+    half temperalCoordSteps = ((uint)(temperalCoord.x) + 2 * (uint)(temperalCoord.y)) % 5;
+
+    // random noise to break up the 5 steps
+    half2 samplerUVs = (pixelPos / half2(64, 64)) + (fmod(View.GameTime, 1.0) * 0.1);
+    half noise = Texture2DSample(DitherNoiseTex,DitherNoiseTexSampler,samplerUVs).r;
+    
+    return (noise + temperalCoordSteps)/6;
+}
+
+half RootTipGradient(half RootTipGradientPosition, half RootTipGradientWidth, half2 Coord)
+{
+    return smoothstep((RootTipGradientPosition - RootTipGradientWidth/2),(RootTipGradientPosition + RootTipGradientWidth/2), Coord.y);
+}
+
+half HairPixelDepthOffset(
+    FMaterialPixelParameters Parameters,
+    half depth,
+    Texture2D DitherNoiseTex,
+    SamplerState DitherNoiseTexSampler,
+    half offset,
+    half rootTipGradient)
+{
+#if SHADING_PATH_MOBILE
+    return 0;
+#else
+    half animatedDither = 1;
+    // half animatedDither = AnimatedDither(Parameters,DitherNoiseTex,DitherNoiseTexSampler).r;
+    half subtractTipFromDepth = saturate(rootTipGradient - (1 - depth));
+    return (subtractTipFromDepth + animatedDither - 0.5) * offset;
+#endif
+}
+
+half OpacityMask(
+    FMaterialPixelParameters Parameters,
+    half depth,
+    half opacity,
+    float edgeMaskDecrease
+    )
+{
+    
+#if SHADING_PATH_MOBILE
+    half fresnalMaskWithDepth = 1.f;
+#else
+    
+    half fresnel = abs(dot(Parameters.CameraVector, Parameters.WorldNormal)) * 1.5;
+    half fresnelContrast = CheapContrast(fresnel,1);
+    half fresnalMaskRemap = lerp( min(-edgeMaskDecrease,0),1,fresnelContrast);
+    // half fresnalMaskWithDepth = lerp(depth * depth, 1, fresnalMaskRemap);
+    half fresnalMaskWithDepth = lerp(depth * depth, 1, fresnalMaskRemap);
+#endif
+    
+    return opacity * fresnalMaskWithDepth;
+}
+
+half3  HairTangent(
+    half id,
+    half3 TangentA,
+    half3 TangentB,
+    half3 Tangent
+    
+)
+{
+    half3 TangentResult = lerp(TangentA,TangentB,id) + Tangent;
+    return normalize(TangentResult);
+}
+
+half3 HueShift(half3 color, half hueShiftPercentage)
+{
+    // axis = normalize(1,1,1), Period = 1.0 -> angle = percentage * 2PI
+    half angle = hueShiftPercentage * (2.0h * 3.14159265h);
+    half3 axis = half3(0.57735027h, 0.57735027h, 0.57735027h); // normalize(1,1,1)
+
+    // PivotPoint = 0, so posOffset = color - 0 = color
+    // UAxis = component of color perpendicular to axis
+    half3 uAxis = color - axis * dot(axis, color);
+    // VAxis = cross(axis, uAxis)
+    half3 vAxis = cross(axis, uAxis);
+
+    // Rotate
+    half cosA = cos(angle);
+    half sinA = sin(angle);
+    half3 r = uAxis * cosA + vAxis * sinA;
+
+    // RotateAboutAxis returns offset (r - uAxis), add back original color
+    return color + (r - uAxis);
+}
+
+
+half3 HairBasecolorRootTip(
+    half rootTipGradiant, 
+    half3 tipColor, 
+    half3 rootColor, 
+    half id, 
+    half variation, 
+    half variationRandom, 
+    half noise, 
+    half brightness,
+    half ao,
+    half aoIntensity)
+{
+    half3 rootTipColor = lerp(rootColor, tipColor, rootTipGradiant);
+    
+    half3 rootTipNoiseColor = rootTipColor * noise + rootTipColor;
+    rootTipNoiseColor *= brightness;
+    
+    // variation
+    rootTipNoiseColor *= lerp(1,lerp(0.5,1.5,id),variation);
+    rootTipNoiseColor *= HueShift(lerp(half3(1,1,1),half3(1,0,0),variationRandom),id);
+    
+    half ambient = (1 - ao) * (1 - saturate(aoIntensity)) + ao;
+    
+    return rootTipNoiseColor * ambient;
+}
+
+half3 HairPBR(
+    FMaterialPixelParameters Parameters,
+    half2 Coord,
+    Texture2D AttrTex,
+    SamplerState AttrTexSampler,
+    Texture2D DitherNoiseTex,
+    SamplerState DitherNoiseTexSampler,
+    float edgeMaksMin,
+    half3 TangentA,
+    half3 TangentB,
+    half3 Tangent,
+    half PixelDepthOffset,
+    half RootTipGradientPosition,
+    half RootTipGradientWidth,
+    half3 tipColor,
+    half3 rootColor,
+    half variation,
+    half variationRandom,
+    half brightness,
+    half AOIntensity,
+    out half opacityMask,
+    out half3 tangent,
+    out half PDO,
+    out half3 basecolor
+)
+{
+    half4 attr = Texture2DSampleLevel(AttrTex, AttrTexSampler, Coord, -1);
+    half id = attr.g;
+    half depth = attr.r;
+    half ao = attr.b;
+    half opacity = attr.a; 
+    // half noise =  Texture2DSample(DitherNoiseTex, DitherNoiseTexSampler, Coord).r; 
+    
+    half rootTipGradient = RootTipGradient(RootTipGradientPosition,RootTipGradientWidth,Coord);
+    
+    opacityMask =  OpacityMask(Parameters, depth, opacity, edgeMaksMin);
+    tangent = HairTangent(id, TangentA, TangentB, Tangent);
+    PDO = HairPixelDepthOffset(Parameters, depth, DitherNoiseTex, DitherNoiseTexSampler, PixelDepthOffset, rootTipGradient);
+    basecolor = HairBasecolorRootTip(rootTipGradient, tipColor, rootColor, id, variation, variationRandom, 1, brightness, ao, AOIntensity);
+   
+    return half3(0,0,0);
+}
+ 

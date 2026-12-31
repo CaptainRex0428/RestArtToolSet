@@ -1,0 +1,343 @@
+
+===== skills/toon-development/references/project-status.md =====
+# Toon 项目状态
+
+## 2026-12-11 皮肤多光源
+
+已在独立测试材质验证按物体合成灯位、按像素计算光色和 5R 灯距下限。正式 ToonSkin 的 SDF 主光、额外灯、投影分工和 GPU 预算仍待验证。[开发记录与复测方法](toonskin-substrate/07-equivalent-light.md)
+
+2026-11-17 更新：当前UE5.8.4；整个 Toon NPR/PBR 系统、源码与迁移边界见 [角色渲染开发档案](toon-npr-pbr/README.md)。以下各日期保留历史状态，最新发影已有实现；本轮只静态复核，不新增渲染验收。
+
+## 2026-10-29：ToonPayload 与 kind 迁移复核（仅源码确认）
+
+当前引擎 UE 5.8.3 / `ue-5.8-dev`，HEAD `6a67ef6880d966f513b937709123d12a1349b829`。`f92c6040f6e5` / `8ef20985f757` 已提交：authored normal/weight/region 进入 closure ToonPayload；SmoothNormal sidecar pass 与绑定删除；`SubstrateGetToonKind` 包含 Eye/HairCard；Skin/Hair/Eye 进入当前低频处理链。9 月组合 feature、Profile 图集与共享 normal resolver 原则保留，由 10 月提交扩展。
+
+HairCard 当前源码已有 WorldNormal、ShadowIntensity、BacklitRange，非 blendable closure 数据为 20 bytes（含额外 ToonPayload，不含 header/shared basis），旧“未提交原型/16-byte”描述限于当时执行时点。此处没有新增 Shader/Editor 编译、运行或资产读回；旧视觉/编译证据不自动升级。当前操作规范见 [toon-profile-pipeline.md](toon-profile-pipeline.md) 与 [TA-Rex 渲染经验](../../ta-rex/references/experience/rendering.md)。
+
+2026-10-29 全线程补审：`500f69b69499` 与当前 `SubstrateToonHairCardEvaluateDirect` 使用 `HairShading(..., ScatterShadow=1, ..., TTVisibility) * NormalVisibility`，ShadowIntensity 对完整 Direct 响应只应用一次；9月23日 scatter-only 是中间方案，已被9月29/30日后续方案覆盖。BacklitRange 只改变 TT 的视角边缘范围，Backlit 仍调节强度并影响既有 R 背光/TRT。当前头文件 tooltip 仍称 scatter-only，是旧注释，不作为当前数学契约。法线 Pin 的材质空间与 Hair Tangent 独立语义保持。
+
+ToonEye 线程末尾（2026-10-12）新增有光照时眼白压暗诊断：EyeNPR RGB EyeShadow 与 Slab/coat/NoL 叠加为候选原因，尚无完成的隔离矩阵，登记 EYE-007；不得用9月23日 CHAR-FACE-001 旧验收关闭本问题。完整决策、误诊和对照结果见 [核心方案A补审](../../ta-rex/references/experience/core-plans-a.md)。
+
+本节只更新共享数据链状态，不改变下面独立 `ExcludeSelfDynamicShadow` 工作树及用户反馈记录；不要将 Toon authored-normal payload 与已撤回的自阴影标记 payload 方案混为一谈。
+
+## 2026-10-29：自阴影排除暂时解决，完成开发与迁移归档
+
+用户反馈 `ExcludeSelfDynamicShadow`“暂时解决了这个特性”，并明确接受 `head` 与 `hair_fapian` 为不同 Actor、相互投影继续保留。记录为用户当前场景反馈，不升级为全部平台、灯型和消费者的完整回归通过。
+
+完整设计、源码链、材质/身份合同、排障经验、迁移标准与历史证据集中在 [自阴影排除档案](../../../docs/rendering/ExcludeSelfDynamicShadow/README.md)。归档基线为 UE 5.8.3、`6a67ef6880d966f513b937709123d12a1349b829`，特性仍未提交。档案保存 HEAD 基线与最终源码快照、HEAD 到工作树补丁和 SHA-256；归档/首次冻结时index曾有已放弃的payload，10-29后续CLI及TA-Rex交付检查时index已对齐最终29源文件。历史cached不能代替最终实现，实际时点见[Git同步记录](../../ta-rex/references/experience/git-sync-ledger.md)。
+
+当前策略是材质控制接收端、直接 Owner 自动建立自身分组、外部 caster 深度图在 VSM 等遮罩之后替换选中材质区域。只覆盖已接入的桌面 Deferred shadow-map 路径，不是 VSM page 内原生身份过滤。完整边界与未来验收项见档案。本轮仅整理文档与归档，没有新增 UE 构建、帧渲染、截图或性能证据；历史 2026-10-23 构建/只读资产检查与用户反馈分别保留。
+
+## 2026-10-23：NextGame 自阴影过滤修正（C++ 构建通过，未运行验收）
+
+用户确认复现项目为 `<GameRoot>/NextGame.uproject`，关卡为 `/Game/Test/OldLibrary/Maps/OldLibraryTest_SunLGK`，头发与皮肤均已开启材质选项但仍出现自阴影。DefaultEngine.ini 与最近 NextGame.log 均启用 VSM；此前 external shadow 创建直接跳过 VSM，是开关无效果的确定根因之一。Demo58 / RenderTest 的旧启动日志不能作为当前项目证据。
+
+当前属性名为 `ExcludeSelfDynamicShadow`。接收 mesh 的真实材质在 projection stencil 阶段过滤，不再将开关编码进 Substrate Profile/Hair/Eye payload，也不要求 adaptive GBuffer。按 primitive 的直接 Owner 自动分组，同 Owner 的 skinned / Toon / opted mesh 作为自身，其他 Actor 即使复用材质或标签也不合并。未标记的非 skinned 道具仍作为外部 caster；Nanite 接收者尚未覆盖。
+
+源码新增 VSM 合成后的 external map 替换、过滤后的 Nanite instance 绘制、空图替换、独立 stencil 清理、投影深度范围和可见性修正。图仍由标准 shadow atlas 分配，使用原生 border 与分辨率上限，每灯默认 8 组 / 2M texels，预算内先降分辨率；预算耗尽时跳过并可用 `r.Shadow.CharacterExternal.Debug=1` 诊断。Directional 输出 `(1,1,S,T)` 避免 RG 与 BA 重复相乘。ToonCameraLight 保持独立。
+
+这是桌面 Deferred 的 VSM 场景中对角色区域使用传统 external depth map 的替换方案，不是 VSM page 内原生 caster ID 过滤。Forward / Mobile / RT / MegaLights 未接入；屏幕 contact shadow 在 mask 后计算，原生 Eye 强制的 0.5 世界单位接触阴影仍可能产生自身遮挡。不得将地图过滤等同于全部遮挡来源均已过滤。
+
+验证：本轮 `git diff --check` 通过；`NextGameEditor Win64 Development -NoHotReload -NoUBTMakefiles` 全部 3261 项成功，耗时 1904.33 秒，日志保存为 `dev/Saved/Codex/MaterialJobs/self-shadow-inspect-20261023/NextGameEditor-build.log`。首次只读材质检查被缺失 `Aircraft` 模块阻止；构建补齐模块后两个 D3D12 commandlet 均以 0 退出，启动所需 Shader 编译未报告错误。`map-report.json` 记录 269 个已加载 Actor / 255 个 mesh Actor / 32 个材质，读取错误与新增脏包均为 0。未保存资产，未执行自动测试，未完成实际帧渲染或画面 A/B 验收。
+
+实际关卡证据：`head` 直接使用 `/GameMaterials/Material/Character/M_Player_Skin_BSDF`（Opaque，开关 true）；`hair_fapian` 使用 `/Game/Test/role/hair_mtl`，继承 `/GameMaterials/Material/Character/M_Player_Hair_PBR`（Masked，开关 true）。两者都是未启用 Nanite 的 StaticMeshActor，虽然 hair 挂接到 head，但直接所属 Actor 不同，二者间投影按用户“其他 Actor 算外部”的定义保留。`M_Player_Hair_ToonHair_Inst` 是另一磁盘候选，值 false，不能用它误判当前关卡头发。`context-report.json` 确认 VSM=1、Forward=0、RT shadows=0、MegaLights=0；关卡光源 ContactShadowLength 全为 0。以上为序列化场景与 commandlet 启动配置，不替代实际视口或 PIE 动态对象。
+## 2026-10-15：Toon 角色普通动态阴影材质开关
+
+历史阶段记录：以下属性名、Substrate payload 标记及整体动态阴影隔离方案已由 2026-10-23/29 的 `ExcludeSelfDynamicShadow` 外部投影替换路线取代，不作为当前迁移标准。保留用于说明开发演进。
+
+用户确认第一阶段先实现材质侧静态开关，暂不实现 `Child->Proxy->IsToonCharacter()` 的 caster 来源过滤。新增 `bExcludeToonCharacterSelfShadow`：UMaterial 提供静态属性，Material Instance 可在基础属性面板 override，override 参与 base property hash 并触发静态 shader permutation 编译；PreviewMaterial、ShaderMaterialPropertyDefines 和 shader 编译环境已同步。
+
+Substrate 侧沿用现有 ToonHair/ToonSkin/ToonEye 的 profile 存储：Slab profile word 低 8 位保留 profile ID，第 9 位保存阴影标记；HairCard 使用 hair header 空闲位，不增加 payload 字节。Deferred、Forward、Mobile Forward 的现有普通 Toon 动态阴影隔离逻辑改为仅在标记开启时执行，`bCameraLight` 分支不受该开关影响。
+
+当前状态为源码实现，C++ 受影响源文件已进入 UnrealEditor 增量编译且未出现本次改动的编译错误；完整链接未完成，构建还受到多个已有 `UnrealEditor-*.dll` 文件占用影响。尚未完成 Shader 编译和运行验证。第一阶段仍不具备 shadow caster 来源识别，因此 `Child->Proxy->IsToonCharacter()` 配合角色归属过滤列为后续任务。
+
+## 2026-09-23：ToonHairCard 散射遮蔽修正
+
+历史中间方案：用户于本阶段批准五点修正，Direct 新增遮蔽当时改为仅影响 LocalScattering/Kajiya-Kay 散射，保留 R/TT/TRT 与原生阴影；NoL 使用固定 0.2 的 smoothstep 羽化，ShadowIntensity=0 中性。法线 Pin 跟随材质空间设置。9月29/30日后续恢复对完整 Direct 一次性遮蔽，当前数学以页首2026-10-29复核和toon-hair-card最新章节为准，不能将本阶段scatter-only约束当作当前实现。Env、OpacityMask、PDO 和旧 ToonHair 在此阶段不变。
+
+四个 C++ translation unit 实际重跑 `/Zs /Y-` 均通过；临时 SM6 包装入口和原生节点 World-to-Tangent 接线、强度 0/0.5/1 均编译通过，10,005 组 CPU 参考检查通过。生产 source/preview 只读确认 WorldNormal 未连接、Tangent Space Normal 开启，保持默认顶点法线；未修改或保存资产。Deferred global shader、完整 Editor 链接、动态画面 A/B 和 RT/PT/Lumen 仍待验证，不关闭 CHAR-HAIR-001/002。此前旧日期 C++ JSON 不作为本轮证据。详细记录与证据路径见 [toon-hair-card.md](toon-hair-card.md)。
+
+背光补充（历史分析）：本阶段发现 `bUseBacklit=false` 与TRT不受Backlit控制的代码风险，并接入专用权重；但“生产Pin=0”的早期判断已由9月30日真实连接读回修正为常量1。T1/T2/T3及R/TT/TRT单项隔离后，TT是该镜头粉色亮斑的明确贡献，不证明TT公式有错；不能再把Kajiya/TRT或Pin=0记为最终实测根因。详见toon-hair-card的完整测试与Backlit参数修正记录。
+
+## 2026-09-23：新增角色材质需求
+
+来源：用户在整体角色开发任务中提供的需求清单。本轮仅登记，不修改代码或资产，不新增编译/运行验证。以下“当前版本 / 后续版本”是用户指定的版本范围；同一范围内尚未指定执行顺序或 P0/P1 优先级。旧技术债和历史验收继续保留，不代替本清单。
+
+### 脸部材质：当前版本
+
+| ID | 问题 / 目标 | 当前状态与边界 |
+|---|---|---|
+| CHAR-FACE-001 | 眼球过暗。 | **用户确认已解决（2026-09-23）**。历史背景为 dev 分支 GT7lookdev 的动态阴影问题；本记录不推断具体修复根因，也不将其扩展为所有渲染消费者已完成回归。 |
+| CHAR-FACE-002 | 360 度 SDF 实现。 | 用户说明相关工具正在开发中；材质接入、数据接口与验收细节待工具方案明确，不记为材质已实现。 |
+| CHAR-FACE-003 | 鼻子高光偏移过大，希望有功能可控。 | **用户确认已解决（2026-09-23）**。本轮确认结束该偏移问题；具体区域权重实现、参数值和独立编译/运行证据未在本轮重新记录，不扩展为所有高光视角和渲染消费者已完成回归。 |
+
+### 脸部材质：后续版本
+
+| ID | 需求 | 当前状态与边界 |
+|---|---|---|
+| CHAR-FACE-004 | 描边功能：支持相机距离自适应，可调整粗细节奏。 | 待开发；描边技术路线、距离响应和粗细控制方式待设计。 |
+| CHAR-FACE-005 | 脖子与身体接缝衔接。 | 用户说明已有方案；具体方案尚未在本轮提供，后续沿已有方案接续，不自行替换或记为已实现。 |
+
+### 头发材质：当前版本
+
+| ID | 问题 / 目标 | 当前状态与边界 |
+|---|---|---|
+| CHAR-HAIR-001 | 头发面片感太强，用户指出没有带模型法线信息，希望增强体积感。 | 当前版本待解决；关联 HAIR-002 与 ToonHairCard WorldNormal 原型。用户反馈不是本轮资产连线证据，已有原型不等于生产效果已解决。 |
+| CHAR-HAIR-002 | 头发高光可控，避免不同角度下高光偏移过大、影响观感。 | 当前版本待解决；高光控制方式、角度范围及目标材质需在实施时确认，不与鼻子或眼睛高光控制混为同一功能。 |
+| CHAR-HAIR-003 | 原文：“头发2U,AO效果需要增加。（增加阴影3S感）” | 当前版本待开发；保留 `2U`、`3S感` 原词，具体含义、数据来源与目标效果待设计时明确，不擅自解释成 UV2 或 SSS，也不因已有 AO 乘色而视为满足。 |
+
+### 头发材质：后续版本
+
+| ID | 需求 | 当前状态与边界 |
+|---|---|---|
+| CHAR-HAIR-004 | 头发与面部投影，软硬程度根据效果修正。 | 待开发；投影方向、实现方式与软硬方案尚未锁定。与 Skin/Eye 现有实时阴影接收策略的关系在设计时明确，本次不自动撤销旧决策。 |
+| CHAR-HAIR-005 | 尝试头发块面结合毛发插片。 | 后续试验项；具体模型/材质组合及效果验收待确定。 |
+
+## 2026-09-23：整体角色开发任务接续
+
+用户指定本任务用于整体角色开发、方案设计与实现。后续同时维护材质资产层、Substrate 模型层和共享 Env/Lumen 层的边界，不将当前任务限定为单一眼睛或头发模块。
+
+本轮核对 `Build.version` 为 UE 5.8.1，HEAD 仍为 `519b8a5a44b0`；HairCard WorldNormal 的 11 个源码文件为 staged 修改，未提交。读取角色规格、决策、资产历史、Substrate 架构/编译存储/消费者/规范，并核对当前 Profile、Skin evaluator、HairCard 完整 staged diff 与项目 `HairPBR.ush`、`EyeNPR.ush`。未操作 Editor，未编译或修改资产；历史资产连接和验收不升级为本轮验证。
+
+### 接续规范
+
+- 以根 `AGENTS.md` 和 `ue-substrate/references/coding-conventions.md` 为实现规范。注释只解释非显而易见的理由；提交 subject 使用单个功能前缀，同一特性保持一致，较大改动补 body。
+- 采用已落盘的组合 feature、逐资产 ToonProfile、全局法线所有权、共享 normal resolver 和 `Lumen/ToonLumen*` 模块边界；不恢复旧专用 feature 位或 GI/Env 全局参数直传通道。
+- Skin、Slab ToonHair、Hair-based ToonHairCard、ToonEye 保持独立模型边界；旧 ToonHair 不因新发片开发被替换或迁移，原生 Hair/ClearCoat 保留作对照。
+- 先明确输入、空间、存储、消费者及降级契约，再实现；同步 Legacy/MIR、预算、pack/unpack、摘要和必要的 ABI metadata。设计确认、源码实现、编译通过、运行验证分别记录。
+- 当前可用工具未提供跨任务读取接口。本地导出历史已确认 HairCard 命名与“旧的不要动”要求；本轮没有定位到新增引擎组规范的完整确认原文，因此不宣称已读完其他对话或新增会议决议。已落盘规范可继续使用，未落盘补充待取得原文后记录。
+
+### 当前源码与历史记录的差异
+
+`<GameRoot>/Plugins/GameMaterials/Shaders/Materials/EyeNPR.ush` 已具有唯一入口末尾的 `inout float3 Specular`：独立输出 additive、surface 与 reflection residual 的合成高光，再乘 EyeShadowVisibility；颜色返回值为 `lerp(BaseEyeColor, max(ReflectionColor, EyeColor), 0.2f) * EyeShadowVisibility`。因此旧记录的完整手绘结果单路返回或 `return Albedo` 调试态不再描述当前源码。是否已接入生产 ToonEye Specular pin 仍需 Editor 读回。
+
+当前 `IrisAlphaMask = lerp(1.f, saturate(AttrRefract.a), IrisDistanceFade)` 与 D-020 的历史方向相反：近处为 1，远处使用 A，Range=0 为 1。这里只记录源码差异，不认定为 Bug、不撤销用户历史设计，也不自动改回；下一次调整该模块时先确认实际期望。
+
+HairCard staged 原型使用 Hair + Toon 组合 feature，并在 Hair budget 条件下增加 normal word 与 ShadowIntensity word；direct 以 ShadowIntensity 插值 WorldNormal 的 NoL，Env 保留 Hair Tangent 的积分基底并应用同一遮蔽权重。此原型仍不是已提交/运行验收基线，也不能据此推断 HairCard 已进入 Slab ToonProfile 管线。
+
+## 2026-09-22：提交基线与规范同步
+
+当前已提交引擎基线 `519b8a5a44b0`，核心迁移来自 `2ecad71695eb`：四类节点、组合 feature、逐资产 Profile 存储、全局法线所有权、Eye 高光参数、Lumen Medium/模块拆分见 [toon-profile-pipeline.md](toon-profile-pipeline.md)。本次只有静态源码核对，没有新增 Editor/Shader/运行或资产验证。
+
+HairCard 的 WorldNormal 与 ShadowIntensity 是独立未提交原型；2026-09-23 已完成强度参数的 C++/MIR/HLSL、16-byte HairCard payload、Direct/Env 接入。最新散射修正及实际验证见本文顶部；早期四项 C++ 通过记录曾误用旧日期 JSON，已通过本轮真实重跑校正。旧生产资产状态和历史验收保留，不因源码检查自动升级。
+
+## 2026-09-21：ToonHairCard
+
+新增以原生 Substrate Hair 为基础的 **ToonHairCard**，旧 ToonHair 保持原样。初期被 Live Coding 拦截，后续历史记录已完成完整 Editor 构建、新节点加载与原生节点临时材质编译；PT/global shader 与视觉回归仍待验证。`M_Player_Hair_PBR` 已经 live Editor 只读检查，生产资产未改。详细证据见 [toon-hair-card.md](toon-hair-card.md)，不将等价首版验证扩展到后续 WorldNormal 原型。
+
+## 历史快照（2026-09；当前变更见页首）
+
+- 最近源码审计：2026-09-22；资产证据按各条日期，不代表本轮重读 Editor。
+- 引擎：UE 5.8.1 fork
+- 当前 live 验证项目：`<GameRoot>\NextGame.uproject`；由 UE 5.8.1 Editor 与 NxUEAgent 读回确认。`{WORKSPACE}/Project\demo` 保留为此前快照来源。
+- 当前工作树：已有可引用基线 `519b8a5a44b0`，另有未提交 HairCard WorldNormal 等改动；每次重新检查 staged/unstaged diff。
+- 最近运行结论：此前 ToonSkin 黑面问题由材质图连接黑色 AO 引起，不是缺少某类光照的源码证据。
+- 2026-08-28 路线确认：新插片头发使用原生 Substrate Hair；独立 ToonHair 仍共存但暂缓扩展。眼睛继续使用原生 Simple Clear Coat 基础，进入手绘 Diffuse/高光/反光改造阶段。
+- 2026-09-04 用户运行确认：当前 `EyeNPR.ush` 与 `M_Player_Eye_BSDF_Painting` 作为 NPR 眼睛基础版本验证通过；该确认只覆盖当前基线，不代表后续高光、反射和阴影模块已经完成。
+- 2026-09-07 用户运行确认：外部假高光作为 V1 通过，后续再优化；开发顺序临时跳过贴图反射，进入虹膜内高光。
+- 2026-09-07 用户验收确认：虹膜内高光与辉光当前版本开发完成，包括独立调节、共用径向中心和视角角向微动；该模块作为后续开发基线，不扩展为所有投影模式或渲染消费者的完整回归认证。
+- 2026-09-07 后续推进：用户暂定当前 IrisShadow 并转入眼球阴影，明确选择和 EyePBR 一样整体压暗。眼球阴影第一版已接入 6 参数并通过编译与实际图连线验证，视觉待验收。
+- 2026-09-08 用户确认：眼球阴影当前版本完成；上一条“视觉待验收”为接入时历史状态。原五项眼睛计划仅 RGB 贴图假反射尚未开发，外部假高光 V1 的后续优化单独保留；本次只更新验收记录，不重新编译或保存材质，不扩大为完整消费者回归认证。
+- 2026-09-08 后续反射接入：用户授权接入 `EyeReflectionRGBA` 并明确采用 `max(反射, 完整旧颜色) * 眼球阴影`。Reflection 组 9 参数已接入唯一 EyeNPR，source/preview 编译、保存、磁盘重载、重开读回和真实图连线通过。默认 Opacity=0、白色占位图，待用户提供 RGBA 后做视觉验收；不把可编译等同于视觉完成。
+
+- 2026-09-08 表面反光接入：用户批准独立 `EyeSurfaceReflection`，SurfaceReflection 组 9 参数与用户 RGBA `T_ToonEye_Reflection` 已连接；旧倒影使用 `T_ToonEye_ReflectionPBR`。唯一 EyeNPR，原算法保留，新增表面反光一起 max 后只乘一次整体阴影。source/preview 编译、source 保存、56 活动图节点和 29 项双向连接验证通过，5133 组 CPU 检查通过；为保留预览独有 HighlightTrack 调参，本次未磁盘重载，视觉待验收。详见 D-017。
+- 同日后续撤回：用户要求先去掉 EyeSurfaceReflection 再检查。helper、调用与整组 9 参数/输入已删除，保留旧 RGBA 场景倒影及其他层；source/活动 preview 编译、39 输入实际双向图连线检查通过。仅保存 source，6 项 preview-only Reflection 调参保留且未合并，未磁盘重载；Mask 高光尚未开始，前一条表面反光接入仅为历史状态。
+- 同日 Mask 接入：用户指定 T_ToonEye_Reflection2 并授权实施，新增 EyeSurfaceHighlight/SurfaceHighlight 组10参数，线性Mask.R+独立颜色、强度、透明度和UV/视角微动。旧层保留；source/preview编译、保存、49项实际图连线及独立检查通过。用户开始改新层颜色后取消强制重载，保留当前调参；视觉待验收，详见D-018。
+- 2026-09-09 用户整体确认：当前 NPR 眼睛制作完成，`EyeNPR.ush` 与 `M_Player_Eye_BSDF_Painting` 作为现阶段完整眼睛版本冻结。此前各模块的“视觉待验收/暂定”状态由本次整体确认覆盖；后续只作为优化迭代，不再视为当前版本的未完成功能。该确认不扩大为全平台、全部渲染消费者或边界参数的系统回归认证，本次未重新编译、重载或保存资产。
+- 2026-09-09 外部假高光 V2 试验：当前母材质已迁移为 `/GameMaterials/Material/Character/M_Player_Eye_BSDF`。`EyeNPRFakeHighlight` 新增侧视三次项增强与连续轨迹弯曲，Highlight 组新增 `HighlightViewRefractionStrength=0.75`、`HighlightDirectionBendDegrees=15`。源码、source、磁盘重载 source 和实际预览编译通过，旧 49 输入保持并追加 2 项；函数签名与节点内调用已将两项参数归入 Highlight 段，编辑器 51 项 Inputs/pin 顺序与连接不变。视觉绕视角待验收，V1 仍是已确认回退基线。
+- 2026-09-10 侧视边缘拉伸修正：`EyeNPRFakeHighlight` 已改用整只眼统一的 ViewForward 驱动既有 Strength/Bend，消除 V2 的逐像素 UV 剪切；随后在最终运动向量增加内部径向长度上限 1.5，降低极端侧视进入球面掠射区的距离。其余眼睛层、共享 CameraUVOffsetNPR 和材质接口未改。母材质与两个当前匹配预览编译通过，58 表达式/51 输入/连接和 `.uasset` 保持不变；同角度视觉复查待用户完成，详见 EYE-006。
+- 2026-09-10 虹膜 Attr A 距离优化（历史记录；当前极性不同，见下条）：距离源按用户修正为 PixelDepth。`EyeNPR` 内部读取视深度并换算为米，以 `IrisDistanceMid` 和 `IrisDistanceRange` 控制 A 遮罩从近处原值到远处 1 的平滑过渡；Range=0 保持原结果。母材质现为 59 表达式/53 输入，保存、磁盘重载和独立编译通过，视觉距离扫描待验收，详见 D-020。
+- 2026-11-17当前源码差异：历史D-020为近处Attr.A、远处1，Range=0用Attr.A；当前EyeNPR.ush的IrisAlphaMask=lerp(1,saturate(AttrRefract.a),IrisDistanceFade)，近处及Range=0为1、远处为A。变更原因和当前资产视觉未证实，迁移不得据历史文字自动改回。详见[Eye作者算法](toon-eye-algorithms.md#6-pixeldepth-对-attra-的-gate)。
+- 2026-09-11 Sclera 形状优化：`M_Player_Eye_BSDF` 新增 `ScleraSquish=1`（0.5..2）。它沿用 PBR IrisSquish 的横向形变语义，但在角色方向空间对眼球法线 X 分量缩放，使 Mask 继续锚定角色 `+Y`。source/活动预览编译与真实图连线通过，眼球骨骼运动下视觉待验收，详见 D-021。
+- 2026-09-14 ToonEye 节点：按用户要求新增 `UMaterialExpressionSubstrateToonEyeBSDF`，8 个输入与 Simple Clear Coat 完全一致。Slab/Single/DBuffer/Tree 等基础设施复用；`ISTOONEYE`、mode 6、Raster direct/env、Path Tracer 与 MaterialSampling 模型入口独立，首版公式仍与 ClearCoat 等价。UHT、节点 Legacy/MIR、Renderer 可视化、完整 `NextGameEditor Win64 Development -NoLink` 编译及正常 Editor 链接均通过，Path Tracer 复制体已做机械等价检查；Shader 编译、材质替换和运行 A/B 待在新版 Editor 中进行。没有修改眼睛材质资产，详见 D-022。
+
+## 已实现
+
+### Toon family 公共基础
+
+| 能力 | 状态 | 当前实现 |
+|---|---|---|
+| Substrate 身份 | 源码实现 | ToonHair 与 ToonSkin 使用独立 state bit：`ISTOONHAIR`、`ISTOONSKIN`。 |
+| Complex path | 源码实现 | 两者复用 `COMPLEXPATH_MODE_SLABTOON = 3`，仍以独立 state bit 分派 evaluator。 |
+| Material 编译 | 源码实现 | 节点、`MaterialCompiler`、旧 HLSL translator 与 MIR Build 均有接入。 |
+| Export/pack/unpack | 源码实现 | Slab-compatible 数据通过现有 Substrate tree/header 路径进入消费者。 |
+| Direct-light dispatch | 源码实现 | `SubstrateEvaluation.ush` 按 ToonHair/ToonSkin flag 进入各自 evaluator。 |
+
+### ToonHair
+
+| 能力 | 状态 | 备注 |
+|---|---|---|
+| 独立节点与 factory | 源码实现 | `UMaterialExpressionSubstrateToonHairBSDF` 与 `GetSubstrateToonHairBSDF`。 |
+| 独立 direct evaluator | 源码实现 | 位于 `SubstrateToonHairBSDF.ush`。 |
+| 项目视觉基线 | 运行观察 | 已被用作 ToonSkin 光照响应的对照，但尚不能替代系统化验证矩阵。 |
+| Env/Lumen/RT/PT | Profile/Env/Lumen 源码已接；专用积分未完成 | 不再是纯粹无 Toon 处理；摘要仍不等价于 direct 双高光，RT/PT 按实际 fallback 验证。 |
+
+当前定位：已有资产保留和回归维护，不作为下一阶段新头发功能的默认实现。
+
+### ToonSkin
+
+| 能力 | 状态 | 备注 |
+|---|---|---|
+| 独立节点与 pipeline | 源码实现 | 独立 MaterialExpression、compiler API、HLSL/MIR factory 与 direct evaluator。 |
+| 当前节点接口 | 设计确认、源码实现 | 既有九项输入保持顺序；末尾追加 `Specular Region`，0..1 的预计算脸部高光区域。未连接回退旧 GGX。 |
+| Specular Region | 源码实现、母材质图连接和编译通过；画面待验收 | 当前 `/GameMaterials/Material/Character/M_Player_Skin_BSDF` 使用 `T_Face_Speculra → Multiply → Specular Region`。ToonSkin 附加字段以完整 32 位浮点保存区域。连接时用区域代替 GGX 高光，旧 `Specular` 保持 F0 语义。 |
+| 高光视角微动 | 母材质已连接、编译保存及 live Editor 读回；鼻子偏移问题由用户确认解决（2026-09-23） | `T_Face_Speculra` 在基础 UV 上增加按视角投影的微小深度偏移；四区域摆动逻辑和摆角参数已移除。现有 `FaceSpecularViewStrength`、`FaceSpecularMaxUVOffset` 参数值保留，最终 UV 偏移在材质代码中上限为 0.01。此次用户确认关闭鼻子偏移问题，但不扩大为全部视角、平台和消费者回归完成。 |
+| BaseCustomNormal | 设计确认、源码实现 | 世界空间 Base Custom Normal 重建切线基底，再叠加切线空间 Detail Normal；最终只注册一个 shared local basis。 |
+| 不接收动态阴影（历史策略） | 无条件隔离已由 D-029 取代；历史背光修正保留 | 当时 ToonSkin 在 Deferred、Forward、Mobile Forward 隔离实时表面阴影。当前 shadow-map 接收由 `ExcludeSelfDynamicShadow` 与自身分组决定，见页首 2026-10-29 档案。历史 SSS 背光整片增亮来自直接加进逐灯 diffuse 的透射项，移除直加后 `recompileshaders changed` 通过；该证据不作为新阴影特性的跨路径验收。 |
+| Normal fallback | 源码实现 | 未连接 Base Custom Normal 时走普通 Material Normal 空间转换。 |
+| 独立 direct evaluator | 源码实现 | 位于 `SubstrateToonSkinBSDF.ush`，不要求与 ToonHair 接口或算法同构。 |
+| CustomShadow | 已移除 | 当前接口和相关 scoped source 不应重新引入 CustomShadow 残留。 |
+| 黑面/AO 事故 | 已定位 | 材质图误接黑色 AO；后续灯光回归测试先固定 AO=1。 |
+
+### 原生 Substrate Hair 插片
+
+| 能力 | 状态 | 备注 |
+|---|---|---|
+| 生产管线 | 设计确认、资产存在 | `M_Player_Hair_PBR` 使用原生 `MaterialExpressionSubstrateHairBSDF`。 |
+| Hair data preparation | 源码存在、资产连接待读回 | `HairPBR.ush` 输出 BaseColor、Opacity Mask、PDO 与 Hair Tangent。 |
+| 动态阴影 | runtime issue reported | 片状插片存在杂影，开启 Dynamic Inset Shadow 无明显改善；需固定测试矩阵定位。 |
+| 体积感 | runtime issue reported | 当前视觉偏平；网格 Vertex Normal、Hair Tangent、Scatter/Backlit 的责任尚未分离。 |
+
+### ToonEye / ClearCoat 眼睛
+
+| 能力 | 状态 | 备注 |
+|---|---|---|
+| 独立 ToonEye 节点 | authored Specular 与 Profile 已提交；最新基线编译/运行未在本轮验证 | 原 8 输入末尾追加 RGB Specular，以 4-byte HDR word 替换逐灯 direct 高光；Profile ID 另占 word。Eye 默认 NoL Min=0.15、Scale=1，Env/Lumen 增加 Profile/法线处理，PT 仍为 ClearCoat 近似。详见 D-022、D-023、D-026、D-028。 |
+| 不接收动态阴影（历史策略） | 无条件隔离已由 D-029 取代 | D-025 保留历史 Skin/Eye 隔离决策。当前 shadow-map 接收由材质开关与自身分组决定，桌面 Deferred 之外不自动支持；EyeNPR 内部阴影和 Contact 等独立来源不能据此排除，见页首档案。 |
+| 基础管线 | Editor 确认 | `M_Player_Eye_PBR` 作对照；当前 canonical `M_Player_Eye_BSDF` 在用户替换前仍使用 `MaterialExpressionSubstrateSimpleClearCoatBSDF`。`M_Player_Eye_BSDF_Painting` 是历史名称。 |
+| 现有 `.ush` | 源码确认 | 已有折射 UV、程序化虹膜明暗、RGB 高光函数、假反光与眼白阴影。 |
+| NPR 基础版本 | 运行验证 | 当前手绘 Albedo、参数贴图、中心 UV 旋转与 SDF 折射组合由用户确认通过，作为后续功能的冻结对照。 |
+| 手绘 Diffuse | 运行验证 | `M_Player_Eye_BSDF_Painting` 以折射 UV 采样 `girl001_eye` RGB。 |
+| SDF 虹膜折射 | 运行验证 | 当前 `EyeNPR` 已适配标准 `[0,1]` UV，并通过中心空间旋转与回转完成现有网格的折射采样；旧 PBR `.zx` 约定仍只作原理对照。 |
+| Sclera 朝向与横纵比 | 源码与材质编译通过；动画视觉待验收 | `ScleraSquish` 默认 1，范围 0.5..2；角色方向空间只缩放横向 X，Mask 固定角色 `+Y` 且无需运行时 Forward 参数，详见 D-021。 |
+| 外部假高光 | V1 运行验证；V2 刚性运动与极端侧视上限已编译、视觉待验收 | V2 保留非线性侧视增强和轨迹弯曲，改用统一 ViewForward 作刚性 UV 平移，并以内置 1.5 径向长度限制最大运动；两项新参数归零恢复 V1，不旋转贴图自身，详见 D-019。 |
+| 虹膜内高光与辉光 | 当前版本用户验收通过 | 2026-09-07 用户确认开发完成：B guide 主高光与柔和区域辉光独立调节，共用径向中心 `IrisLightDistanceMid` 与视角微动 `IrisLightViewRotation`；EYE-004 在当前基线解决，旧 guide 亮部项保留，详见 D-013。 |
+| 虹膜 Attr A 深度淡化 | 历史编译通过；当前极性漂移待确认 | 使用逐像素 PixelDepth，`IrisDistanceMid` 控制变化位置、`IrisDistanceRange` 控制完整变化范围；历史设计0.55–0.75 m从A到1、Range=0用A；当前源码为近1远A、Range=0用1，详见D-020及Eye作者算法。 |
+| 虹膜内阴影 | 当前版本用户验收通过（2026-09-09） | `EyeNPRIrisInnerShadow` 的 5 项 IrisShadow 参数仅压虹膜底色；此前暂定状态由整套眼睛完成确认覆盖，非完整消费者回归认证，详见 D-014。 |
+| 眼球阴影 | 当前版本用户确认完成（2026-09-08） | `EyeNPREyeballShadow` 使用未折射 UV 的软边椭圆可见度，6 项 EyeShadow 参数，整体衰减手绘底色与假亮部，不遮挡原生 ClearCoat 反射；详见 D-015。 |
+| RGBA 贴图反射 | 当前版本用户验收通过（2026-09-09） | `EyeReflectionRGBA` 使用原始 UV，9 个 Reflection 参数，当前纹理 `T_ToonEye_ReflectionPBR`；A 调节反射幅度，逐通道 max 完整旧颜色后乘整体阴影。后续优化不阻塞当前版本，详见 D-016。 |
+| 原 RGBA 表面反光 | 按用户要求已移除（2026-09-08） | `EyeSurfaceReflection` helper、调用和 SurfaceReflection 组已删除，纹理保留；历史方案见 D-017。 |
+| Mask 表面反光 | 当前版本用户验收通过（2026-09-09） | 独立 `EyeSurfaceHighlight` 读取线性 `T_ToonEye_Reflection2.R`，10项 SurfaceHighlight 参数；先透明混合阴影后的底色，再加旧亮部，旧场景倒影max和整体阴影保留。后续优化单独迭代，详见D-018。 |
+
+详细需求与特性见 [pipeline-spec.md](pipeline-spec.md)，资产见 [asset-inventory.md](asset-inventory.md)，问题证据和验收条件见 [bug-registry.md](bug-registry.md)。
+
+## Bug 快照（9 月证据；当前 ABI 按页首修订）
+
+| ID | 优先级 | 状态 | 摘要 |
+|---|---|---|---|
+| TS-001 | P0 | source-confirmed | ToonSkin 写入 Slab F0 时对 Specular 重复乘了 0.08，非 direct consumer 的 F0 偏低。 |
+| TS-002 | P0 | source-confirmed | 非 inline direct path 没有持久化 Specular/Metallic，当前退回 0.5/0.0。 |
+| TS-003 | P0 | source implemented, compile/runtime pending | Base Custom Normal 恢复版尚需完整编译和运行回归。 |
+| TH-001 | P1 | source-confirmed | TransmissionColor 仅 inline 存储，非 inline direct path 使用白色。 |
+| TH-002 | P1 | design debt | SpecularInfo 的 stylized r/g 语义同时被 Slab fallback 当物理 RGB F0。 |
+| TF-001 | P1 | known gap | Env/Lumen/RT/PT 尚无与专用 direct lobe 等价的 native 解释。 |
+| TF-002 | P1 | runtime pending | Directional/Point/Spot/Rect 与重叠连续性没有形成固定回归结果。 |
+| FACE-001 | P1 | source implemented; historical asset compile verified; visual pending | Specular Region 已存在并有母材质接线证据，待运行验收，不再是缺少通道。 |
+| HC-001 | P1 | 组合 feature 冲突 source-fixed；当前全链路回归待补 | 历史16-byte原型已被10月payload扩展，当前非blendable HairCard closure 为20 bytes、普通Hair为8 bytes；最新ABI/buffer往返与消费者需独立验证。 |
+| FACE-002 | P1 | design pending | 眉毛优先于头发显示的实现机制尚未按 z-fighting/穿透刘海分型。 |
+| EYE-001 | P1 | V2 rigid motion and radial cap compile-verified; runtime visual pending | 已确认的旧层保留；EyeSurfaceReflection保持移除。外部假高光改用统一视轴并限制极端侧视运动，需在原侧视角确认最终形状、方向、刹停感和裁切。 |
+| EYE-002 | P1 | current reflection stack user-accepted; optimization backlog | 旧Reflection仍max后乘整体阴影；新Mask层对底色透明混合并保留原亮部。当前视觉由用户整体确认，未强制重载的历史事实保留。 |
+| EYE-003 | P1 | resolved in current baseline | 标准 UV 的虹膜折射已由用户运行确认通过，保留正视、侧视和相机移动作为后续回归项。 |
+| HAIR-001 | P1 | runtime issue reported | 原生 Hair 插片动态阴影有杂影，Inset Shadow 无明显改善。 |
+| HAIR-002 | P1 | scope/diagnosis pending | 插片体积感不足；Vertex Normal 与 Hair Tangent 的职责需验证。 |
+
+## 消费者支持判断（9 月基线；10 月载体扩展见页首）
+
+| 消费者 | 当前判断 | 下一验证 |
+|---|---|---|
+| Deferred direct | 专用源码路径 | 编译后验证 Directional、Point、Spot、Rect 及重叠区域。 |
+| Forward/Mobile direct | 有共享源码入口，平台运行未验证 | Skin/Eye 阴影策略已有分支；目标平台逐项回归。 |
+| Environment light | Slab/Hair summary 加 Toon Profile/法线处理 | 按四类模型区分，不能认为所有 direct lobe 已同步。 |
+| Lumen Card/GI | summary approximation + Toon 合成源码 | Medium/High、GI override、法线 Mode 与 Profile 分别验证。 |
+| Lumen reflections/HWRT | 待审计 | 检查 TopLayer、roughness/normal、sampled material 与 importance sampling。 |
+| Ray Tracing | explicit Slab-shaped fallback 待确认 | 审计 fully-simplified payload、primary、skylight、occlusion。 |
+| Path Tracer | Eye/HairCard 独立入口；Skin/Hair 仍 Slab 近似 | Eye 不复现 authored RGB direct，HairCard 首版复用 Hair；不一概称为未接入或全部 native。 |
+
+## 待开发与验证
+
+### P0：恢复版 ToonSkin 基线
+
+- 修正 TS-001/TS-002，使 direct 与 Slab summary 使用同一 F0，且材质 Specular/Metallic 不因 inline permutation 改变。
+- 编译当前 `Detail Normal + Base Custom Normal` 源码。
+- 使用 AO=1、白色 BaseColor、中性 Roughness/Specular 建立球体基准。
+- 分别验证未连接 Base Custom Normal、仅 Base Custom Normal、Base + Detail 三种状态。
+- 保存材质节点连接、灯光参数、渲染设置与对照截图，状态达到“运行验证”后再关闭该项。
+
+### P1：多光源与连续阴影
+
+- 覆盖 Directional、Point、Spot、Rect；逐灯验证后再验证重叠。
+- 验收重点：每盏灯都能影响 ToonSkin；亮度权重不因灯型失真；重叠区域没有明显相加接缝；阴影项不被逐灯硬切割。
+- 区分 BRDF/BSDF evaluator、light attenuation、shadow visibility、Lumen indirect 与 tone mapping，避免一次改动同时补偿多个阶段。
+
+### P1：Env 与 Lumen
+
+- 审计 ToonHair/ToonSkin 在 `SubstrateEvaluateForEnvLight`、Lumen Card、material summary、reflections 和 HWRT 中的实际映射。
+- 明确 Toon lobe 在每条路径是 native、summary approximation、fallback 还是 unsupported。
+- 直接光与间接光必须分别做能量和色彩对照；AO 固定为中性值后再判断缺失 lobe。
+
+### P1：肤色与 Default Lit 对照
+
+- 在同一 BaseColor、曝光、白平衡、AO、法线和粗糙度下比较 Default Slab、ToonHair、ToonSkin。
+- 分离 diffuse、specular、SSS/transmission 与环境摘要，确定差异是设计目标还是能量重复。
+
+### P2：非 Raster 消费者
+
+- 决定 Ray Tracing 与 Path Tracer 的目标支持级别。
+- 若需要 native PT，先定义 Sample/Eval/PDF、AOV 和透明阴影契约；若只需 fallback，明确丢失特性。
+- 增加 Substrate visualize/readback 检查，确保 identity、normal、roughness 和 TopLayer 可诊断。
+
+### 历史眼睛模块开发顺序（2026-09-09）
+
+以下保留历史模块进度，不作为整体角色任务的当前排期；当前版本需求范围见本文顶部 2026-09-23 新增清单。
+
+当前选择：2026-09-09 用户确认当前整套 NPR 眼睛制作完成。保留 NPR 基础、外部假高光、虹膜内高光/辉光、虹膜内阴影、眼球阴影、旧 RGBA 场景倒影及 EyeSurfaceHighlight Mask 反光；EyeSurfaceReflection 继续保持删除。眼睛退出当前功能开发序列，后续按需要逐项优化。
+
+1. **外部假高光反射**：V1 已运行确认；V2 非线性视差与轨迹弯曲保留，逐像素边缘拉伸机制已修正，极端侧视运动已增加内部径向上限并完成编译，待原侧视角、正视、左右和上下绕视验收。纹理自身旋转仍与轨迹弯曲分离，暂未实现。
+2. **虹膜内高光与辉光**：当前版本开发完成、用户验收通过。包含独立调节、径向位置和随视角微动，后续模块须保留该基线。
+3. **贴图反射**：当前版本完成并由用户整体确认。旧RGBA场景倒影max与整体阴影保留；EyeSurfaceReflection已删除；新EyeSurfaceHighlight使用线性Mask.R、独立Color/Intensity/Opacity、原始UV变换和小幅相机微动。后续只做颜色、覆盖与运动优化。
+4. **虹膜内阴影**：当前版本完成并由用户整体确认，只压虹膜底色；后续优化不阻塞当前版本。
+5. **眼球阴影**：当前版本完成，2026-09-08 用户确认。对照 `ScleraShadow`，原始 UV 的椭圆亮区支持强度、偏移、横纵比、大小和软边；按用户选择整体压暗，保留既有算法和原生 ClearCoat 反射边界。
+
+每一阶段都保留功能开关，并固定同一相机、同一眼球实例和同一参数做 NPR 基线、PBR 参考、当前模块开启三组对照。ToonSkin、Hair 与眉毛任务仍保留在 backlog，不与本轮眼睛模块混改。
+
+## 最小回归矩阵
+
+| 轴 | 用例 |
+|---|---|
+| 材质输入 | AO=1；Normal 默认；Base Custom Normal；Base + Detail；SSS off/on。 |
+| 光源 | Directional、Point、Spot、Rect、双灯重叠、投影/不投影。 |
+| 环境 | 无 Sky/Lumen、Sky only、Lumen GI、Lumen reflections、HWRT（若启用）。 |
+| 对照 | Default Slab、ToonHair、ToonSkin 使用一致输入。 |
+| 结构 | 单 closure、Weight/Select、允许时的 layered topology。 |
+| 输出 | beauty、direct-only、indirect-only、specular/diffuse 分离、Substrate debug。 |
+
+### 新角色功能验收补充
+
+| 模块 | 最小用例 |
+|---|---|
+| 脸部高光 | 黑/灰/白 mask；正面/侧面/顶光；direct-only 与 skylight/Lumen；球体与角色脸。 |
+| 眉毛 | 无头发、眉毛贴脸、眉毛与刘海相交；TAA 运动；近景/远景；是否需要穿透刘海分别验收。 |
+| 眼睛 | 冻结 NPR 基线；逐项开关五个新模块；正视/左右侧视；相机与视线移动；PBR/NPR A/B；眼球骨骼左右/上下转动时确认 Sclera Mask 仍参考角色 `+Y`，并比较 `ScleraSquish=0.5/1/2`；检查颜色、边界、跟随和叠加是否回归。 |
+| Hair 阴影 | VSM/CSM/RT；Masked clip sweep；Inset on/off；Contact Shadow on/off；单层/多层卡片。 |
+| Hair 体积 | 原始/平滑 Vertex Normal；Tangent A/B/offset；Scatter/Backlit off/on；旋转灯光和角色。 |
+
+## 源码锚点
+
+- `Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h`
+- `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionSubstrate.cpp`
+- `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp`
+- `Engine/Source/Runtime/Engine/Public/MaterialCompiler.h`
+- `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.h`
+- `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.cpp`
+- `Engine/Shaders/Private/Substrate/Substrate.ush`
+- `Engine/Shaders/Private/Substrate/SubstrateExport.ush`
+- `Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush`
+- `Engine/Shaders/Private/Substrate/SubstrateToonEyeBSDF.ush`
+- `Engine/Shaders/Private/Substrate/SubstrateMaterialSampling.usf`
+- `Engine/Shaders/Private/PathTracing/Material/PathTracingSubstrateToonEye.ush`
+- `Engine/Shaders/Private/PathTracing/PathTracingMaterialHitShader.usf`
+- `Engine/Shaders/Private/Substrate/SubstrateToonHairBSDF.ush`
+- `Engine/Shaders/Private/Substrate/SubstrateToonSkinBSDF.ush`
+
+搜索锚点：`COMPLEXPATH_MODE_SLABTOON`、`ISTOONHAIR`、`ISTOONSKIN`、`ISTOONEYE`、`SINGLE_OPTLEGACYMODE_TOONEYE`、`SubstrateToonEyeBSDF`、`SubstrateToonHairBSDF`、`SubstrateToonSkinBSDF`、`BaseCustomNormal`。
+

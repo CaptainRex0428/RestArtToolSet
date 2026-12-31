@@ -1,0 +1,23 @@
+
+===== docs/rendering/ToonHair/evidence/2026-11-18-material-slot-roles/README.md =====
+# 同SkeletalMesh材质槽角色：源码/编译证据
+
+2026-11-18，基线 `1486bb47e85b` 加未提交工作树。只含本轮15个Engine源码文件；不包含用户已有的.gitignore、AGENTS.md改动。source.zip是完整选定文件，material-slot-roles.patch含新Shader文件，manifest.json逐项SHA-256。
+
+两轮6 cpp NoLink检查通过，未正常构建/UHT/链接，未编译新Shader，未加载新Editor验证。不把旧Editor运行或旧Env结果当作新功能通过。
+
+算法、线程、配置、局限与待验矩阵见[分槽专题](../../../../../../skills/toon-development/references/toonhair-substrate/10-material-slot-roles-20261118.md)。仅供有对应UE源码使用条件的内部迁移；不是完整fork，也不自动应用补丁。
+
+## 后续正常构建与运行
+
+用户保存关闭后，正常NextGameEditor构建3,586 actions成功，2574.37s。新Editor PID21476，反射接口读回、新CS/PS实际编译、固定相机拆分/合并模式、原配MI、外部Cube遮挡及光向/偏移检查见manifest和各report。源码SHA与最初审查快照一致；上面的NoLink-only描述是正常构建前阶段，已由本增量覆盖。
+
+正式截图：lit-*四张、native-*两张、merged-control/external-blocker/offset020/light90/light180/light270。未强制Lighting/Direct/DynamicShadows的前几轮无稳定影差异，活动相机不稳定的首轮也不作为成功证据。测量为8-bit图像，非线性能量。
+
+全部临时对象已删除，原材质覆盖、roles、可见性、CVar和灯向恢复，无生产包保存；content干净，创建临时Camera导致的map未保存标记尚在，已询问用户是否重载。不能据此宣称完整dirty基线恢复。多LOD、全身非Face区、多角色、多视图和性能未验收。
+
+
+## 用户授权后恢复完成
+
+用户允许重新加载。中途LoadLevel因Python仍持有关卡Package导致World GC泄漏断言退出，见reload-crash-excerpts.log；随后新Editor PID36828从磁盘重开目标关卡，recovery-inspection.json与recovery-cleanup.json确认原配置恢复、临时对象不存在，map/content dirty均为空。无生产资产保存，无引擎/插件源码修复。上一节未清理map标记是当时状态，已由本恢复结果覆盖。
+

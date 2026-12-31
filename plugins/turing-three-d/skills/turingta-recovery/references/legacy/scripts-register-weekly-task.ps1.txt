@@ -1,0 +1,76 @@
+#Requires -Version 7.0
+[CmdletBinding()]
+param(
+    [string]$RepositoryRoot = (Split-Path -Parent $PSScriptRoot),
+    [Parameter(Mandatory)][string]$KnowledgeRoot,
+    [Parameter(Mandatory)][string]$PythonPath,
+    [Parameter(Mandatory)][string]$CodexPath,
+    [Parameter(Mandatory)][string]$GhPath,
+    [ValidateScript({
+        if (-not $_) { return $true }
+        $uri = $null
+        return [uri]::TryCreate($_, [UriKind]::Absolute, [ref]$uri) -and
+            $uri.Scheme -in @('http', 'https') -and $uri.Host -and -not $uri.UserInfo -and
+            $_ -notmatch '[\s"\x00]'
+    })][string]$ProxyUrl = '',
+    [string[]]$RelatedProjectRoots = @(),
+    [ValidatePattern('^[A-Za-z0-9_.-]+$')][string]$TaskName = 'TA-Rex-Weekly-Knowledge-Release',
+    [ValidateSet('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')][string]$Day = 'Monday',
+    [ValidatePattern('^(?:[01]\d|2[0-3]):[0-5]\d$')][string]$At = '09:00',
+    [switch]$DryRun
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+if (-not $IsWindows) { throw 'This registration script requires Windows Task Scheduler.' }
+$zone = Get-TimeZone
+if ($zone.Id -notin @('China Standard Time', 'Asia/Shanghai')) {
+    throw "The requested schedule is Asia/Shanghai; host timezone is $($zone.Id). Set the intended local timezone before registration."
+}
+foreach ($parameter in @('RepositoryRoot', 'KnowledgeRoot', 'PythonPath', 'CodexPath', 'GhPath')) {
+    Set-Variable -Name $parameter -Value ((Resolve-Path -LiteralPath (Get-Variable -Name $parameter -ValueOnly)).Path)
+}
+$scriptPath = Join-Path $RepositoryRoot 'scripts/weekly-update.ps1'
+if (-not (Test-Path -LiteralPath $scriptPath -PathType Leaf)) { throw 'weekly-update.ps1 is missing.' }
+$shellPath = (Get-Process -Id $PID).Path
+if ([IO.Path]::GetFileName($shellPath) -ne 'pwsh.exe') { throw 'Register using PowerShell 7 (pwsh.exe).' }
+
+function Quote-Argument([string]$Value) {
+    if ($Value -match '[\r\n\x00]') { throw 'Task arguments may not contain control characters.' }
+    # Paths cannot contain quotes; explicitly reject them instead of shell interpolation.
+    if ($Value.Contains('"')) { throw 'Task arguments may not contain double quotes.' }
+    return '"' + ($Value -replace '(\\+)$', '$1$1') + '"'
+}
+
+$arguments = @('-NoLogo', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-File', (Quote-Argument $scriptPath),
+    '-RepositoryRoot', (Quote-Argument $RepositoryRoot), '-KnowledgeRoot', (Quote-Argument $KnowledgeRoot),
+    '-PythonPath', (Quote-Argument $PythonPath), '-CodexPath', (Quote-Argument $CodexPath), '-GhPath', (Quote-Argument $GhPath))
+if ($ProxyUrl) { $arguments += @('-ProxyUrl', (Quote-Argument $ProxyUrl)) }
+if ($RelatedProjectRoots.Count -gt 0) {
+    # -File command lines cannot reliably bind multiple values to a string[] parameter.
+    # The weekly prompt also discovers project roots from the restored sync profile.
+    throw 'Persist related project roots in the knowledge sync profile; task registration does not accept a multi-value -File argument.'
+}
+$commandLine = $arguments -join ' '
+$details = [ordered]@{ task = $TaskName; day = $Day; time = $At; timezone = $zone.Id; executable = $shellPath; arguments = $commandLine; run_as = [Security.Principal.WindowsIdentity]::GetCurrent().Name; logon_type = 'Interactive'; max_minutes = 60; dry_run = [bool]$DryRun }
+if ($DryRun) { $details | ConvertTo-Json -Depth 4; return }
+
+Import-Module ScheduledTasks -ErrorAction Stop
+$existing = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+if ($existing) {
+    $matching = @($existing.Actions | Where-Object { $_.Execute -eq $shellPath -and $_.Arguments -eq $commandLine })
+    if ($matching.Count -ne 1 -or $existing.Actions.Count -ne 1) {
+        throw 'A different task already uses this name. Inspect it before replacement.'
+    }
+}
+$action = New-ScheduledTaskAction -Execute $shellPath -Argument $commandLine -WorkingDirectory $RepositoryRoot
+$trigger = New-ScheduledTaskTrigger -Weekly -WeeksInterval 1 -DaysOfWeek $Day -At ([datetime]::ParseExact($At, 'HH:mm', [Globalization.CultureInfo]::InvariantCulture))
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 60)
+$principal = New-ScheduledTaskPrincipal -UserId $details.run_as -LogonType Interactive -RunLevel Limited
+$null = Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Description 'Review local TA-Rex experience weekly; publish a version only after validated semantic changes.' -Force
+$task = Get-ScheduledTask -TaskName $TaskName
+$info = Get-ScheduledTaskInfo -TaskName $TaskName
+$details['registered'] = $true
+$details['state'] = [string]$task.State
+$details['next_run_time'] = $info.NextRunTime.ToString('o')
+$details | ConvertTo-Json -Depth 4

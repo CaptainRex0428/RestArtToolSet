@@ -1,0 +1,64 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+half ToonEyeRefractBlendApprox(half VoH)
+{
+	return (0.63 - 0.22 * VoH) * VoH - 0.745;
+}
+
+BxDFContext ToonEyeRefractContext(BxDFContext Context)
+{
+	BxDFContext RefractedContext = Context;
+	half Eta = 1.0 / 1.5;
+	half RefractionBlendFactor = ToonEyeRefractBlendApprox(Context.VoH);
+	half RefractionProjectionTerm = RefractionBlendFactor * Context.NoH;
+	RefractedContext.NoV = clamp(Eta * Context.NoV - RefractionProjectionTerm, 0.001, 1.0);
+	RefractedContext.NoL = clamp(Eta * Context.NoL - RefractionProjectionTerm, 0.001, 1.0);
+	RefractedContext.VoH = saturate(Eta * Context.VoH - RefractionBlendFactor);
+	RefractedContext.VoL = 2.0 * RefractedContext.VoH * RefractedContext.VoH - 1.0;
+	RefractedContext.NoH = Context.NoH;
+	return RefractedContext;
+}
+
+float3 ToonEyeTransmittance(float NoL, float NoV, float Metallic, float3 BaseColor)
+{
+	float3 Transmittance = 1.0;
+
+	float ToonEyeCoverage = Metallic;
+	if (ToonEyeCoverage > 0.0)
+	{
+		float LayerThickness = 1.0;
+		float ThinDistance = LayerThickness * (rcp(NoV) + rcp(NoL));
+		float3 TransmittanceColor = Diffuse_Lambert(BaseColor);
+		float3 ExtinctionCoefficient = -log(max(TransmittanceColor, 0.0001)) / (2.0 * LayerThickness);
+		float3 OpticalDepth = ExtinctionCoefficient * max(ThinDistance - 2.0 * LayerThickness, 0.0);
+		Transmittance = exp(-OpticalDepth);
+		Transmittance = lerp(1.0, Transmittance, ToonEyeCoverage);
+	}
+
+	return Transmittance;
+}
+
+float3 ToonEyeEvaluateDirectSpecular(float3 AuthoredSpecular, float3 N, FAreaLight AreaLight, float SurfaceShadow, float SpecularNoLMin, float SpecularScale)
+{
+	float NoL = AreaLight.NoL;
+	float Falloff = AreaLight.Falloff;
+	if (IsRectLight(AreaLight))
+	{
+		RectIrradianceLambert(N, AreaLight.Rect, Falloff, NoL);
+	}
+	else
+	{
+		const float RawNoL = saturate(dot(N, AreaLight.DiffuseL));
+		NoL = SphereHorizonCosWrap(RawNoL, Square(AreaLight.SphereSinAlpha));
+	}
+	const float SpecularNoL = max(saturate(NoL), SpecularNoLMin);
+
+	return max(AuthoredSpecular, 0.0f)
+		* saturate(SurfaceShadow)
+		* SpecularNoL
+		* max(Falloff, 0.0f)
+		* max(SpecularScale, 0.0f)
+		* AreaLight.FalloffColor;
+}

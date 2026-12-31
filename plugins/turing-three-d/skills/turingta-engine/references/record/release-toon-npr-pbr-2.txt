@@ -1,0 +1,669 @@
+
+===== skills/toon-development/references/toon-npr-pbr/08-evidence-source-map.md =====
+# 08 证据覆盖、源码清单与本轮边界
+
+日期：2026-11-17。引擎UE5.8.4，HEAD `a6de8fd99abe94557f96ab06600d9bddb466dde0`。本章清单绑定本次读取的工作树文件；不将哈希一致视作编译、资产或视觉正确。
+
+## 1. 聊天与Git采集
+
+本轮增量发现1058个候选来源，选入204个来源、200个唯一关联线程，排除854个来源。主来源完整机器解析117798行、4155条可见消息、44416条工具记录；四份不同本地副本另行解析，合计142307行。指定聊天缺失0、引用闭包未解0、解析错误0。快照后增长的活跃线程保留growing标志，不无限追随当前归档任务。
+
+原始聊天、可见正文投影、工具索引、全部refs紧凑Git图、工作树/refs、staged、unstaged与HEAD→worktree完整diff只存私有 `TA-Rex/sync/toon-npr-pbr-2026-11-17`。不把隐藏推理作为经验依据，不执行历史聊天中的命令。
+
+机器解析不等于200线程重新逐字语义审完。10/29的167线程已有归档语义记录，11/13补齐过指定Eye/Skin/Hair/Translation；本轮复用这些带日期的经验，重点重新核对四类材质、共享管线、当前阴影源码与角色后续纠正。未重新查看全部历史图片，未逐字审阅所有工具大输出；没有宣称穷尽每个不相关功能的开发细节。
+
+| 指定主题 | 本轮主来源快照 | 使用方式与边界 |
+|---|---|---|
+| [Skin](codex://threads/01a0c309-cb14-7050-9253-cc746955f37e) | 395 原行 / 23 可见消息 | 完整采集；结合既有深读记录与本轮专题静态复核，用户后续纠正优先 |
+| [Hair](codex://threads/01a0c30a-7930-7870-a52f-716991d6edae) | 11572 原行 / 580 可见消息 | 完整采集；结合既有深读记录与本轮专题静态复核，用户后续纠正优先 |
+| [Eye](codex://threads/01a0c30b-65d7-7580-a70f-6e213c07a237) | 2667 原行 / 123 可见消息 | 完整采集；结合既有深读记录与本轮专题静态复核，用户后续纠正优先 |
+| [共享结构](codex://threads/01a0c865-8899-7003-bfa0-cf9b89686615) | 167 原行 / 8 可见消息 | 完整采集；结合既有深读记录与本轮专题静态复核，用户后续纠正优先 |
+| [构建](codex://threads/01a0c868-4380-71e1-a0dc-acfaafdb234d) | 742 原行 / 50 可见消息 | 完整采集；结合既有深读记录与本轮专题静态复核，用户后续纠正优先 |
+| [Head normal](codex://threads/01a0c30b-c7cc-7631-adb6-4d4233bc6880) | 273 原行 / 14 可见消息 | 完整采集；结合既有深读记录与本轮专题静态复核，用户后续纠正优先 |
+| [Translation](codex://threads/01a133f8-ad7a-7ae0-a582-0d9c48a5eb59) | 758 原行 / 22 可见消息 | 完整采集；结合既有深读记录与本轮专题静态复核，用户后续纠正优先 |
+| [角色整体](codex://threads/01a143c4-aced-7521-bf48-bb872931dd99) | 6886 原行 / 188 可见消息 | 完整采集；结合既有深读记录与本轮专题静态复核，用户后续纠正优先 |
+
+Git证据同时采集关联游戏工程与引擎全部refs、工作树和三套diff；launcher目录是否为Git以机器记录为准，不编造历史。当前源码相关原commit和整合commit的祖先关系已经逐项核对，见 [演进](07-history-explanation.md)。不把作者日期当整合日期，也不把存在于其它refs的修正当作当前已应用。
+
+## 2. 源码导航与指纹
+
+下面列出用于专题源码定位的字段/接口/Shader/插件依赖文件。不是说每个文件都是自研新增或本轮被修改，也不表示每一行均做完整代码审计。各章的符号、算法和改动说明给出实际审查重点。Game路径相对关联游戏项目，其余相对引擎根。
+
+完整SHA-256、字节数、HEAD与index对应SHA保存在私有 `source-fingerprints.json`。公开清单显示SHA前16位作导航，完整校验应使用完整manifest；业务源码不随本章分发。
+
+| 仓库 | 相对源码路径 | 字节数 | 工作树SHA-256前16位 |
+|---|---|---:|---|
+| Engine | `Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowPairComponent.cpp` | 291 | `d0371b349d7be945` |
+| Engine | `Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowRuntimeModule.cpp` | 416 | `fdf26f7745d6424b` |
+| Engine | `Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowSubsystem.cpp` | 710 | `507c29c76111b0a1` |
+| Engine | `Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Private/ToonHairShadowViewExtension.cpp` | 3591 | `7eff505049aee2bc` |
+| Engine | `Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowPairComponent.h` | 1155 | `dfa3f1f0fb405dd5` |
+| Engine | `Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowRuntimeModule.h` | 297 | `2a9b4d8863151987` |
+| Engine | `Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowSubsystem.h` | 653 | `7f5fe4ba925c5a4d` |
+| Engine | `Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/Public/ToonHairShadowViewExtension.h` | 733 | `11ad6d73a3b79b2e` |
+| Engine | `Engine/Plugins/ToonHairShadow/Source/ToonHairShadowRuntime/ToonHairShadowRuntime.Build.cs` | 635 | `1eb752d14b740b61` |
+| Engine | `Engine/Plugins/ToonHairShadow/ToonHairShadow.uplugin` | 598 | `ff75e87abadf7e31` |
+| Engine | `Engine/Shaders/Private/BasePassPixelShader.usf` | 131320 | `d1473f2d6c99b5e9` |
+| Engine | `Engine/Shaders/Private/DeferredLightPixelShaders.usf` | 28393 | `dc039ae55c32e649` |
+| Engine | `Engine/Shaders/Private/DeferredLightingCommon.ush` | 29599 | `2155f50de6b82153` |
+| Engine | `Engine/Shaders/Private/HairBsdf.ush` | 14020 | `90b366116ca69e64` |
+| Engine | `Engine/Shaders/Private/Lumen/LumenCardBasePass.ush` | 7006 | `96da484b96c2cc00` |
+| Engine | `Engine/Shaders/Private/Lumen/LumenHardwareRayTracingCommon.ush` | 45837 | `ee0ef6b66fb0e35c` |
+| Engine | `Engine/Shaders/Private/Lumen/LumenMaterial.ush` | 41861 | `d2696c95dea94c5b` |
+| Engine | `Engine/Shaders/Private/Lumen/ToonLumenCommon.ush` | 4305 | `d83312650a76b096` |
+| Engine | `Engine/Shaders/Private/Lumen/ToonLumenComposite.ush` | 22966 | `5c9aef74292baaaf` |
+| Engine | `Engine/Shaders/Private/Lumen/ToonLumenLowFrequency.usf` | 23036 | `f7720e579241a73a` |
+| Engine | `Engine/Shaders/Private/PathTracing/Material/PathTracingSubstrate.ush` | 20699 | `a9ac7c6c4cf8014d` |
+| Engine | `Engine/Shaders/Private/PathTracing/Material/PathTracingSubstrateToonEye.ush` | 12480 | `1752bb557459e84c` |
+| Engine | `Engine/Shaders/Private/PathTracing/Material/PathTracingToonHairCard.ush` | 511 | `2adc233c9ebd3f03` |
+| Engine | `Engine/Shaders/Private/RayTracing/RayTracingCommon.ush` | 59786 | `a513a3a0183e751a` |
+| Engine | `Engine/Shaders/Private/RayTracing/RayTracingMaterialHitShaders.usf` | 40182 | `3b270f9ddc2bbbc1` |
+| Engine | `Engine/Shaders/Private/ShadingCommon.ush` | 9652 | `c22381b9d540a056` |
+| Engine | `Engine/Shaders/Private/ShadowProjectionPixelShader.usf` | 25974 | `5b1a1c0247daa644` |
+| Engine | `Engine/Shaders/Private/Substrate/Substrate.ush` | 240663 | `807644a8c535bc12` |
+| Engine | `Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush` | 110213 | `927fb4991c7c2498` |
+| Engine | `Engine/Shaders/Private/Substrate/SubstrateExport.ush` | 58357 | `0c3e3354d6326cb5` |
+| Engine | `Engine/Shaders/Private/Substrate/SubstrateRead.ush` | 9479 | `c90cc8203c958c25` |
+| Engine | `Engine/Shaders/Private/Substrate/SubstrateToonBSDF.ush` | 5517 | `e7e505ab7df21f1a` |
+| Engine | `Engine/Shaders/Private/Substrate/SubstrateToonEyeBSDF.ush` | 2224 | `71c16647928f8afe` |
+| Engine | `Engine/Shaders/Private/Substrate/SubstrateToonHairBSDF.ush` | 4071 | `705b2abe32e9a483` |
+| Engine | `Engine/Shaders/Private/Substrate/SubstrateToonHairCardBSDF.ush` | 3273 | `108e1c168cc17f56` |
+| Engine | `Engine/Shaders/Private/Substrate/SubstrateToonSkinBSDF.ush` | 7638 | `e9012a932fc7f2a9` |
+| Engine | `Engine/Shaders/Private/Substrate/SubstrateToonSkinViewOffset.ush` | 790 | `71cdb1885a3e861c` |
+| Engine | `Engine/Shaders/Private/Substrate/SubstrateTree.ush` | 23588 | `c339a704ea6d6d8e` |
+| Engine | `Engine/Shaders/Private/Toon/ToonCharacterLightingBalance.usf` | 20066 | `b7dc5476b23450b4` |
+| Engine | `Engine/Shaders/Private/Toon/ToonCharacterLightingParticipation.ush` | 2867 | `557c47c48cb6dfda` |
+| Engine | `Engine/Shaders/Private/Toon/ToonCharacterMask.usf` | 2537 | `fc3dce860b714206` |
+| Engine | `Engine/Shaders/Private/Toon/ToonCharacterTranslucencyCoverage.usf` | 4967 | `572ea1b3a4893df5` |
+| Engine | `Engine/Shaders/Private/Toon/ToonRender.ush` | 1077 | `8b4b1fa5efcfea05` |
+| Engine | `Engine/Shaders/Private/ToonCameraLightCommon.ush` | 1831 | `0c73d9376d265d80` |
+| Engine | `Engine/Shaders/Private/ToonHairShadowComposite.usf` | 2186 | `ab7c943473beef83` |
+| Engine | `Engine/Shaders/Private/ToonProfile.usf` | 8745 | `0a02ef04451612df` |
+| Engine | `Engine/Shaders/Private/ToonProfileCommon.ush` | 19197 | `1874cf342b23e6ae` |
+| Engine | `Engine/Shaders/Public/ShaderVersion.ush` | 424 | `3c59656757e89585` |
+| Engine | `Engine/Shaders/Shared/SubstrateDefinitions.h` | 8245 | `17463ed672bf7a84` |
+| Engine | `Engine/Shaders/Shared/ToonProfileDefinitions.h` | 1508 | `4e4023bd86f88828` |
+| Engine | `Engine/Source/Editor/DetailCustomizations/Private/Tests/ToonCharacterLightingBalanceProfileDetailsTests.cpp` | 1548 | `4993d3022a11f915` |
+| Engine | `Engine/Source/Editor/DetailCustomizations/Private/ToonCharacterLightingBalanceProfileDetails.cpp` | 17228 | `448482385e0ab2fc` |
+| Engine | `Engine/Source/Editor/DetailCustomizations/Private/ToonCharacterLightingBalanceProfileDetails.h` | 584 | `1fb2c7dab8a6ca7d` |
+| Engine | `Engine/Source/Editor/MaterialEditor/Private/MaterialPropertyHelpers.cpp` | 66193 | `40a9ccc4d671abcf` |
+| Engine | `Engine/Source/Editor/UnrealEd/Classes/Factories/ToonCharacterLightingBalanceProfileFactory.h` | 507 | `b146ba9614bb3a10` |
+| Engine | `Engine/Source/Editor/UnrealEd/Classes/Factories/ToonProfileFactory.h` | 535 | `184163a7ea541b1e` |
+| Engine | `Engine/Source/Editor/UnrealEd/Classes/ThumbnailRendering/ToonProfileRenderer.h` | 975 | `5117658a1b00655c` |
+| Engine | `Engine/Source/Editor/UnrealEd/Private/Factories/ToonCharacterLightingBalanceProfileFactory.cpp` | 867 | `9dcd39c8a73584b4` |
+| Engine | `Engine/Source/Editor/UnrealEd/Private/Tests/ToonCharacterLightingBalanceEditorTests.cpp` | 3619 | `61543bfde6fa9731` |
+| Engine | `Engine/Source/Editor/UnrealEd/Private/ThumbnailRendering/ToonProfileRenderer.cpp` | 1909 | `4e19164bfc359958` |
+| Engine | `Engine/Source/Runtime/Engine/Classes/Components/PrimitiveComponent.h` | 196858 | `35f41d218b0b4597` |
+| Engine | `Engine/Source/Runtime/Engine/Classes/Engine/ToonCharacterLightingBalanceProfile.h` | 8912 | `94b25f5993bc0e80` |
+| Engine | `Engine/Source/Runtime/Engine/Classes/Engine/ToonProfile.h` | 19301 | `fd959220ba090ff2` |
+| Engine | `Engine/Source/Runtime/Engine/Private/Components/PrimitiveComponent.cpp` | 190930 | `ef5852588f7c7b7d` |
+| Engine | `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.cpp` | 650278 | `00b3511beab7c026` |
+| Engine | `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.h` | 76895 | `21f41fcbb9578cae` |
+| Engine | `Engine/Source/Runtime/Engine/Private/Materials/Material.cpp` | 320286 | `39939fc6473ed955` |
+| Engine | `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionSubstrate.cpp` | 224353 | `835e253fff13c71e` |
+| Engine | `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp` | 329917 | `69d1e542abba1d1f` |
+| Engine | `Engine/Source/Runtime/Engine/Private/Materials/MaterialInstance.cpp` | 231422 | `b2c9d06afa6dfeae` |
+| Engine | `Engine/Source/Runtime/Engine/Private/Materials/SubstrateTranslatorCommon.cpp` | 123502 | `433f88d700824f95` |
+| Engine | `Engine/Source/Runtime/Engine/Private/Materials/SubstrateTranslatorCommon.h` | 16118 | `183f1a2ebe9af7a0` |
+| Engine | `Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxy.cpp` | 76222 | `4966b8a3c37b576c` |
+| Engine | `Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxyDesc.cpp` | 11318 | `465f21820c79d730` |
+| Engine | `Engine/Source/Runtime/Engine/Private/Rendering/ToonProfile.cpp` | 40926 | `c2f708ee8992e226` |
+| Engine | `Engine/Source/Runtime/Engine/Private/Tests/ToonCharacterLightingBalanceProfileTests.cpp` | 36688 | `b25f5dc422be4210` |
+| Engine | `Engine/Source/Runtime/Engine/Private/ToonCameraLightViewData.cpp` | 3704 | `1e3188132c5c6666` |
+| Engine | `Engine/Source/Runtime/Engine/Private/ToonCharacterLightingBalanceProfile.cpp` | 16623 | `ca2b57ba37332d2e` |
+| Engine | `Engine/Source/Runtime/Engine/Private/ToonHairShadowViewData.cpp` | 3584 | `41f371f23f1df6bc` |
+| Engine | `Engine/Source/Runtime/Engine/Public/MaterialCompiler.h` | 107644 | `fa771cf772c81e9e` |
+| Engine | `Engine/Source/Runtime/Engine/Public/MaterialShared.h` | 174136 | `b5eda03c0d55eea7` |
+| Engine | `Engine/Source/Runtime/Engine/Public/Materials/Material.h` | 106303 | `f7e6563f319267a1` |
+| Engine | `Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h` | 85468 | `db498d3ad7ef97ff` |
+| Engine | `Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionToonLumenNormalOutput.h` | 1750 | `e0f4fc9025b4b9e4` |
+| Engine | `Engine/Source/Runtime/Engine/Public/Materials/MaterialInstance.h` | 56821 | `928964782d64ea09` |
+| Engine | `Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxy.h` | 81852 | `fde2438d88e1a225` |
+| Engine | `Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxyDesc.h` | 9280 | `e16b13e3c2df7d1e` |
+| Engine | `Engine/Source/Runtime/Engine/Public/SceneTypes.h` | 8521 | `7a5dec675428b100` |
+| Engine | `Engine/Source/Runtime/Engine/Public/SceneView.h` | 124025 | `46ea2ac6daa629fd` |
+| Engine | `Engine/Source/Runtime/Engine/Public/ToonCameraLightViewData.h` | 2485 | `54511de08b7ff4e3` |
+| Engine | `Engine/Source/Runtime/Engine/Public/ToonHairShadowViewData.h` | 2012 | `116fc7412729d49a` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/LightRendering.cpp` | 199236 | `38aaa74fc42cd688` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenComposite.cpp` | 36091 | `ba718a448aae46db` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenComposite.h` | 3773 | `e1b90cc4472adb8b` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenLowFrequency.h` | 9010 | `fa476ef6745e77ca` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenSettings.cpp` | 7688 | `64bafbbbef775b20` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/Lumen/ToonLumenSettings.h` | 1463 | `0fade7c2895d5818` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ScenePrivate.h` | 116168 | `062b74a9d22cb0da` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/SceneRendering.h` | 135839 | `947b0a92fcbcefb6` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ShadowDepthRendering.cpp` | 109927 | `88e705f70d6c5799` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ShadowRendering.cpp` | 132993 | `e0f6a7c6c6f7ed5b` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ShadowRendering.h` | 75074 | `0e7284042e3c428b` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp` | 335258 | `3b73482c4f768b9a` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/Substrate/Substrate.cpp` | 109466 | `76f88f8ad62e8679` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/Substrate/Substrate.h` | 16065 | `8839e72a406dd251` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/Tests/ToonCharacterLightingBalanceTests.cpp` | 36328 | `84c23d1f5ab8a325` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.cpp` | 7292 | `c00b055d2d993c07` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.h` | 1430 | `07398f8465b0cd0c` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ToonCharacterLightingBalance.cpp` | 41971 | `dd4e077adfcfa670` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ToonCharacterLightingBalance.h` | 4202 | `2abaa30c09e1e2d2` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.cpp` | 16773 | `e815a30d8e520db9` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.h` | 561 | `cd5cc27eb3ad9e12` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ToonCharacterTranslucencyCoverageRendering.cpp` | 14213 | `52c21e0f384f8f81` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ToonCharacterTranslucencyCoverageRendering.h` | 912 | `800abfe0ef72a594` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ToonHairShadowRendering.cpp` | 17755 | `06140274b53efc3f` |
+| Engine | `Engine/Source/Runtime/Renderer/Private/ToonHairShadowRendering.h` | 1602 | `ccb365b17dcf30fb` |
+| Engine | `Engine/Source/Runtime/Renderer/Public/SceneUniformBuffer.h` | 1160 | `439166c92a20d7e9` |
+
+| Game | `Plugins/GameMaterials/Shaders/Materials/EyeNPR.ush` | 16760 | `c74b10d2db80ec4d` |
+| Game | `Plugins/GameMaterials/Shaders/Materials/CustomCommonFunctions.ush` | 3997 | `c03e0368448d5e8d` |
+| Game | `Plugins/GameMaterials/Shaders/Materials/HairPBR.ush` | 5388 | `30cf36455cdbd4a1` |
+| Game | `Plugins/GameMaterials/Shaders/Materials/EyePBR.ush` | 8291 | `eeec6a9d0c2c638f` |
+| Game | `Plugins/GameMaterials/Shaders/Materials/SkinShader.ush` | 1223 | `b63406f05d36d9ea` |
+
+游戏Shader在关联游戏Git中没有tracked条目，本次直接读取实际磁盘文件生成指纹，不能为它们编造HEAD提交或推断资产节点接线。
+
+## 3. 当前状态不能从旧入口推断
+
+- UE版本已经5.8.4，5.8.3描述保留为历史。
+- ToonHairShadow已有已提交基础实现，并存在预先就有的staged/unstaged改动；11/13“尚未实现”不再是当前状态。
+- 材质/Shader现存静态差异，包括Skin Specular/Metallic分支、Eye MIR BottomNormal与tooltip漂移，记录在算法章节。没有在文档任务中修代码或关闭缺陷。
+- 世界过渡宽度/receiver NoL旧修正需看当前代码；历史截图与别的ref不构成当前运行证据。
+- 自身Owner合同与不同Actor互投保留用户确认；新插件pair或逐组件功能应按自己的合同解释，不偷偷改写自阴影身份规则。
+
+## 4. 本轮验证与缺口
+
+本轮允许并执行的是知识文件落盘、源码静态核对、Markdown引用检查、包文件/哈希与隔离安装检查；具体产物与结果见版本交付记录。没有运行Editor、C++/UHT、shader/material重编译、游戏业务测试、GPU capture或新画面A/B。
+
+历史编译、资产读回、11/6对照和用户验收继续引用其日期与状态，不追溯变成当前验收。迁移项目必须补足 [验收矩阵](06-migration-validation.md)，尤其是HLSL/MIR、Direct/Env/GI/RT/PT、实例身份、多view、atlas预算、动画和生命周期。
+
+公开版只含提炼经验与源码定位；完整私有包保留原归档及相关技能，不把公开版筛选反向当作源端清理，也不再通过删目录重建来同步。
+
+## 5. 私有源码迁移证据归档
+
+本轮额外保存122个源文件与15份历史/当前补丁（含staged、unstaged、HEAD→worktree三种当前差异），共138个受校验记录加manifest。经过逐项SHA验证的私有ZIP为 `TA-Rex/source-archives/toon-npr-pbr-2026-11-17-verified.zip`，SHA-256 `93f02d3b3bfb779991b56d8abd5bca5aa636dd8928c12422ca4d19c60770d9d4`。这份归档是依赖范围内的源码证据，不是完整fork或可直接全量apply的移植补丁；不进入公开知识库。
+
+首次尝试的ZIP因README在Windows换行转换后与预先计算的哈希不符而校验失败；已保留失败产物作诊断，只有带`-verified`后缀且上述SHA匹配的ZIP作为本次源码归档。修正方式是对实际落盘字节重新计算清单并逐个读取ZIP比对，不以写文件前的字符串哈希代替文件哈希。
+
+较早的Skin定向采集为同日另一快照（192线程），本次完整角色采集为200线程；两者均保留各自边界，不直接改写旧统计。
+
+## 6. 收尾补读与独立复审
+
+Hair冻结对话L10889–11568的可见正文已逐条补读，补齐正常构建、原生轮廓影双视角与MinOffsetPixels Live Coding的历史结局；未把中间进度当最终成功。L8534后的较早段因大输出截断，未宣称全部逐字深读，其用户决策与核心源码由专项已有记录和当前源码复核交叉补足。
+
+01/04与03/05进行了独立文档复审；复读源码受宿主Core setup故障限制的部分如实保留边界，主代理另核平面fit与饱和度权重。修正Eye metallic与coat coverage混同、多主光ensure归属。源码静态审查不替代运行认证。
+
+## 后续覆盖审计
+
+本章200线程/122文件是前次冻结记录。后续203线程采集、独立专项补齐和扩展文件导航见[10覆盖审计](10-coverage-audit.md)及coverage-source-map.json；不静默改写旧快照数字。
+
+
+===== skills/toon-development/references/toon-npr-pbr/09-lighting-configuration.md =====
+# 09 角色光平衡：资产配置、参与度与帧连接
+
+2026-11-17 / UE5.8.4 / HEAD `a6de8fd99abe` 加当前工作树。本章补齐配置和数据合同；EV、时间平滑与GI平面算法见[04](04-lighting-consumers.md)。证据为静态源码，未创建Profile资产、修改PP Volume、编译UE或重跑画面。
+
+## 1. 三种Profile与角色分类
+
+`UToonProfile`是Substrate closure风格图集，维护GI、共享法线、Eye Min/Scale；`UToonCharacterLightingBalanceProfile`是独立的`UDataAsset + IBlendableInterface`，消费于PostProcessSettings；ToonCameraLight的`UToonCameraLightUserData`则由WorldSettings生产独立补光数据。三者不能互相替代。
+
+Primitive的`bToonCharacter`提供屏幕角色资格，不提供唯一Actor ID，也不自动设置HairCaster/FaceReceiver。仅使用ToonSkin/Eye/HairCard材质不保证产生角色Mask。光平衡处理合成后的SceneColor，不拆direct/GI，不改shadow depth，也不创建真实补光。
+
+## 2. PostProcess设置入口
+
+`Engine/Source/Runtime/Engine/Classes/Engine/Scene.h::FPostProcessSettings`与`Private/Scene.cpp`维护以下字段和默认值：
+
+| 字段 | override | 默认 |
+|---|---|---:|
+| ToonCharacterLightingBalanceProfile | bOverride_ToonCharacterLightingBalanceProfile | nullptr |
+| ToonCharacterLightingBalanceStrength | bOverride_ToonCharacterLightingBalanceStrength | 1 |
+| ToonCharacterLightingBalanceBrightnessBias | bOverride_ToonCharacterLightingBalanceBrightnessBias | 0 EV，UI范围[-3,3] |
+
+在真正参与view混合的PP Volume或Camera PostProcessSettings中赋值并开启对应override；同时核实Volume范围、priority、blend weight和相机PP权重。这里描述接口，不推断项目已经保存可用Profile。Profile作者Settings不拥有Strength/BrightnessBias，这两项由PP独立混合。
+
+`Engine/Source/Runtime/Engine/Private/SceneView.cpp::OverridePostProcessSettings`约2081起按外层Weight混合开启override的强度/偏移，约2171消费直接Profile。CVar开关为1不能替代有效资产；没有有效Profile和贡献时效果禁用。
+
+## 3. 作者参数到运行合同
+
+定义：`Engine/Source/Runtime/Engine/Classes/Engine/ToonCharacterLightingBalanceProfile.h`；转换和sanitize：`Private/ToonCharacterLightingBalanceProfile.cpp::ResolveToonCharacterLightingBalanceSettings`。
+
+| 作者字段 | 默认 | 运行语义 |
+|---|---:|---|
+| ShadowRecoveryEV / HighlightRecoveryEV | 1.5 / 1.5 EV | MaxShadowLiftEV / MaxHighlightCompressionEV |
+| EnvironmentMatch | .25 | SceneBlend |
+| CharacterEnvironmentOffsetEV | 0 EV | 对环境目标中间亮度的偏差 |
+| MaximumColorReduction | .35 | MinSaturationScale=1-clamp(value,0,1)，默认.65 |
+| EngageTime / ReleaseTime | .12 / .45秒 | TemporalRiseHalfLife / TemporalFallHalfLife |
+| ReferenceCharacterHeight | 180 cm | 屏幕参与度的统一参考高度 |
+| FullEffectAbove / DisableBelow | .05 / .02 | 投影高度比例的满效果/关闭阈值 |
+| MaxDistance / DistanceFadeRange | 0 / 1000 cm | 0不额外限制距离；淡出范围以cm计 |
+| ShadowTargetEV / HighlightTargetEV | -3 / 2.5 EV | DarkFloorEV / HighlightCeilingEV |
+| MaximumMidtoneShiftEV | .5 EV | MaxMidShiftEV |
+| EnvironmentSamplingRadius | 64 | 环境环带基础像素半径，后续换算内部尺寸 |
+| ColorTrigger / ColorTransitionRange | .35 / .5 | ChromaStart / ChromaRange |
+
+MinBandSpanEV默认.25、MinCharacterSamples默认128是运行合同，后者由Renderer CVar覆盖，不能伪装为以上作者字段。sanitize以有限默认值处理坏输入，并维护DisableBelow小于FullEffectAbove等约束；UI clamp不能替代运行保护。
+
+## 4. 混合和Profile贡献
+
+SceneView.cpp约2097–2217保留旧WeightedBlendables Profile兼容；`FWeightedBlendable`编辑元数据当前将此类列入DisallowedClasses，新配置应使用直接Profile属性。旧隐藏列表中正有限权重先聚合，同资产路径去重合并；直接Profile有效时以原始权重1加入该组。组内参数按原始正权重归一化混合，coverage=min(sum(raw weights),1)。普通blendable循环跳过该类，避免执行两次。只有直接Profile时调用其OverrideBlendableSettings。
+
+跨PP来源由`CompositeToonCharacterLightingBalanceSettings`合成：
+
+```text
+sourceAlpha = clamp(sourceWeight * sourceCoverage, 0, 1)
+newCoverage = oldCoverage*(1-sourceAlpha) + sourceAlpha
+normalizedSourceWeight = newCoverage>0 ? sourceAlpha/newCoverage : 0
+settings = blend(oldSettings, sourceSettings, normalizedSourceWeight)
+coverage = newCoverage
+```
+
+`BlendToonCharacterLightingBalanceSettings`混合Profile参数时保留原Strength、BrightnessBiasEV、ProfileContributionWeight、MinBandSpanEV、MinCharacterSamples及有效标志，由合成函数统一更新coverage/valid。中性Profile与没有Profile不同，低权重也不是把所有参数向零乘。
+
+`ToonCharacterLightingBalance.cpp::GetToonCharacterLightingBalanceSettings`最终令EffectiveStrength=sanitizedStrength×clamp(ProfileContributionWeight,0,1)，Shader再乘CharacterMask。诊断弱效果必须同时检查PP强度、Profile贡献、参与度和覆盖。Editor贡献列表最多展示8槽，额外权重另行汇总，不代表真实混合最多8资产或场景最多8角色。
+
+## 5. 屏幕大小与距离参与度
+
+CPU helpers在`Engine/Source/Runtime/Renderer/Private/ToonCharacterLightingBalance.cpp`，GPU同义实现为`Engine/Shaders/Private/Toon/ToonCharacterLightingParticipation.ush`。对正视深度z、投影Y尺度Py、参考高度Hr：
+
+```text
+projectedHeight = Hr*Py/(2*max(z,1e-6))    // 透视
+projectedHeight = Hr*Py/2                  // 正交数学分支
+screenWeight = smoothstep(DisableBelow,FullEffectAbove,projectedHeight)
+fadeStart = max(0,MaxDistance-DistanceFadeRange)
+distanceWeight = MaxDistance<=0 ? 1 : 1-smoothstep(fadeStart,MaxDistance,cameraDistance)
+participation = screenWeight*distanceWeight
+```
+
+smoothstep用t=clamp((x-a)/max(b-a,1e-6),0,1)及t²(3-2t)。阈值是归一化投影高度比例，不是像素数；Hr是Profile标尺，不读取每个Actor的真实bounds高度。z逐像素变化，不是每Actor一次的距离布尔开关。
+
+默认.02以下关闭、.05以上满参与。MaxDistance=0只关闭额外距离限制，屏幕渐隐仍在；因此有ToonCharacter标记的小角色仍可能因参与度或有效样本不足而不触发平衡。CPU用bounds最近距离/深度保守预剔除；若还需CameraLight二值身份，不因光平衡参与度剔除角色。存在正交数学分支不等于整个角色渲染组合支持正交。
+
+## 6. Opaque/Masked Mask与CameraLight身份
+
+`ToonCharacterMaskRendering.cpp::AddOpaqueToonCharacterMaskPass`复用BuildToonCameraLightCharacterVisibility：可见、非Nanite、IsToonCharacter、main pass、Opaque/Masked relevance；真实DepthPass保留Masked、WPO、skinning及view-dependent参数，使用SceneDepth完整extent的专用DepthStencil。不是按材质名、CustomStencil或GBuffer Toon kind提取。
+
+`ToonCharacterMask.usf::CopyToonCharacterDepthPS`比较角色与SceneDepth，device-depth容差为max(1e-6,abs(SceneDepth)×1e-5)，与HairShadow的.01cm线性容差不同。同次提取有两份合同：PF_R16F的光平衡Mask为连续participation；CameraLight的R身份为可见角色0/1，不受同样屏幕渐隐约束。CameraMask可为PF_R8或带独立阴影的PF_B8G8R8A8，R身份与BA阴影不可混用；它们都不是Actor ID或Hair/Face role编号。
+
+## 7. 半透明覆盖
+
+`ToonCharacterTranslucencyCoverageRendering.cpp`维护独立material mesh pass；`r.Toon.CharacterLightingBalance.Translucency`默认1。资格包括桌面SM5+、Deferred、可渲染view、SceneDepth可用、非RT translucency；Primitive可见、ToonCharacter、非Nanite且main pass。材质为MD_Surface，blend mode仅Translucent或AlphaComposite；Additive/Modulate/体积不在合同内。
+
+`ToonCharacterTranslucencyCoverage.usf`用真实VF/材质参数处理WPO、clipping及可选PDO。非Substrate取saturate(Opacity)；Substrate更新closure tree后：
+
+```text
+Teffective = saturate(lerp(1,TotalTransmittancePreCoverage,TotalCoverage))
+materialCoverage = saturate(1-meanRGB(Teffective))
+layerCoverage = materialCoverage*saturate(participation)
+```
+
+深度比较通常NearOrEqual且不写depth；原材质ShouldDisableDepthTest时保持Always，不能强改其语义。近零coverage被clip。透明层并集为layer+existing×(1-layer)；最终Opaque/Translucent Mask以1-(1-Opaque)×(1-Translucent)合成PF_R16F，不能直接相加或强制全1。
+
+该Mask只决定已合成SceneColor的校正权重，不保留每层颜色；前后透明层和背景仍按同一最终像素调色。此透明coverage不自动增加CameraLight opaque身份，也不使HairShadow支持半透明头发。
+
+## 8. RDG、后处理和统计
+
+`DeferredShadingRenderer.cpp`约3162–3214在BasePass后解析view支持/禁用原因、发布Profile贡献和统计读回，按光平衡或CameraLight需求建立Mask；透明coverage仅在光平衡需要时建立。关闭光平衡不应停止独立相机身份。HairShadow Masks另行生成。
+
+`PostProcess/PostProcessing.cpp`约1643/2178在不同分支调用AddToonCharacterLightingBalancePass，已有EyeAdaptationBuffer，位于对应后续Bloom/Tonemap阶段之前或Tonemap前接点；2178前已合成对应PostDOF/PostMotionBlur透明资源。两处不代表同帧必执行两次。
+
+分析先按4×4块准备quarter纹理，按连续coverage分别累计角色/环境颜色，无有效SceneDepth跳过。环境环带横纵max dilation的半径为ceil(EnvironmentSamplingRadius×InputWidth/MaskWidth/4)，限制[0,64]个quarter texel。128bin EV直方图使用coverage定点权重，样本统计不是简单数quarter texel。分位点与时间公式见04。
+
+自动/局部曝光、Bloom、GT7、Tonemap和透明排程均可能影响截图；应固定这些变量，再分别开关光平衡、补光、GI风格和阴影，不能把最终亮度全归于BSDF。
+
+## 9. Debug、history和读回
+
+CVar前缀`r.Toon.CharacterLightingBalance`：总开关1、MinCharacterSamples128、Debug0、FreezeAnalysis0、Reset显式命令；Translucency默认1在另一cpp定义。Debug0..7依次是Off、ParticipationMask、EnvironmentRegion、EVCorrection、BeforeAfter、TranslucencyCoverage、LuminanceZones、ColorProtection。
+
+基础禁用原因按master switch→path support→valid profile→strength决定；样本再区分NoEligibleCharacter/InsufficientCharacterSamples。没有Profile与样本太少不是同一问题。
+
+history为5个float4的多帧buffer；camera cut、prev-transform reset、缺失/尺寸不符history、Reset serial触发重置，仅persistent可写view state提取到下一帧。FreezeAnalysis冻结已有有效统计但继续解析当前Profile，不冻结全部参数；DeltaWorldTime先夹[0,1]秒再算半衰期。Editor GPU统计读回最短间隔.2秒，pending期间不重入，超过1秒视为stale。入口为FToonCharacterLightingBalanceStatisticsReadbackState::Poll/Enqueue与SceneViewState API；不能把面板旧数字当当前帧，本轮也未连接Editor读回。
+
+## 10. 迁移与验收
+
+按Profile类/反射/sanitize→Scene.h默认/override→SceneView混合/贡献→Primitive资格→Mask/透明material shaders→RDG与view state→histogram/控制/应用→后处理曝光→Editor Profile工厂、AssetDefinition、Details和诊断迁移。只搬EV公式或材质节点无法重建系统。
+
+验收包括直接/缺Profile、PP权重0/.5/1、多Volume/旧WeightedBlendables不重复执行、资格与同资产不同Actor、近远/FOV/屏幕阈值/MaxDistance、各blend mode、透明与背景重叠、WPO/PDO/DepthTest、动态分辨率/ViewRect、曝光/GT7/Bloom排程、cut/reset/freeze/history/readback stale、SM5/SM6及各不支持路径。已有源码tests仅作为未来入口，本轮未运行游戏或Editor测试。
+
+## 11. Hair最新增量与旧插件清理
+
+本轮初次Hair投影由11572行/580消息增至11602行/585消息，L11593/L11598当时仅询问旧插件能否删除。最终冻结前补读至11809行：L11660明确授权仅清理旧ToonHairShadow，保留ToonCameraLight/ToonCharacter与原生发影；L11665要求清理后继续完整Hair开发归档。不能把较早未答状态永久保留为当前结论。
+
+旧阶段ToonHairShadow类/字段曾保留给序列化资产，Subsystem已停用，Pair OnRegister没有CustomDepth副作用。L11749报告AssetRegistry扫描73,488资产，未见ToonHairShadowRuntime引用且Engine引用对照有效；L11788报告旧插件10文件和废弃ToonHairShadowViewData.cpp/.h已移除、NextGameEditor正常构建通过，ToonCameraLight/原生发影源码指纹清理前后相同。这是另一开发任务的报告，本轮未重跑。当前磁盘12文件缺失已核对；后续私有日志确认267 Actor NullRHI关卡加载与Role/CVar读回；不升级为保存重载/cook/视觉/多角色完整通过。兼容边界与历史实现见[05](05-shadow-camera-light.md)及[NPR专题](../../../../docs/rendering/ToonNPRShadow/README.md)。
+
+
+## 12. 多角色统计边界
+
+当前每个View把所有合资格角色汇总到一套直方图、控制和5个float4的history，并不按Actor独立统计或调节。同屏多个角色会共同影响P10/P50/P95及环境目标；连续Mask不保留Actor身份。迁移若需要逐角色调节，必须另行设计身份、统计和合成，不能只增加一个材质参数。
+
+
+===== skills/toon-development/references/toon-npr-pbr/10-coverage-audit.md =====
+# 10 Eye、Hair、Skin与角色灯光开发覆盖审计
+
+审计日期2026-11-17；UE5.8.4 / HEAD `a6de8fd99abe` 加既有staged/unstaged。经验ID：CHARACTER-COVERAGE-20261117。这里检查的是知识记录和分发覆盖，不是重新验收全部渲染功能。
+
+## 1. 审计结论和比较基线
+
+上一版公开Git `80759a2`包含整体九章和Skin七篇，但不等于全部专项已同步。Eye六篇、NPR主光/角色/阴影完整专题及其经验索引只在私有知识包中；光平衡资产接入、参与度和透明覆盖没有充分提炼；逐组件VSM normal-bias功能缺少技术规格。这些属于本轮补齐范围。
+
+私有1.5.0和NextGame之间没有安装丢失：1135条manifest记录加manifest自身共1136文件；映射到游戏的523项逐字一致，核心源原文hash也一致。公开版当时89条记录加manifest共90文件，包SHA正确、链接没有缺失。**文件完整、链接通过和技术覆盖完整是三件不同的事。**
+
+本轮审计补充先标为1.5.1草案，随后并入同日Hair专题的1.6.0交付，补齐公开资料；完整快照继续私有。迁移和Git交付的具体SHA、安装结果由本机独立receipt记录，不把旧版本校验值套给新字节。
+
+## 2. 按功能核对
+
+| 开发范围 | 上版覆盖/此次补齐 | 权威资料 | 验证边界 |
+|---|---|---|---|
+| 四种节点身份与物理底座 | 已记录，保留独立Hair与HairCard区别 | [01](01-shared-substrate.md)、[03](03-hair-haircard.md) | 不由kind推断相同存储 |
+| Legacy/MIR、拓扑、预算、pack/unpack、DDC | 已有共享与部位专项 | 01、Skin引擎专题、[Eye引擎](../toon-eye-engine.md) | MIR BottomNormal差异仍在 |
+| Skin ramp/GGX/Region/SSS | 总章和七篇深挖已同步 | [02](02-skin-eye.md)、[Skin](../toonskin-substrate/README.md) | TS-001/002、背光累积缺口、历史白环边界不自动关闭 |
+| Skin作者UV、SSS回滚、法线资产事故 | 已在Skin深挖；补旧SkinShader通道与WS输出 | 02末节、Skin法线/历史章节 | 没有实时重读生产材质图 |
+| EyeNPR作者层与RGB阴影/高光 | 公开原只有总章，现补六篇 | [Eye方案A](../toon-eye-substrate.md) | 旧EyePBR为历史PBR对照，不强制全量迁入NPR |
+| Eye资产ABI、保存/读回、Profile混合、消费者降级 | 原专项仅私有，现同步知识 | Eye engine/assets/porting/evidence | 新pin生产接线、EYE-007仍待确认 |
+| Eye距离A gate和PT风险 | 专项已有；修旧入口/状态并补EYE-008台账 | Eye algorithms§6、engine§8 | 近1远A与历史反向，不擅自改实现；PT仅静态疑点 |
+| Hair独立九章与退役后证据 | 纳入并行任务新专题及93项来源导航 | [ToonHair方案A](../toonhair-substrate/README.md) | 正常构建/NullRHI加载与视觉分别记录 |
+| Hair高光、HairCard散射/TT/TRT/AO | 已记录03与HairCard专题 | 03、toon-hair-card.md | packed AO兼容不等于各路径已运行 |
+| ToonProfile/ToonPayload/normal resolver | 已有共享与部位合同 | 01、toon-profile-pipeline.md | 不恢复sidecar/专用feature位/借槽 |
+| Direct、Env、Lumen、RT/PT | 总章与部位专项互补 | [04](04-lighting-consumers.md)、Eye/Skin消费者 | native/摘要/降级/不支持分别判断 |
+| GI低频、中心协方差平面拟合 | 已记录算法与退化回均值 | 04§4 | 不等同改变direct或shadow depth |
+| 角色光平衡Profile与PP混合 | 原只有EV算法，现补资产、override、贡献 | [09](09-lighting-configuration.md) | 与UToonProfile及CameraLight独立 |
+| 屏幕/距离参与度、Opaque/透明覆盖 | 新补完整合同、debug/history/readback | 09 | 按View汇总所有合资格角色，不是逐Actor调节 |
+| Toon Main Light、CameraLight producer/host/BA mask/closure消费 | 原有概要，现同步NPR完整专题 | [NPR完整方案](../../../../docs/rendering/ToonNPRShadow/README.md) | 补光与太阳轮廓两条独立链 |
+| self/external身份、预算、VSM后替换 | 已有旧档及总章，补最新专题路由 | [05](05-shadow-camera-light.md)、NPR§02 | Actor身份不由共享材质/Mesh/tag决定 |
+| 原生轮廓Hair/Face角色与DepthStencil/偏移 | 代码和历史对照已有，补公开完整规格 | NPR§04/05/06 | Role001双视角历史通过；多角色/身体/性能未完整验收 |
+| 逐组件VSM接收normal bias倍率 | 原仅提交导航，现新增技术规格 | [11 VSM接收bias](11-vsm-receiver-bias.md) | 普通VSM与MegaLights规则有差异，不能继承验收 |
+| 旧ToonHairShadow插件生命周期 | 补录最新授权清理、引用扫描与编译报告 | 05、09§11 | 12文件已删除；267 Actor NullRHI加载另有报告；清理后视觉/完整矩阵未验 |
+
+## 3. 本次纠正
+
+1. 补齐公开Eye与NPR专题，原文含私有档案说明的地方明确发行版边界；公开源码地图只留路径、职责、SHA和符号名，不发布逐行源码摘录。
+2. 补齐角色光平衡PP/Profile混合、贡献权重、参考高度参与度、透明coverage、每View统计、调试/读回与帧排程；远距离、小角色或无Profile不能只看Strength。
+3. 独立记录VSM逐组件bias。它与传统external map的深度bias/transition修正是不同特性，不能互相代替。
+4. 源/公开index的当前5.8.3修为5.8.4，历史带日期5.8.3保留；旧阴影入口增加最新优先路由，历史FACE-004条目按阶段阅读。
+5. D-020和旧状态段就地注明当前A gate的极性；EYE-008进入待验证台账，不将表达式差异写成已复现运行Bug。
+6. 纠正1136文件和1135条manifest记录的计数用语；包内含源码证据不意味着公开发行也含这些原文。
+7. 新Hair专题抽审发现SampledMaterial type以2bit写、3bit读的不对称，记录HC-002/HC-DOC-09；实际调用和运行影响待核验，本轮不修渲染代码。另将误插入skill YAML头的Hair正文移到专题入口，避免技能元数据解析失败。
+
+## 4. 聊天采集、复用和新证据
+
+独立快照`TA-Rex/sync/character-coverage-audit-2026-11-17`：1061候选、207入选来源、203唯一线程、854排除来源；主来源121524行、4306可见消息、45825工具记录；4份不同副本另解析，含副本146033行。解析错误0、指定缺失0、未解析引用0。3个新增线程属于本次审计子任务，增长中的当前聊天按冻结边界记录。
+
+不是本轮重新逐字深读4306消息。未变来源复用10/29、11/13及11/17已有语义审阅；核心新增Eye/Skin正文由专项审阅确认均为文档/打包收尾，没有新渲染实现或运行认证。Hair初次由11572/580增至11602/585，当时只有插件删除问题；随后单独补读11602–11809行可见消息，L11660已有清理授权，L11749/L11788记录引用扫描和编译通过。新范围是采集后增量，未回写成原203线程快照的计数。原生管线此前正常构建、双视角、CustomDepth关闭、外部物体投影及MinOffset读回仍按历史证据保存。
+
+未重新查看所有历史附件、全部工具大输出及未保存的Editor图；子任务继承上下文和宿主包装不当成新增用户决策。203线程的机器解析数量不能升级为全部语义和运行验收已穷尽。
+
+## 5. 文件与提交覆盖
+
+[coverage-source-map.json](coverage-source-map.json)合并前次122文件、Eye50文件、NPR98文件及4份补充上下文，并加入VSM提交31路径、Toon命名Editor/插件发现，首次共209个不同源码/依赖条目；后续合并新Hair93项清单的3个额外consumer文件，再补17项上下文中的10个不同路径后为222项。首次核对时原188项均匹配至少一个前次快照；新21项是首次纳入导航，不表示本轮新写了这些代码。最终冻结时210项当前存在且SHA/字节一致，12项已由并行Hair清理删除：旧插件10项和ToonHairShadowViewData.cpp/.h。JSON将current_matching与historical_deleted分开，缺失项的current_sha256为null，历史sha不伪装成当前内容。
+
+这是含历史删除项的依赖导航和指纹台账，不是222文件每行均独立审完，也不是整个fork的完整依赖闭包。版本、producer/consumer和关键算法由三路专项审计复核；通用上下文按责任标注，不把所有文件都归为自研新增。私有character-coverage-2026-11-17-v1.6.0.zip保存210当前原文件、12份匹配先前证据的历史原文件、7patch、README和manifest，共231文件；全部ZIP成员逐项回读一致。历史文件不得自动恢复到已清理的项目。
+
+Git采集保留Engine/dev的HEAD、所有refs/worktrees、提交图与staged/unstaged/HEAD→worktree差异；不将存在于其它refs的历史修正当当前已应用。VSM的`06afb38454d5`与已知Toon整合提交按当前祖先关系读取。原始聊天、源码原文、补丁与完整Git记录不进入公开知识库。
+
+## 6. 尚待确认的事情
+
+- EYE-007眼白压暗没有唯一根因；EYE-008 PT一致性尚无数值验证；MIR BottomNormal和新pin正式资产接线不能由文档确认。
+- Skin F0和非inline参数差异仍是现存债务；历史用户结案只覆盖当时场景。
+- Hair旧插件与废弃provider已由另一个任务授权移除；引用扫描/正常编译按该任务报告保存。本轮未重跑扫描或编译，后续独立日志确认267 Actor NullRHI加载、Role/CVar读回；这不关闭资产保存重载、cook和视觉矩阵。
+- 多角色、身体可见区、预算失败、镜头/屏边/动态分辨率、各消费者、平台和GPU开销的完整矩阵仍需执行。
+- 本轮未启动Editor、未改引擎/游戏业务源码或生产资产，未运行UE编译或游戏业务测试。知识修订、源码实现、编译、运行、资产持久化、用户验收和公开Git同步分别记录。
+
+后续新增修改时，按新增聊天与源码差异更新此表及所属专题，再check/pack/verify/安装；不能把一次本地同步永久解释为“今后所有修改已自动覆盖”。
+
+删除后日志补充：私有ToonHair证据显示9 actions正常NextGameEditor构建Result Succeeded；post-removal-readback为NullRHI commandlet加载OldLibraryTest_SunLGK、267 Actor、Role及CVar可读、未保存资产。加载日志有53 warning和Wwise shutdown错误，不能称零告警或像素回归通过。本轮读取这些产物，没有自己启动Editor或重跑构建。Hair新九章的算法、消费者和公开边界另经独立只读复核。
+
+
+===== skills/toon-development/references/toon-npr-pbr/11-vsm-receiver-bias.md =====
+# 11 逐组件VSM接收阴影法线偏移倍率
+
+2026-11-17 / UE5.8.4 / 当前工作树静态确认。引入提交`06afb38454d5fca65f62b403cf2f4b032e958d1b`，涉及31文件、363增行/19删行。本轮未编译、操作Editor或重拍画面；提交存在不等于当前全部路径已验收。
+
+## 1. 目标与其他阴影特性的关系
+
+全局r.Shadow.Virtual.NormalBias同时影响VSM接收者。本实现把PrimitiveComponent的倍率传到可见屏幕像素，在原生VSM查询位置偏移中乘入；不重新绘制caster map，不识别caster归属，也不替代ExcludeSelfDynamicShadow、HairShadow或CameraLight。
+
+降低bias可能减少投影离开表面的错位，提高可能减轻acne，也可能增加漏光、错位或查询未映射page。需要按角色、太阳旋转、距离/FOV组合验收，不能把一个实例数值当跨项目默认。
+
+## 2. 参数、默认与更新
+
+`PrimitiveComponent.h`定义float ShadowReceiverNormalBiasScale，默认1，Lighting/AdvancedDisplay，Editor名VSM Receiver Normal Bias Scale，范围0..255、Delta1；BlueprintCallable setter为SetShadowReceiverNormalBiasScale。
+
+实际合同是整数：setter对非有限输入回1，其他先clamp到[0,255]再RoundToFloat，仅变化时MarkRenderStateDirty。proxy构造再次sanitize，保护直接反射或旧序列化输入。1.4成为1、1.6成为2，不支持0.5倍；同Actor不同组件可以不同，同Mesh资产不同组件也可以不同，不依赖tag或Actor ID。
+
+运行时用setter重建render state；直接写字段而不通知渲染线程不算生效。属性不自动传播到附件。Editor编辑、保存和加载仍需目标工程验收。
+
+## 3. CPU到GPU闭环
+
+Component→FPrimitiveSceneProxyDesc::InitializeFrom→FPrimitiveSceneProxy sanitize/getter→BuildUniformShaderParameters→FPrimitiveUniformShaderParametersBuilder。Uniform新增float并默认1；CPU GPUScene写入PrimitiveSceneData第30个float4的w，SceneData.ush的uniform/GPUScene两条读取都填ShadowReceiverNormalBiasScale。不是flag位，迁移必须复核30.w槽位、stride和两端布局。
+
+PrimitiveSceneInfo注册/移除时维护Scene的ShadowReceiverNormalBiasPrimitives，仅包含倍率非1对象。render state重建更新该集合；只更新uniform而遗漏集合，会使资源分配误以为没有本功能。
+
+## 4. 启动开关与深度前置
+
+RenderCore/Private/RenderUtils.cpp定义r.Shadow.Virtual.ReceiverNormalBias，默认1，ReadOnly/RenderThreadSafe并要求重启Editor；它控制编译define与渲染流程，不能当作每帧可热切的开关。
+
+IsShadowReceiverNormalBiasEnabled要求平台有Nanite能力、支持VSM、非Forward。这里是平台能力，非Nanite mesh同样可以使用；资源初始化还要求实际UseVirtualShadowMaps。ShouldForceFullDepthPass把该功能列为强制完整prepass原因，即使没有非默认对象、未分配R8，也不能声称绝对无成本。
+
+DeferredShadingRenderer在Deferred lighting、BasePass允许只读完整depth时初始化。ShaderComplexity、DebugViewPS、Wireframe、LightMapDensity等破坏前置的路径不初始化，ray-traced overlay旁路不走该段。关闭/不支持时consumer回倍率1。
+
+## 5. 共享R8资源与depth身份
+
+ShadowReceiverNormalBias.cpp::InitShadowReceiverNormalBias检查Scene、非默认集合、平台/VSM及所有view的可见合资格receiver：可见、draw relevance、main pass、Opaque/Masked。Nanite额外检查HiddenPrimitives、ShowOnlyPrimitives和view frustum。
+
+成功后分配一张VSM.ReceiverNormalBias，SceneTextures.Config.Extent大小，PF_R8_UINT，SRV/UAV，整图clear整数1。多view共享此图，记录对应SceneTextures.Depth.Resolve作为资源身份；它不是每Actor/灯/caster的map，也不是光空间阴影图。
+
+GetShadowReceiverNormalBiasOutputParameters仅在启用、有texture、ReceiverDepth非空且与记录depth为同一资源时开放UAV。实时天空捕获传null防止污染主视图。读端同样核对mesh输入、平台、texture及depth；否则绑定默认值1的PF_R8_UINT纹理并设置HasReceiverNormalBias=0。编译关闭、未分配或depth错配均回1。资源仅本帧RDG有效，没有跨帧history。
+
+## 6. BasePass写入与VRS
+
+BasePassRendering.cpp设置OUTPUT_SHADOW_RECEIVER_NORMAL_BIAS：平台启用、MD_Surface、非半透明并排除SingleLayerWater。BasePass只在可绑定只读SceneDepth时提供匹配depth。
+
+BasePassPixelShader.usf只处理倍率非1的Primitive；PDO输出时用最终Out.Depth，否则用SvPosition.z，ManualDepthTestEqual确认该像素确为完整prepass的可见receiver，再以真实scene像素坐标写UAV。clip/WPO/skinning沿用真实BasePass，额外early-depth约束保护UAV写入；不能删掉full prepass后继续写而让被遮物污染前景。
+
+非Nanite hardware VRS一次invocation可能覆盖多像素。对应非默认倍率draw设置ForceFullRateShading，改用1×1并禁用variable rate，默认倍率draw保持原VRS；PSO precache也收集full-rate变体。
+
+Nanite compute shading保留software VRS。BasePass uniform传匹配depth，按QuadPixelWriteMask枚举有效像素；StoreNaniteShadowReceiverNormalBias对非当前着色位置从VisBuffer64解visible cluster/instance PrimitiveId，读取该像素真正的倍率。shading bin可合并不同Primitive，不能把中心Primitive倍率复制整个quad；无效cluster跳过。
+
+## 7. 数学与普通VSM材质资格
+
+VirtualShadowMapArray.cpp定义全局r.Shadow.Virtual.NormalBias默认.5，传shader前除1000。VirtualShadowMapProjectionCommon.ush::VirtualShadowMapGetNormalBiasLength维持原生下限：
+
+```text
+S = sanitized integer component scale
+B = global NormalBias/1000
+D = GetDistanceToCameraFromViewVector 的结果
+F = GetCotanHalfFieldOfView().x
+biasLength = max(0.02, B*S*D/F)
+lookupPosition += nativeOffsetDirection*biasLength
+```
+
+世界单位cm；S=0或全局0通常仍有.02cm下限，不能称完全关闭。倍率作用在max之前，不是对含下限的最终结果乘S。偏移随距离/投影尺度变化；S=1沿用原生效果。
+
+普通VSM的GetProjectionShadingInfo在Substrate按实际header/HasSubsurface、top-layer normal与BSDF type，在legacy按GBuffer shading model判资格；仅valid且非subsurface才读取/使用该normal bias。带SSS的ToonSkin不会因组件倍率绕过原生skip，不能只按材质名猜资格。Hair类mesh原生offset方向取L，其余用解析WorldNormal，倍率不改变这些规则。
+
+## 8. 单灯、One-pass与MegaLights
+
+VirtualShadowMapProjection.cpp把参数交给FVirtualShadowMapProjectionCS，编译ENABLE_SHADOW_RECEIVER_NORMAL_BIAS，仅GBuffer mesh输入开放；Groom/HairStrands、独立water depth或不匹配depth回1。
+
+VirtualShadowMapProjection.usf先解析FProjectionShadingInfo，普通单灯与One-pass都调用共享ProjectLight消费倍率；One-pass只是灯循环/输出布局不同，不为每盏灯创建倍率图。
+
+MegaLightsRayTracing.cpp接入的是FVirtualShadowMapTraceLightSamplesCS；GBuffer和匹配depth绑定同图，MegaLightsVSMTracing.usf沿SceneWorldNormal调用VSM helper。MegaLights hardware RT和screen trace另有NormalBias控制，不自动受此功能影响。
+
+当前MegaLights VSM仍有处理subsurface/Substrate/downsampling的TODO，没有普通VSM相同的SSS skip。两条路径资格不能写成完全一致；这里只确认源码差异，不判为已复现运行Bug。
+
+## 9. 支持、开销和排障
+
+支持目标为满足平台前置的Deferred VSM、Nanite compute和非Nanite opaque/masked mesh；CSM、普通shadow map、透明接收、Groom、独立water、Forward及非VSM路径不在此合同。SSS差异按上节处理。
+
+R8有效载荷为ExtentX×ExtentY字节，1080p约1.98MiB、4K约7.91MiB，实际RHI对齐另计。每帧clear、非默认可见像素UAV写、consumer读、Nanite逐像素Primitive身份恢复、CPU扫描均有成本；非默认非Nanite draw损失对应hardware VRS收益，启动开关可能新增full prepass。本轮没有GPU计时。
+
+诊断顺序：输入是否round回1→proxy/uniform→平台/启动开关/实际VSM→full prepass/只读BasePass→Scene集合/可见性→R8 clear和像素写→depth资源身份→GBuffer mesh输入→普通VSM的SSS skip→实际是否走MegaLights硬件RT/screen trace。不要先用极大倍率掩盖未接通的数据链。
+
+## 10. 迁移与验证
+
+先移组件反射/proxy/uniform/GPUScene，再移平台开关/prepass、Scene集合/RDG资源、BasePass/Nanite producer、VRS/PSO，最后各VSM consumer；Shader布局与编译define必须闭环。下方列引入提交完整31文件；VirtualShadowMapArray.cpp是全局规则依赖，不在该提交31项内。
+
+验收包括1/0/2/255、负/超界/非有限/小数round、setter重建、同资产不同组件、可见性/遮挡、Masked/WPO/PDO/skinning、Nanite跨Primitive quad、非Nanite硬件VRS、普通/One-pass/MegaLights、SSS开关、距离/FOV、多view/ViewRect/动态分辨率、sky capture/异depth、启动关闭重启及不支持路径。投影位置、接触细节、漏光与性能分别留证；本章仅静态源码确认。
+
+
+## 11. 引入提交的完整源码文件地图
+
+- `Engine/Shaders/Private/BasePassPixelShader.usf`
+- `Engine/Shaders/Private/MegaLights/MegaLightsVSMTracing.usf`
+- `Engine/Shaders/Private/SceneData.ush`
+- `Engine/Shaders/Private/ShadowReceiverNormalBias.ush`
+- `Engine/Shaders/Private/ShadowReceiverNormalBiasOutput.ush`
+- `Engine/Shaders/Private/VirtualShadowMaps/VirtualShadowMapProjection.usf`
+- `Engine/Shaders/Private/VirtualShadowMaps/VirtualShadowMapProjectionCommon.ush`
+- `Engine/Source/Runtime/Engine/Classes/Components/PrimitiveComponent.h`
+- `Engine/Source/Runtime/Engine/Private/Components/PrimitiveComponent.cpp`
+- `Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxy.cpp`
+- `Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxyDesc.cpp`
+- `Engine/Source/Runtime/Engine/Private/PrimitiveUniformShaderParameters.cpp`
+- `Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxy.h`
+- `Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxyDesc.h`
+- `Engine/Source/Runtime/Engine/Public/PrimitiveUniformShaderParameters.h`
+- `Engine/Source/Runtime/Engine/Public/PrimitiveUniformShaderParametersBuilder.h`
+- `Engine/Source/Runtime/RenderCore/Private/RenderUtils.cpp`
+- `Engine/Source/Runtime/RenderCore/Public/RenderUtils.h`
+- `Engine/Source/Runtime/Renderer/Private/BasePassRendering.cpp`
+- `Engine/Source/Runtime/Renderer/Private/BasePassRendering.h`
+- `Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp`
+- `Engine/Source/Runtime/Renderer/Private/MegaLights/MegaLightsRayTracing.cpp`
+- `Engine/Source/Runtime/Renderer/Private/Nanite/NaniteShading.cpp`
+- `Engine/Source/Runtime/Renderer/Private/PrimitiveSceneInfo.cpp`
+- `Engine/Source/Runtime/Renderer/Private/ScenePrivate.h`
+- `Engine/Source/Runtime/Renderer/Private/SceneRendering.h`
+- `Engine/Source/Runtime/Renderer/Private/ShadowReceiverNormalBias.cpp`
+- `Engine/Source/Runtime/Renderer/Private/ShadowReceiverNormalBias.h`
+- `Engine/Source/Runtime/Renderer/Private/VirtualShadowMaps/VirtualShadowMapProjection.cpp`
+- `Engine/Source/Runtime/Renderer/Public/MeshPassProcessor.h`
+- `Engine/Source/Runtime/Renderer/Public/MeshPassProcessor.inl`
+
+
+===== skills/toon-development/references/toon-npr-pbr/13-section-shadow-face-mask.md =====
+# 角色阴影迁移：Section 投影与 ToonSkin 脸部主光
+
+2026-12-08 核对 UE 5.8 分支 `ue-5.8-dev` 的 `1c5885d78f71`。本章更新骨骼网格的配置与执行路径。第 05、12 章的材质勾选、组件插槽覆盖、独立轮廓深度图，以及 11 月的实测数据按当时版本阅读。
+
+## 美术要控制哪一层
+
+| 画面目的 | 配置或输入 | 生效范围 |
+|---|---|---|
+| 脸保留头发或外物投影，去掉脸自身的几何遮挡 | 在 Skeletal Mesh Editor 选目标 LOD 的脸 Section，启用 **Receive Shadows Exclude Self** | 用接收 Section 的源身份筛选几何深度。共用母材质的身体可另行配置 |
+| 指定刘海轮廓落在脸上 | 发片 Section 开 **Cast Toon Shadows**，脸 Section 开 **Receive Toon Shadows**；组件须参与 Toon Character，角色组、光照通道、灯的范围也要满足 | 逐灯配对的屏幕轮廓。投射、接收、自投排除分别配置。与外物投下的几何阴影可共存 |
+| 太阳旋转时改变鼻侧、眼下的艺术明暗 | 母材质的方向图、头部坐标系、FaceMainLightMask、BaseCustomNormal | 方向图产生离散主光遮罩和连续受光法线。逐灯几何可见性仍由 Renderer 提供 |
+| 脸读手绘高光、腹部保留 GGX | IsFace.G 决定分支，Highlight.R 经强度缩放决定形状和权重 | 手绘直接反射与漫反射共享预算。脸上的暗边可能同时受主光、法线、几何投影和 SSS 影响 |
+
+## 从插槽到 Section 的理由
+
+在 `27419ca27879`、`c54beb824e90` 的 LOD / 插槽方案之后，`0d65a3e44d64` 把三种开关放到 Section。旧项目把 Exclude 挂在 Material/MI 上，同一个材质复用到脸和服装时，单凭材质无法表达不同接收规则。现在编辑入口在 PersonaMeshDetails，源 Section 信息经 SkeletalMesh、LODRenderData、SkeletalMeshSceneProxy 进入 MeshBatch。追查读档问题时检查 ToonShadowAssetUserData 的 SlotName、同名槽出现序号、LODIndex 和 SectionOccurrence，以及旧整网格记录展开、合并网格后的源 Section 和 cooked ordinal。只检查材质名称会漏掉同槽多 Section 和 LOD 重排。
+
+角色组优先查 Owner root，支持显式 LightAttachmentsAsGroup 的设备附件并组。两个独立 Actor 即使用同一骨架也不会仅因此并组。脸和发片分属 Actor 时，脸排除自身与保留发片的普通外部几何影可以同时成立；若要生成同角色的屏幕轮廓，则要确认两者实际进入同一个 Toon 组。组决定候选配对，Section 决定哪些表面可以投、收或排除自身。
+
+## 两次不同的投影
+
+1. **几何深度**。ShadowSetup 按可见动态 shadowmap 灯、接收者可见性、范围与通道收集目标 Section。方向光存在可用的 opaque per-object Inset 时，为接收者建立公共深度，分辨率匹配的 Section 复用公共部分，通过共享 scratch 深度补绘差异再投影。缺少合适 Inset 或分辨率不匹配时，代码仍有独立 Section 投影路径。方向光配对的 Toon 接收 Section 会标记替换对应 caster 的几何影，避免同一投射物的几何边和艺术边叠加。迁移时要一起带 ShadowSetup、ShadowDepthRendering 和 ShadowRendering，单独移植合成 shader 无法重现遮挡集合。
+2. **屏幕轮廓**。ToonShadowRendering 按灯筛选组内 caster，用当前视图场景深度与 stencil 标记可见表面。低两位的非零值标记本页三个接收 Section，另一位标记 caster；超过三个接收项会分页。合成后清理临时 stencil。ToonShadowComposite 用“接收区世界尺寸 × 垂直投影比例 ÷ 像素视深”换算屏幕高度，乘 OffsetScale 和屏幕光向后限幅，再做四个双线性覆盖采样。对同 Section，勾选排除直接拒绝，否则比较沿倾斜表面的深度间隔；对不同 Section，DepthOrder 按相对深度衰减。结果按最小值合入该灯的衰减，方向光写 B，局部光还处理 A 的毛发透射。灯移动、相机远近、屏幕边缘应分别验收。
+3. **成本与边界**。`r.Shadow.SectionFiltered.MaxGroups` 默认每动态灯 8 张，`MaxTexels` 默认 2×1024²，二者的 0 均指不限。预算计入 border，可降分辨率或跳过。Inset 复用省去了重复保存部分深度的需要，实际 GPU 节省量要测量。轮廓入口是 `r.Toon.Shadow.Enable`；Strength、OffsetScale、MinOffsetPixels、MaxOffsetPixels、Softness、DepthOrder、Debug 使用同一前缀。视图族须全部支持桌面延迟透视路径；非 Nanite、main/depth pass、动态影及 Lighting 是重要前提。不要沿用旧版本“可投画外发片”的验收结果：当前轮廓读取 view rect 外返回空。
+
+## 脸部主光与皮肤直接反射
+
+`08dfdce52a65` 引入方向场；`ed58be2b8dda`、`2192c017fc0c` 接通手绘高光的主光响应及预算；`1c5885d78f71` 与项目 SVN r12911 明确两个库的职责。
+
+- 项目母材质 M_Player_Skin_BSDF 在 UV0 解码脸部方向图，插值后归一并按头部轴转世界空间。Custom 节点引用 `/GameShaders/Materials/ToonSkinShadow.ush`。ToonSkinFaceMainLightMask 把太阳方向投到垂直头部 Up 的平面，退化时取 Front，再与 Up 相加归一。像素方向与该方向点积的符号选择正负 coverage。算法没有左右镜像采样步骤。贴图还生成 BaseCustomNormal，故一盏灯也可使两侧出现连续明暗。
+- 引擎 `SubstrateToonSkinFaceShadow.ush` 仅定义 PackToonSkinFaceProfile / UnpackToonSkinFaceProfile。SubstrateExport 写入，Substrate 读回。零遮罩保留旧 profile 表示；非零编码带标记、符号、11 位权重和半精度 profile。生产者与消费者必须一起迁移。SubstrateEvaluation 只为标识为脸部主光的灯传入遮罩；亮侧仍受 SurfaceShadow，暗侧目标为零，按绝对 coverage 与原直接光因子插值。主光使用 AtmosphereLightDirection[0]，要核对项目里真正的太阳及其索引。
+- SVN r12780 / r12782 的材质约定为手绘高光固定 UV1。IsFace.G 大于 0.5 时输出钳制后的 Highlight.R × 强度，否则输出 -1 走身体 GGX。脸上数值 0 表示该处手绘瓣为零。在 SubstrateToonSkinBSDF 中，逐通道 f = saturate(F0)，反射份额 R = 手绘权重 × f / (f + 0.04 × (1 − f))。手绘瓣仍乘投影余弦、可见性及灯衰减，暗侧有受几何可见性限制的最低响应；漫反射受 Lambert 上限约束后乘 (1 − R)。这个预算覆盖直接反射。评估环境项、SSS 或 GT7 曝光需要另外测量。
+
+## 验证记录与移植验收
+
+| 证据 | 已知结果 | 迁移时的用法 |
+|---|---|---|
+| 12 月 1 日 Role001，旧插槽实现；Win64 D3D12 SM6、LOD0，固定相机与曝光 A/B/A | 近景发投脸 ROI 662/662 像素稳定变暗；双灯下外物投头发 5,407 像素、投脸 2,696 像素。独立双角色的指定 772 像素无轮廓，显式并组后有轮廓 | 正负对照及 ROI 可复用。装备部分用临时替材，画外投射、深度和性能须在 Section 版本重验 |
+| 12 月 3 日单光消融 | 左右各转 30°，受测眼下亮斑处原遮罩均为 +1；宽斑随 BaseCustomNormal，SSS 影响柔软程度，睫毛附近另有动态投影 | 先输出遮罩，再独立替换法线、关 SSS 和关动态影。椭球法线试验只做诊断，生产修复暂停，先排查多光源 |
+| 12 月 4 日母材质读回与独立编译 | Custom 节点读取项目 include，SM6 错误列表为空，该次为 1497 条 pixel instructions。分支切换时曾由旧 Renderer 二进制注册已移除的 ToonHairShadowComposite，重建匹配的 Editor 后恢复 | 核对 shader 虚拟路径、母材质和引擎二进制的版本；指令数只作为该次记录 |
+| 12 月 8 日文档核对 | 核对主干提交、符号、打包读写、材质读回及上述历史记录 | 本次没有在新 Section/Inset 组合上重跑整套视觉与性能验收 |
+
+**移植完成条件**：固定太阳、相机与曝光，分别做方向光、点光、双灯的 A/B/A；每组同时观测脸自身、异 Section 发投脸、外物投脸、地面原生影。用两个共享母材质的 Section 做反向配置，再测同槽多 Section、跨 Actor、显式附件组、LOD 切换、保存重开与 cook。逐灯记录 Section 数、降采样/跳过次数、Inset 与独立路径、stencil 分页、GPU 耗时；另做近远景与屏幕边缘。对脸部艺术遮罩独立旋转太阳和辅光，保留线性直接光读数与最终画面，以便区分曝光和遮罩变化。
+
+
+===== skills/toon-development/references/toon-npr-pbr/README.md =====
+# Toon NPR / PBR 混合角色渲染开发档案
+
+2026-12-08 当前骨骼网格配置、方向光 Inset 与脸部主光分工见[角色阴影迁移与验收](13-section-shadow-face-mask.md)。
+
+复核日期：2026-11-17。实际源码：UE **5.8.4**，`ue-5.8-dev`，HEAD `a6de8fd99abe`，并包含本次采集时已有的 staged / unstaged 修改。本文是 **整个角色 Toon NPR/PBR 混合开发的经验**；ToonSkin 是其中一条技术路线，不能代替整个专题。
+
+本档案归属 TA-Rex 的 `toon-development` 领域知识。它既说明怎么设计，也说明需要改哪些引擎链路、如何迁移和如何证明迁移成功。这里的“混合”指在 Substrate 的材质、光照和能量传输框架中，按消费者插入艺术控制；不表示每个 NPR 响应都满足物理 BRDF，也不表示所有管线获得完全相同的画面。
+
+## 目录与用途
+
+| 需要解决的问题 | 章节 |
+|---|---|
+| 节点如何进入引擎，feature/kind、Profile、法线、ToonPayload 如何编码 | [01 共享 Substrate 架构与存储](01-shared-substrate.md) |
+| Skin 如何混合 Toon ramp、PBR、SSS；Eye 如何使用 RGB 阴影和手绘高光 | [02 Skin / Eye 算法与源码](02-skin-eye.md) |
+| 独立 ToonHair、原生 Hair、ToonHairCard 有什么不同，TT/TRT/AO/法线如何控制 | [03 Hair / HairCard](03-hair-haircard.md) |
+| Direct、Env、Lumen、RT、PT 各自消费什么，何处近似、何处降级 | [04 光照消费者](04-lighting-consumers.md) |
+| 自阴影排除、外部阴影、轮廓发影与 CameraLight 如何工作 | [05 阴影与相机光](05-shadow-camera-light.md) |
+| 整角色补光和动态影跟哪盏灯，旧关卡与当前主干分别怎样配置、验收 | [12 方向光承载相机补光与独立角色方向光](12-character-fill-light.md) |
+| 向另一版本 UE 或另一个项目迁移时按什么顺序做、怎样验收 | [06 迁移标准与验证](06-migration-validation.md) |
+| 为什么形成现在的架构，走过哪些错误方案，怎样对外解释 | [07 演进、失败与讲解](07-history-explanation.md) |
+| 此次核对了哪些来源、源码与提交，哪些证据尚缺 | [08 证据与源码清单](08-evidence-source-map.md) |
+
+每章的源码行号均是本次工作树导航锚点，后续修改会漂移；优先用符号重新定位。源文件路径从目标引擎根解析，不能要求目标项目存在开发机盘符。
+
+## 系统目标与技术选择
+
+需要在真实场景灯光、Lumen 间接光、动态阴影、生产材质和实例系统中，得到可预测、可绘制、可分层诊断的角色外观。采用四种有明确底座的节点，而非一个通用 Toon 节点承担所有角色部位：
+
+| 路线 | 物理底座 / 存储身份 | 艺术控制所在层 |
+|---|---|---|
+| ToonSkin | Slab-compatible closure，Toon + Skin | 基础/细节法线、direct ramp、区域高光、MFP/SSS、Profile 间接光 |
+| 独立 ToonHair | Slab-compatible closure，Toon + Hair | 主/次高光、包裹漫反射、背光；保留的独立路线 |
+| ToonHairCard | 原生 Hair BSDF 扩展，独立 typed 标记 | 发丝散射与切线、额外表面法线、ShadowIntensity、BacklitRange、AO、ToonPayload |
+| ToonEye | ClearCoat-compatible Slab / Toon + Eye | 眼白/虹膜着色、RGB 自绘眼球阴影、手绘 direct 高光、基础/细节法线 |
+
+共享的是编译、拓扑、存储、Profile、法线与消费者边界。独立的是各部位的参数合同和求值算法。相同 Toon kind 不等于相同物理数据布局；HairCard 不能按 Slab ToonHair 解包。
+
+```mermaid
+flowchart TD
+  A[材质节点与生产资产] --> B[HLSL / MIR 编译与拓扑]
+  B --> C[Feature / Closure / 预算 / Pack]
+  C --> D[Substrate 缓冲与 ToonPayload]
+  P[ToonProfile 图集] --> E[Direct / Env / Lumen / RT / PT]
+  D --> E
+  N[基础法线 / 细节法线 / authored normal] --> B
+  S[真实阴影与外部 caster 图] --> E
+  H[轮廓发影 / CameraLight] --> E
+  E --> F[SSS / 合成 / 曝光与显示]
+```
+
+这张图表达依赖关系，不代表所有 pass 都按这条直线顺序执行；例如阴影 receiver 替换、Lumen Card 捕获和屏幕 SSS 各自有独立阶段，具体见对应章节。
+
+## 必须保持的合同
+
+1. **身份和外观分开。** Toon 节点身份由 feature、closure 和 typed 标记表达；自阴影“自己”由运行时实例归属判断，不能拿共享 Mesh、材质、标签或 Skeleton 资产当角色实例 ID。
+2. **物理框架与艺术覆盖分开。** 保留 UE 的灯光颜色、衰减、面积光基础、环境与间接光入口；明确哪些是 ramp/手绘覆盖，哪些是物理 summary。Eye direct 高光不能自动变成 PT 的同等采样分布。
+3. **法线有用途和空间。** Detail、BaseCustomNormal、Hair Tangent、卡片表面法线、GI 低频法线分别审计。输入叫 WorldNormal 不足以证明它强制接世界空间。
+4. **传输必须闭环。** 输入增加一个字段，必须检查 HLSL/MIR、预算、pack/unpack、分类、blend/simplification、RT payload、Env 与 GI 消费；不能只看到节点引脚就宣布完成。
+5. **阴影策略有集合语义。** 排除自身后仍要保留外部 caster；最终可见性已经丢失来源时，不能靠一个材质布尔量还原。需要在生成时得到正确集合的阴影，再按接收范围替换。
+6. **历史和当前分开。** 原始基线 commit、当前整合 commit、工作树修改和用户验收不是同一状态。旧 sidecar、旧 dedicated feature 位、无条件清除动态阴影和已回退的透射补偿均不能复活为迁移标准。
+
+## 此次归档的验证边界
+
+本轮完成对话/Git 证据采集、专题源码静态复核和知识交付检查；没有启动 Editor、修改生产资产、执行引擎编译或重新运行渲染对照。历史的编译日志、截图实验与用户确认保留日期，不能赋予今天全部工作树字节运行认证。
+
+目前特别需要带入迁移验收的差异：Skin 的 Specular/Metallic 在不同 direct 分支不完全等价；Eye BottomNormal 的 HLSL/MIR 处理不完全等价；新发影路线已有源码和提交，但最新工作树仍有未提交更改。各章给出具体证据和下一验证动作。
+
+## 维护方式
+
+新增渲染事实优先更新本专题权威章节，TA-Rex 总入口仅做路由；通用 Substrate 机制提炼到 `ue-substrate`。老的 9 月、10 月、11/13 文档保留为带日期的演进证据；涉及当前状态先读本档案。完整聊天、Git 图和补丁留在本地私有证据目录，分发版携带算法、接口、相对源码定位、提交索引及验收标准。
+
+## 皮肤定向深挖资料
+
+已有 [ToonSkin方案A子专题](../toonskin-substrate/README.md) 保留更早的皮肤专门演进、材质UV微动、鼻子偏移结案边界、SSS资产历史与源码接入分析。整个系统的范围和最新跨部位合同以本专题为总入口；皮肤细节按两个专题的日期与源码证据核对，不将同文分成两套独立维护的规格。
+
+## 角色配置与完整性审计
+
+- [09 光平衡资产、混合、参与度与透明覆盖](09-lighting-configuration.md)。
+- [10 Eye/Hair/Skin与灯光开发覆盖审计](10-coverage-audit.md)。
+- [Eye六篇专项](../toon-eye-substrate.md)保存完整作者层、资产/接口事故与消费者差异；[NPR主光/角色/阴影专题](../../../../docs/rendering/ToonNPRShadow/README.md)保存跨系统细节。总章摘要不替代专项。
+
+VSM逐组件接收偏移的独立功能见[11 VSM receiver bias](11-vsm-receiver-bias.md)，与05的传统external深度偏移不混用。
+

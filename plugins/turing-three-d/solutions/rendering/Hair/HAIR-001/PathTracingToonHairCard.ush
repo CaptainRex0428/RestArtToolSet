@@ -1,0 +1,22 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+#include "PathTracingHair.ush"
+
+FMaterialSample ToonHairCard_SampleMaterial(
+	float3 V_World,
+	FPathTracingPayload Payload,
+	float3 RandSample)
+{
+	return Hair_SampleMaterial(V_World, Payload, RandSample);
+}
+
+FMaterialEval ToonHairCard_EvalMaterial(
+	float3 V_World,
+	float3 L_World,
+	FPathTracingPayload Payload,
+	float2 DiffuseSpecularScale)
+{
+	return Hair_EvalMaterial(V_World, L_World, Payload, DiffuseSpecularScale);
+}

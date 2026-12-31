@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "id": "SKIN-001",
+  "version": 1,
+  "domain": "rendering",
+  "object": "Skin",
+  "skillId": "turingta-payload",
+  "title": "NPR SDF 脸部阴影方案",
+  "goal": "脸部保留干净的手绘明暗分界与高光笔触，身体保留连续的 GGX 高光。多灯下保持脸部造型并保留真实遮挡。",
+  "features": [
+    "BC5 方向场与共享 SDF 分界",
+    "UV1 手绘高光与身体 GGX 分流",
+    "逐灯可见性与暗侧能量合成"
+  ],
+  "requirements": [
+    "脸部方向图与 IsFace.G",
+    "UV1 高光形状",
+    "Substrate 延迟管线与匹配的光照路径"
+  ],
+  "tradeoffs": [
+    "侧逆光限幅仍为实验，最终发白待复测。淡出函数有原始资产，内部节点未导出。",
+    "依赖对应的 UE 材质图、资产和编译路径，单个着色器片段不能独立编译。"
+  ],
+  "origin": "SeaSun-SDC-Game · 定制 UE 5.8.4 · 44b3202566ef · TuringTA 0.9.0 · rendering.skin.sdf-painted-ggx",
+  "license": "项目原始实现与自有扩展，适用于有对应引擎与资产使用权限的工程。保留文件内的授权说明。",
+  "verification": "原包校验及 reference.py 合成测试。历史钟楼 97° 的两种景别中，半身脸颊直接光由 3.0000 到 1.6230，近景显示由 251.37 到 246.29。两种量纲不能互换。",
+  "resources": [
+    "reference.py",
+    "technical.txt",
+    "parameters.txt",
+    "assets.txt",
+    "source.txt",
+    "replay.txt",
+    "node-01.hlsl",
+    "node-02.hlsl",
+    "node-03.hlsl",
+    "node-04.hlsl",
+    "ToonSkinShadow.ush",
+    "SubstrateToonSkinBSDF.ush",
+    "SubstrateToonSkinFaceShadow.ush",
+    "SubstrateToonSkinSpecular.ush",
+    "SubstrateToonSkinViewOffset.ush",
+    "ToonSkinFaceIrradiance.usf"
+  ]
+}

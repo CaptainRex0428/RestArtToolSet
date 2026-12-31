@@ -1,0 +1,191 @@
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from release import DistributionError, SKILLS, build, verify_archive
+from install import install
+
+
+class DistributionTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.base = Path(self.temporary.name)
+        self.root = self.base / "repository"
+        self.root.mkdir()
+        identity = json.dumps({"name": "ta-rex", "version": "1.2.0"})
+        self.write("plugin.json", identity)
+        self.write(".codex-plugin/plugin.json", identity)
+        self.write("agents/ta-rex.toml", 'name = "TA-Rex"\ndescription = "Test agent"\ndeveloper_instructions = "Read project rules."\n')
+        for skill in SKILLS:
+            self.write(f"skills/{skill}/SKILL.md", f"---\nname: {skill}\ndescription: Test\n---\n# Test\n")
+        self.write("docs/usage.md", "# Usage\n")
+        self.write("scripts/release.py", "# Fixture release helper\n")
+        self.write("scripts/install.py", "# Fixture installer\n")
+
+    def write(self, name, value):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(value, encoding="utf-8")
+
+    def archive(self):
+        return Path(build(self.root, self.base / "dist", "v1.2.0")["archive"])
+
+    def rewrite_archive(self, original, *, change=None, extra=None):
+        target = self.base / "altered.zip"
+        with zipfile.ZipFile(original) as source, zipfile.ZipFile(target, "w") as output:
+            for info in source.infolist():
+                data = source.read(info)
+                if change and info.filename == change[0]:
+                    data = change[1]
+                output.writestr(info, data)
+            if extra:
+                output.writestr(*extra)
+        return target
+
+    def test_deterministic_archive_and_manifest(self):
+        first = self.archive()
+        before = first.read_bytes()
+        for file in self.root.rglob("*"):
+            if file.is_file():
+                os.utime(file, (1700000000, 1800000000))
+        second = Path(build(self.root, self.base / "another-dist")["archive"])
+        self.assertEqual(before, second.read_bytes())
+        verified = verify_archive(second, "v1.2.0")
+        self.assertIn("skills/ta-rex/SKILL.md", verified)
+        self.assertTrue(second.with_suffix(".zip.sha256").is_file())
+
+    def test_line_endings_do_not_change_public_artifact(self):
+        before = self.archive().read_bytes()
+        for file in self.root.rglob("*"):
+            if file.is_file():
+                file.write_bytes(file.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        after = Path(build(self.root, self.base / "crlf-dist")["archive"])
+        self.assertEqual(before, after.read_bytes())
+
+    def test_rebuilding_same_version_with_different_content_is_rejected(self):
+        archive = self.archive()
+        original = archive.read_bytes()
+        self.write("docs/usage.md", "Changed content\n")
+        with self.assertRaises(DistributionError):
+            self.archive()
+        self.assertEqual(original, archive.read_bytes())
+
+    def test_tag_and_manifest_version_must_match(self):
+        with self.assertRaises(DistributionError):
+            build(self.root, self.base / "dist", "v9.0.0")
+        self.write("plugin.json", json.dumps({"name": "ta-rex", "version": "1.2.1"}))
+        with self.assertRaises(DistributionError):
+            self.archive()
+
+    def test_payload_tampering_is_rejected(self):
+        archive = self.rewrite_archive(self.archive(), change=("ta-rex/docs/usage.md", b"Tampered\n"))
+        with self.assertRaisesRegex(DistributionError, "integrity"):
+            verify_archive(archive)
+
+    def test_path_traversal_never_writes(self):
+        for malicious in ("ta-rex/../../escape.md", "/ta-rex/escape.md", "ta-rex/{WORKSPACE}/escape.md", "ta-rex/docs/../escape.md", "ta-rex/docs\\escape.md", "ta-rex/docs/a?.md", "ta-rex/docs/con.md"):
+            with self.subTest(path=malicious):
+                altered = self.rewrite_archive(self.archive(), extra=(malicious, b"escape"))
+                target = self.base / "target"
+                with self.assertRaises(DistributionError):
+                    install(altered, target)
+                self.assertFalse(target.exists())
+                self.assertFalse((self.base / "escape.md").exists())
+
+    def test_duplicate_case_member_is_rejected(self):
+        altered = self.rewrite_archive(self.archive(), extra=("ta-rex/docs/USAGE.md", b"Collision"))
+        with self.assertRaisesRegex(DistributionError, "Duplicate"):
+            verify_archive(altered)
+
+    def test_archive_symlink_is_rejected(self):
+        info = zipfile.ZipInfo("ta-rex/docs/link.md")
+        info.create_system = 3
+        info.external_attr = (0o120777 << 16)
+        altered = self.rewrite_archive(self.archive(), extra=(info, b"../../outside"))
+        with self.assertRaisesRegex(DistributionError, "symlink"):
+            verify_archive(altered)
+
+    def test_late_conflict_prevents_all_writes(self):
+        archive = self.archive()
+        target = self.base / "target"
+        conflict = target / ".agents/skills/ue-substrate/SKILL.md"
+        conflict.parent.mkdir(parents=True)
+        conflict.write_text("User edits", encoding="utf-8")
+        with self.assertRaisesRegex(DistributionError, "nothing written"):
+            install(archive, target)
+        self.assertEqual("User edits", conflict.read_text())
+        self.assertFalse((target / ".codex").exists())
+        self.assertFalse((target / ".agents/docs").exists())
+
+    def test_reinstall_is_noop_and_preserves_agents(self):
+        archive = self.archive()
+        target = self.base / "target"
+        target.mkdir()
+        rules = target / "AGENTS.md"
+        rules.write_text("Existing project rules", encoding="utf-8")
+        first = install(archive, target)
+        timestamps = {p: p.stat().st_mtime_ns for p in target.rglob("*") if p.is_file()}
+        second = install(archive, target)
+        self.assertGreater(first["written"], 0)
+        self.assertEqual(second["written"], 0)
+        self.assertEqual(first["written"], second["unchanged"])
+        self.assertEqual(timestamps, {p: p.stat().st_mtime_ns for p in timestamps})
+        self.assertEqual("Existing project rules", rules.read_text())
+
+    def test_destination_symlink_is_rejected(self):
+        archive = self.archive()
+        target, outside = self.base / "target", self.base / "outside"
+        target.mkdir()
+        outside.mkdir()
+        try:
+            (target / ".agents").symlink_to(outside, target_is_directory=True)
+        except OSError as exc:
+            self.skipTest(f"Symlink privilege unavailable: {exc}")
+        with self.assertRaisesRegex(DistributionError, "symlink"):
+            install(archive, target)
+        self.assertEqual([], list(outside.iterdir()))
+
+    @unittest.skipUnless(os.name == "nt", "Windows junction behavior")
+    def test_destination_junction_is_rejected_on_python311(self):
+        archive = self.archive()
+        target, outside = self.base / "junction-target", self.base / "junction-outside"
+        target.mkdir()
+        outside.mkdir()
+        junction = target / ".agents"
+        completed = subprocess.run(["cmd.exe", "/c", "mklink", "/J", str(junction), str(outside)], capture_output=True)
+        if completed.returncode:
+            self.skipTest("Junction creation unavailable")
+        try:
+            with self.assertRaisesRegex(DistributionError, "junction"):
+                install(archive, target)
+            self.assertEqual([], list(outside.iterdir()))
+        finally:
+            junction.rmdir()
+
+    def test_forbidden_source_and_credentials_are_rejected(self):
+        for name in ("docs/Engine.cpp", "docs/raw.jsonl", "docs/backup.zip", "skills/ta-rex/assets/internal.md"):
+            with self.subTest(path=name):
+                self.write(name, "Not public\n")
+                with self.assertRaises(DistributionError):
+                    self.archive()
+                (self.root / name).unlink()
+        self.write("docs/credential.md", "ghp_" + "a" * 36)
+        with self.assertRaisesRegex(DistributionError, "credential"):
+            self.archive()
+
+    def test_unlisted_root_content_is_not_collected(self):
+        self.write("private/raw.jsonl", "Private local data")
+        self.assertFalse(any(name.startswith("private/") for name in verify_archive(self.archive())))
+
+
+if __name__ == "__main__":
+    unittest.main()

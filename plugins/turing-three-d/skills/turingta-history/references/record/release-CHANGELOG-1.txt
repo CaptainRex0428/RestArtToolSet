@@ -1,0 +1,58 @@
+
+===== CHANGELOG.md =====
+# Changelog
+
+## 1.6.14 — 2026-12-08
+
+- Document per-section character shadow controls, directional inset reuse, the ToonSkin face mask and direct highlight budget. Distinguish the earlier pixel baselines from current source verification.
+
+## 1.6.13 — 2026-11-24
+
+- Document two character fill lighting designs: a camera-relative fill hosted by the sun and a dedicated character directional light. Record their configuration, receiver and caster selection, shadow directions, source history, and separate checks for camera tracking, fill, and shadows.
+- Link the lighting comparison from the TA-Rex index and Toon skill. Record the amended engine commit for the material-slot projection controls.
+
+## 1.6.12 — 2026-11-23
+
+- Record the editor panel check for the native projection source dropdown on a test copy. Selecting Whole Component, Override Material Slots and Inherit Skeletal Mesh read back source values 1, 2 and 0, with eye/face/hair checkboxes showing 000, 101 and 001. The whole-component checkbox was visible in Whole Component mode.
+
+## 1.6.11 — 2026-11-23
+
+- Correct the component Details instructions for the native three-option **Cast Toon Projection Source** dropdown. Per-slot and whole-component **Cast Toon Projection** controls are checkboxes. The Slate and rendering results in chapter 12 retain their 1.6.10 attribution.
+
+## 1.6.10 — 2026-11-23
+
+- Document skeletal asset slot defaults, component checkbox overrides, material-based reception, LOD slot lookup and same-slot exclusion.
+- Follow upstream serialization base `7513e3b6ddca` and Slate RHI tip `3a62531c3374` through local persistence fix `de55b5ee90a2` and checkbox feature `06381bd32e13`. The editor reads the explicit v1/v2 linker summary without registering the retired GUID. Cold registry scans may skip old packages. On the final binary, the editor built in 5 actions (28.81 s) and opened the original world by path. Legacy v2 and previously reflected meshes retained all three roles and four native versions after fresh-process reload. Both new packages omitted the retired GUID.
+- Attribute the 104-action build (151.49 s), two-source persistence, Slate and image runs to `5224781fcc06`. Compared with that tree, the latest rebase removes only the temporary editor version registration and two comments. Rendering and Slate sources match.
+- Record three Slate component edit/reopen phases, a separate asset checkbox save and reopen, and three eight-scenario capture runs. Across two controlled-light runs, the same 173 pixels darkened for split hair casting onto the face, 528 for merged sections, and 74 for equipment casting onto hair. All five negative controls had zero shared dark pixels. The isolated single hair slot scheduled no raster or composite pass.
+- Runtime evidence covers Win64 Development Editor, desktop deferred perspective and ordinary non-Nanite meshes. Cook, Shipping, Nanite, dedicated multi-LOD, overflow and Blueprint child-template cases remain outside this test matrix.
+
+## 1.6.0 — 2026-11-17
+
+- Include the nine-part Hair-based Substrate dossier, legacy HairShadow retirement, and separately scoped build/load evidence.
+- Audit Eye, Skin, Hair and character lighting against current source, chat increments, private bundles and public Git contents.
+- Publish the previously omitted six-part Eye dossier and complete NPR main-light/character/shadow knowledge topic, with a source-free navigation map.
+- Document LightingBalance asset configuration, post-process blending, participation, translucency, per-view aggregation and diagnostics, plus per-component VSM receiver normal bias.
+- Record the Hair SampledMaterial type-width mismatch as a static risk, with runtime impact still unverified.
+- Flag the Eye alpha-gate semantic drift and Path Tracer consistency risk; correct stale entrypoint versions and package file counts.
+- Preserve private source archives and unverified runtime boundaries; include a traceable feature and source coverage ledger.
+
+## 1.5.0 — 2026-11-17
+
+- Add the complete Toon NPR/PBR character rendering development dossier: algorithms, source contracts, ABI, lighting consumers, shadows, history and migration validation.
+- Distinguish current UE5.8.4 source from historical compiler/runtime evidence and uncommitted work.
+- Include the detailed Skin/Substrate design-history companion and distinguish historical native Hair shadow runtime checks from pending multi-character/performance validation.
+- Preserve all existing skills and exclude private chat/source snapshots from public distribution.
+
+Public 1.5.0 consolidates the local private 1.3.0 Skin, 1.4.0 Eye and 1.4.1 NPR-shadow knowledge milestones; those private archives are not public release assets.
+
+## 1.2.0 — 2026-11-13
+
+- Restore verified TA-Rex 1.1.0 knowledge after accidental local deletion.
+- Reconcile Eye, Skin, Hair and material-parameter Translation conversations with current source and explicit verification boundaries.
+- Preserve newer Hair shadow-design decisions and distinguish historical shadow patches from the current branch.
+- Introduce a public knowledge-only distribution with deterministic archives, checksums, conflict-safe installation and release validation.
+- Add optional weekly local knowledge maintenance and tag-triggered GitHub Releases; no semantic change means no release.
+
+The original full 1.1.0 recovery bundle remains private and unchanged. It is not uploaded as a public release asset.
+

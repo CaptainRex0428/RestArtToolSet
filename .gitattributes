@@ -4,3 +4,25 @@ plugins/turing-catalog/knowledge-contract.mjs text eol=lf
 plugins/turing-manager/knowledge-contract.mjs text eol=lf
 plugins/*/skill-index.json text eol=lf
 plugins/*/solutions-index.json text eol=lf
+plugins/turing-three-d/solutions/rendering/Eye/EYE-003/* -text
+plugins/turing-three-d/solutions/rendering/Hair/HAIR-001/* -text
+plugins/turing-three-d/solutions/rendering/Skin/SKIN-001/* -text
+plugins/turing-three-d/skills/toon-sdf-normal-baker/scripts/check.py -text
+# Preserve reviewed attachments byte for byte, including historical spacing.
+plugins/turing-three-d/solutions/rendering/Eye/EYE-003/EyeNPR.ush -whitespace
+plugins/turing-three-d/solutions/rendering/Eye/EYE-003/ParallaxMappingFormTexture.ush -whitespace
+plugins/turing-three-d/solutions/rendering/Eye/EYE-003/parameters.txt -whitespace
+plugins/turing-three-d/solutions/rendering/Eye/EYE-003/reference.py -whitespace
+plugins/turing-three-d/solutions/rendering/Eye/EYE-003/roles.txt -whitespace
+plugins/turing-three-d/solutions/rendering/Hair/HAIR-001/HairBsdf.ush -whitespace
+plugins/turing-three-d/solutions/rendering/Hair/HAIR-001/HairPBR.ush -whitespace
+plugins/turing-three-d/solutions/rendering/Hair/HAIR-001/backlight.txt -whitespace
+plugins/turing-three-d/solutions/rendering/Hair/HAIR-001/parameters.txt -whitespace
+plugins/turing-three-d/solutions/rendering/Hair/HAIR-001/reference.py -whitespace
+plugins/turing-three-d/solutions/rendering/Hair/HAIR-001/shadow.txt -whitespace
+plugins/turing-three-d/solutions/rendering/Skin/SKIN-001/ToonSkinShadow.ush -whitespace
+plugins/turing-three-d/solutions/rendering/Skin/SKIN-001/parameters.txt -whitespace
+plugins/turing-three-d/solutions/rendering/Skin/SKIN-001/reference.py -whitespace
+# Historical extracts use byte offsets into LF text.
+plugins/turing-three-d/skills/turingta-*/references/record/*.txt text eol=lf -whitespace
+plugins/turing-three-d/skills/turingta-recovery/references/legacy/*.txt text eol=lf -whitespace

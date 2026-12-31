@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Build and verify the public knowledge-only TA-Rex distribution."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import stat
+import sys
+import tomllib
+import zipfile
+from pathlib import Path, PurePosixPath
+
+SKILLS = ("ta-rex", "ue-substrate", "toon-development", "ue-material-agent")
+SCHEMA = "ta-rex-public/1"
+MANIFEST = "package-manifest.json"
+ALLOWED_EXTENSIONS = {".md", ".json", ".py", ".toml", ".yaml", ".yml", ".txt"}
+FORBIDDEN_PARTS = {"assets", "sessions", "archived_sessions", "sync", "recovery", "node_modules", "__pycache__", ".git", ".env", "engine", "project-tools", "project-documents"}
+ROOT_FILES = {"plugin.json", ".codex-plugin/plugin.json", "agents/ta-rex.toml", "README.md", "CHANGELOG.md", "LICENSE", "LICENSE.md", "LICENSE.txt", "scripts/release.py", "scripts/install.py"}
+MAX_FILE_BYTES = 20 * 1024 * 1024
+MAX_TOTAL_BYTES = 100 * 1024 * 1024
+SECRETS = (
+    re.compile(rb"gh[pousr]_[A-Za-z0-9]{30,}"),
+    re.compile(rb"github_pat_[A-Za-z0-9_]{30,}"),
+    re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+    re.compile(rb"AKIA[A-Z0-9]{16}"),
+    re.compile(rb"(?i)(?:api[_-]?key|access[_-]?token|password)\s*[=:]\s*[\"'][A-Za-z0-9_+/=-]{24,}[\"']"),
+)
+
+
+class DistributionError(ValueError):
+    pass
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def json_bytes(value: object) -> bytes:
+    return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+
+
+def is_link(path: Path) -> bool:
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & 0x400)
+
+
+def safe_path(name: str) -> str:
+    if not name or any(c in name for c in '\\:<>"|?*') or name.startswith("/"):
+        raise DistributionError(f"Unsafe archive path: {name!r}")
+    parts = name.split("/")
+    reserved = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
+    if any(p in ("", ".", "..") or p.rstrip(" .") != p or p.split(".")[0].lower() in reserved for p in parts):
+        raise DistributionError(f"Unsafe archive path: {name!r}")
+    if any(ord(c) < 32 for c in name):
+        raise DistributionError("Control character in archive path")
+    return name
+
+
+def public_path(name: str) -> bool:
+    safe_path(name)
+    path = PurePosixPath(name)
+    if name == MANIFEST:
+        return True
+    if any(p.lower() in FORBIDDEN_PARTS for p in path.parts):
+        return False
+    if name in ROOT_FILES:
+        return True
+    if path.suffix.lower() not in ALLOWED_EXTENSIONS:
+        return False
+    return (len(path.parts) >= 3 and path.parts[0] == "skills" and path.parts[1] in SKILLS) or (len(path.parts) >= 2 and path.parts[0] == "docs")
+
+
+def validate_content(name: str, data: bytes) -> None:
+    if len(data) > MAX_FILE_BYTES:
+        raise DistributionError(f"File exceeds public-package limit: {name}")
+    if not public_path(name):
+        raise DistributionError(f"File is outside the public allowlist: {name}")
+    try:
+        data.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise DistributionError(f"Public file must be UTF-8 text: {name}") from exc
+    if any(pattern.search(data) for pattern in SECRETS):
+        raise DistributionError(f"Potential credential detected in {name}; inspect locally")
+
+
+def metadata(payload: dict[str, bytes], tag: str | None = None) -> str:
+    required = {"plugin.json", ".codex-plugin/plugin.json", "agents/ta-rex.toml", "scripts/install.py", "scripts/release.py", *(f"skills/{skill}/SKILL.md" for skill in SKILLS)}
+    missing = required - payload.keys()
+    if missing:
+        raise DistributionError("Missing public files: " + ", ".join(sorted(missing)))
+    identities = [json.loads(payload[name].decode("utf-8-sig")) for name in ("plugin.json", ".codex-plugin/plugin.json")]
+    version = identities[0].get("version", "")
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise DistributionError("Plugin version must be MAJOR.MINOR.PATCH")
+    if any(p.get("name") != "ta-rex" or p.get("version") != version for p in identities):
+        raise DistributionError("Plugin identities/versions disagree")
+    if tag is not None and tag != "v" + version:
+        raise DistributionError(f"Tag {tag!r} does not match plugin version {version}")
+    agent = tomllib.loads(payload["agents/ta-rex.toml"].decode("utf-8-sig"))
+    if not agent.get("name") or not agent.get("description") or not agent.get("developer_instructions"):
+        raise DistributionError("Agent definition lacks name, description, or instructions")
+    return version
+
+
+def source_payload(root: Path) -> dict[str, bytes]:
+    root = root.resolve()
+    candidates: list[Path] = []
+    for name in sorted(ROOT_FILES):
+        path = root / name
+        if path.exists() or is_link(path):
+            candidates.append(path)
+    for prefix in [*(f"skills/{skill}" for skill in SKILLS), "docs"]:
+        folder = root / prefix
+        if is_link(folder):
+            raise DistributionError(f"Symlink in source: {prefix}")
+        if folder.exists():
+            if not folder.is_dir():
+                raise DistributionError(f"Expected directory: {prefix}")
+            for path in folder.rglob("*"):
+                if is_link(path):
+                    raise DistributionError(f"Symlink in source: {path.relative_to(root)}")
+                if path.is_file():
+                    candidates.append(path)
+    payload: dict[str, bytes] = {}
+    for path in sorted(candidates):
+        if is_link(path) or not path.is_file():
+            raise DistributionError(f"Expected regular source file: {path.relative_to(root)}")
+        for parent in path.parents:
+            if parent == root:
+                break
+            if is_link(parent):
+                raise DistributionError(f"Symlink in source ancestry: {path.relative_to(root)}")
+        name = path.relative_to(root).as_posix()
+        data = path.read_bytes()
+        validate_content(name, data)
+        data = data.decode("utf-8-sig").replace("\r\n", "\n").encode("utf-8")
+        payload[name] = data
+    if len({n.casefold() for n in payload}) != len(payload):
+        raise DistributionError("Case-insensitive source collision")
+    if sum(map(len, payload.values())) > MAX_TOTAL_BYTES:
+        raise DistributionError("Public package exceeds total size limit")
+    metadata(payload)
+    return payload
+
+
+def build(root: Path, output: Path, tag: str | None = None) -> dict:
+    payload = source_payload(root)
+    version = metadata(payload, tag)
+    manifest = {"schema": SCHEMA, "name": "ta-rex", "version": version, "files": [
+        {"path": name, "bytes": len(data), "sha256": sha256(data)} for name, data in sorted(payload.items())
+    ]}
+    payload[MANIFEST] = json_bytes(manifest)
+    output.mkdir(parents=True, exist_ok=True)
+    archive = output / f"ta-rex-{version}.zip"
+    # Stored entries avoid zlib-version differences between local and hosted builds.
+    import io
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_STORED) as bundle:
+        for name, data in sorted(payload.items()):
+            info = zipfile.ZipInfo("ta-rex/" + name, date_time=(2026, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = (stat.S_IFREG | 0o644) << 16
+            info.compress_type = zipfile.ZIP_STORED
+            bundle.writestr(info, data)
+    data = buffer.getvalue()
+    checksum = (sha256(data) + "  " + archive.name + "\n").encode("ascii")
+    sidecar = archive.with_suffix(archive.suffix + ".sha256")
+    for path, expected in ((archive, data), (sidecar, checksum)):
+        if is_link(path) or (path.exists() and (not path.is_file() or path.read_bytes() != expected)):
+            raise DistributionError(f"Refusing to replace a different published artifact: {path}")
+    archive.write_bytes(data)
+    sidecar.write_bytes(checksum)
+    verified = verify_archive(archive, tag=tag)
+    return {"status": "built", "version": version, "archive": str(archive), "sha256": sha256(data), "files": len(verified)}
+
+
+def verify_archive(archive: Path, tag: str | None = None) -> dict[str, bytes]:
+    payload: dict[str, bytes] = {}
+    with zipfile.ZipFile(archive) as bundle:
+        total = 0
+        folded: set[str] = set()
+        for info in bundle.infolist():
+            full = safe_path(info.filename)
+            if not full.startswith("ta-rex/") or info.is_dir():
+                raise DistributionError(f"Unexpected archive root/member: {full}")
+            name = safe_path(full[len("ta-rex/"):])
+            if name.casefold() in folded:
+                raise DistributionError(f"Duplicate archive member: {name}")
+            folded.add(name.casefold())
+            if stat.S_ISLNK(info.external_attr >> 16):
+                raise DistributionError(f"Archive contains a symlink: {name}")
+            total += info.file_size
+            if info.file_size > MAX_FILE_BYTES or total > MAX_TOTAL_BYTES:
+                raise DistributionError("Archive exceeds size limits")
+            data = bundle.read(info)
+            validate_content(name, data)
+            payload[name] = data
+    if MANIFEST not in payload:
+        raise DistributionError("Missing package manifest")
+    manifest = json.loads(payload[MANIFEST].decode("utf-8-sig"))
+    if manifest.get("schema") != SCHEMA or manifest.get("name") != "ta-rex":
+        raise DistributionError("Unsupported package manifest")
+    rows = manifest.get("files", [])
+    expected = {}
+    for row in rows:
+        name = safe_path(row["path"])
+        if name in expected or name == MANIFEST:
+            raise DistributionError("Duplicate or recursive manifest entry")
+        expected[name] = row
+    if set(payload) != set(expected) | {MANIFEST}:
+        raise DistributionError("Archive file set differs from manifest")
+    for name, row in expected.items():
+        if row["bytes"] != len(payload[name]) or row["sha256"] != sha256(payload[name]):
+            raise DistributionError(f"Manifest integrity mismatch: {name}")
+    version = metadata(payload, tag)
+    if manifest.get("version") != version:
+        raise DistributionError("Manifest version differs from plugin version")
+    return payload
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("check", "build"):
+        command = sub.add_parser(name)
+        command.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+        command.add_argument("--tag")
+        if name == "build":
+            command.add_argument("--output", type=Path, default=Path("dist"))
+    verify = sub.add_parser("verify")
+    verify.add_argument("archive", type=Path)
+    verify.add_argument("--tag")
+    args = parser.parse_args()
+    try:
+        if args.command == "check":
+            payload = source_payload(args.root)
+            result = {"status": "checked", "version": metadata(payload, args.tag), "files": len(payload)}
+        elif args.command == "build":
+            result = build(args.root, args.output, args.tag)
+        else:
+            payload = verify_archive(args.archive, args.tag)
+            result = {"status": "verified", "version": metadata(payload, args.tag), "files": len(payload)}
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+    except (DistributionError, OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

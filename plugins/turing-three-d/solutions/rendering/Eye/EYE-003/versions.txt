@@ -1,0 +1,9 @@
+# 眼睛 · 材质图和版本
+
+旧图导出于 12 月 28 日。拍摄版主 Custom 有 59 个输入。r15216 的着色器与拍摄版去注释及首尾空白后一致，母材质文件哈希不同。正式版尚未重拍。
+
+[历史 T3D](material-graphs/evidence/eye.t3d) · [节点与接线 JSON](material-graphs/graphs/eye.json) · [源码与文件行号](source.md) · [资源绑定](assets.md)
+
+[拍摄版原图](material-graphs/captured/eye.t3d) · [拍摄版接线](material-graphs/captured/graph.json) · [三版哈希](material-graphs/versions.json)
+
+可读导出保留节点与引用。图的日期、角色实拍日期、工作区实验和引擎基线分别判断。不能把历史图导入成功或最终 GPU 表现视为已验证。

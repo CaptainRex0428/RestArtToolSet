@@ -1,11 +1,13 @@
 // Independent pack projection. An index is never treated as a list of paths to open.
 import fs from 'node:fs'
 import path from 'node:path'
-import {hash,check} from './scan.mjs'
+import {createHash} from 'node:crypto'
 import {fold,text,packageMeta} from './installed.mjs'
 import {describeFeatures} from './pack-state.mjs'
 import {featurePackages} from './project-policy.mjs'
 
+const hash=s=>createHash('sha256').update(s).digest('hex')
+const check=(ok,reason)=>{if(!ok)throw Error(reason)}
 const valid=ok=>check(ok,'SOLUTION_INDEX_INVALID')
 const stat=file=>fs.lstatSync(file,{throwIfNoEntry:false})
 const slug=s=>typeof s==='string'&&/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(s)&&!device(s)

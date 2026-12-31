@@ -1,0 +1,333 @@
+#Requires -Version 7.0
+[CmdletBinding()]
+param(
+    [string]$RepositoryRoot = (Split-Path -Parent $PSScriptRoot),
+    [Parameter(Mandatory)][string]$KnowledgeRoot,
+    [Parameter(Mandatory)][string]$PythonPath,
+    [Parameter(Mandatory)][string]$CodexPath,
+    [Parameter(Mandatory)][string]$GhPath,
+    [ValidateScript({
+        if (-not $_) { return $true }
+        $uri = $null
+        return [uri]::TryCreate($_, [UriKind]::Absolute, [ref]$uri) -and
+            $uri.Scheme -in @('http', 'https') -and $uri.Host -and -not $uri.UserInfo -and
+            $_ -notmatch '[\s"\x00]'
+    })][string]$ProxyUrl = '',
+    [string[]]$RelatedProjectRoots = @(),
+    [ValidateRange(1, 60)][int]$MaxMinutes = 60,
+    [switch]$DryRun
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+$clock = [Diagnostics.Stopwatch]::StartNew()
+$skillNames = @('ta-rex', 'toon-development', 'ue-substrate', 'ue-material-agent')
+$priorities = @(
+    '01a0c30b-65d7-7580-a70f-6e213c07a237',
+    '01a0c30a-7930-7870-a52f-716991d6edae',
+    '01a0c309-cb14-7050-9253-cc746955f37e',
+    '01a133f8-ad7a-7ae0-a582-0d9c48a5eb59'
+)
+$expectedRemote = 'github.com/CaptainRex0428/CodexPlugin-TA-Rex'
+$utf8 = [Text.UTF8Encoding]::new($false)
+$lock = $null
+$script:commandIndex = 0
+$script:runRoot = $null
+
+function Resolve-ExistingPath([string]$Path, [switch]$File) {
+    $resolved = (Resolve-Path -LiteralPath $Path).Path
+    if ($File -and -not (Test-Path -LiteralPath $resolved -PathType Leaf)) {
+        throw "Expected a file: $resolved"
+    }
+    return [IO.Path]::GetFullPath($resolved)
+}
+
+function Invoke-LocalProcess {
+    param([string]$Executable, [string[]]$Arguments, [string]$Label, [string]$InputText,
+          [switch]$AllowFailure)
+    $remaining = [int]([TimeSpan]::FromMinutes($MaxMinutes).TotalMilliseconds - $clock.ElapsedMilliseconds)
+    if ($remaining -le 0) { throw 'Weekly maintenance reached its time limit.' }
+    $start = [Diagnostics.ProcessStartInfo]::new()
+    $start.FileName = $Executable
+    $start.WorkingDirectory = $RepositoryRoot
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $start.RedirectStandardInput = $true
+    $start.StandardOutputEncoding = $utf8
+    $start.StandardErrorEncoding = $utf8
+    $start.StandardInputEncoding = $utf8
+    $start.Environment['GIT_TERMINAL_PROMPT'] = '0'
+    $start.Environment['GH_PROMPT_DISABLED'] = '1'
+    $start.Environment['PYTHONIOENCODING'] = 'utf-8'
+    if ($ProxyUrl) {
+        $start.Environment['HTTP_PROXY'] = $ProxyUrl
+        $start.Environment['HTTPS_PROXY'] = $ProxyUrl
+    }
+    foreach ($argument in $Arguments) { $start.ArgumentList.Add($argument) }
+    $process = [Diagnostics.Process]::new()
+    $process.StartInfo = $start
+    try {
+        if (-not $process.Start()) { throw "Could not start $Label" }
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        if ($InputText) { $process.StandardInput.WriteLine($InputText) }
+        $process.StandardInput.Close()
+        $timedOut = -not $process.WaitForExit($remaining)
+        if ($timedOut) {
+            # Only terminate the process tree created by this invocation.
+            $process.Kill($true)
+            $process.WaitForExit()
+        }
+        $output = $stdout.GetAwaiter().GetResult()
+        $errorOutput = $stderr.GetAwaiter().GetResult()
+        $exitCode = $process.ExitCode
+        if ($script:runRoot) {
+            $script:commandIndex++
+            $prefix = '{0:D3}-{1}' -f $script:commandIndex, $Label
+            [IO.File]::WriteAllText((Join-Path $script:runRoot "$prefix.stdout.log"), $output, $utf8)
+            [IO.File]::WriteAllText((Join-Path $script:runRoot "$prefix.stderr.log"), $errorOutput, $utf8)
+        }
+        if ($timedOut) { throw "$Label exceeded the weekly maintenance time limit." }
+        if ($exitCode -ne 0 -and -not $AllowFailure) {
+            throw "$Label failed with exit code $exitCode; inspect the private local log."
+        }
+        return [pscustomobject]@{ Output = $output; ExitCode = $exitCode }
+    }
+    finally { $process.Dispose() }
+}
+
+function Invoke-Git([string[]]$Arguments) {
+    return (Invoke-LocalProcess $script:gitPath $Arguments 'git').Output.TrimEnd("`r", "`n")
+}
+
+function Test-KnowledgePath([string]$Path) {
+    return $Path -match '^skills/(ta-rex|toon-development|ue-substrate|ue-material-agent)/(SKILL\.md|references/.+\.md)$' -or
+        $Path -match '^docs/(memories|rendering)/.+\.md$'
+}
+
+function Get-PublicFiles {
+    $tracked = Invoke-Git @('ls-files', '-z', '--', 'skills', 'docs/memories', 'docs/rendering')
+    return @($tracked.Split([char]0, [StringSplitOptions]::RemoveEmptyEntries) | Where-Object { Test-KnowledgePath $_ })
+}
+
+function Get-KnowledgeSnapshot {
+    $result = @{}
+    foreach ($path in (Get-PublicFiles)) {
+        $full = Join-Path $RepositoryRoot $path
+        if (Test-Path -LiteralPath $full -PathType Leaf) {
+            $text = [IO.File]::ReadAllText($full)
+            $result[$path] = @{ Text = $text; Bytes = (Get-Item -LiteralPath $full).Length }
+        }
+    }
+    return $result
+}
+
+function Get-SemanticText([string]$Text) {
+    $lines = foreach ($line in ($Text -split '\r?\n')) {
+        if ($line -match '^\s*(?:[-*]\s*)?(?:updated|last.updated|date|sha-?256|hash|head|source.bytes|source.lines|scan.count|更新时间|同步日期|扫描统计|覆盖统计)\s*[:：]') { continue }
+        $normalized = $line -replace '\b20\d{2}-\d{2}-\d{2}(?:[T ][0-9:.+Z-]+)?\b', '<date>'
+        $normalized = $normalized -replace '\b[0-9a-fA-F]{12,64}\b', '<hash>'
+        $normalized = $normalized -replace '\s+', ' '
+        if ($normalized.Trim()) { $normalized.Trim() }
+    }
+    return $lines -join "`n"
+}
+
+function Write-RunResult([hashtable]$Value) {
+    $Value['elapsed_seconds'] = [Math]::Round($clock.Elapsed.TotalSeconds, 2)
+    $json = $Value | ConvertTo-Json -Depth 12
+    if ($script:runRoot) { [IO.File]::WriteAllText((Join-Path $script:runRoot 'result.json'), $json, $utf8) }
+    Write-Output $json
+}
+
+try {
+    $RepositoryRoot = Resolve-ExistingPath $RepositoryRoot
+    $KnowledgeRoot = Resolve-ExistingPath $KnowledgeRoot
+    $PythonPath = Resolve-ExistingPath $PythonPath -File
+    $CodexPath = Resolve-ExistingPath $CodexPath -File
+    $GhPath = Resolve-ExistingPath $GhPath -File
+    $script:gitPath = (Get-Command git.exe -ErrorAction Stop).Source
+    foreach ($root in $RelatedProjectRoots) { $null = Resolve-ExistingPath $root }
+    foreach ($skill in $skillNames) {
+        foreach ($path in @("$RepositoryRoot/skills/$skill/SKILL.md", "$KnowledgeRoot/.agents/skills/$skill/SKILL.md")) {
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required skill is missing: $path. Restore first; never synchronize deletion." }
+        }
+    }
+    foreach ($required in @('plugin.json', '.codex-plugin/plugin.json', 'scripts/release.py', 'tests')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $RepositoryRoot $required))) { throw "Missing release prerequisite: $required" }
+    }
+    $top = Invoke-Git @('rev-parse', '--show-toplevel')
+    if ([IO.Path]::GetFullPath($top) -ne $RepositoryRoot) { throw 'RepositoryRoot must be the dedicated repository root.' }
+    $remote = Invoke-Git @('remote', 'get-url', 'origin')
+    if ($remote -notmatch '^https://github\.com/CaptainRex0428/CodexPlugin-TA-Rex(?:\.git)?/?$' -and
+        $remote -notmatch '^git@github\.com:CaptainRex0428/CodexPlugin-TA-Rex(?:\.git)?$') {
+        throw "Origin does not identify $expectedRemote."
+    }
+    if (Invoke-Git @('status', '--porcelain=v1', '--untracked-files=all')) {
+        throw 'The publishing checkout has local changes. Preserve them and reconcile before automation.'
+    }
+    $branch = Invoke-Git @('branch', '--show-current')
+    if (-not $branch) { throw 'A named publication branch is required.' }
+    $version = (Get-Content -LiteralPath "$RepositoryRoot/plugin.json" -Raw | ConvertFrom-Json).version
+    if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Stable semantic version required.' }
+    $ignored = Invoke-LocalProcess $script:gitPath @('check-ignore', '-q', '.local/weekly/probe') 'ignore-check' -AllowFailure
+    if ($ignored.ExitCode -ne 0) { throw 'The repository must ignore .local/ before private logs can be created.' }
+    if ($DryRun) {
+        $null = Invoke-LocalProcess $PythonPath @('--version') 'python-version'
+        $null = Invoke-LocalProcess $CodexPath @('--version') 'codex-version'
+        $null = Invoke-LocalProcess $GhPath @('--version') 'gh-version'
+        Write-RunResult @{ status = 'dry-run-ready'; branch = $branch; version = $version; model_invoked = $false; publication_attempted = $false; timezone = (Get-TimeZone).Id; max_minutes = $MaxMinutes }
+        return
+    }
+
+    $localRoot = Join-Path $RepositoryRoot '.local/weekly'
+    $null = New-Item -ItemType Directory -Path $localRoot -Force
+    try { $lock = [IO.File]::Open((Join-Path $localRoot 'maintenance.lock'), [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None) }
+    catch { throw 'Another TA-Rex maintenance invocation holds the lock.' }
+    $script:runRoot = Join-Path $localRoot ((Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+    $null = New-Item -ItemType Directory -Path $script:runRoot
+    $null = Invoke-LocalProcess $GhPath @('auth', 'status', '--hostname', 'github.com') 'github-auth'
+    $null = Invoke-Git @('fetch', 'origin', '--tags')
+    $upstream = Invoke-Git @('rev-parse', '--abbrev-ref', '@{upstream}')
+    if ($upstream -ne "origin/$branch") { throw 'The publication branch must track its matching origin branch.' }
+    $null = Invoke-Git @('merge', '--ff-only', $upstream)
+    $beforeHead = Invoke-Git @('rev-parse', 'HEAD')
+    if ((Invoke-Git @('rev-parse', $upstream)) -ne $beforeHead) { throw 'Local unpublished commits need review before scheduled maintenance.' }
+    $before = Get-KnowledgeSnapshot
+    foreach ($skill in $skillNames) {
+        if (-not $before.ContainsKey("skills/$skill/SKILL.md")) { throw "Skill is not tracked: $skill" }
+    }
+    $schema = @{
+        type = 'object'; additionalProperties = $false
+        properties = @{
+            status = @{ type = 'string'; enum = @('completed', 'no_changes', 'incomplete') }
+            semantic_changes = @{ type = 'array'; items = @{ type = 'string' } }
+            reviewed_priority_threads = @{ type = 'array'; items = @{ type = 'string' } }
+            coverage_complete = @{ type = 'boolean' }
+            publication_safe = @{ type = 'boolean' }
+            raw_private_sources_excluded = @{ type = 'boolean' }
+            unresolved_items = @{ type = 'array'; items = @{ type = 'string' } }
+        }
+        required = @('status', 'semantic_changes', 'reviewed_priority_threads', 'coverage_complete', 'publication_safe', 'raw_private_sources_excluded', 'unresolved_items')
+    }
+    $schemaPath = Join-Path $script:runRoot 'response-schema.json'
+    $responsePath = Join-Path $script:runRoot 'model-result.json'
+    [IO.File]::WriteAllText($schemaPath, ($schema | ConvertTo-Json -Depth 12), $utf8)
+    $related = $RelatedProjectRoots -join "`n"
+    $priorityText = $priorities -join "`n"
+    $prompt = @"
+Perform the user's authorized weekly TA-Rex knowledge maintenance. This is knowledge editing, not engine development.
+Public repository: $RepositoryRoot
+Private canonical knowledge workspace: $KnowledgeRoot
+Related project roots (read-only business sources):
+$related
+Priority chats:
+$priorityText
+
+Read the restored TA-Rex skill and synchronization procedure. Discover workspace-associated chats, including archived chats and referenced conversations, and compare Git/source changes. Reuse verified unchanged SHA evidence; read all newly changed visible user/assistant text relevant to those workspaces. Do not read hidden reasoning or authentication stores. Use thread tools if available, otherwise the local sync_experience.py scanner and authorized session files. Keep raw chat projections, scan statistics, private paths and unpublished source evidence in private local storage, never in the public package.
+
+Review and update private experience records under .agents only as needed, then semantically merge publishable knowledge into the existing public edition. Do not copy whole private skill folders: the public edition deliberately excludes engine source, full-pack specs, assets and project-specific tooling. Preserve public portability rules. Only public edits allowed are the four skills' SKILL.md/references/*.md and docs/memories/*.md or docs/rendering/*.md. Do not modify README, manifests, scripts, workflows, licenses, agent definitions, or CHANGELOG; the driver handles version and release notes. Do not run Git add/commit/tag/push or publish a release.
+
+Do not modify Engine/, game business code, assets, Editor state, configurations, user credentials or unrelated files. Missing local files are an incident, never a request to remove knowledge. Do not delete skills or documentation to make synchronization pass. Preserve user corrections, failed approaches and verified/unverified boundaries. A source review must not be labeled runtime verification. No payment, new remote messaging, or project testing. No raw chat, proprietary engine/source code, internal hostnames, secrets, media, .uasset, patch, ZIP or session dump may be published.
+
+Only actual new/changed engineering knowledge merits publication. Do not edit dates, hashes, scan counts or rephrase text merely to create a weekly change. If there is no semantic update, return no_changes and leave the public checkout unchanged. If required sources are unavailable or review cannot finish, return incomplete; do not claim coverage. The machine JSON must list the four reviewed priority thread UUIDs, genuine semantic changes, coverage completeness, and publication safety. Return unresolved_items only for blockers to this maintenance, not accurately documented pre-existing product limitations.
+"@
+    $codexArgs = @('-a', 'never', 'exec', '--sandbox', 'workspace-write', '-C', $RepositoryRoot, '--ephemeral', '--json', '--color', 'never', '--output-schema', $schemaPath, '--output-last-message', $responsePath)
+    $privateKnowledge = Join-Path $KnowledgeRoot '.agents'
+    $codexArgs += @('--add-dir', $privateKnowledge)
+    $syncRoot = Join-Path $KnowledgeRoot 'TA-Rex/sync'
+    $null = New-Item -ItemType Directory -Path $syncRoot -Force
+    $codexArgs += @('--add-dir', $syncRoot, '-')
+    $null = Invoke-LocalProcess $CodexPath $codexArgs 'codex-maintenance' -InputText $prompt
+    if (-not (Test-Path -LiteralPath $responsePath -PathType Leaf)) { throw 'Codex did not write the required structured result.' }
+    $response = Get-Content -LiteralPath $responsePath -Raw | ConvertFrom-Json
+    if ($response.status -notin @('completed', 'no_changes') -or -not $response.coverage_complete -or
+        -not $response.publication_safe -or -not $response.raw_private_sources_excluded -or $response.unresolved_items.Count -ne 0) {
+        throw 'Knowledge review is incomplete or not publication-ready.'
+    }
+    foreach ($id in $priorities) {
+        if ($id -notin $response.reviewed_priority_threads) { throw "Priority chat lacks review evidence: $id" }
+    }
+    if ((Invoke-Git @('rev-parse', 'HEAD')) -ne $beforeHead -or (Invoke-Git @('branch', '--show-current')) -ne $branch) {
+        throw 'The agent changed repository history or branch; stop for review.'
+    }
+    if (Invoke-Git @('diff', '--cached', '--name-only')) { throw 'The agent staged changes; stop for review.' }
+    $status = Invoke-Git @('status', '--porcelain=v1', '--untracked-files=all', '-z')
+    $changed = @()
+    foreach ($entry in $status.Split([char]0, [StringSplitOptions]::RemoveEmptyEntries)) {
+        if ($entry.Length -lt 4 -or $entry.Substring(0, 2) -match '[DRC]') { throw 'Deletion, rename or unexpected Git status needs review.' }
+        $path = $entry.Substring(3)
+        if (-not (Test-KnowledgePath $path)) { throw "Out-of-scope public edit: $path" }
+        $changed += $path
+    }
+    foreach ($skill in $skillNames) {
+        $entry = Join-Path $RepositoryRoot "skills/$skill/SKILL.md"
+        if (-not (Test-Path -LiteralPath $entry -PathType Leaf)) { throw "Skill disappeared: $skill" }
+        if ((Get-Item -LiteralPath $entry).Length -lt $before["skills/$skill/SKILL.md"].Bytes * 0.6) { throw "Large skill reduction needs review: $skill" }
+    }
+    $oldBytes = 0L; $newBytes = 0L
+    foreach ($path in $before.Keys) {
+        $oldBytes += $before[$path].Bytes
+        $full = Join-Path $RepositoryRoot $path
+        if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { throw "Knowledge file disappeared: $path" }
+        $newBytes += (Get-Item -LiteralPath $full).Length
+    }
+    if ($newBytes -lt $oldBytes * 0.9) { throw 'Knowledge shrank by more than 10%; manual review is required.' }
+    $semanticFiles = @($changed | Where-Object {
+        $newText = [IO.File]::ReadAllText((Join-Path $RepositoryRoot $_))
+        -not $before.ContainsKey($_) -or (Get-SemanticText $before[$_].Text) -ne (Get-SemanticText $newText)
+    })
+    if ($changed.Count -eq 0) {
+        Write-RunResult @{ status = 'no-changes'; publication_attempted = $false; head = $beforeHead }
+        return
+    }
+    if ($semanticFiles.Count -eq 0 -or $response.semantic_changes.Count -eq 0 -or $response.status -ne 'completed') {
+        Write-RunResult @{ status = 'no-semantic-change'; publication_attempted = $false; preserved_uncommitted_files = $changed }
+        return
+    }
+    $null = Invoke-Git (@('diff', '--check', '--') + $changed)
+    $null = Invoke-LocalProcess $PythonPath @('scripts/release.py', 'check', '--root', $RepositoryRoot) 'release-check-before'
+    $null = Invoke-LocalProcess $PythonPath @('-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py') 'release-tests'
+
+    $pluginPath = Join-Path $RepositoryRoot 'plugin.json'
+    $clientPluginPath = Join-Path $RepositoryRoot '.codex-plugin/plugin.json'
+    $plugin = Get-Content -LiteralPath $pluginPath -Raw | ConvertFrom-Json
+    $clientPlugin = Get-Content -LiteralPath $clientPluginPath -Raw | ConvertFrom-Json
+    if ($plugin.version -ne $clientPlugin.version -or $plugin.version -notmatch '^(\d+)\.(\d+)\.(\d+)$') { throw 'Release manifest versions differ.' }
+    $nextVersion = '{0}.{1}.{2}' -f $Matches[1], $Matches[2], ([int]$Matches[3] + 1)
+    $plugin.version = $nextVersion; $clientPlugin.version = $nextVersion
+    [IO.File]::WriteAllText($pluginPath, ($plugin | ConvertTo-Json -Depth 32) + "`n", $utf8)
+    [IO.File]::WriteAllText($clientPluginPath, ($clientPlugin | ConvertTo-Json -Depth 32) + "`n", $utf8)
+    $notes = @($response.semantic_changes | ForEach-Object { '- ' + ([string]$_ -replace '[\r\n]+', ' ').Trim() }) -join "`n"
+    $changelogPath = Join-Path $RepositoryRoot 'CHANGELOG.md'
+    $existingChangelog = if (Test-Path -LiteralPath $changelogPath) { [IO.File]::ReadAllText($changelogPath) } else { '' }
+    $newEntry = "## $nextVersion — $((Get-Date).ToString('yyyy-MM-dd'))`n`n$notes`n`n"
+    [IO.File]::WriteAllText($changelogPath, $newEntry + $existingChangelog, $utf8)
+    $tag = "v$nextVersion"
+    $publishFiles = @($changed) + @('plugin.json', '.codex-plugin/plugin.json', 'CHANGELOG.md')
+    $null = Invoke-Git (@('diff', '--check', '--') + $publishFiles)
+    $null = Invoke-LocalProcess $PythonPath @('scripts/release.py', 'check', '--root', $RepositoryRoot, '--tag', $tag) 'release-check-final'
+    $dist = Join-Path $script:runRoot 'dist'
+    $null = Invoke-LocalProcess $PythonPath @('scripts/release.py', 'build', '--root', $RepositoryRoot, '--output', $dist, '--tag', $tag) 'release-build'
+    $null = Invoke-LocalProcess $PythonPath @('scripts/release.py', 'verify', (Join-Path $dist "ta-rex-$nextVersion.zip")) 'release-verify'
+    $null = Invoke-Git @('fetch', 'origin', $branch, '--tags')
+    if ((Invoke-Git @('rev-parse', $upstream)) -ne $beforeHead) { throw 'Remote advanced during review; preserve changes for reconciliation.' }
+    $tagCheck = Invoke-LocalProcess $script:gitPath @('show-ref', '--verify', '--quiet', "refs/tags/$tag") 'tag-check' -AllowFailure
+    if ($tagCheck.ExitCode -eq 0) { throw 'Release tag already exists; never overwrite it.' }
+    if ($tagCheck.ExitCode -ne 1) { throw 'Release tag lookup failed; stop before staging.' }
+    $null = Invoke-Git (@('add', '--') + $publishFiles)
+    $null = Invoke-Git @('commit', '-m', "TA-Rex: publish knowledge update $nextVersion")
+    $null = Invoke-Git @('tag', '-a', $tag, '-m', "TA-Rex $nextVersion")
+    # Atomic push avoids publishing the branch without its corresponding release tag.
+    $null = Invoke-Git @('push', '--atomic', 'origin', "HEAD:refs/heads/$branch", "refs/tags/$tag")
+    Write-RunResult @{ status = 'published-tag'; version = $nextVersion; tag = $tag; commit = (Invoke-Git @('rev-parse', 'HEAD')); semantic_files = $semanticFiles; publication_attempted = $true; release_delivery = 'Tag-triggered GitHub Actions validates, builds and publishes the Release; inspect the Actions result.' }
+}
+catch {
+    Write-RunResult @{ status = 'failed'; message = $_.Exception.Message; local_changes_preserved = $true }
+    exit 1
+}
+finally {
+    if ($lock) { $lock.Dispose() }
+}

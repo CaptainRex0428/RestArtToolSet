@@ -1,0 +1,39 @@
+#pragma once
+
+#include "/GameShaders/Materials/CustomCommonFunctions.ush"
+
+struct FTrueNormal 
+{
+	float3 Texel(Texture2D T,int2 p) 
+	{
+		uint w,h;
+		T.GetDimensions(w,h);
+		p=clamp(p,int2(0,0),int2(w,h)-1);
+		float4 packed=T.Load(int3(p,0));
+		return UnpackNormalMap(packed).xyz;
+	}
+	
+	float3 Read(Texture2D T,float2 uv) 
+	{
+		uint w,h;
+		T.GetDimensions(w,h);
+		precise float2 p=uv*float2(w,h)-0.5;
+		int2 lo=int2(floor(p));
+		precise float2 f=p-float2(lo);
+		float3 a=Texel(T,lo),b=Texel(T,lo+int2(1,0)),c=Texel(T,lo+int2(0,1)),d=Texel(T,lo+int2(1,1));
+		precise float3 top=a*(1.0-f.x)+b*f.x;
+		precise float3 bottom=c*(1.0-f.x)+d*f.x;
+		return normalize(top*(1.0-f.y)+bottom*f.y);
+	}
+};
+
+float ToonSkinFaceMainLightMask(float3 FaceNormalWS, float3 UpWS, float3 FrontWS, float3 LightDirectionWS, float Coverage)
+{
+	float3 Up = normalize(UpWS);
+	float3 Horizontal = LightDirectionWS - Up * dot(LightDirectionWS, Up);
+	float LengthSq = dot(Horizontal, Horizontal);
+	Horizontal = LengthSq > 1.e-12f ? Horizontal * rsqrt(LengthSq) : normalize(FrontWS);
+	float3 ConeLight = normalize(Horizontal + Up);
+	return dot(FaceNormalWS, ConeLight) > 0.0f ? saturate(Coverage) : -saturate(Coverage);
+}
+

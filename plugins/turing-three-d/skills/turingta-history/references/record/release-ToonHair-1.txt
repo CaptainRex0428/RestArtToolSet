@@ -1,0 +1,248 @@
+
+===== docs/rendering/ToonHair/README.md =====
+# ToonHair 方案 A：源码与迁移证据
+
+> 公开知识版：算法、接口和历史证据说明随本仓库分发；文中源码快照、补丁或“包携带源码”指私有证据包，公开版不附这些原文。
+
+算法、材质接口、开发过程与迁移标准单一维护在 [Hair-based Substrate ToonHairCard 专题](../../../skills/toon-development/references/toonhair-substrate/README.md)。本目录负责可核对的有限源码快照与证据，不定义第二套算法。
+
+- [源码地图](source-map.md)：原始工作树行号、符号、每文件 SHA、删除项。
+- [证据说明](evidence-boundary.md)：源码 ZIP、历史补丁、三套工作树 diff、新清理日志与引用历史运行资料。
+- `evidence/manifest.json`：实际版本、HEAD/index/worktree 身份、所有资料哈希与验证结果。
+
+本包不是完整 UE fork，也不自动应用补丁或生产资产。有限源码资料供有对应 UE 源码使用条件的内部项目迁移；公开发行应排除或单独审查源码证据。旧 ToonHairShadow 插件已在最终 worktree 删除，ToonCameraLight 与原生 ToonCharacter / HairShadow 保留。
+
+
+===== docs/rendering/ToonHair/evidence-boundary.md =====
+# ToonHair私有证据边界
+
+公开只携带算法、数据合同、迁移说明及源码路径/SHA导航。93项来源加17项上下文的完整manifest、HEAD/index/worktree原文件、历史patch、运行日志/JSON和原始聊天不在公开仓库。
+
+清理旧插件后的9项正常Editor构建与NullRHI关卡加载（267 Actor）、73,488资产引用扫描由私有日志记录；它们不等于清理后的视觉、多角色、cook或性能验收。详见[验证与排障](../../../skills/toon-development/references/toonhair-substrate/06-validation-debug.md)。
+
+
+===== docs/rendering/ToonHair/source-map.md =====
+# ToonHair源码导航：公开知识版
+
+仅记录路径、冻结SHA与删除状态，不包含原文、补丁或运行日志。完整资料保留私有。
+
+- `Engine/Build/Build.version`：SHA-256 `fd2de6c15b12300c4747d4cb7a8af5eef436adde562d4093637368ac4a66e6e1`。
+
+- `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Private/ToonCameraLightEditorModule.cpp`：SHA-256 `ea84caef09e3f61fa17a576b74b91e4f94e007cb6749f956c546e970991805da`。
+
+- `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Private/ToonCameraLightWorldSettingsDetails.cpp`：SHA-256 `36a92226bac07d0998672b6fc9722672a6ba77649ce0569906e04f473f758245`。
+
+- `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Public/ToonCameraLightEditorModule.h`：SHA-256 `7c3c21125f1a7680440d637662019570df53af11ff9afa22aa2449e0ca995ef6`。
+
+- `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/Public/ToonCameraLightWorldSettingsDetails.h`：SHA-256 `ec6708a44cfe35411094039c891ee8aff6df09db98da15d3e43d7059f231941a`。
+
+- `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightEditor/ToonCameraLightEditor.Build.cs`：SHA-256 `7f14af511fdcc228ece5e1c680db7d25e15028d7d953ff67c6f6378626b3363b`。
+
+- `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightRuntimeModule.cpp`：SHA-256 `09c43a8f082ecb2764f34cc9209b52eae340151e3cee725dcf72d39197e0a7cb`。
+
+- `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightSubsystem.cpp`：SHA-256 `860b7b1f4b5f02189767d9e4839e35d2cab38158fc86fc2e05a5fdc98c064eff`。
+
+- `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightUserData.cpp`：SHA-256 `f3e2ea4357b64f1b5ff14e425f94d4b7c1f30a910caed08992818898ea396610`。
+
+- `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Private/ToonCameraLightViewExtension.cpp`：SHA-256 `eb08d2dae0d94458cfd929079883af96eb773b72fedda624c0a7b923a3c4b5d2`。
+
+- `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightRuntimeModule.h`：SHA-256 `a7c02817458249f118acdf994c1695655cd47d49f49e33f9c843632f39176edc`。
+
+- `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightSubsystem.h`：SHA-256 `3a573bb64e8d16c189af22f05890c611d3edbb34d88d11cf9bbf64dd14534912`。
+
+- `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightUserData.h`：SHA-256 `9f829b78770383c616cbdcf240c8c44c6b36161cb7e34922fb8281ef578ce624`。
+
+- `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/Public/ToonCameraLightViewExtension.h`：SHA-256 `96f8c256f5a0b1d741ab31478b6861c5cb78ed5111080ef0ee4ea1a342397d99`。
+
+- `Engine/Plugins/ToonCameraLight/Source/ToonCameraLightRuntime/ToonCameraLightRuntime.Build.cs`：SHA-256 `3afa5b5d1bc23c81ac2028a93e44d41c5dee29738a2f81800dc34e0cdf5591f0`。
+
+- `Engine/Plugins/ToonCameraLight/ToonCameraLight.uplugin`：SHA-256 `5fbcd80c9bd850cbf55a5ecbb0710f00b04e89f773a5a7878559cf22186b13e8`。
+
+- `Engine/Shaders/Private/AmbientCubemapComposite.usf`：SHA-256 `c4e594652f502dccf50ed11514f9cc9c5d9d06d4e49a5a8f71d6cf6e6b011a55`。
+
+- `Engine/Shaders/Private/BasePassPixelShader.usf`：SHA-256 `d1473f2d6c99b5e90f898e59aaebeed16b89e1ac2de4ff580826e2eec4d4ac2e`。
+
+- `Engine/Shaders/Private/DeferredLightPixelShaders.usf`：SHA-256 `dc039ae55c32e649aae142ed3eb2a45092405a3673b0fd88e4cbeaaa71030d70`。
+
+- `Engine/Shaders/Private/DiffuseIndirectComposite.usf`：SHA-256 `3ecff14e88e42368dcb23b2574d572166f5ff318315b01cdf50f476fdd706d16`。
+
+- `Engine/Shaders/Private/HairBsdf.ush`：SHA-256 `90b366116ca69e6494979ae1239e175ce1fec08b775905a455bad79a7c4fc294`。
+
+- `Engine/Shaders/Private/HairShadingCommon.ush`：SHA-256 `740f6418e4f8ae237dc60bf592e788a95bb4d8df55ff37b34aac6b945cfdcf52`。
+
+- `Engine/Shaders/Private/Lumen/LumenCardBasePass.ush`：SHA-256 `96da484b96c2cc00df0e046af9a845278dfe8fa68a28c71262aa1aeb4406345b`。
+
+- `Engine/Shaders/Private/Lumen/LumenHardwareRayTracingCommon.ush`：SHA-256 `ee0ef6b66fb0e35ccf90e974019e6ebd873a4003a4c25700ad5cf149173b1199`。
+
+- `Engine/Shaders/Private/Lumen/LumenMaterial.ush`：SHA-256 `d2696c95dea94c5b97913fe590cbac1a71fdb711a4fa943e35fa19deb55f8733`。
+
+- `Engine/Shaders/Private/Lumen/ToonLumenCommon.ush`：SHA-256 `d83312650a76b09693dd56b3dbb8fb07b75deb639cec65b25707a30d148af1b0`。
+
+- `Engine/Shaders/Private/Lumen/ToonLumenComposite.ush`：SHA-256 `5c9aef74292baaaf511b0c62a98a640667093c29f646cadd2ac6324bea8e395c`。
+
+- `Engine/Shaders/Private/Lumen/ToonLumenLowFrequency.usf`：SHA-256 `f7720e579241a73ac890b6a9bddf7706864d2a33ceaba1b2207278abaf0eecb1`。
+
+- `Engine/Shaders/Private/PathTracing/Material/PathTracingHair.ush`：SHA-256 `0f1e6975648e1145432b77a5cf7349d87a9348b52a107722a7c51e0629a99894`。
+
+- `Engine/Shaders/Private/PathTracing/Material/PathTracingMaterialSampling.ush`：SHA-256 `7adfeb8f72bd73791e02941c32a5eec2aa6e3baea0b1811b65c3ca2c162111fc`。
+
+- `Engine/Shaders/Private/PathTracing/Material/PathTracingToonHairCard.ush`：SHA-256 `2adc233c9ebd3f03c9f57fbd91e376e4108dc260a31bf4ff27feb4b56fb41679`。
+
+- `Engine/Shaders/Private/RayTracing/RayTracingMaterialHitShaders.usf`：SHA-256 `3b270f9ddc2bbbc13c55d5fbbe8fa38bb9908a79329d99234473404df7c5d85c`。
+
+- `Engine/Shaders/Private/ReflectionEnvironmentPixelShader.usf`：SHA-256 `98239bd55cb49e181a31c42767b026342876240c73ce076aefd0096e9ef13fa8`。
+
+- `Engine/Shaders/Private/ShadingModels.ush`：SHA-256 `99c898f6e4692346535f3cc7d6609043f111dcde8b81ac2c272036a6f7b29398`。
+
+- `Engine/Shaders/Private/ShadowProjectionPixelShader.usf`：SHA-256 `5b1a1c0247daa64425e4c526bcd5742c5b8fd70ea6310f785892ee27967aea56`。
+
+- `Engine/Shaders/Private/Substrate/Substrate.ush`：SHA-256 `807644a8c535bc126e49eeba9cbccda16cdf608c71fbb932d8239795c88d4298`。
+
+- `Engine/Shaders/Private/Substrate/SubstrateDeferredLighting.ush`：SHA-256 `5e7f1c09450fe7313493b772bfe33ad1dbd57f525497b0bbe72ab1da475fb780`。
+
+- `Engine/Shaders/Private/Substrate/SubstrateEvaluation.ush`：SHA-256 `927fb4991c7c249835f09cc1336c7d53b0421dbb0d867672238ce4cb877469a4`。
+
+- `Engine/Shaders/Private/Substrate/SubstrateExport.ush`：SHA-256 `0c3e3354d6326cb5be29c6f30daf904b82d3c9dfaecbcb225a93cc0ac83866d1`。
+
+- `Engine/Shaders/Private/Substrate/SubstrateForwardLighting.ush`：SHA-256 `948fcdcefe9544354ca0f58d6a3cb971810317994e48f2dcc5d57749c95be7c8`。
+
+- `Engine/Shaders/Private/Substrate/SubstrateLightingCommon.ush`：SHA-256 `95c511fe74a38c4a5f11ab3744fdbf13c5c7ce7bb60f1fcc230202ae69222fae`。
+
+- `Engine/Shaders/Private/Substrate/SubstrateMaterialSampling.usf`：SHA-256 `a33b5a3f1fc9b1b82b01722a9fd52077e683b35b7c61a3cfc1b8da04189832a0`。
+
+- `Engine/Shaders/Private/Substrate/SubstrateMobileForwardLighting.ush`：SHA-256 `7f424c3561bddf633d58dc8ba52fa3294e1d44d91bc087e8eb9641593b193859`。
+
+- `Engine/Shaders/Private/Substrate/SubstrateRead.ush`：SHA-256 `c90cc8203c958c254f83e673dcc4042617a1e86017e6f2d6f93b29f50c0eda2c`。
+
+- `Engine/Shaders/Private/Substrate/SubstrateToonHairBSDF.ush`：SHA-256 `705b2abe32e9a48365c6a6900305583113db78c9fefe6b27e344fa3be4954001`。
+
+- `Engine/Shaders/Private/Substrate/SubstrateToonHairCardBSDF.ush`：SHA-256 `108e1c168cc17f56f382f5a81f2325ff07125791828a3e242220d235990052fd`。
+
+- `Engine/Shaders/Private/Substrate/SubstrateTree.ush`：SHA-256 `c339a704ea6d6d8e03e2335c7bdac65c5b00eb06ccd55a6cd40ba376e30dcdc4`。
+
+- `Engine/Shaders/Private/ToonCameraLightCommon.ush`：SHA-256 `0c73d9376d265d80d7462955edcc2c35d38217db5769ae3b09279c03b85ee72a`。
+
+- `Engine/Shaders/Private/ToonHairShadowComposite.usf`：SHA-256 `ab7c943473beef838661ad4b54f8549050ca233ed086e4f49925143285ed8a34`。
+
+- `Engine/Shaders/Private/ToonProfile.usf`：SHA-256 `0a02ef04451612dfbd8098964fcc66ea13a4022dbf33a351fc0fb9e7433daf2d`。
+
+- `Engine/Shaders/Private/ToonProfileCommon.ush`：SHA-256 `1874cf342b23e6aea50b47486cf3ad2949fa6e7f45c10155198ff9be65654eab`。
+
+- `Engine/Shaders/Shared/SubstrateDefinitions.h`：SHA-256 `17463ed672bf7a843a3f73e9675dd46c2cdaee7fa83570a39577b90d70f249b9`。
+
+- `Engine/Shaders/Shared/ToonProfileDefinitions.h`：SHA-256 `4e4023bd86f88828bf68d7e65db9ffce041cf75c78ab03d1937170f2ae65e75c`。
+
+- `Engine/Source/Runtime/Engine/Classes/Components/DirectionalLightComponent.h`：SHA-256 `6e5c96087dad20d4c5423d047cddf5eb580280701f197efaefb0476267e6b926`。
+
+- `Engine/Source/Runtime/Engine/Classes/Components/PrimitiveComponent.h`：SHA-256 `35f41d218b0b4597e052f19f2c62b69321d0cc1a61ffea5a2eec3b17a57199d3`。
+
+- `Engine/Source/Runtime/Engine/Classes/Engine/ToonProfile.h`：SHA-256 `fd959220ba090ff2ca90e9073fdc2f09f95d553855b3a4c57c7634d0bf0b1a27`。
+
+- `Engine/Source/Runtime/Engine/Private/Components/DirectionalLightComponent.cpp`：SHA-256 `f1cfdd9cde2a8398007720fdfad47acf35a3a7ed76e05ce299a6206232baae9b`。
+
+- `Engine/Source/Runtime/Engine/Private/Components/PrimitiveComponent.cpp`：SHA-256 `ef5852588f7c7b7db7866f300b195cccfd540ff495d6d9cf7602e6805089de59`。
+
+- `Engine/Source/Runtime/Engine/Private/LightSceneProxy.cpp`：SHA-256 `0ea93deecbe86da8af1a13daeaf632982c7a3b2fbfbeb6b6dba1de645c641fcf`。
+
+- `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.cpp`：SHA-256 `00b3511beab7c02684d32bbe2731f0bebc988f618fa6ef8632997eb61ee005e2`。
+
+- `Engine/Source/Runtime/Engine/Private/Materials/HLSLMaterialTranslator.h`：SHA-256 `21f41fcbb9578caee1b8aff002363e46605c9ca71b013dc77082d009b8bcb335`。
+
+- `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionSubstrate.cpp`：SHA-256 `835e253fff13c71e12f723485a8cbdb0b6d5e9e591ab1ce5275f5bf8188eacf5`。
+
+- `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressionsToMIR.cpp`：SHA-256 `69d1e542abba1d1f3ae17fcc7759e786e253723fd6364992c3fa137de325b32c`。
+
+- `Engine/Source/Runtime/Engine/Private/Materials/SubstrateTranslatorCommon.cpp`：SHA-256 `433f88d700824f95dfa2e2b0cc69a314f08932d749a43a50bcfc8789ee64c2f5`。
+
+- `Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxy.cpp`：SHA-256 `4966b8a3c37b576ceaa3d2315ab6cf125ade74fadbdd1baa7fe1c28bf97c92dd`。
+
+- `Engine/Source/Runtime/Engine/Private/PrimitiveSceneProxyDesc.cpp`：SHA-256 `465f21820c79d7303805d6ad0bd189712b13f26c56117adbf14c1da82324dd4e`。
+
+- `Engine/Source/Runtime/Engine/Private/Rendering/ToonProfile.cpp`：SHA-256 `c2f708ee8992e2264713cb582d5cc09a625171b2d7b8900feb72230aafdd81ec`。
+
+- `Engine/Source/Runtime/Engine/Private/ToonCameraLightViewData.cpp`：SHA-256 `1e3188132c5c666693f1f8a17591ae5cd2c2e2e8363875cc63f0527b8dc4f455`。
+
+- `Engine/Source/Runtime/Engine/Private/ToonHairShadowViewData.cpp`：历史删除项；当前文件不存在。
+
+- `Engine/Source/Runtime/Engine/Public/LightSceneProxy.h`：SHA-256 `0eadbbd269a068f811703a20e9f0daa6c7272745c89e2c9a1442e853d8e1d857`。
+
+- `Engine/Source/Runtime/Engine/Public/MaterialCompiler.h`：SHA-256 `fa771cf772c81e9e49359ccc27808eb6a90fbfbc6187b71e66eccd98b695402b`。
+
+- `Engine/Source/Runtime/Engine/Public/Materials/MaterialExpressionSubstrate.h`：SHA-256 `db498d3ad7ef97ff058c968c5cf669e800a4e590711708a3ddd50fffd03ef44f`。
+
+- `Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxy.h`：SHA-256 `fde2438d88e1a225c702fb3014b57691f6ac0f02beec58e75bf97f1d245d1233`。
+
+- `Engine/Source/Runtime/Engine/Public/PrimitiveSceneProxyDesc.h`：SHA-256 `e16b13e3c2df7d1e2d4da7bddf5b342ed30ac7cabcf809a81ba5e0f64b64cf6c`。
+
+- `Engine/Source/Runtime/Engine/Public/Rendering/SubstrateMaterialShared.h`：SHA-256 `efbc72325f9332ec2456b2dd72831aaa8161d186d15d2c38330dbafa778880cc`。
+
+- `Engine/Source/Runtime/Engine/Public/SceneTypes.h`：SHA-256 `7a5dec675428b100030aa9eeed5d2a633ef4b896360f45322c3cfe7cdc41d8fd`。
+
+- `Engine/Source/Runtime/Engine/Public/ToonCameraLightViewData.h`：SHA-256 `54511de08b7ff4e383db75124da644533a44077bb8e41528aa8b9d3386685110`。
+
+- `Engine/Source/Runtime/Engine/Public/ToonHairShadowViewData.h`：历史删除项；当前文件不存在。
+
+- `Engine/Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp`：SHA-256 `f6ad0600cc8df2f8a236e047e59b64d57ec14eb1ef75a8ed3469766046d60c9d`。
+
+- `Engine/Source/Runtime/Renderer/Private/ScenePrivate.h`：SHA-256 `062b74a9d22cb0da528ce55d751b196971f1163778349b8f81d1af808c889010`。
+
+- `Engine/Source/Runtime/Renderer/Private/SceneRendering.cpp`：SHA-256 `94fdebddf8e47d2f8239b3198e10cb6d85c97b60bcde5dae6c49780afdb940b7`。
+
+- `Engine/Source/Runtime/Renderer/Private/SceneRendering.h`：SHA-256 `947b0a92fcbcefb692168d354264f3674be224f611049a175bd5c602cd4e362a`。
+
+- `Engine/Source/Runtime/Renderer/Private/ShadowRendering.cpp`：SHA-256 `e0f6a7c6c6f7ed5bc73039358f483b895ac312dca53c6deb6c206957089c1472`。
+
+- `Engine/Source/Runtime/Renderer/Private/ShadowRendering.h`：SHA-256 `0e7284042e3c428bc4b4aa03b66b18afee32256aaa321d6eee64a7c76aa5cb70`。
+
+- `Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp`：SHA-256 `3b73482c4f768b9a2dd9c61ce197d8d7b4c2dd0ff3ed7ccb8bb30d8954957449`。
+
+- `Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.cpp`：SHA-256 `c00b055d2d993c079074e0598a4906d8cd3f32857fa8dfc52cc1470ffbf2d9d9`。
+
+- `Engine/Source/Runtime/Renderer/Private/ToonCameraLightRendering.h`：SHA-256 `07398f8465b0cd0c3784205e630251e7599dfb1ef1651e393f528c111cc26dcb`。
+
+- `Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.cpp`：SHA-256 `e815a30d8e520db94872e7e2d56662af1310bf57498b7b13aaf44252cd448edc`。
+
+- `Engine/Source/Runtime/Renderer/Private/ToonCharacterMaskRendering.h`：SHA-256 `cd5cc27eb3ad9e129d12ed73c9bbd0432de934e33c25ee86a44bfec0f8cf1e71`。
+
+- `Engine/Source/Runtime/Renderer/Private/ToonHairShadowRendering.cpp`：SHA-256 `06140274b53efc3fab9bd64732aaf054674292612096f012694c8fd20b1a2da5`。
+
+- `Engine/Source/Runtime/Renderer/Private/ToonHairShadowRendering.h`：SHA-256 `ccb365b17dcf30fbbd298e9fd1efb55d7199143a1cb76319201fef5da58490eb`。
+
+- `Plugins/GameMaterials/Shaders/Materials/HairPBR.ush`：SHA-256 `30cf36455cdbd4a18971f0755f86d09daa9fbd637a15e84b1ab91bc95498398a`。
+
+- `Plugins/GameMaterials/GameMaterials.uplugin`：SHA-256 `d5dfafb07e2fe1e95499e696539079b664421e02781489e08cd5c0a82163a113`。
+
+- `Engine/Source/Runtime/Engine/Private/Materials/SubstrateMaterial.cpp`：SHA-256 `75e3706e691e9938997c1e049fd3cbac163aa875e9a759a7269bd2f69bbd5156`。
+
+- `Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressions.cpp`：SHA-256 `1730248614fadbac12bdc527f05c56bd1503449597612538eac0dcce34fe9e26`。
+
+- `Engine/Source/Runtime/Engine/Private/Materials/MaterialIRModuleBuilder.cpp`：SHA-256 `b1ea72380171b4731ef0a6c2b4bb3ef1401d9af14371f64c444eb9b3097eafce`。
+
+- `Engine/Source/Runtime/RenderCore/Private/RenderUtils.cpp`：SHA-256 `bd2f9981bae4716bb6b718335ac369fffa8bafd0c5057e89023c94a9d523f31c`。
+
+- `Engine/Source/Runtime/Renderer/Private/Substrate/SubstrateVisualize.cpp`：SHA-256 `042cfddf373a56cedaee1f7374912fa4404b08b88d5f39d7735a4890ba2bf10b`。
+
+- `Engine/Shaders/Shared/SubstrateVisualizeDefinitions.h`：SHA-256 `0a9986dae5fa7602f2135da09b62be78ec4abb9682654a556ccad795f96ccb05`。
+
+- `Engine/Shaders/Private/HairStrands/HairStrandsEnvironmentLightingCommon.ush`：SHA-256 `c07a6018f87426deabdabcea4c351c427b76d875214f16624f65c156ace81a6e`。
+
+- `Engine/Shaders/Private/Substrate/SubstrateMaterialSampling.ush`：SHA-256 `10c3ea706cfb31c99c0125406052ef163245621266f6b60deb73705eed64ec16`。
+
+- `Engine/Shaders/Private/PathTracing/PathTracingCommon.ush`：SHA-256 `d767155db3b343087927b9c750bd7363e4d4c00c20e536ae803d605393d194f8`。
+
+- `Engine/Shaders/Private/PathTracing/PathTracingMaterialHitShader.usf`：SHA-256 `d4c9557a8e91cfef44aa59f179112d4eb94e8b670838ee9561f5f52c3c942c19`。
+
+- `Engine/Shaders/Private/PathTracing/PathTracingGPULightmassMaterialHitShader.usf`：SHA-256 `8a91b0d668a8d84fdb29df9a881047c28347436cf092df847879fb2b1ef489dd`。
+
+- `Engine/Shaders/Private/RayTracing/RayTracingCommon.ush`：SHA-256 `a513a3a0183e751ae331f9c368388bb88b775a3264ed3035319ebcbadc536275`。
+
+- `Engine/Shaders/Private/RayTracing/RayTracingLightingMS.usf`：SHA-256 `71ea6a457dc1156bd8297c097e78a694dd657860ce66bc5286a7bf384e2d6743`。
+
+- `Engine/Shaders/Private/RayTracing/RayTracingSkyLightRGS.usf`：SHA-256 `8e4edf67f23c5dcf389073d95150adb784511303ea2e7b807246623cab9707bf`。
+
+- `Engine/Shaders/Private/Lumen/LumenReflections.usf`：SHA-256 `605177787efb11937b90db289e040557170c20601c3febdb60e86b479fb1f3ae`。
+
+- `Engine/Shaders/Private/MegaLights/MegaLightsMaterial.ush`：SHA-256 `26f307dca565e43ef96eff361e2f0847369e65dd8119e7facd71db4f59b225a1`。
+
+- `Plugins/GameMaterials/Source/GameMaterials/Private/GameMaterials.cpp`：SHA-256 `4f7ef0cd6258a3c519fae5002cb814dca773d2f53e066f035c0be0318e6edef4`。
+

@@ -1,0 +1,483 @@
+#pragma once
+
+#include "/GameShaders/Materials/CustomCommonFunctions.ush"
+
+// Corresponding screen differentials rotate together, even on opposite sides of the eyeball.
+float3x3 EyeNPRGeometryFrame(float3 Position)
+{
+    float3 Dx = DDX(Position);
+    float3 Dy = DDY(Position);
+    float3 N = cross(Dx, Dy);
+    float AreaSq = dot(N, N);
+    float Energy = dot(Dx, Dx) + dot(Dy, Dy);
+    if (!(AreaSq > max(1e-30f, 1e-8f * Energy * Energy)))
+    {
+        return (float3x3)0;
+    }
+
+    N *= rsqrt(AreaSq);
+    float3 T = normalize(Dx + cross(Dy, N));
+    return float3x3(T, cross(N, T), N);
+}
+
+float2 EyeNPRRefractUV(
+    float2 UVs, float3 ViewEye, float3 NormalEye, float RefractIndex,
+    float Radius, float DepthCurveExponent, float DepthLocalScale)
+{
+    float3 Ray = refract(-ViewEye, NormalEye, rcp(max(RefractIndex, 1e-4f)));
+    float Depth = (1.f - pow(saturate(Radius), max(DepthCurveExponent, 1e-4f))) * DepthLocalScale;
+    float Facing = -Ray.y;
+    float Travel = Depth * smoothstep(0.f, 0.25f, Facing) / max(Facing, 0.25f);
+    // The painted UV axes are +X and -Z. Shorten the ray before either wrap boundary.
+    float2 Delta = 0.5f * Travel * float2(Ray.x, -Ray.z);
+    float2 Room = lerp(UVs, 1.f - UVs, step(0.f, Delta));
+    float2 Limit = Room * 0.999f / max(abs(Delta), 1e-8f);
+    return UVs + Delta * saturate(min(Limit.x, Limit.y));
+}
+
+float3 EyeNPRFakeHighlight(
+    float2 ViewOffset,
+    float2 UVs,
+    Texture2D HighlightTex,
+    SamplerState HighlightTexSampler,
+    float highlightTrack,
+    float highlightScale,
+    float highlightIntensity,
+    float highlightMask,
+    float highlightViewRefractionStrength,
+    float highlightDirectionBendDegrees)
+{
+    float2 HighlightCenterUVs = UVs * 2.f - 1.f;
+
+    HighlightCenterUVs /= max(highlightScale, 1e-4f);
+
+    float ViewAmount = saturate(length(ViewOffset));
+    float ViewBoost = 1.f + max(highlightViewRefractionStrength, 0.f) * ViewAmount * ViewAmount;
+    float BendAngle = radians(highlightDirectionBendDegrees) * ViewAmount;
+    float2 HighlightMotion =
+        Rotate2D(ViewOffset, BendAngle) * ViewBoost;
+
+    const float MaxHighlightTravel = 1.5f;
+    HighlightMotion *= min(
+        1.f,
+        MaxHighlightTravel / max(length(HighlightMotion), 1e-4f));
+
+    HighlightCenterUVs += HighlightMotion * highlightTrack;
+
+    float2 HighlightUVs =
+        HighlightCenterUVs * 0.5f + 0.5f;
+
+    float2 MinBounds = step(0.f, HighlightUVs);
+    float2 MaxBounds = step(HighlightUVs, 1.f);
+
+    float BoundsMask =
+        MinBounds.x * MinBounds.y *
+        MaxBounds.x * MaxBounds.y;
+
+    float3 Highlight = Texture2DSample(
+        HighlightTex,
+        HighlightTexSampler,
+        saturate(HighlightUVs)).rgb;
+
+    return Highlight
+         * BoundsMask
+         * max(highlightIntensity, 0.f) * highlightMask;
+}
+
+float4 EyeReflectionRGBA(
+    float2 ViewOffset,
+    float2 UVs,
+    Texture2D ReflectionTex,
+    SamplerState ReflectionTexSampler,
+    float2 ReflectionOffset,
+    float ReflectionScale,
+    float ReflectionRotationDegrees,
+    float ReflectionTrack,
+    float3 ReflectionTint,
+    float ReflectionBrightness,
+    float ReflectionOpacity)
+{
+    float2 Position = UVs * 2.f - 1.f - ReflectionOffset;
+    Position = Rotate2D(Position, -radians(ReflectionRotationDegrees));
+    Position /= max(ReflectionScale, 1e-4f);
+    Position += ViewOffset * ReflectionTrack;
+
+    float2 ReflectionUVs = Position * 0.5f + 0.5f;
+    // Keep both vector gradients before clamping the sampling coordinates.
+    float4 Gradients = DerivativeUVs(ReflectionUVs);
+    float4 Reflection = Texture2DSampleGrad(
+        ReflectionTex, ReflectionTexSampler, saturate(ReflectionUVs),
+        Gradients.xy, Gradients.zw);
+
+    float2 Bounds = step(0.f, ReflectionUVs) * step(ReflectionUVs, 1.f);
+    float Coverage = saturate(Reflection.a) * saturate(ReflectionOpacity)
+                   * Bounds.x * Bounds.y * step(1e-4f, ReflectionScale);
+    float3 Color = Reflection.rgb * max(ReflectionTint, 0.f) * max(ReflectionBrightness, 0.f);
+
+    // Straight alpha: the caller applies Coverage once when blending.
+    return float4(Color, Coverage);
+}
+
+float4 EyeSurfaceHighlight(
+    float2 ViewOffset,
+    float2 UVs,
+    Texture2D SurfaceHighlightMaskTex,
+    SamplerState SurfaceHighlightMaskTexSampler,
+    float2 SurfaceHighlightOffset,
+    float2 SurfaceHighlightScale,
+    float SurfaceHighlightRotationDegrees,
+    float SurfaceHighlightViewStrength,
+    float3 SurfaceHighlightColor,
+    float SurfaceHighlightIntensity,
+    float SurfaceHighlightOpacity)
+{
+    float2 Position = UVs * 2.f - 1.f - SurfaceHighlightOffset;
+    Position += ViewOffset * SurfaceHighlightViewStrength;
+    Position = Rotate2D(Position, -radians(SurfaceHighlightRotationDegrees));
+    Position /= max(SurfaceHighlightScale, 1e-4f);
+
+    float2 HighlightUVs = Position * 0.5f + 0.5f;
+    float4 Gradients = DerivativeUVs(HighlightUVs);
+    float Mask = Texture2DSampleGrad(
+        SurfaceHighlightMaskTex, SurfaceHighlightMaskTexSampler, saturate(HighlightUVs),
+        Gradients.xy, Gradients.zw).r;
+    float2 Bounds = step(0.f, HighlightUVs) * step(HighlightUVs, 1.f);
+    float Coverage = saturate(Mask) * saturate(SurfaceHighlightOpacity) * Bounds.x * Bounds.y;
+
+    // Zero intensity disables coverage too, so lerp cannot turn into a black overlay.
+    Coverage *= (SurfaceHighlightIntensity > 0.f && all(SurfaceHighlightScale > 0.f)) ? 1.f : 0.f;
+    float3 Color = max(SurfaceHighlightColor, 0.f) * max(SurfaceHighlightIntensity, 0.f);
+    return float4(Color, Coverage);
+}
+
+float3 EyeNPRIrisInnerLight(
+    float2 ViewOffset,
+    float3 Albedo,
+    float InnerSpecularGuide,
+    float IrisMask,
+    float2 PolarUVs,
+    float IrisLightIntensity,
+    float IrisLightAngleMid,
+    float IrisLightDistanceLength,
+    float IrisLightAngleDistance,
+    float IrisGlowIntensity,
+    float IrisGlowScale,
+    float IrisGlowFalloff,
+    float IrisLightDistanceMid,
+    float IrisLightViewRotation)
+{
+    float DistanceDelta = abs(PolarUVs.y - saturate(IrisLightDistanceMid));
+    float DistanceHalfWidth = saturate(IrisLightDistanceLength) * 0.5f;
+    float DistanceLight = 1.f - smoothstep(
+        max(DistanceHalfWidth - 0.1f, 0.f),
+        max(DistanceHalfWidth, 1e-4f),
+        DistanceDelta);
+    DistanceLight *= step(1e-4f, DistanceHalfWidth);
+
+    // PolarUV uses atan2(x, y); its increasing-angle tangent is (cos, -sin).
+    float AngleRadians = (frac(IrisLightAngleMid) - 0.5f) * (2.f * PI);
+    float AngleSin, AngleCos;
+    sincos(AngleRadians, AngleSin, AngleCos);
+    float ViewAngleOffset = dot(ViewOffset, float2(AngleCos, -AngleSin))
+                          * IrisLightViewRotation;
+    float DynamicAngleMid = IrisLightAngleMid + ViewAngleOffset;
+
+    // Angles are turns; wrap the window across the polar UV seam.
+    float AngleDelta = abs(frac(PolarUVs.x - DynamicAngleMid + 0.5f) - 0.5f);
+    float AngleWidth = saturate(IrisLightAngleDistance);
+    float AngleHalfWidth = AngleWidth * 0.5f;
+    float AngleLight = 1.f - smoothstep(
+        max(AngleHalfWidth - 0.1f, 0.f),
+        max(AngleHalfWidth, 1e-4f),
+        AngleDelta);
+    AngleLight *= step(1e-4f, AngleHalfWidth);
+    AngleLight = lerp(AngleLight, 1.f, step(1.f, AngleWidth));
+
+    float3 CoreLight = Albedo * saturate(InnerSpecularGuide) * saturate(IrisMask)
+                    * DistanceLight * AngleLight * max(IrisLightIntensity, 0.f);
+
+    float GlowScale = max(IrisGlowScale, 0.f);
+    float2 GlowRadius = max(float2(AngleHalfWidth, DistanceHalfWidth) * GlowScale, 1e-4f);
+    float2 GlowDelta = float2(AngleDelta, DistanceDelta);
+    GlowDelta.x *= 1.f - step(1.f, AngleWidth);
+
+    float2 GlowPosition = GlowDelta / GlowRadius;
+    float GlowMask = exp2(-max(IrisGlowFalloff, 1e-4f) * dot(GlowPosition, GlowPosition));
+    GlowMask *= step(1e-4f, GlowScale)
+              * step(1e-4f, AngleHalfWidth)
+              * step(1e-4f, DistanceHalfWidth);
+
+    float3 GlowLight = Albedo * saturate(IrisMask) * GlowMask * max(IrisGlowIntensity, 0.f);
+
+    return CoreLight + GlowLight;
+}
+
+float EyeNPRIrisInnerShadow(
+    float2 UVs,
+    float IrisRadius,
+    float IrisMask,
+    float IrisShadowIntensity,
+    float2 IrisShadowOffset,
+    float IrisShadowContrastExponent,
+    float IrisShadowContrastMultiplier)
+{
+    if (IrisShadowIntensity <= 0.f || IrisMask <= 0.f || IrisShadowContrastMultiplier <= 0.f)
+    {
+        return 1.f;
+    }
+
+    float2 CenterUVs = UVs * 2.f - 1.f;
+    // Offset lives in the texture-R radial space, not the original UV scale.
+    float2 ShapePosition = CenterUVs / max(length(CenterUVs), 1e-4f) * saturate(IrisRadius);
+    float ShadowDistance = length(ShapePosition - IrisShadowOffset);
+    float Darkening = saturate(
+        pow(ShadowDistance, max(IrisShadowContrastExponent, 1e-4f)) * IrisShadowContrastMultiplier);
+
+    return 1.f - Darkening * saturate(IrisShadowIntensity) * saturate(IrisMask);
+}
+
+float3 EyeNPREyeballShadow(
+    float2 UVs,
+    float EyeShadowIntensity,
+    float2 EyeShadowOffset,
+    float EyeShadowSquish,
+    float EyeShadowSize,
+    float EyeShadowBlend,
+    float3 EyeShadowColor)
+{
+    float Intensity = saturate(EyeShadowIntensity);
+    if (Intensity <= 0.f)
+    {
+        return float3(1.f, 1.f, 1.f); 
+    }
+    if (EyeShadowSize <= 0.f || EyeShadowSquish <= 0.f)
+    {
+        return lerp(1.f, max(EyeShadowColor, 0.f), Intensity);
+    }
+
+    float2 Position = UVs * 2.f - 1.f - EyeShadowOffset;
+    Position.x /= max(EyeShadowSquish, 1e-4f);
+
+    // Size is the outer bright-area radius; Blend feathers inward from that edge.
+    float Distance = length(Position) / max(EyeShadowSize, 1e-4f);
+    float Softness = clamp(EyeShadowBlend, 1e-4f, 1.f);
+    float Visibility = 1.f - smoothstep(1.f - Softness, 1.f, Distance);
+
+    float ShadowAmount = (1.f - Visibility) * Intensity;
+    return lerp(1.f, max(EyeShadowColor, 0.f), ShadowAmount);
+}
+
+float3 EyeNPR
+(
+    FMaterialPixelParameters MaterialParameters,
+    float3 EyeReferencePosition,
+    float2 UVs,
+    Texture2D DiffuseTex,
+    SamplerState DiffuseTexSampler,
+    Texture2D AttrTex,
+    SamplerState AttrTexSampler,
+    Texture2D HighlightTex,
+    SamplerState HighlightTexSampler,
+    float refractIndex,
+    float depthCurveExponent,
+    float depthLocalScale,
+    float HighlightTrack,
+    float HighlightScale,
+    float HighlightIntensity,
+    float HighlightViewRefractionStrength,
+    float HighlightDirectionBendDegrees,
+    float IrisLightIntensity,
+    float IrisLightAngleMid,
+    float IrisLightDistanceLength,
+    float IrisLightAngleDistance,
+    float IrisGlowIntensity,
+    float IrisGlowScale,
+    float IrisGlowFalloff,
+    float IrisLightDistanceMid,
+    float IrisLightViewRotation,
+    float IrisDistanceMid,
+    float IrisDistanceRange,
+    float IrisShadowIntensity,
+    float IrisShadowOffsetX,
+    float IrisShadowOffsetY,
+    float IrisShadowContrastExponent,
+    float IrisShadowContrastMultiplier,
+    float EyeShadowIntensity,
+    float EyeShadowOffsetX,
+    float EyeShadowOffsetY,
+    float EyeShadowSquish,
+    float EyeShadowSize,
+    float EyeShadowBlend,
+    float3 EyeShadowColor,
+    Texture2D ReflectionTex,
+    SamplerState ReflectionTexSampler,
+    float ReflectionOffsetX,
+    float ReflectionOffsetY,
+    float ReflectionScale,
+    float ReflectionRotationDegrees,
+    float ReflectionTrack,
+    float3 ReflectionTint,
+    float ReflectionBrightness,
+    float ReflectionOpacity,
+    Texture2D SurfaceHighlightMaskTex,
+    SamplerState SurfaceHighlightMaskTexSampler,
+    float SurfaceHighlightOffsetX,
+    float SurfaceHighlightOffsetY,
+    float SurfaceHighlightScaleX,
+    float SurfaceHighlightScaleY,
+    float SurfaceHighlightRotationDegrees,
+    float SurfaceHighlightViewStrength,
+    float3 SurfaceHighlightColor,
+    float SurfaceHighlightIntensity,
+    float SurfaceHighlightOpacity,
+    float3 ScleraColor,
+    float ScleraPos,
+    float ScleraFalloff,
+    float ScleraSquish,
+    inout float3 Specular
+    )
+{
+    /* 参数贴图正常采样 */
+    float3 Attr = Texture2DSample(AttrTex, AttrTexSampler, UVs);
+    
+    float3x3 ReferenceFrame = EyeNPRGeometryFrame(EyeReferencePosition);
+    float3x3 WorldFrame = EyeNPRGeometryFrame(GetTranslatedWorldPosition(MaterialParameters));
+    float3x3 WorldToEye = mul(transpose(ReferenceFrame), WorldFrame);
+    float3 ViewEye = mul(WorldToEye, MaterialParameters.CameraVector);
+    float3 NormalEye = mul(WorldToEye, normalize(MaterialParameters.TangentToWorld[2]));
+    float2 ViewOffset = float2(ViewEye.x, -ViewEye.z);
+#if RAYTRACINGSHADER
+    float3 RigidViewEye = mul(WorldToEye, -ResolveView().ViewForward);
+#else
+    float3 RigidViewEye = mul(WorldToEye, -ResolvedView.ViewForward);
+#endif
+    float2 RefractUVs = EyeNPRRefractUV(UVs, ViewEye, NormalEye, refractIndex,
+        Attr.r, depthCurveExponent, depthLocalScale);
+    
+    /* Albedo贴图折射采样 */
+    float3 Albedo = Texture2DSample(DiffuseTex, DiffuseTexSampler, RefractUVs);
+    float AlbedoBrightness = Desaturate(Albedo, 1);
+    
+    /* 参数贴图折射采样 */
+    float4 AttrRefract = Texture2DSample(AttrTex, AttrTexSampler, RefractUVs);
+
+    float IrisRadius = saturate(AttrRefract.r);
+    float2 PolarUVs = float2(PolarUV(RefractUVs * 2 - 1).y, IrisRadius);
+    
+    float InnerSpecularGuide = AttrRefract.b;
+    
+    /* Albedo边缘计算 */
+    float3 ScleraNormal = NormalEye;
+    ScleraNormal.x /= clamp(ScleraSquish, 0.5, 2.0);
+    float ScleraLengthSq = dot(ScleraNormal, ScleraNormal);
+    float ScleraFacing = ScleraNormal.y * rsqrt(max(ScleraLengthSq, 1e-8f));
+    float ScleraMask = saturate(0.5 * (ScleraFacing + 1) /2);
+    
+    float ScleraPosLimit = clamp(ScleraPos,1e-5,0.6);
+    float ScleraFalloffPos = saturate(ScleraPosLimit - clamp(ScleraFalloff,0.2,1));
+    
+    ScleraMask = ScleraLengthSq > 1e-8f ? 1 - smoothstep(ScleraFalloffPos,ScleraPosLimit,ScleraMask) : 0.f;
+    
+    Albedo = lerp(Albedo,ScleraColor,ScleraMask);
+    
+    
+    /* 假高光正常采样 */
+    float3 FakeHighlight = EyeNPRFakeHighlight(
+    float2(RigidViewEye.x, -RigidViewEye.z),
+    UVs,
+    HighlightTex,
+    HighlightTexSampler,
+    HighlightTrack,
+    HighlightScale,
+    HighlightIntensity,
+    smoothstep(0,0.005f,Attr.r),
+    HighlightViewRefractionStrength,
+    HighlightDirectionBendDegrees);
+    
+    /* 假内层亮部 */
+    float IrisPixelDepth = max(GetPixelDepth(MaterialParameters), 0.f) * 0.01f;
+    float IrisDistanceFadeRange = max(IrisDistanceRange, 0.f);
+    float IrisDistanceFadeHalfRange = max(IrisDistanceFadeRange * 0.5f, 1e-4f);
+    float IrisDistanceFadeMid = max(IrisDistanceMid, 0.f);
+    float IrisDistanceFade = smoothstep(
+        max(IrisDistanceFadeMid - IrisDistanceFadeHalfRange, 0.f),
+        IrisDistanceFadeMid + IrisDistanceFadeHalfRange,
+        IrisPixelDepth);
+    IrisDistanceFade *= step(1e-4f, IrisDistanceFadeRange);
+    float IrisAlphaMask = lerp(1.f, saturate(AttrRefract.a), IrisDistanceFade);
+    
+    float3 FakeLight = EyeNPRIrisInnerLight(
+        ViewOffset,
+        Albedo,
+        InnerSpecularGuide,
+        smoothstep(0.f, 0.005f, 1.f - IrisRadius) * IrisAlphaMask,
+        PolarUVs,
+        IrisLightIntensity,
+        IrisLightAngleMid,
+        IrisLightDistanceLength,
+        IrisLightAngleDistance,
+        IrisGlowIntensity,
+        IrisGlowScale,
+        IrisGlowFalloff,
+        IrisLightDistanceMid,
+        IrisLightViewRotation);
+    
+    float IrisShadowVisibility = EyeNPRIrisInnerShadow(
+        RefractUVs,
+        IrisRadius,
+        smoothstep(0.f, 0.005f, 1.f - IrisRadius),
+        IrisShadowIntensity,
+        float2(IrisShadowOffsetX, IrisShadowOffsetY),
+        IrisShadowContrastExponent,
+        IrisShadowContrastMultiplier);
+
+    float3 EyeShadowVisibility = EyeNPREyeballShadow(
+        UVs,
+        EyeShadowIntensity,
+        float2(EyeShadowOffsetX, EyeShadowOffsetY),
+        EyeShadowSquish,
+        EyeShadowSize,
+        EyeShadowBlend,
+        EyeShadowColor);
+
+    float4 Reflection = EyeReflectionRGBA(
+        ViewOffset,
+        UVs,
+        ReflectionTex,
+        ReflectionTexSampler,
+        float2(ReflectionOffsetX, ReflectionOffsetY),
+        ReflectionScale,
+        ReflectionRotationDegrees,
+        ReflectionTrack,
+        ReflectionTint,
+        ReflectionBrightness,
+        ReflectionOpacity);
+
+    float4 SurfaceHighlight = EyeSurfaceHighlight(
+        ViewOffset,
+        UVs,
+        SurfaceHighlightMaskTex,
+        SurfaceHighlightMaskTexSampler,
+        float2(SurfaceHighlightOffsetX, SurfaceHighlightOffsetY),
+        float2(SurfaceHighlightScaleX, SurfaceHighlightScaleY),
+        SurfaceHighlightRotationDegrees,
+        SurfaceHighlightViewStrength,
+        SurfaceHighlightColor,
+        SurfaceHighlightIntensity,
+        SurfaceHighlightOpacity);
+    
+    float3 AdditiveSpecular = InnerSpecularGuide * AlbedoBrightness
+                            + FakeHighlight
+                            + FakeLight;
+    float3 SurfaceSpecular = SurfaceHighlight.rgb * SurfaceHighlight.a;
+    float3 BaseEyeColor = Albedo * IrisShadowVisibility;
+    float3 EyeColor = lerp(BaseEyeColor, SurfaceHighlight.rgb, SurfaceHighlight.a)
+                    + AdditiveSpecular;
+
+    float3 ReflectionColor = Reflection.rgb * Reflection.a;
+    float3 ReflectionSpecular = max(ReflectionColor - EyeColor, 0.f);
+    
+    Specular = (AdditiveSpecular + SurfaceSpecular + ReflectionSpecular) * EyeShadowVisibility;
+    
+    return lerp(BaseEyeColor, max(ReflectionColor, EyeColor), 0.2f) * EyeShadowVisibility;
+}

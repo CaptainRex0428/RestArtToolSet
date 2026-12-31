@@ -1,0 +1,167 @@
+
+===== skills/ue-substrate/references/learning-ledger.md =====
+# Substrate 学习账本
+
+## 2026-12-21 复用既有槽位传递统一受光朝向
+
+[UE 5.8.4 ToonSkin 代码与离屏证据](../../toon-development/references/toonskin-substrate/08-face-backlight.md)。将闲置顶点法线字改为角色朝向时，保持原槽位、标记位和作者 Lumen 数据优先级，同时更新 `PackSubstrateOut`、`UnpackSubstrateBSDFIn` 和逐灯消费者。即使字节预算不变，旧写入端与新解码端混用也会读错语义。为定位背光误差，分开读回每灯有符号方向投影、Wrap 权重和最终合成。证据限 NextGame 桌面 Deferred。
+
+## 2026-11-17：HairCard 的 typed storage 与摘要边界
+
+源码确认：HairCard 的 Hair type、复用 ToonHair flag、closure kind 与 Slab Profile 成员是不同合同；同属 Hair kind 不代表可按 Slab 解码或已支持逐材质 Profile。普通 material buffer、TopLayer、sampled material、RT container 和 PT translation 分别审核；有独立 PT ID 仍可能只是原生 Hair fallback。详细证据与未运行的疑点单一维护于 [HairCard 编译/存储/消费者](../../toon-development/references/toonhair-substrate/04-compiler-storage-consumers.md)。适用于当前 UE5.8.4 fork，不推广为上游通则，不因文档复核自动修改 ABI。
+
+## 目的
+
+记录开发、调试和源码追踪中会改变后续判断方式的新知识。这里是发现索引，不复制大段源码，也不保存 Toon 项目排期；项目状态与用户决策由 `toon-development` 维护。
+
+## 证据等级
+
+| 等级 | 含义 | 可否提升为正式规范 |
+|---|---|---|
+| source-confirmed | 当前版本的定义与完整调用链支持结论 | 可以，仍要注明版本边界 |
+| runtime-confirmed | 可复现实验、capture 或数值对照支持结论 | 可以，记录场景和设置 |
+| inferred | 多项证据支持但仍缺关键 consumer 或实验 | 不可以，继续验证 |
+| hypothesis | 用于指导下一步排查的假设 | 不可以 |
+| retired | 后续源码或实验已否定/替代 | 保留原因，防止重复踩坑 |
+
+每条记录至少包含日期、引擎版本、问题、结论、证据符号或实验、适用边界、实现影响，以及提升到哪个主题文档。新结论若只影响 Toon 项目选择，应转入 `toon-development` 的 status/decisions，而不是留在本账本。
+
+## 已确认并提升的认识
+
+### L-001：Material classification 不会逐像素物理重排
+
+- 日期/版本：2026-07，UE 5.8.1 fork
+- 等级：source-confirmed
+- 结论：classification 归约 tile 能力并追加编码后的 tile 坐标，后续通过 indirect args 执行对应 pass；tile 内仍可存在不同像素和 closure。
+- 证据：`SubstrateMaterialClassification.usf::TileMainCS`、tile list buffer、`ArgsMainCS`。
+- 影响：不能用“重新拼桌”推导 warp 全同构或分支发散为零，性能结论需要 capture。
+- 已提升：[architecture.md](architecture.md)。
+
+### L-002：Direct evaluator 接入不代表完整消费者支持
+
+- 日期/版本：2026-07，UE 5.8.1 fork
+- 等级：source-confirmed
+- 结论：Direct、Env、importance sampling、Lumen summary、RT fully-simplified 和 Path Tracer 使用不同契约；direct-light 专用分支只能证明其中一段链路。
+- 证据：`SubstrateEvaluateBSDFCommon`、`SubstrateEvaluateForEnvLight`、`SubstrateImportanceSampleBSDF`、Lumen material summary 与 PT `SampleMaterial/EvalMaterial`。
+- 影响：支持状态按 native/summary/fallback/unsupported 分消费者记录。
+- 已提升：[pipeline-consumers.md](pipeline-consumers.md) 与 [new-bsdf-workflow.md](new-bsdf-workflow.md)。
+
+### L-003：当前 Toon family 共享 SlabToon mode，但身份仍由 state bit 区分
+
+- 日期/版本：2026-08，UE 5.8.1 fork
+- 等级：source-confirmed
+- 结论：`COMPLEXPATH_MODE_SLABTOON = 3` 已被 ToonHair/ToonSkin 使用；两者通过 `ISTOONHAIR`、`ISTOONSKIN` 分派，原指南中的空 mode/feature 假设已失效。
+- 证据：`Substrate.ush` state/header 定义、`SubstrateExport.ush`、`SubstrateEvaluation.ush`。
+- 影响：新增 identity 前必须重新审计 bit、mode、pack/unpack 与所有 decoder。
+- 已提升：[compiler-and-storage.md](compiler-and-storage.md) 与 [source-map.md](source-map.md)。
+
+### L-004：自定义法线应在 shared-basis 边界前合并
+
+- 日期/版本：2026-08-28，UE 5.8.1 fork
+- 等级：source-confirmed
+- 结论：当材质同时有基础自定义法线与细节法线时，应在 MaterialExpression 的旧 HLSL/MIR 路径中生成同一个最终世界空间 basis，再由 downstream consumer 读取；让不同消费者各自重算法线会造成身份分裂。
+- 证据：ToonSkin `CompileToonSkinFinalNormalWS`、shared-local-basis 注册、MIR 对应实现。
+- 边界：这是当前 Slab-compatible ToonSkin 实现验证出的通用接入原则，不代表所有 BSDF 必须使用相同切线重建算法。
+- 影响：normal 修改同时审计 TopLayer、public accessor、fully-simplified、Env/Lumen/RT 与 layered material。
+- 已提升：[coding-conventions.md](coding-conventions.md)。
+
+## 2026-09-22 源码复核
+
+### L-005：Feature 家族、runtime storage 与 Toon kind 不能互代
+
+- 日期/版本：2026-09-22，UE 5.8.1，`2ecad71695eb` / `519b8a5a44b0`；等级 source-confirmed。
+- 问题：Hair feature 或 Toon kind 能否直接决定 decoder 与 Profile accessor？
+- 结论：不能。ToonHair/Skin/Eye 用家族与类型轴组合；Hair-based HairCard 与 Slab ToonHair 共用部分身份位但布局不同。Eye 不由 closure kind classifier 返回，却有独立 Slab Profile storage。
+- 证据：`ESubstrateBsdfFeature`、`SubstrateHasPlainHairBsdf`、`SubstrateGetToonKind`、`BSDF_GETISTOONHAIRCARD`、`SLABTOON_PROFILEID` 的 producer/pack/unpack/Lumen consumer。
+- 边界/影响：当前 fork；审计预算、decoder、参数混合与 consumer 时分别检查各身份层。旧 ToonHair/ToonEye 专用 feature 位结论 retired，由组合位替代；L-003 的 runtime state 结论仍成立并扩展到 Eye。
+- 已提升：compiler-and-storage、coding-conventions、source-map。
+
+2026-10-29 适用边界修订：L-005 中“Eye 不由 closure kind classifier 返回”仅适用于其 9 月证据，已由 `f92c6040f6e5` superseded；当前 Eye/HairCard 均由 classifier 分类。身份/feature/storage/kind 不能互代的结论继续有效，最新载体见 L-009。
+
+### L-006：图集逐像素读取不代表每个字段逐资产可编辑
+
+- 日期/版本：2026-09-22，UE 5.8.1，`519b8a5a44b0`；等级 source-confirmed。
+- 问题：移除全局 Toon 参数直传后，所有参数是否都由 Profile 资产所有？
+- 结论：GI composite 可 override；全部 normal 设置始终由 slot 0 复制；Eye 参数为独立资产字段。Profile ID 的编译参数与图集构建参数仍然存在。
+- 证据：`FToonProfileStruct`、`FToonProfileTextureManager::GetAtlasTexture` 中 MergedData 合并、`SetDefaultProfileOverrides`、`GetToonProfileNormalSettings`、`GetToonProfileEyeSettings`。
+- 边界/影响：区分 authored ownership、传输与消费，禁止恢复第二套 global uniform fallback；不承诺全部物理 lobe 也已逐 Profile 风格化。
+- 已提升：coding-conventions、compiler-and-storage。
+
+### L-007：共享法线策略仍须显式声明调用点能力
+
+- 日期/版本：2026-09-22，UE 5.8.1，`2ecad71695eb`；等级 source-confirmed。
+- 问题：Lumen/IBL 共用 resolver 能否将所有路径的 V 直接视为 camera-facing？
+- 结论：不能。`ResolveToonNormal` 按 authored/camera availability 降级；GI 降采样还需独立坐标映射。
+- 证据：`SubstrateToonResolveEnvNormal`、`FToonNormalResolveInput`、ReflectionEnvironment/AmbientCubemap opt-in、`ToonLumenLowFrequency.usf` stochastic upsample。
+- 边界/影响：源码确认不代表目标 Medium/High 或 RT 运行确认；按调用点与 gather permutation 回归。
+- 已提升：pipeline-consumers、coding-conventions。
+
+## 2026-09-28 迁移基线复核
+
+### L-008：降采样 gather 支持必须同时检查坐标与材质策略
+
+- 日期/版本：2026-09-28，UE 5.8.1 fork；复核 `2ecad71695ebe0066d20c07d098a28492c4babab` 与 HEAD `f3d5a2fc8cc0`。等级 source-confirmed，无新增运行证据。
+- 问题：将 GI composite 抽成共享模块，是否就能保证不走 ScreenProbeGather 的 Medium 路径一致？
+- 结论：不能。setup 的降采样坐标映射与 gather 的逐像素法线策略接入是独立条件，必须同时满足。
+- 证据：`ToonLumenLowFrequency.usf` 的 `TOON_SETUP_UPSCALE_LUMEN_GI` / `GetStochasticBilinearOffsetForUpsample`；`LumenIrradianceFieldGather.cpp` 的 define、sidecar 参数与实际绑定；其他 gather/reflection/AO 的 `USE_TOON_LUMEN_NORMAL`。
+- 边界/影响：适用于本 fork 实际启用的 Lumen gather 配置，不推断所有 Low 档启用 Lumen。新增 pass 检查参数绑定与回退，不止检查宏；回归覆盖 factor=1 与降采样、缺 sidecar 和不同 Profile。
+- 已提升：[pipeline-consumers.md](pipeline-consumers.md)；项目迁移契约集中于 `toon-development/references/toon-profile-pipeline.md`。
+
+2026-10-29 适用边界修订：L-008 的 sidecar 参数/绑定与“缺 sidecar”用例保留为 9 月历史证据；`8ef20985f757` 已删除该载体，当前检查改为 payload 读取、有效性与缺数据 fallback。GI 坐标和材质策略两个独立条件继续有效，不回退原基线 Profile/组合 feature 设计。
+
+## 2026-10-29 源码复核
+
+### L-009：ToonPayload 替代 sidecar，kind 扩展不合并 storage
+
+- 日期/版本：2026-10-29，UE 5.8.3 / `ue-5.8-dev`，HEAD `6a67ef6880d966f513b937709123d12a1349b829`；等级 source-confirmed，无本轮编译或运行证据。
+- 提交：`f92c6040f6e5700edeb30ad599e78ab419cfd9bf`（2026-10-16）与 `8ef20985f757d90d9792f175dac3876651d8e3ac`（作者日期 10-16、整合日期 10-19）。
+- 问题：9 月 authored-normal 载体与 Eye 分类限制能否继续作为当前实施规范？
+- 结论：不能。当前 BasePass 将 normal/weight/region 打包到 closure `ToonPayload`，预算、pack/unpack 和 Lumen consumer 已接入；旧 SmoothNormal pass/绑定被删除。`SubstrateGetToonKind` 现覆盖 Generic/Hair/Skin/Eye，Hair-based HairCard 返回 Hair。
+- 证据：`FSubstrateBSDF::ToonPayload`、`ToonPackPayload/ToonUnpackPayload`、BasePass `GetToonLumenNormal*` producer、`SubstrateExport.ush` store、`Substrate.ush` load、`SubstrateTranslatorCommon.cpp` requested size、`DecodeToonPayload`、`ResolveLumenToonDiffuseNormal`、`SubstrateGetToonKind`。
+- 量化：oct normal XY 各 8 bit，authored weight/region weight 各 8 bit；有效性仍检查 weight 与有限法线。位宽是当前 ABI 事实，移植前重新核对。
+- 边界/影响：Profile/组合 feature/normal ownership/Medium 双链路原则保留；不恢复 sidecar。HairCard 与 Slab ToonHair 的相同 kind 不代表相同 decoder/Profile 字段。当前非 blendable HairCard 数据为 20 bytes，旧 16-byte 为历史；不据此扩展到所有 GBuffer/RT permutation。
+- 已提升：compiler-and-storage、pipeline-consumers、coding-conventions、source-map；项目状态在 `toon-development`，跨领域历史在 [TA-Rex 渲染经验](../../ta-rex/references/experience/rendering.md)。
+
+## 2026-10-29 自阴影排除开发归档
+
+### L-009：单层深度丢失的信息不能靠最终材质开关恢复
+
+- 日期/版本：2026-10-29，UE 5.8.3 fork，基线 `6a67ef6880d966f513b937709123d12a1349b829`；等级 source-confirmed，用户反馈当前暂时解决，无本日新增运行验证。
+- 问题：已有阴影值或最前层深度附带的单个 Actor ID，能否完整表达移除自身遮挡后的外部可见性？
+- 结论：单层结果没有保留自身之后的遮挡层。当前通过过滤 caster 后重新生成 external depth map 得到所需集合的可见性；不是从最终 scalar 恢复被丢弃的身份。
+- 证据：`ShadowSetup.cpp` 的自身分组与 external caster 收集、`ShadowDepthRendering.cpp` 的过滤绘制、`ShadowRendering.cpp` 的接收区投射。
+- 边界/影响：这是本 fork 的实现选择，不否定多层深度、逐射线过滤等其他算法；先明确需要的信息，再决定 producer，不能仅在 consumer 添加布尔值。
+- 完整档案：[架构](../../../project-documents/Docs/Rendering/ExcludeSelfDynamicShadow/architecture.md)。
+
+### L-010：接收策略不必占用 BSDF 存储 ABI
+
+- 日期/版本：2026-10-29，UE 5.8.3 fork；等级 source-confirmed。
+- 问题：材质控制的渲染行为是否必须编码进 Substrate Profile、Hair header 或 Eye payload？
+- 结论：本特性最终在 CPU mesh batch stencil 通过 `FMaterial::ShouldExcludeSelfDynamicShadow()` 选择接收材质，不再携带旧 exclusion payload。属性、override、hash、资源刷新和场景代理仍须闭环，存在 shader define 不等于存在 shader consumer。
+- 证据：`MaterialShared.h`、`MaterialInstance.cpp`、`ShadowRendering.cpp`；归档最终 `Substrate.ush` / `SubstrateExport.ush` 对 HEAD 无功能差异。
+- 边界/影响：适用于能由现有 draw/material 粒度表达的策略，不推广为所有逐像素 BSDF 数据均可移出 GBuffer。跨层修改前定位实际 consumer，避免无必要地扩展 ABI。
+- 完整档案：[材质与身份契约](../../../project-documents/Docs/Rendering/ExcludeSelfDynamicShadow/material-and-identity-contract.md)。`UMaterialInstance::IsRedundant()` 的新 override 覆盖仍是工具流程审计缺口，不能宣称所有 MI 优化工具已验证。
+
+### L-011：遮罩改写必须覆盖顺序、通道和绕行消费者
+
+- 日期/版本：2026-10-29，UE 5.8.3 fork；等级 source-confirmed，性能与完整运行矩阵未归档。
+- 问题：生成正确的外部阴影图，是否就意味着最终受光正确？
+- 结论：还需在 VSM/capsule/hair mask 后替换选中的接收区域，Directional 使用 `(1,1,S,T)` 防止重复相乘，并让存在 external map 的灯避开直接消费 VSM bits 的 clustered 路径。空图必须保留“无外部遮挡”的替换语义。
+- 证据：`RenderShadowProjections`、`ShadowProjectionPixelShader.usf`、`LightRendering.cpp`、`DeferredLightingCommon.ush`。
+- 边界/影响：本特性当前限定桌面 Deferred；Contact/FirstPersonSelfShadow 属于独立后续来源，Forward/Mobile/RT/MegaLights 未完成此闭环。迁移检查 producer → pass ordering → blend/channels → final consumer → fast paths，而非只检查新增 pass 是否执行。
+- 完整档案：[开发经验](../../../project-documents/Docs/Rendering/ExcludeSelfDynamicShadow/development-lessons.md)、[迁移标准](../../../project-documents/Docs/Rendering/ExcludeSelfDynamicShadow/migration-and-standards.md)。
+
+## 维护步骤
+
+1. 用一句可证伪的问题开始，不把预期答案写成事实。
+2. 记录当前版本和最小证据链：producer、序列化边界、consumer 或可复现实验。
+3. 先标 inferred/hypothesis；补齐源码链或实验后再改为 confirmed。
+4. 会反复影响工作的稳定结论，合并进对应主题文档，并在本账本保留摘要与链接。
+5. 源码升级或新实验推翻结论时标记 retired，写清替代结论和受影响文档。
+
+## 2026-11-17 Toon NPR/PBR整体验证边界
+
+### L-012：艺术响应、存储摘要与消费者必须分开说明
+
+UE5.8.4 / HEAD `a6de8fd99abe` 加既有工作树；本轮为source-confirmed。整个角色系统按节点、编译、ABI、Profile/ToonPayload与消费者归档，详见 [共享架构](../../toon-development/references/toon-npr-pbr/01-shared-substrate.md) 和 [光照消费者](../../toon-development/references/toon-npr-pbr/04-lighting-consumers.md)。通用经验是：typed kind相同不代表布局相同；direct艺术覆盖不自动成为可采样物理lobe；编译器两条路径即使复用resolver，也必须逐pin核对默认与连线。当前Skin Specular/Metallic及Eye MIR BottomNormal差异由 [算法章节](../../toon-development/references/toon-npr-pbr/02-skin-eye.md) 记录，不在此重复实现细节。未新增C++/Shader/Editor运行验证。
+

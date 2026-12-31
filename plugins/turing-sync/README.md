@@ -1,4 +1,4 @@
-# Turing Sync 0.13.2
+# Turing Sync 0.13.3
 
 [从零搭建知识库](skills/turing-sync/references/setup.md) · [接入已有仓库或网站](skills/turing-sync/references/providers.md) · [预览首条定稿和核对回执](skills/turing-sync/references/publish.md) · [查询、迁机与排障](skills/turing-sync/references/troubleshoot.md)
 

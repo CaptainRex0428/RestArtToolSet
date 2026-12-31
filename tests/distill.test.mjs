@@ -316,7 +316,7 @@ test('installed standalone CLI and MCP enforce the same scope and replay checks'
   const invoke=(name,args)=>({method:'tools/call',params:{name:'distill_'+name,arguments:args}})
   const batch=[{method:'initialize'},{method:'tools/list'},invoke('apply',approval),invoke('apply',approval),invoke('status',{...scope,projectId:'other'})]
   const replies=launch('mcp',batch.map((request,id)=>JSON.stringify({jsonrpc:'2.0',id,...request})).join('\n')+'\n')
-  assert.equal(replies[0].result.serverInfo.version,'0.4.2')
+  assert.equal(replies[0].result.serverInfo.version,'0.4.3')
   assert.equal(replies[1].result.tools.length,5)
   assert.match(replies[0].result.instructions,/turing_search.*entryId.*sync_git_refresh/)
   const pre=replies[1].result.tools.find(t=>t.name==='distill_preview')
@@ -743,7 +743,7 @@ test('installed Catalog and Sync route registered external tools by source, batc
 test('Catalog extraction uses the same scope, original evidence, one approval and no manual second adaptation',async t=>{
   const {scope,call,put,get,apply,authorize}=await setup(t,['turing-distill','turing-catalog'],['distill','catalog'])
   const {catalog}=await import('../plugins/turing-catalog/library.mjs')
-  install('turing-distill','0.4.2',src)
+  install('turing-distill','0.4.3',src)
   const files=['tools/local.py','docs/notes.md']
   put(files[0],'# local tool\nprint("not launched")')
   const args={...scope,action:'extract',id:'automatic',paths:files}
@@ -832,7 +832,7 @@ test('project-only directions require two actual claims and live independent rev
   put('skills/survey/SKILL.md',skill('survey').replace('Resolve survey without changing scope.','大地测量 坐标基准 水准闭合差 高程平差'))
   const inspected=call('inspect',{paths:['skills/survey/SKILL.md']})
   assert.ok(inspected.classification.files[0].direction.matches.some(x=>x.id==='geodesy'))
-  install('turing-distill','0.4.2',src)
+  install('turing-distill','0.4.3',src)
   const proposal=catalog('preview',{...scope,action:'collect',record})
   assert.equal(proposal.projectDirections,'checked')
   assert.ok(proposal.directions[0].classification.matches.some(x=>x.id==='geodesy'))

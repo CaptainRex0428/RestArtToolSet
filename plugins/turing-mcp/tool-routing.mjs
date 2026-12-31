@@ -33,7 +33,9 @@ export function toolCandidates(access,{root,projectId,query},tasks=[],items=task
   try{
     const page=access.call('tools',{...scope,limit:64})
     if(page.projectId!==projectId)return []
-    const rows=new Map(page.builtins.map(record=>[record.id,{state:'builtin',record,bindings:[]}]))
+    const recipes=page.builtins.filter(r=>r.kind!=='skill')
+    const isRecipe=r=>recipes.some(b=>b.id===r.id&&b.version===r.version&&b.source===r.source&&b.kind===r.kind)
+    const rows=new Map(recipes.map(record=>[record.id,{state:'builtin',record,bindings:[]}]))
     let batch=page
     for(let n=0;n<8;n++){
       for(const row of batch.items)rows.set(row.record.id,row)
@@ -44,13 +46,13 @@ export function toolCandidates(access,{root,projectId,query},tasks=[],items=task
     }
     const explicit=[...rows.values()].filter(({record})=>matches(record,normalize(query),[]).length)
     const inspectable=items.filter(t=>tasks.some(x=>x.pluginId===t.pluginId)||explicit.some(({record,bindings})=>
-      bindings.some(b=>b.pluginId===t.pluginId)||page.builtins.some(b=>b.id===record.id)))
+      bindings.some(b=>b.pluginId===t.pluginId)||isRecipe(record)))
     const packs=inspect(access,scope,inspectable),result=[],tokens=terms(query)
     for(const {record,state,bindings} of rows.values()){
       if(!['tool','mcp','plugin','model','service','workflow'].includes(record.kind))continue
       const {id,name,version,source,purpose}=record
       const evidence=matches(record,normalize(query),tokens)
-      const builtin=page.builtins.some(b=>b.id===id)
+      const builtin=isRecipe(record)
       const named=matches(record,normalize(query),[]).length>0
       const related=items.filter(t=>(named||tasks.some(x=>x.pluginId===t.pluginId))&&
         (bindings.some(b=>b.pluginId===t.pluginId)||builtin&&packs.get(t.pluginId)?.tools.some(v=>v.id===id)))

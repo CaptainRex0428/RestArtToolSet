@@ -46,7 +46,7 @@ export function registry(access,{root,projectId,query,registry,limit=8}){
      revision=page.revision
      for(const {record} of page.items){
       const {id,name,version,purpose,features}=record
-      if(page.builtins.some(v=>v.id===id&&v.version===version&&record.source===v.source))continue
+      if(page.builtins.some(v=>v.kind===record.kind&&v.id===id&&v.version===version&&record.source===v.source))continue
       if(!['tool','mcp','plugin','model','service','workflow'].includes(record.kind))continue
       add({kind:record.kind==='mcp'?'mcp':'tool',id,pluginId:catalog.pluginId,pluginVersion:catalog.pluginVersion,version,purpose:name+' · '+purpose,
        features,entry:'catalog_status/'+id,skillIds:[],scope:'private-metadata',fingerprint:hash([id,name,version,purpose,features])})

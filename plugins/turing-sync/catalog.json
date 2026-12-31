@@ -214,8 +214,8 @@
         {
           "id": "development",
           "name": "软件开发",
-          "status": "pending",
-          "description": "编程规范、Git、测试、工程治理",
+          "status": "available",
+          "description": "通用开发规范，参考 Ponytail 的复用、修错和代码审查方法",
           "icon": "💻",
           "pluginId": "turing-development"
         },

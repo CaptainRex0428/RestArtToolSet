@@ -216,6 +216,7 @@ test('Development 0.1.1 remains readable without inventing a released engine ski
   const doc=read(join(source,'plugins',id,'pack.json'))
   doc.version=version
   doc.slots=doc.slots.filter(s=>s.id!=='engine-development')
+  doc.slots.find(s=>s.id==='development').status='pending'
   doc.skills=[]
   fs.mkdirSync(join(dir,'.codex-plugin'))
   save(join(dir,'.codex-plugin/plugin.json'),{name:id,version})

@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.7.2')
+  assert.equal(rpc[0].result.serverInfo.version,'0.7.3')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -1576,4 +1576,40 @@ nativeTest('Design methods route separately after grant, including sibling exclu
  assert.deepEqual(lookup('做一个产品原型'),[stanford])
  grant(projectId,['sync','mcp','keeper'])
  assert.deepEqual(lookup('做一个产品原型'),[])
+})
+
+test('Development method across unbound and denied projects and specialist routing',async t=>{
+ const id='turing-development'
+ const {env,root,entries,user,link,grant,call,scope}=fixture(t,[...all,id])
+ function hint(prompt){
+  const input=JSON.stringify({hook_event_name:'UserPromptSubmit',cwd:root,prompt})
+  const out=spawnSync(process.execPath,[entries[pkg],'hook'],{cwd:root,env,input,encoding:'utf8',windowsHide:true})
+  assert.equal(out.status,0)
+  assert.equal(out.stderr,'')
+  return out.stdout?JSON.parse(out.stdout).hookSpecificOutput.additionalContext:''
+ }
+ const text=hint('帮我写代码 SECRET_MARKER')
+ assert.match(text,/turing-development/)
+ assert.doesNotMatch(text,/SECRET_MARKER|turing_search|alpha/)
+ for(const q of ['帮我重构这个函数','修一下这个 bug','写个解析 CSV 的脚本','review this diff','写回归测试','按 Ponytail 重构','按通用开发规范写代码'])assert.equal(hint(q),text,q)
+ for(const q of ['早安','帮我写个短视频脚本','什么是代码审查','只翻译这段代码','帮我写代码'+' '.repeat(4200)+'请不要用通用开发规范'])assert.equal(hint(q),'',q)
+ link()
+ assert.equal(hint('排查编译报错'),text)
+ assert.ok(call('search',{...scope,query:'代码审查'}).error)
+ grant()
+ const active=hint('修复代码')
+ assert.equal(call('search',{...scope,query:'修复代码'}).routing.guidance,text)
+ assert.equal(call('search',{...scope,query:'你好'}).routing.guidance,undefined)
+ assert.match(active,/turing-development/)
+ assert.match(active,/turing_search/)
+ user([id])
+ assert.equal(call('search',{...scope,query:'修复代码'}).routing.guidance,undefined)
+ assert.doesNotMatch(hint('修复代码'),/turing-development/)
+ user()
+ fs.appendFileSync(path.join(path.dirname(entries[id]),'skills',id,'SKILL.md'),'changed')
+ assert.doesNotMatch(hint('修复代码'),/turing-development/)
+ const {plan}=await import('../plugins/turing-mcp/routing.mjs')
+ const tasks=JSON.parse(fs.readFileSync(path.join(repo,'plugins',id,'skill-index.json'),'utf8')).skills.map(x=>({...x,pluginId:id,agents:[]}))
+ assert.equal(plan('turing-development',tasks).status,'none')
+ assert.deepEqual(plan('turing-engine-development',tasks).tasks.map(x=>x.skillId),['turing-engine-development'])
 })

@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs'
 import {bundleDirections,featureIds} from '../plugins/turing-distill/project-policy.mjs'
 import {classifyDirection,directions,directionSchema,validateDirection} from '../plugins/turing-distill/directions.mjs'
 
+import {directions as catalogDirections} from '../plugins/turing-catalog/directions.mjs'
+
 const proposal={
   'id': 'geodesy',
   'name': '大地测量',
@@ -59,6 +61,8 @@ const check=(input,id)=>{
 
 test('direction IDs come from the same project policy and market state as each package',()=>{
   assert.deepEqual(known.map(item=>item.id),featureIds)
+  const states=rows=>rows.map(({id,status,marketActive})=>({id,status,marketActive}))
+  assert.deepEqual(states(catalogDirections()),states(known))
   for(const [pack,ids] of Object.entries(bundleDirections)){
     const data=JSON.parse(readFileSync(new URL('../plugins/'+pack+'/pack.json',import.meta.url)))
     for(const id of ids){

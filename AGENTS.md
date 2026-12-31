@@ -1,5 +1,7 @@
 # RestArtToolSet engineering notes
 
+For implementation, debugging, refactoring and code review, use the [general development method](plugins/turing-development/skills/turing-development/SKILL.md) within the requested scope unless declined or already covered by a specialist.
+
 - This directory is the marketplace root. Keep all listed packages independently installable. Keep stable direction IDs separate from the nine feature packages that contain them. A single-item assignment must never grant a sibling skill. Each package must run from its installed cache without importing files outside its own directory.
 - Use Node.js 22.13 or newer with built-in modules. Run `node --test` from the root. Check that all paths in `.agents/plugins/marketplace.json` resolve to the matching plugin manifests, Skill files and MCP entry points.
 - Test with isolated local state and temporary projects. Do not touch real project notes, personal settings, the everyday Codex home or remote services during tests. Native installation checks require a separate temporary `CODEX_HOME` and an unrelated working directory.

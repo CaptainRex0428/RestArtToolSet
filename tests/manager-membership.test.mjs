@@ -183,3 +183,21 @@ test('project publication checkboxes round-trip both operations and preserve exp
  set(boxes[1])
  assert.equal(items.value,'mcp:keeper_query\nexclude:sync_plugin_publish')
 })
+
+test('Development method has no project checkbox, and sibling edits preserve old choices',()=>{
+ const ui=fs.readFileSync(new URL('../plugins/turing-manager/workspace.js',import.meta.url),'utf8')
+ const code=ui.slice(ui.indexOf(' const packOn='),ui.indexOf(' function updateGroup('))+
+  ui.slice(ui.indexOf(' function readAssignment('),ui.indexOf(' const destinations='))
+ const id='turing-development',engine='turing-engine-development'
+ const pack={id,name:'Development',status:'ready',feature:true,skills:[id,engine],features:{active:[id,engine],pending:[]}}
+ const body={querySelector:()=>({dataset:{whole:'false'},querySelectorAll:()=>[{value:engine,checked:true}]}),querySelectorAll:()=>[]}
+ const render=new Function('packs','$','p',`const values=()=>[],value=()=>'',skillTitles={},esc=x=>x,caption=x=>x,page='projects',selected=()=>p,refItem=/^ref:/
+ ${code}
+ return [packEditor(p,packs[0]),readAssignment()]`)
+ for(const p of [{items:[],packages:['development']},{items:['skill:'+id],packages:[]},{items:['exclude:'+id],packages:[]}]){
+  const [html,saved]=render([pack],()=>body,p)
+  assert.equal(html.match(/name="wsSkill"/g).length,1)
+  assert.match(html,/value="turing-engine-development"/)
+  assert.deepEqual(saved,{packages:p.packages,items:[...p.items,'skill:'+engine]})
+ }
+})

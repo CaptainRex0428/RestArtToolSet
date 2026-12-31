@@ -62,6 +62,7 @@ export function registeredSources({root,projectId},items){
     if(service==='catalog'&&p.grants.includes('catalog')&&assigned(p,'catalog','status')){
       for(const tool of index.tools??[]){
         const {id,kind,version,purpose,features,source,fingerprint}=tool
+        if(kind==='skill')continue // Catalog provenance is not an executable tool or a second skill.
         sources.push({...common,id,kind:kind==='mcp'?'mcp':'tool',version,purpose,features,source,
           entry:'catalog/'+id,fingerprint,skillIds:[],registration:'builtin'})
       }

@@ -246,7 +246,10 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
  const choice=id=>id==='turing-game-dev'?'turing-gameplay':id
  const skillOn=(p,pack,id)=>!p.items.includes('exclude:'+id)&&(packOn(p,pack)||p.items.includes('skill:'+choice(id))||id.startsWith('turing-')&&p.packages.includes(choice(id).slice(7)))
  const business=()=>packs.filter(k=>k.feature)
- const featureItems=(p,pack)=>pack.skills.filter(id=>skillOn(p,pack,id))
+ // The method is native guidance. Keep historical project choices for round trips only.
+ const globalMethod=pack=>pack.id==='turing-development'&&pack.features?.active?.includes(pack.id)
+ const projectSkills=pack=>globalMethod(pack)?pack.skills.filter(id=>id!==pack.id):pack.skills
+ const featureItems=(p,pack)=>projectSkills(pack).filter(id=>skillOn(p,pack,id))
  const skillLabel=(pack,id)=>skillTitles[id]||pack.labels?.[id]?.name||id
  function approved(p,pack,id){
   return p.grants?.includes('packs')&&skillOn(p,pack,id)&&pack.features.active.includes(id)&&
@@ -265,14 +268,15 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   const count=featureItems(p,pack).length
   const title=[pack.category,pack.name].filter(Boolean).join(' · ')
   const pending=pack.features.status==='pending'
-  const members=pack.skills.map(id=>'<label class="ws-tick" title="'+esc([pack.labels?.[id]?.name,id].filter(Boolean).join(' · '))+'">'+
+  const members=projectSkills(pack).map(id=>'<label class="ws-tick" title="'+esc([pack.labels?.[id]?.name,id].filter(Boolean).join(' · '))+'">'+
    '<input type="checkbox" name="wsSkill" value="'+esc(id)+'" '+(skillOn(p,pack,id)?'checked':'')+'>'+esc(skillLabel(pack,id))+'<small>'+esc(itemStatus(p,pack,id))+'</small></label>').join('')
   return '<div class="ws-bundle" data-pack="'+esc(pack.id)+'" data-whole="'+packOn(p,pack)+'">'+
-   '<details><summary title="'+esc(pack.id)+'">'+esc(pending?pack.name+' · 待蒸馏':title)+' · <span data-count>'+count+'/'+pack.skills.length+'</span></summary>'+
+   '<details><summary title="'+esc(pack.id)+'">'+esc(pending?pack.name+' · 待蒸馏':title)+' · <span data-count>'+count+'/'+projectSkills(pack).length+'</span></summary>'+
    (pack.status==='ready'?'':caption(pack.status==='disabled'?'插件已关闭，分配不会启用插件。':'本机未安装。可以先分配，安装和授权后才能使用。'))+
+   (globalMethod(pack)?caption('启用 Development 后，通用开发规范默认可用，无需在项目中勾选。下列选项只管项目技能。'):'')+
    (pack.id==='turing-gamer'?caption('旧版 3D 的游戏授权不会转到 Gamer。请在这里选择玩法设计，保存分配后再核对本机授权。'):'')+
    '<div class="ws-checks">'+members+'</div></details>'+
-   '<label class="ws-tick ws-all" title="全选或全部取消"><input type="checkbox" name="wsWhole" aria-label="'+esc(title)+' 全选" value="'+esc(pack.id)+'" '+(count===pack.skills.length?'checked':'')+'>All</label></div>'
+   '<label class="ws-tick ws-all" title="全选或全部取消"><input type="checkbox" name="wsWhole" aria-label="'+esc(title)+' 全选" value="'+esc(pack.id)+'" '+(count===projectSkills(pack).length?'checked':'')+'>All</label></div>'
  }
  function updateGroup(group,changed){
   const all=group.querySelector('[name=wsWhole]'),members=[...group.querySelectorAll('[name=wsSkill]')]
@@ -361,6 +365,10 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
     packages.push(...prior.packages.filter(i=>i===pack.id||pack.skills.some(id=>choice(id)==='turing-'+i)))
     items.push(...prior.items.filter(owns))
    }else{
+    if(globalMethod(pack)){
+     if(prior.packages.includes('development'))packages.push('development')
+     items.push(...prior.items.filter(i=>i==='skill:'+pack.id||i==='exclude:'+pack.id))
+    }
     if(whole)packages.push(pack.id)
     for(const x of members)if(whole!==x.checked)items.push(whole?'exclude:'+x.value:'skill:'+choice(x.value))
    }

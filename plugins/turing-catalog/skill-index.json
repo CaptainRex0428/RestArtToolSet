@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-catalog",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "skills": [
     {
       "skillId": "compatibility-review",
@@ -297,7 +297,7 @@
   "mcp": {
     "server": "turing_catalog",
     "entry": "./catalog.mjs",
-    "fingerprint": "0a1703f7dd43e0a50dedff2ae1bf65e81d89bc048b806aba4a3b61fa6565e9f9",
+    "fingerprint": "6fd0e3daf580b5413359d1dc73f6a8bad9be21001d8f01b8fc3355db2a5d990c",
     "operations": [
       {
         "id": "catalog_apply",
@@ -317,6 +317,21 @@
     ]
   },
   "tools": [
+    {
+      "id": "ponytail-development-method-v54",
+      "name": "Ponytail",
+      "version": "5.4.0",
+      "kind": "skill",
+      "source": "https://github.com/DietrichGebert/ponytail/releases/tag/v5.4.0",
+      "purpose": "通用开发规范的方法来源。先查已有实现，修复根因并验证改动。",
+      "features": [
+        "代码复用",
+        "代码审查",
+        "技术债审计"
+      ],
+      "license": "MIT",
+      "fingerprint": "a1b30b186d7308b07c0be96b0d10be39e42c0dce4b2ac0ee6123f955b13b7989"
+    },
     {
       "id": "f3d",
       "name": "F3D",

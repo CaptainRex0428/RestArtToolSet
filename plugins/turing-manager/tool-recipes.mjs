@@ -1,6 +1,10 @@
 // Audited delivery metadata. Manager is the runtime owner. Keep the Catalog
 // projection byte-identical. Neither published tools nor user input contain commands.
 export const tools=[
+  {id:'ponytail-development-method-v54',name:'Ponytail',kind:'skill',author:'Dietrich Gebert (DietrichGebert)',
+    source:'https://github.com/DietrichGebert/ponytail/releases/tag/v5.4.0',license:'MIT',version:'5.4.0',
+    purpose:'通用开发规范的方法来源。先查已有实现，修复根因并验证改动。',features:['代码复用','代码审查','技术债审计'],
+    manual:'Development 0.3.0 起内置中文适配 turing-development。启用该包即可使用，不会安装上游脚本或命令。'},
   {id:'f3d',name:'F3D',kind:'tool',author:'F3D contributors',
     source:'https://github.com/f3d-app/f3d',license:'BSD-3-Clause (see THIRD_PARTY_LICENSES.md)',version:'4.0.1',
     purpose:'预览三维模型，检查几何和材质。',features:['模型预览','离屏出图'],
@@ -33,7 +37,7 @@ export const tools=[
     purpose:'转码并检查音视频参数。',features:['转码','媒体探测'],
     manual:'核对本机 ffmpeg 和 ffprobe 的版本及编译选项。不同构建的许可和编码支持可能不同。'}
 ]
-export const builtins=new Map(tools.map(t=>[t.id,t]))
+export const builtins=new Map(tools.filter(t=>t.kind!=='skill').map(t=>[t.id,t]))
 export function artifactUrl(record,pin){
   return record.source+'/releases/download/'+pin.tag+'/'+pin.asset
 }

@@ -1,5 +1,6 @@
 import {registry} from './registry.mjs'
 import {route} from './routing.mjs'
+import {developmentHint} from './development-hint.mjs'
 import {createHash} from 'node:crypto'
 import {featurePackages,packageIds} from './project-policy.mjs'
 import {taskSources,taskSearch,taskTerms} from './task-context.mjs'
@@ -277,6 +278,8 @@ function dispatch(access,key,args){
     if(!data.sources){
       const report=taskSearch(access,{...args,limit:12})
       const routing=route(access,args,report.results)
+      const guidance=developmentHint(args.query)
+      if(guidance)routing.guidance=guidance
       for(const r of Object.values(report.results))if(r.items?.length>(args.limit??2)){
         r.partial=true
         r.items=r.items.slice(0,args.limit??2)

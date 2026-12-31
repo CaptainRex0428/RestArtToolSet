@@ -1,19 +1,19 @@
 {
   "name": "turing-development",
-  "version": "0.2.2",
-  "description": "软件开发、Web、AI Engineering、自动化与 TuringEngineer 引擎开发。已收录 1/5 项技能，请在 Manager 中按项目分配和授权。",
+  "version": "0.3.0",
+  "description": "开发、修错和审查代码时，默认参考通用开发规范。TuringEngineer 引擎开发仍需项目授权。",
   "interface": {
     "displayName": "Turing Development",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#385EFF",
-    "shortDescription": "软件开发、Web、AI Engineering、自动化与 TuringEngineer 引擎开发 · 已收录 1/5",
+    "shortDescription": "通用开发规范与 TuringEngineer 引擎开发 · 已收录 2/5",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
     "defaultPrompt": [
       "给 UE 材质实例的参数名加上中文翻译，保持编译和蓝图绑定使用原名。",
       "帮我排查材质实例重新打开后参数翻译丢失的原因。",
-      "检查同名分层参数的翻译是否影响原始键和覆盖值。"
+      "审查这次改动，找出可以复用的代码和遗漏的回归测试。"
     ]
   },
   "skills": "./skills/"

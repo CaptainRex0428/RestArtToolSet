@@ -69,6 +69,7 @@ export function plan(query,items){
   const tokens=words(text),candidates=[],choice=skipPair?null:designChoice(text,paired)
   for(const item of items){
    const {skillId,pluginId,pluginVersion,agents,description,fingerprint}=item
+   if(pluginId==='turing-development'&&skillId===pluginId)continue // Guidance, never a delegated specialist.
    const method=pluginId==='turing-design'&&Object.hasOwn(methods,skillId)?methods[skillId]:null
    if(method&&choice?.key!==skillId)continue
    const [specialty,pattern,acceptance]=method?[method.name,null,method.acceptance]:hints[skillId]??[skillId,null,'按技能要求提交可复核结果与限制']

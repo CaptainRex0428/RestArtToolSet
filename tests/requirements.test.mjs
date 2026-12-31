@@ -59,8 +59,8 @@ test('installed packages and stable direction IDs share eight scenarios without 
   assert.equal(items.length,41)
   const directions=items.filter(i=>i.pluginId)
   assert.equal(directions.length,33)
-  assert.equal(directions.filter(i=>i.status==='pending').length,28)
-  assert.deepEqual(directions.filter(i=>i.status==='available').map(i=>i.id).sort(),['engine-development','gameplay','garment','three-d','unreal'])
+  assert.equal(directions.filter(i=>i.status==='pending').length,27)
+  assert.deepEqual(directions.filter(i=>i.status==='available').map(i=>i.id).sort(),['development','engine-development','gameplay','garment','three-d','unreal'])
   assert.deepEqual([...new Set(items.filter(i=>i.status!=='entry').map(i=>i.pluginId||i.id))].sort(),listed)
   for(const row of items.filter(i=>i.status!=='entry')){
     assert.equal(row.pluginId??row.id,packageName(row.id))
@@ -70,7 +70,7 @@ test('installed packages and stable direction IDs share eight scenarios without 
   assert.deepEqual(items.filter(i=>i.status==='entry').map(i=>i.name),['AI Hub'])
   assert.ok(items.every(i=>i.name && i.description && Object.keys(i).sort().join(',')===(i.pluginId?'description,icon,id,name,pluginId,status':'description,icon,id,name,status')))
   const tree=items.map(item=>item.icon+' '+item.name+'='+item.description).join('；')
-  assert.equal(hash(tree),'2fb2127d70b45da93bb98cee6baa028580179ffcd0a66d9b26de2775500f155d')
+  assert.equal(hash(tree),'eb0ffde5c3efb6d5c18815cfa3ca1505984de46fb0ebccf91c0b3ffceffaed50')
   const readme=fs.readFileSync(path.join(root,'README.md'),'utf8')
   for (const group of data.categories) {
     const projection=group.items.map(item=>item.icon+' '+item.name+' · '+item.description).join('<br>')

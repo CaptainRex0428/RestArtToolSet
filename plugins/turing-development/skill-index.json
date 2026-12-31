@@ -1,8 +1,53 @@
 {
   "schema": 1,
   "pluginId": "turing-development",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "skills": [
+    {
+      "skillId": "turing-development",
+      "entry": "SKILL.md",
+      "description": "写代码、修复 bug、重构或代码审查时，追查根因、复用现有能力并验证最小完整改动。适用于开发规范与技术债审计（Ponytail 方法）。闲聊、概念问答和纯文案跳过。",
+      "fingerprint": "63a1d913a5d332c2661ad61c79389a49adcb9626f6fab15c9f2b61a8163f331b",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1595,
+          "sha256": "418b4eeed9be4df647e0e7e8425cef67fcdf6228dfcaea3d08ac0f51805b7eb4",
+          "links": [
+            {
+              "label": "复用与验证案例",
+              "path": "references/examples.md"
+            },
+            {
+              "label": "代码评审与技术债",
+              "path": "references/review.md"
+            },
+            {
+              "label": "Ponytail 来源与许可",
+              "path": "references/origin.md"
+            }
+          ]
+        },
+        {
+          "path": "references/examples.md",
+          "bytes": 1363,
+          "sha256": "668e1e20b98e1ceb7c647f51d0f58bb10b80c7a47c354f925a789fa301387b57",
+          "links": []
+        },
+        {
+          "path": "references/review.md",
+          "bytes": 1100,
+          "sha256": "cc54abe7ad2a18ecbd4261bcf916c989703d750059ebda2547fcecced73f617c",
+          "links": []
+        },
+        {
+          "path": "references/origin.md",
+          "bytes": 1371,
+          "sha256": "7dd4313b3ac9b313528bccca0e28d4fa094aeee01253955b288924df9e4b0c15",
+          "links": []
+        }
+      ]
+    },
     {
       "skillId": "turing-engine-development",
       "entry": "SKILL.md",

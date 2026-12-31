@@ -4,16 +4,16 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.16.2](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
+| [Turing Manager 0.16.3](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
 | [Turing Keeper 0.5.2](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.13.2](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
-| [Turing MCP 0.7.2](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
-| [Turing Distill 0.4.2](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
-| [Turing Catalog 0.3.2](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
+| [Turing Sync 0.13.3](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
+| [Turing MCP 0.7.3](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
+| [Turing Distill 0.4.3](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
+| [Turing Catalog 0.3.3](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [Turing Export 0.1.1](plugins/turing-export/README.md) | 选择技能与智能体，生成可独立安装的分享包，保留本地更新方案 |
 | [3D 0.2.1](plugins/turing-three-d/README.md) | 三维建模、服装设计与 TuringTA 技术美术，另有 Blender、网格、材质和导出检查 |
 | [Gamer 0.1.0](plugins/turing-gamer/README.md) | 玩法原型验证、Godot 输入与碰撞排错。旧版 3D 用户需单独安装并重新授权 |
-| [Development 0.2.2](plugins/turing-development/README.md) | 将 UE 材质参数翻译移植到其他工程，保留原始编译键和运行时绑定 |
+| [Development 0.3.0](plugins/turing-development/README.md) | 默认提供通用开发规范。按项目授权后可移植 UE 材质参数翻译 |
 | [Design 0.2.0](plugins/turing-design/README.md) | 斯坦福设计思维验证需求与原型，双钻模型支持流程、方案与项目计划 |
 | [Media](plugins/turing-media/README.md)、[Education](plugins/turing-education/README.md)、[Operations](plugins/turing-operations/README.md)、[Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 这 5 个包均可安装、分配给项目，暂时没有可调用的技能。 |
 
@@ -48,7 +48,7 @@ codex plugin add turing-manager@restart-toolset
 
 在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。升级后请检查 PostToolUse，Codex 可能要求重新确认。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.16.2** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.16.3** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 
@@ -230,14 +230,14 @@ Distill 的项目知识库文档保留项目名、业务背景、模块名和实
 
 ## 按用途找插件
 
-[分类清单](plugins/turing-sync/catalog.json)按用途分为八类。AI Hub 是浏览知识的网页入口，Manager 是本机管理入口。其余七类的 33 个方向分属 9 个业务包。5 个方向已有技能，28 个方向可以预选。数字艺术与技术下的 3D 和 Gamer 各有安装入口，机构与管理下的 Operations 和 Sales 也可分别安装。
+[分类清单](plugins/turing-sync/catalog.json)按用途分为八类。AI Hub 是浏览知识的网页入口，Manager 是本机管理入口。其余七类的 33 个方向分属 9 个业务包。各包 `pack.json` 的 `slots` 列出已有技能和待蒸馏的方向。数字艺术与技术下的 3D 和 Gamer 各有安装入口，机构与管理下的 Operations 和 Sales 也可分别安装。
 
 | 分类 | 功能包与入口 |
 | --- | --- |
 | 01 基础能力 | 📚 AI Hub · 知识检索、项目资料、关联查询<br>🧠 Keeper · 辅助决策、整理定稿、按需交接知识库<br>🔄 Sync · 资产发现、版本管理、跨设备同步<br>⚙️ Manager · 本地管理、安装配置、环境检测<br>🔌 Turing MCP · 统一调用已授权的项目能力<br>🧪 Distill · 提炼可复用的方法与能力，检查依赖和项目适配<br>🧰 Catalog · 整理工具来源、版本、许可和配套关系<br>📦 Export · 将选定的技能和智能体打包为独立插件 |
 | 02 设计与创作 | 🎨 Design · 视觉设计、UI、排版、设计规范<br>✍️ Writing · 文本创作、中文润色、标题、文案<br>🖼️ Image · AI 绘图、ComfyUI、图像处理<br>📊 Presentation · PPT、信息图、数据可视化 |
 | 03 数字艺术与技术 | 🧊 三维建模 · 建模、拓扑检查与模型导出<br>🧵 服装设计 · 服装设计、版型、Marvelous Designer<br>🦴 动画与绑定 · 骨骼、蒙皮和角色动作<br>🖌️ 材质与贴图 · 表面材质、UV 与纹理制作<br>🎨 TuringTA 技术美术 · 实时材质、着色器与渲染性能<br>🎮 游戏策划 · 玩法定位、系统规划与设计文档<br>🎮 玩法设计 · 交互规则、玩法原型与胜负条件<br>🎮 关卡设计 · 路线、空间节奏与关卡验证<br>🎮 数值系统 · 成长曲线、经济与战斗平衡<br>🎮 游戏程序 · 游戏逻辑、状态与存档实现<br>🎮 游戏 AI · 角色决策、寻路与行为测试<br>🎮 游戏测试 · 可玩性、缺陷复现与回归验证<br>🎮 打包与发行 · 构建、安装验证与渠道交付 |
-| 04 工程与开发 | 💻 软件开发 · 编程规范、Git、测试、工程治理<br>🌐 Web 开发 · 网站、前端、交互、浏览器测试<br>🤖 AI Engineering · Agent、Skill、MCP、Hooks 开发<br>🔧 自动化 · 自动化、脚本与工作流<br>⚙️ TuringEngineer 引擎开发 · 引擎内核、渲染后端与底层模块 |
+| 04 工程与开发 | 💻 软件开发 · 通用开发规范，参考 Ponytail 的复用、修错和代码审查方法<br>🌐 Web 开发 · 网站、前端、交互、浏览器测试<br>🤖 AI Engineering · Agent、Skill、MCP、Hooks 开发<br>🔧 自动化 · 自动化、脚本与工作流<br>⚙️ TuringEngineer 引擎开发 · 引擎内核、渲染后端与底层模块 |
 | 05 影音与自媒体 | 🎬 Video · 视频制作、剪辑、口播、动画<br>🎵 Audio · 音乐、配音、转录、制谱<br>📱 Media · 小红书、公众号、知乎、B站、抖音 |
 | 06 教学与研究 | 🎓 Education · 教学、课程、教研、课件<br>📝 Exam · 考研、题库、组卷、答案生产<br>🔬 Research · 论文、资料检索、研究与分析 |
 | 07 机构与管理 | 🗂️ Project · 项目管理、里程碑、任务与交接<br>📁 Governance · 文件治理、资产登记、权限与审核<br>🏢 Operations · 机构运营、业务流程、经营管理<br>🤝 Sales · 需求访谈、客户跟进、方案沟通和成交复盘 |

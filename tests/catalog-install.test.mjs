@@ -15,7 +15,7 @@ import {receipts} from '../plugins/turing-manager/installation-state.mjs'
 import {packService} from '../plugins/turing-manager/pack-service.mjs'
 import {skillIds,packAccess,packageIds,featurePackages,readRegistry} from '../plugins/turing-manager/project-policy.mjs'
 import {materialize} from '../plugins/turing-manager/portable.mjs'
-import {tools} from '../plugins/turing-manager/tool-recipes.mjs'
+import {tools,builtins} from '../plugins/turing-manager/tool-recipes.mjs'
 import {validateRecord} from '../plugins/turing-manager/tool-store.mjs'
 const {join}=path
 const repo=fileURLToPath(new URL('../',import.meta.url))
@@ -152,7 +152,7 @@ test('MCP and CLI only see the assigned project and only expose three operations
   const calls=[{method:'initialize'},{method:'tools/list'},...([a,b,{...b,root:a.root}].map(args=>({method:'tools/call',params:{name:'catalog_status',arguments:args}})))]
   const out=command('mcp',calls.map((r,i)=>JSON.stringify({...r,id:i+1,jsonrpc:'2.0'})).join('\n')+'\n')
     .trim().split('\n').map(s=>JSON.parse(s).result)
-  assert.equal(out[0].serverInfo.version,'0.3.2')
+  assert.equal(out[0].serverInfo.version,'0.3.3')
   assert.match(out[0].instructions,/turing_search.*sync_git_refresh.*entryId/)
   assert.ok(out[1].tools[0].annotations.readOnlyHint)
   assert.equal(out[1].tools[0].inputSchema.properties.handoff.properties.knowledgeRequested.const,true)
@@ -581,4 +581,32 @@ test('bundle skips optional failed downloads and keeps each participant report a
   assert.equal(result.tools[0].state,'unavailable')
   assert.equal(result.packages.find(p=>p.pluginId===pluginId).tools[0].action,'skip')
   assert.equal(receipts().revision,0)
+})
+
+test('Ponytail is discoverable as a reference without a download or package grant',async t=>{
+ const {a}=await setup(t)
+ const result=catalog('status',{...a,query:'Ponytail'})
+ const item=result.builtins.find(x=>x.name==='Ponytail')
+ assert.equal(item.kind,'skill')
+ assert.equal(item.version,'5.4.0')
+ assert.equal(item.license,'MIT')
+ assert.equal(item.releases,undefined)
+ assert.equal(result.total,0)
+})
+
+test('Ponytail attribution leaves current and previous user records readable and preserves tool reservations',async t=>{
+ const {a}=await setup(t)
+ const source=tools.find(x=>x.name==='Ponytail')
+ assert(!builtins.has(source.id))
+ const record={...source,id:'ponytail',name:'My local Ponytail'}
+ commit(a,{action:'collect',record})
+ commit(a,{action:'review',id:record.id,verified:true})
+ const view=()=>catalog('status',{...a,query:'ponytail'})
+ assert.deepEqual(view().items[0].record,record)
+ assert.equal(view().canRollback,true)
+ commit(a,{action:'rollback'})
+ assert.deepEqual(view().items[0].record,record)
+ assert.equal(view().items[0].reviewed,null)
+ assert.throws(()=>validateRecord({...record,id:'f3d'}),/CATALOG_RESERVED/)
+ assert.throws(()=>validateRecord({...record,source:builtins.get('f3d').source}),/CATALOG_DUPLICATE/)
 })

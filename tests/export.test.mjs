@@ -20,7 +20,7 @@ function write(file,body){
   fs.writeFileSync(file,typeof body==='string'?body:JSON.stringify(body))
 }
 
-async function fixture(t){
+async function fixture(t,extra=[]){
   const tmp=fs.realpathSync.native(os.tmpdir()),base=fs.mkdtempSync(path.join(tmp,'export-'))
   const old={...process.env}
   for(const key of ['CODEX_HOME','TURING_SYNC_HOME','TURING_KEEPER_HOME','HOME','USERPROFILE','TOOLS_ROOT','DEV_ROOT']){
@@ -36,7 +36,7 @@ async function fixture(t){
   const home=process.env.CODEX_HOME,market=path.join(home,'.tmp/marketplaces/restart-toolset')
   const root=path.join(base,'studio'),scope={root,projectId}
   fs.mkdirSync(root)
-  const packages=['turing-export',pack,'turing-gamer','turing-development']
+  const packages=['turing-export',pack,'turing-gamer','turing-development',...extra]
   const listing='.agents/plugins/marketplace.json'
   const doc=read(path.join(repository,listing))
   doc.plugins=doc.plugins.filter(p=>packages.includes(p.name))
@@ -92,7 +92,12 @@ test('export from a standalone cache via MCP, relocate the selected files, reuse
   const {base,scope,invoke,cache}=await fixture(t)
   const calls=['list','preview'].map((op,id)=>JSON.stringify({id,method:'tools/call',
     params:{name:'export_'+op,arguments:op==='list'?scope:{...scope,...parameters}}}))
-  const child=spawnSync(process.execPath,[path.join(cache['turing-export'],'export.mjs'),'mcp'],
+  const dir=cache['turing-export']
+  const server=read(path.join(dir,'.mcp.json')).mcpServers.turing_export
+  assert.deepEqual(server,{command:'node',cwd:'.',args:['./export.mjs','mcp']})
+  const serverEntry=path.join(dir,server.args[0])
+  assert.ok(fs.lstatSync(serverEntry).isFile())
+  const child=spawnSync(process.execPath,[serverEntry,server.args[1]],
     {input:calls.join('\n')+'\n',cwd:base,encoding:'utf8',windowsHide:true})
   assert.equal(child.status,0,child.stderr)
   const [list,preview]=child.stdout.trim().split('\n').map(line=>{
@@ -125,6 +130,24 @@ test('export from a standalone cache via MCP, relocate the selected files, reuse
   write(saved.recipe,{...read(saved.recipe),scope:sha('another project')})
   assert.deepEqual(invoke('list',{plans:true}).plans.map(p=>p.version),['1.1.0'])
   assert.throws(()=>invoke('preview',{...repeat,version:'2.0.0'}),/EXPORT_RECIPE_UNAVAILABLE/)
+})
+
+test('Design exports a single approved method with its references and omits the excluded method',async t=>{
+  const pluginId='turing-design',first='design-stanford-thinking',other='design-double-diamond'
+  const {invoke,save,grant}=await fixture(t,[pluginId])
+  const methods=()=>invoke('list').items.filter(s=>s.pluginId===pluginId).map(s=>s.skillId).sort()
+  assert.deepEqual(methods(),[other,first])
+  await save({action:'assign',projectId,packages:['turing-export',pluginId],items:['exclude:'+other]})
+  await grant()
+  assert.deepEqual(methods(),[first])
+  const input={...parameters,name:'design-lab',displayName:'原型验证',select:[pluginId+'/'+first]}
+  const preview=invoke('preview',input)
+  assert.deepEqual(preview.addedDependencies,[])
+  const files=unpack(invoke('apply',apply(preview)).zip)
+  const folder='design-lab/plugins/design-lab/skills/'
+  assert.deepEqual([...files.keys()].filter(p=>p.startsWith(folder)).sort(),
+    ['SKILL.md','references/example.md','references/fieldwork.md'].map(f=>folder+first+'/'+f))
+  assert.doesNotMatch([...files.values()].join('\n'),/design-double-diamond|pack_resolve|projectId/)
 })
 
 test('selecting a static role recursively includes its owner and authorized cross-pack dependency only',async t=>{

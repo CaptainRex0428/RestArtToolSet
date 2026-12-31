@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {inventory,text} from './installed.mjs'
-import {featurePackages,bundleDirections,directionSkill,skillIds,packSelection} from './project-policy.mjs'
+import {featurePackages,bundleDirections,directionSkill,skillIds,packSelection,designMethods} from './project-policy.mjs'
 
 const legacy3D=['turing-three-d','turing-garment','turing-unreal','turing-game-dev','three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check']
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
@@ -31,6 +31,8 @@ export function describeFeatures(dir,id,version,building=false){
     check(slot&&slot.skillId===directionSkill(direction)&&['pending','active'].includes(slot.status))
     if(slot.status==='pending')pending.push(slot.skillId)
   }
+  // Design 0.1 shipped only the four legacy directions. Never infer authorisation for the two methods.
+  if(id==='turing-design'&&/^0\.1\.\d+$/.test(version))pending.push(...designMethods)
   const sameMembers=list=>equal([...list].sort(),[...active].sort())
   check(sameMembers(skillIds(id).filter(k=>!pending.includes(k))))
   const meta=JSON.parse(text(path.join(dir,'.codex-plugin/plugin.json'),65536))

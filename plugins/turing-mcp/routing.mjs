@@ -14,6 +14,37 @@ const hints={
  'three-d-blender-bridge':['Blender 连接',/blender.{0,8}(?:mcp|连接|桥接)/i,'核对连接状态和适用范围'],
  'turing-three-d':['三维建模',/三维建模|3d建模|创建三维|blender.{0,8}建模/i,'按要求核对形态、尺寸与可交付性']
 }
+// A named method takes precedence. A generic request must describe a design
+// decision, not merely mention a demo, a project or the word "design".
+const methods={
+ 'design-stanford-thinking':{
+  name:'斯坦福设计思维',named:/斯坦福(?:大学)?(?:的?设计(?:思维|模式|方法|模型|流程)?)?|stanford[ -]design[ -]thinking|\bd\.school\b|design-stanford-thinking/i,
+  signal:/设计思维|design thinking|(?:用户|使用者)(?:访谈|调研|观察|研究|需求验证|体验设计)|同理心访谈|可用性测试|原型(?:设计|试验|验证|测试)|(?:验证|测试|设计|做|开发).{0,12}(?:产品原型|交互原型|体验原型|可测试的?\s*demo|产品\s*demo)|(?:做|设计|创建|开发)(?:一?个)?(?:小型?|小)?\s*demo\b|(?:demo|原型).{0,12}(?:用户|假设|体验|可用性)|(?:产品|交互)设计/i,
+  acceptance:'说明用户任务和未验证假设，交付可观察的原型与测试判据'
+ },
+ 'design-double-diamond':{
+  name:'双钻设计模型',named:/双钻(?:石)?(?:设计|模型|模式|法|流程|框架)?|double[ -]?diamond|design-double-diamond/i,
+  signal:/服务设计|流程(?:设计|再造|优化)|(?:规划|设计|梳理|改进|优化|重构|重做).{0,12}(?:流程|产品方案)|(?:产品|服务|项目)(?:规划|立项|方案|计划)|(?:设计|比较|对比|评估|筛选).{0,8}方案|方案(?:设计|取舍|比较|选型)|范围收敛|试点交付|问题界定/i,
+  acceptance:'交代问题与方案的取舍，列出试点依据、验收和退出条件'
+ }
+}
+function designChoice(text,paired){
+ const choices=Object.keys(methods)
+ const named=choices.filter(k=>methods[k].named.test(text))
+ if(named.length>1)return null
+ if(named.length){
+  const key=named[0],word=methods[key].named.exec(text)[0]
+  if(/(?:不要(?:使?用|采用)?|不用|别用|无需(?:使用)?|不采用|不使用|跳过|排除)\s*$/.test(text.slice(0,text.indexOf(word))))return
+  if(!paired&&/^斯坦福(?:大学)?$/.test(word)&&!/设计|模型|方法|思维|流程|模式|原型|产品|项目计划|demo/.test(text))return
+  if(/双钻(?:石)?(?:戒|耳|项链|珠宝|价格|吊坠)/.test(text))return
+  return {key,word,weight:98}
+ }
+ if(/仅(?:改|调整)|只(?:需|要)?(?:改|调整|润色|排期|排版|翻译|美化)|游戏玩法|玩法原型|原型链|设计模式|游戏碰撞|(?:安装|升级|卸载).{0,12}插件/i.test(text))return
+ // Use the outer decision for a portfolio or process plan, and the concrete
+ // experiment for a prototype. Never substitute an unrequested sibling.
+ const key=/项目计划|项目规划|试点交付|方案取舍|范围收敛/.test(text)?'design-double-diamond':choices.find(k=>methods[k].signal.test(text))
+ if(key)return {key,word:methods[key].signal.exec(text)[0],weight:74}
+}
 const safety=/发布|推送|传输|上传|同步|入库|授权|安装|管理器|项目管理|权限管理|删除|转账|支付|部署|publish|deploy|push|install|sync|permission/i
 const common=/^(?:检查|复核|查看|使用|进行|审查|分析|项目|任务|工作|输出|验证|处理|帮我|执行|自动|需要|please|check|review|test|project|use|the|and|for)$/i
 const words=text=>[...new Set([...new Intl.Segmenter('zh',{granularity:'word'}).segment(text.toLowerCase())]
@@ -27,16 +58,22 @@ function score(text,id,description,tokens){
 export function plan(query,items){
  const none={status:'none',tasks:[]}
  if(!items.length||/不(?:用|要|需)(?:分派|分工|委派|子任务)|禁止委派|不要检查|仅聊天|闲聊/i.test(query))return none
- const parts=query.normalize('NFKC').toLowerCase().split(/[,，、;；。\n]|以及|同时|并且|和|\band\b/).map(s=>s.trim()).filter(Boolean)
+ const normalized=query.normalize('NFKC').toLowerCase()
+ const paired=Object.values(methods).every(m=>m.named.test(normalized))&&!/双钻(?:石)?(?:戒|耳|项链|珠宝|价格|吊坠)|斯坦福大学的?申请/.test(normalized)
+ const skipPair=paired&&/(?:不要(?:使用|用|采用)?|不用|别用|无需(?:使用)?|不采用|不使用|跳过|排除)\s*(?:斯坦福|双钻|stanford|double diamond)[^，,。；;\n]{0,18}(?:和|与|以及|\+|\band\b)\s*(?:斯坦福|双钻|stanford|double diamond)/.test(normalized)
+ const clauses=paired?normalized.replace(/(?:与|配合|搭配|结合|\+)\s*(?=斯坦福|双钻|stanford|double diamond|design-(?:double|stanford))/g,'，'):normalized
+ const parts=clauses.split(/[,，、;；。\n]|以及|同时|并且|和|\band\b/).map(s=>s.trim()).filter(Boolean)
  if(parts.length>10)return none
  const tasks=new Map()
  for(const text of parts){
-  const tokens=words(text),candidates=[]
+  const tokens=words(text),candidates=[],choice=skipPair?null:designChoice(text,paired)
   for(const item of items){
    const {skillId,pluginId,pluginVersion,agents,description,fingerprint}=item
-   const [specialty,pattern,acceptance]=hints[skillId]??[skillId,null,'按技能要求提交可复核结果与限制']
+   const method=pluginId==='turing-design'&&Object.hasOwn(methods,skillId)?methods[skillId]:null
+   if(method&&choice?.key!==skillId)continue
+   const [specialty,pattern,acceptance]=method?[method.name,null,method.acceptance]:hints[skillId]??[skillId,null,'按技能要求提交可复核结果与限制']
    const match=pattern?.exec(text)
-   const [base,evidence]=match?[80,[match[0]]]:score(text,skillId,description,tokens)
+   const [base,evidence]=method?[choice.weight,[choice.word]]:match?[80,[match[0]]]:score(text,skillId,description,tokens)
    const add=(weight,proof,agent)=>{
     const sensitive=safety.test(text)||['turing-manager','turing-sync','turing-mcp','turing-export'].includes(pluginId)
     const readOnly=sensitive||!/制作|创建|实现|生成|修复|修改|编写|开发|build|create|implement|fix/i.test(text)

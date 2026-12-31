@@ -15,13 +15,22 @@ function agent(instructions){
 }
 
 test('portable copies the released pilots with local links, safety constraints and external requirements',()=>{
-  const skills=['turing-three-d','turing-development','turing-gamer'].flatMap(pluginId=>{
+  const skills=['turing-three-d','turing-development','turing-gamer','turing-design'].flatMap(pluginId=>{
     const root=new URL('../plugins/'+pluginId+'/',import.meta.url)
     const read=file=>readFileSync(new URL(file,root),'utf8').replaceAll('\r\n','\n')
     return JSON.parse(read('skill-index.json')).skills.map(({skillId,files})=>({
       pluginId,skillId,files:files.filter(f=>!f.template).map(({path})=>({path,body:read('skills/'+skillId+'/'+path)}))
     }))
   })
+  for(const method of skills.filter(s=>s.pluginId==='turing-design')){
+    const out=portable({skills:[method],name})
+    assert.equal(out.files.size,3)
+    assert.ok([...out.files.keys()].every(p=>p.startsWith('skills/'+method.skillId+'/')))
+    const body=out.files.get('skills/'+method.skillId+'/SKILL.md')
+    assert.match(body,/当前任务的授权/)
+    assert.doesNotMatch(body,/pack_resolve|projectId/)
+    assert.match(body,/https:\/\/(?:dschool.stanford.edu|www.designcouncil.org.uk)\//)
+  }
   const before=structuredClone(skills)
   const {files,requirements}=portable({skills,name})
   assert.deepEqual(skills,before)

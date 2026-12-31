@@ -1,14 +1,21 @@
 {
   "name": "turing-design",
-  "version": "0.1.1",
-  "description": "视觉设计、写作、图像与演示文稿。当前版本只提供目录，技能待蒸馏。",
+  "version": "0.2.0",
+  "description": "用斯坦福设计思维检验用户需求与原型，用双钻模型规划产品、流程和项目交付。",
   "interface": {
     "displayName": "Turing Design",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#E8215C",
-    "shortDescription": "视觉设计、写作、图像与演示文稿 · 待蒸馏",
+    "shortDescription": "产品与流程设计 · 斯坦福设计思维和双钻模型",
     "developerName": "RestArtToolSet",
-    "category": "Productivity"
-  }
+    "category": "Productivity",
+    "longDescription": "用斯坦福设计思维检验用户需求与原型，用双钻模型规划产品、流程和项目交付。 两项技能可以分别分配。视觉设计、写作、图像处理和演示文稿仍待蒸馏。",
+    "defaultPrompt": [
+      "用斯坦福设计思维把这个产品想法做成可测试的 Demo。",
+      "用双钻模型为这个项目制定计划，写明每次取舍的依据和试点条件。",
+      "帮我改进交付流程，先判断用户卡在哪里，再比较几种做法。"
+    ]
+  },
+  "skills": "./skills/"
 }

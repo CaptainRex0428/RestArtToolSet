@@ -1,6 +1,77 @@
 {
   "schema": 1,
   "pluginId": "turing-design",
-  "version": "0.1.1",
-  "skills": []
+  "version": "0.2.0",
+  "skills": [
+    {
+      "skillId": "design-double-diamond",
+      "entry": "SKILL.md",
+      "description": "用双钻设计模型（Double Diamond）规划产品、服务流程、方案或项目计划。先界定值得解决的问题，再对比不同方案、试点交付，适合立项、范围收敛与多方协作。",
+      "fingerprint": "a12e9482a60b36b3319118945010b3047c9328a4950cb331026a34a36ea8b0b0",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2386,
+          "sha256": "e00e255d7cc139fb238a9d5ffc37e18e22f673320dce88c4f0d38a7e22aeb391",
+          "links": [
+            {
+              "label": "两次决策记录与项目计划",
+              "path": "references/decisions.md"
+            },
+            {
+              "label": "交接试点示例",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/decisions.md",
+          "bytes": 1614,
+          "sha256": "e1c748959e2aa44460a108442af6f41fdf159f569dfccf79ac1e55a153873b9d",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 1458,
+          "sha256": "1d5f2997c9f8099f1bc29a235c8bd1173a13918e903616aeaf12ceda3bcf5220",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "design-stanford-thinking",
+      "entry": "SKILL.md",
+      "description": "用斯坦福设计思维（Stanford d.school）澄清用户需要、设计产品体验、改进服务流程，或把想法做成可验证的 Demo。适用于同理研究、问题重述、原型测试。",
+      "fingerprint": "6251b36e4d4f798299879c29ee58b0cb53341ae9ff7580094c0ad3d412acc536",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2460,
+          "sha256": "55c858c4a29977254f066c2a0bc005d0f1ec68485c1b3ebf3360135258bad153",
+          "links": [
+            {
+              "label": "用户研究、流程演练与测试卡",
+              "path": "references/fieldwork.md"
+            },
+            {
+              "label": "从一次误交稿到可测试原型",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/fieldwork.md",
+          "bytes": 1976,
+          "sha256": "e75359164a0015f8a532b3de57b377239e01b1c63cb2ab6c746a5fb082a6c2c9",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 1402,
+          "sha256": "4500898c587b7ea43383e75ea10a92c988ce23207fdb1c9da6887f9cb8cbb646",
+          "links": []
+        }
+      ]
+    }
+  ]
 }

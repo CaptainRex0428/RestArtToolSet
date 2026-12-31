@@ -234,6 +234,7 @@ function workspaceUI({post,refresh,getPacks=()=>[]}){
   'turing-three-d':'三维建模','turing-garment':'服装设计','turing-animation-rigging':'动画与绑定','turing-materials-textures':'材质与贴图','turing-unreal':'TuringTA 技术美术',
   'turing-game-planning':'游戏策划','turing-game-dev':'玩法设计','turing-level-design':'关卡设计','turing-game-balance':'数值系统',
   'turing-game-programming':'游戏程序','turing-game-ai':'游戏 AI','turing-game-testing':'游戏测试','turing-game-release':'打包与发行',
+  'design-stanford-thinking':'斯坦福设计思维','design-double-diamond':'双钻设计模型',
   'three-d-blender-bridge':'Blender 连接','three-d-model-review':'模型检查','three-d-material-review':'材质检查','three-d-export-check':'导出检查',
   'turing-development':'软件开发','turing-web':'Web 开发','turing-ai-engineering':'AI Engineering','turing-automation':'自动化','turing-engine-development':'TuringEngineer 引擎开发',
   'turing-media':'自媒体运营','turing-video':'视频制作','turing-audio':'音频制作','turing-education':'教学与课程',

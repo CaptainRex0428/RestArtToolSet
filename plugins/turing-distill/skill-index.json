@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-distill",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "skills": [
     {
       "skillId": "architecture-distiller",
@@ -447,7 +447,7 @@
   "mcp": {
     "server": "turing_distill",
     "entry": "./distill.mjs",
-    "fingerprint": "9b0ac12e65eaaa0ebada9640efe679d0b19c51842b9dc169df39e3db6f042358",
+    "fingerprint": "23333a9d99eb9fc6fad0bf938a871886eb55203bc79c9eab3806d088433aec95",
     "operations": [
       {
         "id": "distill_apply",

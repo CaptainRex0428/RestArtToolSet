@@ -80,8 +80,9 @@ function managerDisplayName(n){
   if(id==='three-d')return '三维建模'
   if(id==='unreal')return 'TuringTA 技术美术'
  }
- if(n.kind!=='skill'||!n.source?.startsWith('turing-three-d@restart-toolset · '))return n.displayName
+ if(n.kind!=='skill'||!['turing-design','turing-three-d'].some(pack=>n.source?.startsWith(pack+'@restart-toolset · ')))return n.displayName
  const skillNames={'turing-three-d':'三维创作指导','turing-unreal':'Unreal 导入与性能检查','turing-garment':'数字服装指导',
+  'design-stanford-thinking':'斯坦福设计思维','design-double-diamond':'双钻设计模型',
   'three-d-blender-bridge':'Blender 连接','three-d-model-review':'模型检查','three-d-material-review':'材质检查','three-d-export-check':'导出检查'}
  return Object.hasOwn(skillNames,id)?skillNames[id]:n.displayName
 }

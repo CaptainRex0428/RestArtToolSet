@@ -92,7 +92,8 @@ test('installed packages and stable direction IDs share eight scenarios without 
       const pack=json(path.join(dir,'pack.json'))
       assert.equal(pack.id,name)
       assert.equal(pack.index,'skill-index.json')
-      const helpers=name==='turing-three-d'?['three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check']:[]
+      const helpers=name==='turing-three-d'?['three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check']:
+        name==='turing-design'?['design-stanford-thinking','design-double-diamond']:[]
       assert.deepEqual(pack.slots.map(s=>s.id),bundleDirections[name])
       assert.deepEqual([...pack.slots.map(s=>s.skillId),...helpers].sort(),[...skillIds(name)].sort())
       assert.deepEqual([...pack.skills].sort(),[...pack.slots.filter(s=>s.status==='active').map(s=>s.skillId),...helpers].sort())

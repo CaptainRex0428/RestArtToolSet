@@ -1,9 +1,12 @@
 {
   "schema": 1,
   "id": "turing-design",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "index": "skill-index.json",
-  "skills": [],
+  "skills": [
+    "design-stanford-thinking",
+    "design-double-diamond"
+  ],
   "slots": [
     {
       "id": "design",

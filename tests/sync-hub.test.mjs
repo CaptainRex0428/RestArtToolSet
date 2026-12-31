@@ -47,6 +47,7 @@ function setup(t) {
     if(flags.noGit)assert.fail('website-only refresh attempted a Git subprocess')
     if (args[0]==='--version') return spawn(exe,args,opts)
     flags.record?.push(args[0])
+    if(args[0]==='fetch')flags.fetches?.push(args.slice(1))
     if(flags.timeout===args[0])return {status:124}
     if (args.includes(https)) {
       assert.equal(opts.env.GCM_PROVIDER,'generic')
@@ -68,6 +69,12 @@ function setup(t) {
     if(args[0]==='push'&&flags.concurrentSameCommit)assert.equal(command().status,0)
     const result=command()
     if(args[0]==='push'&&flags.afterPush)flags.afterPush()
+    if(args[0]==='push'&&flags.absent){
+      const listed=spawn(exe,['rev-list','--objects','--missing=print',args.at(-1).split(':')[0]],
+        {...opts,env:{...opts.env,GIT_ALLOW_PROTOCOL:'file'}})
+      assert.equal(listed.status,0)
+      assert.ok(listed.stdout.includes('?'+flags.absent),'unrelated media unexpectedly fetched')
+    }
     if (result.status && !flags.quiet) console.error(result.stderr)
     return result
   })
@@ -697,6 +704,28 @@ test('personal site refresh is strict anonymous HTTPS, replaces native records a
     assert.equal((await refresh()).removed,1)
     assert.deepEqual(JSON.parse(fs.readFileSync(mirror)).items,[])
   }
+})
+
+test('Pages only fetches trees and the selected index blob, preserves unrelated files and history',t=>{
+  const fixture=setup(t),{a,init,inspect,flags}=fixture
+  init()
+  inspect('config','uploadpack.allowFilter','true')
+  const selected=a.exec('configure',{url:site,branch:'main',confirm:true})
+  const file='public/hub/entries.json'
+  changeFile(fixture,'assets/untouched.bin','unrelated asset')
+  const before=changeFile(fixture,file,'{"schema":1,"items":[]}')
+  flags.absent=inspect('rev-parse','main:assets/untouched.bin')
+  flags.fetches=[]
+  const index=inspect('rev-parse','main:'+file)
+  a.note('first')
+  a.queue()
+  assert.equal(a.call('run',{profile:selected.profile,confirm:true}).pushed,1)
+  assert.deepEqual(flags.fetches.map(args=>args.at(-1)),[ref,index])
+  assert.ok(flags.fetches[0].includes('--filter=blob:none'))
+  assert.equal(inspect('diff','--name-only',before,'main'),file)
+  assert.equal(inspect('rev-parse','main^'),before)
+  assert.equal(inspect('show','main:assets/untouched.bin'),'unrelated asset')
+  assert.equal(decode(inspect('show','main:'+file)).length,1)
 })
 
 test('personal site writes only the existing incremental file and never mixes an explicit alternate branch with Pages',async t=>{

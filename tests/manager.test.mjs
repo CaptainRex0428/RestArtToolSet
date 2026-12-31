@@ -93,7 +93,7 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.16.1')
+ assert.equal(rows[0].serverInfo.version,'0.16.2')
  assert.ok(rows[1].tools.find(tool=>tool.name==='manager_open').inputSchema.properties.page.enum.includes('hub'))
  assert.equal(rows[1].tools.length,9)
  assert.deepEqual(rows[1].tools.slice(-2).map(t=>t.name),['manager_install_preview','manager_install_apply'])
@@ -850,27 +850,29 @@ function managedPackageFixture(t){
  const scope={projectId,root:project}
  return {...base,projectId,pluginId,project,extra,scope,sideId,state,call,save,grants,packages}
 }
-test('pending packs are installable without tools and never create skills in the project graph',async t=>{
+test('Media installs without tools while its pending slots stay out of the project graph',async t=>{
  const {projectId,scope,save,call,grants,codex}=managedPackageFixture(t)
- const pluginId='turing-design'
- const assigned=save({action:'assign',projectId,packages:['turing-sync',pluginId],items:['exclude:turing-writing']})
+ const pluginId='turing-media'
+ const assigned=save({action:'assign',projectId,packages:['turing-sync',pluginId],items:['exclude:turing-video']})
  assert.deepEqual(assigned.projects[0].grants,[])
  const state=save({action:'authorize',projectId,grants:grants.filter(x=>['sync','install'].includes(x))})
  const {post}=await fixture(t,{page:'projects'})
  const {packs}=await post('summary')
  const features=packs.filter(p=>p.feature)
  assert.equal(features.length,9)
- assert.equal(features.filter(p=>p.features.status==='pending').length,6)
+ assert.equal(features.filter(p=>p.features.status==='pending').length,5)
  assert.equal(features.flatMap(p=>p.features.pending).length,28)
- assert.equal(features.flatMap(p=>p.features.active).length,9)
+ assert.equal(features.flatMap(p=>p.features.active).length,11)
  assert.deepEqual(features.find(p=>p.id==='turing-development').features.active,['turing-engine-development'])
  const three=features.find(p=>p.id==='turing-three-d').features
  assert.equal(three.active.length,7)
  assert.ok(!three.active.includes('turing-game-dev'))
  assert.deepEqual(features.find(p=>p.id==='turing-gamer').features.active,['turing-game-dev'])
- const design=features.find(p=>p.id===pluginId)
+ const design=features.find(p=>p.id==='turing-design')
  assert.equal(design.status,'ready')
- assert.deepEqual(design.features.active,[])
+ assert.deepEqual(design.features.active,['design-stanford-thinking','design-double-diamond'])
+ const media=features.find(p=>p.id===pluginId)
+ assert.deepEqual(media.features.active,[])
  const scopeView={projectId,index:0,revision:state.revision}
  const preview=await post('packages',{...scopeView,op:'preview',kind:'install',input:{pluginId,mode:'full'}})
  assert.equal(preview.mode,'light')
@@ -884,10 +886,10 @@ test('pending packs are installable without tools and never create skills in the
  assert(!graph.nodes.some(n=>n.kind==='skill'&&slots.includes(n.label)))
  assert.equal((await post('workspace',{op:'resolvePack',...scopeView,pluginId},false)).error,'ACCESS')
  const file=path.join(codex,'config.toml')
- fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('[plugins."turing-design@restart-toolset"]\nenabled = true',''))
+ fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('[plugins."turing-media@restart-toolset"]\nenabled = true',''))
  const missing=(await post('summary')).packs.find(p=>p.id===pluginId)
  assert.equal(missing.status,'missing')
- assert.deepEqual(missing.features,design.features)
+ assert.deepEqual(missing.features,media.features)
  const plan=call('manager','install_preview',{...scope,pluginId,mode:'standard'})
  assert.equal(plan.pluginAction,'install')
  assert.equal(plan.mode,'light')

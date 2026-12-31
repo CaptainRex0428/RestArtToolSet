@@ -477,3 +477,31 @@
 - Cause. The mirror reconstructed an items-only file to validate an entire site. The reader also used source project IDs and renderer kinds as catalog facets.
 - Fix. Verify the full canonical document against the site receipt, verify the items digest separately, and use catalog labels for grouping, filtering and badges. Keep the standalone reader projections identical. Update the Manager compatibility range and include intake dependencies in isolated package fixtures.
 - Limits. Readers never rewrite legacy sources. Content IDs, permission checks and history links use the original namespace. A Git acknowledgement ends delivery. An optional public page read belongs only to a requested single-link preview.
+
+## Design 0.2.0 / MCP 0.7.2 · 两项设计方法的分配
+
+- 现象。按四个原有方向生成的清单忽略了新增的方法。宽泛匹配还会把大学申请、原型链、珠宝或 Demo 故障当作设计任务。
+- 根因。一个功能包可包含独立于方向的技能。方向名、包名和项目实际授权的技能集合用途不同，孤立的关键词也不足以判断任务。
+- 修法。保留四个方向与原 ID，在 Design 的技能索引中另列两种方法。按用户要作的决定匹配任务，具名方法优先。用隔离项目验证单选、组合、排除、撤权和旧版清单。
+- 边界。旧版预选不授予新方法。没有所选方法的权限时，不自动换成另一个方法。单纯调整版式、翻译或排期不触发通用设计流程。
+
+## Sync 0.13.2 · 在包含大量媒体的 GitHub Pages 仓库发布文章
+
+- 现象。分支探测成功，拉取网站数据却超时。仅过滤下载仍可能在生成 Git 目录树时超时。
+- 根因。全量获取会下载无关的历史素材。部分获取后，Git 默认还会检查未修改的文件内容，在本地命令中隐式触发网络请求。
+- 修法。对个人 Pages 仓库获取提交和目录树，再单独获取已核验路径的索引对象。禁用隐式补取。沿用父树中未变的对象 ID，写入新索引并核对差异只有该文件。隔离测试同时检查媒体内容未传输、远端原文件保留、父提交连续。
+- 边界。保留目录、索引、授权和分支检查，不改其他目标的拉取策略。推送前的读取失败不能算入库。推送结果不明时仅核对原回执，不能自动重发。
+
+## Export 0.1.1 · 单独分发设计技能
+
+- 现象。带有自定义项目检查开头的技能无法作为独立技能导出。完整性检查还把动态缓存目录中的脚本当成仓库根下的文件。
+- 根因。导出只替换逐字匹配的标准授权段，额外的标题和措辞改变了匹配。旧测试另写了启动脚本文件名，未核对包内服务声明。
+- 修法。两项设计技能沿用已发布的项目检查段，保留原授权要求。测试先核对缓存中的服务声明和入口文件，再启动服务。实际拆包检查单项导出只含所选技能及其引用。
+- 边界。不得为了方便导出而放宽自定义授权段检查，也不把未选的配套技能或本机配置带入分享包。
+
+## 基础插件 · 跨平台检出的依赖检查脚本
+
+- 现象。Windows 上更新部分插件后，七份依赖检查脚本的内容校验出现两个结果。
+- 根因。已有副本采用 LF，刚检出的副本采用 CRLF，Git 中实际指向同一份对象。
+- 修法。将基础插件的 requirements.mjs 检出行尾固定为 LF，重新核对各包文件字节及实际安装索引。
+- 边界。只统一共享脚本，不改用户的 Git 配置，不放宽文件一致性测试。

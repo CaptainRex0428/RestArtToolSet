@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.7.1')
+  assert.equal(rpc[0].result.serverInfo.version,'0.7.2')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -744,7 +744,7 @@ nativeTest('authoring previews are bound to their original plugin and project, w
 
 nativeTest('pending packages never pre-authorize a future skill on this or a sibling project',async t=>{
   const {buildIndex}=await import('../plugins/turing-sync/skill-index.mjs')
-  const pluginId='turing-design',skill='turing-writing',grants=['mcp','sync','packs']
+  const pluginId='turing-media',skill='turing-video',grants=['mcp','sync','packs']
   const {scope,second,call,sync,codex,link,grant,configure,packages}=fixture(t,[...all,pluginId,'turing-three-d'])
   const source=path.join(codex,'.tmp/marketplaces/restart-toolset/plugins',pluginId)
   const read=name=>JSON.parse(fs.readFileSync(path.join(source,name),'utf8'))
@@ -1555,4 +1555,25 @@ test('single publication freezes missing fields, passes only approved directory 
   assert.equal(e.sourceVersion,'v3')
   assert.equal(e.evidence,'样例 A')
   assert.equal(remote.items.find(r=>r.id===e.id).entry.body,body)
+})
+
+nativeTest('Design methods route separately after grant, including sibling exclusion and revocation',t=>{
+ const pluginId='turing-design',stanford='design-stanford-thinking',diamond='design-double-diamond'
+ const {root,scope,packages,init,call,configure,grant}=fixture(t,[...all,pluginId])
+ packages.push(pluginId)
+ init()
+ const lookup=query=>call('search',{root,query,limit:2}).routing.tasks.map(t=>t.skillId)
+ const resolve=()=>call('pack_resolve',{...scope,pluginId})
+ const allow=()=>grant(projectId,['sync','mcp','keeper','packs'])
+ assert.deepEqual(lookup('双钻设计模型'),[])
+ allow()
+ assert.deepEqual(resolve().items,[stanford,diamond])
+ assert.deepEqual(lookup('用双钻规划产品方案，同时用斯坦福设计思维验证原型'),[diamond,stanford])
+ configure({action:'assign',projectId,packages,items:['exclude:'+diamond]})
+ allow()
+ assert.deepEqual(resolve().items,[stanford])
+ assert.deepEqual(lookup('双钻设计模型'),[])
+ assert.deepEqual(lookup('做一个产品原型'),[stanford])
+ grant(projectId,['sync','mcp','keeper'])
+ assert.deepEqual(lookup('做一个产品原型'),[])
 })

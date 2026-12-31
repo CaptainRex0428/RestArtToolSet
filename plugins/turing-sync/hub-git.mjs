@@ -85,7 +85,7 @@ function writeHosts(cwd,entries){
 function runner(cwd,config) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^(?:GIT_|GCM_|SSH_|RTA_|BASH_ENV$|ENV$)/i.test(k)))
   Object.assign(env,{
-    GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:path.join(cwd,'empty.gitconfig'),GIT_TERMINAL_PROMPT:'0',
+    GIT_CONFIG_NOSYSTEM:'1',GIT_NO_LAZY_FETCH:'1',GIT_CONFIG_GLOBAL:path.join(cwd,'empty.gitconfig'),GIT_TERMINAL_PROMPT:'0',
     GIT_CEILING_DIRECTORIES:path.dirname(cwd),
     // A legacy SSH profile remains readable, but Git cannot start any
     // transport until a dedicated key has been explicitly selected.
@@ -203,15 +203,17 @@ function bare(config,task,refsOnly=false) {
   }
 }
 export function branches(config){return bare(config,(_,metadata)=>metadata,true)}
-function fetchHead(git,config,name){
-  git(['fetch','--no-tags','--no-recurse-submodules',config.url,'refs/heads/'+name])
+function fetchHead(git,config,name,site){
+  // Keep all commits and trees for ancestry checks, without downloading
+  // the entire media history of a Pages repository.
+  git(['fetch','--no-tags','--no-recurse-submodules',...(site?['--filter=blob:none']:[]),config.url,'refs/heads/'+name])
   return gitId(git(['rev-parse','--verify','FETCH_HEAD^{commit}']))
 }
 function readIndex(git,config,metadata) {
   const {head,branch:name}=metadata
   if(!head)return null
-  check(fetchHead(git,config,name)===head,'GIT_BRANCH_CHANGED')
   const site=!!siteFor(config.url,config.provider)
+  check(fetchHead(git,config,name,site)===head,'GIT_BRANCH_CHANGED')
   let file=site?'public/hub/entries.json':'hub/index.json'
   let row=git(['ls-tree','-z',head,'--',file])
   if(!row&&site&&name!==metadata.defaultBranch){
@@ -221,6 +223,9 @@ function readIndex(git,config,metadata) {
   if(!row)return null
   const id=row.split('\t')[0].split(' ')[2]
   check(oid.test(id)&&row==='100644 blob '+id+'\t'+file+'\0','GIT_INDEX_INVALID: Unexpected Hub tree or links')
+  // Request only the validated blob advertised by the selected tree. Fetch
+  // explicitly so the same timeout, host verification and credentials apply.
+  if(site)git(['fetch','--no-tags','--no-recurse-submodules',config.url,id])
   const raw=git(['cat-file','blob',id])
   let items
   try{
@@ -251,7 +256,9 @@ export function withHub(config,prior,task) {
       const blob=gitId(git(['hash-object','-w','--stdin'],raw))
       git(['read-tree',head])
       git(['update-index','--cacheinfo','100644,'+blob+','+file])
-      const tree=gitId(git(['write-tree']))
+      // The certified parent tree supplies all unchanged IDs. Asking Git to
+      // open those blobs here would start a second, implicit media download.
+      const tree=gitId(git(site?['write-tree','--missing-ok']:['write-tree']))
       check(git(['diff-tree','--no-commit-id','--name-only','-r','-z',head,tree])===file+'\0','Unexpected Hub tree change')
       const commit=gitId(git(['commit-tree',tree,'-p',head,'-m','Append approved Hub records']))
       const checkRemote=refs(git,config)

@@ -9,6 +9,8 @@ Keep the twelve lookup and preview tools offline. Only the two publication tools
 
 Keeper 辅助决策，整理结论和必要依据。默认不收录聊天、原始素材或操作过程。普通工作按需留在项目。只有用户明确指定某条定稿入库，才协调 Keeper 和 Sync，详见[交接与回执核对](references/knowledge.md)。只问进度时用 `turing_search` 核对回执，禁止重新提交。私有内容不外传，公开另批，只要求本机保存时，可单独确认保存结果。要求入库时，须跟进获准的线上目标，核对同一项目、条目、版本和内容标识。仅有效回执的 `delivery.onlineSynced=true` 表示已入库。否则说明尚未完成，不自动重发。
 
+涉及蒸馏或工具收录并已指定公开入库时，按[从本地成果到远程回执](references/after-save.md)自动接续，只走一次发布入口。
+
 ## Start with scope
 
 - `turing_capabilities {}` reports installation only. Missing tools need a separate installation from RestArtToolSet. A missing package never authorizes installation. Offer a plan only on an explicit install request. Installing does not authorize or enable a project.

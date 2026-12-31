@@ -1,0 +1,1022 @@
+# 眼睛 · 参数操作表
+
+以下为 Role002 灰棚单项示例。每次只动一个参数。使用同一个灯角和镜头，A、B 均为演示输入。撤销覆盖会继承父级；若原本有覆盖，请先恢复记录值。颜色是线性 RGBA。完整输入见 [参数数据](data/parameters.json)。
+
+## E01 · 虹膜底色与纹理 · `Basecolor`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 虹膜与视差
+
+换图后看瞳孔轮廓、虹膜的放射纹和眼白底色。 
+
+**风险与回调**　转头时白点钉在虹膜上，擦掉底图里的白点，改画到手绘高光层。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_Role002_eye01_BaseColor | [局部图](evidence/cards/e01/near-0.webp) | [全图](evidence/cards/e01/look-0.webp) |
+| B | T_ToonEye_Basecolor | [局部图](evidence/cards/e01/near-1.webp) | [全图](evidence/cards/e01/look-1.webp) |
+
+[GIF](evidence/cards/e01/move.gif) · [MP4](evidence/cards/e01/move.mp4)
+
+## E02 · 虹膜分区贴图 · `Attr`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 虹膜与视差
+
+换图后斜看瞳孔深浅和亮纹分布。红通道管深度，蓝通道引导内光。 
+
+**风险与回调**　远看虹膜突然变暗，检查透明通道，把想保留内光的区域画亮。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_Role002_eye01_Attr | [局部图](evidence/cards/e02/near-0.webp) | [全图](evidence/cards/e02/look-0.webp) |
+| B | T_ToonEye_Attr | [局部图](evidence/cards/e02/near-1.webp) | [全图](evidence/cards/e02/look-1.webp) |
+
+[GIF](evidence/cards/e02/move.gif) · [MP4](evidence/cards/e02/move.mp4)
+
+## E03 · 虹膜折射率 · `IrisIOR`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 虹膜与视差
+
+调高或调低折射率时，从侧面看瞳孔相对虹膜外圈的位置和形状。 
+
+**风险与回调**　侧视瞳孔变形，先恢复原折射率，再小幅减小虹膜深度。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 1.2 | [局部图](evidence/cards/e03/near-0.webp) | [全图](evidence/cards/e03/look-0.webp) |
+| B | 1.78 | [局部图](evidence/cards/e03/near-1.webp) | [全图](evidence/cards/e03/look-1.webp) |
+
+[GIF](evidence/cards/e03/move.gif) · [MP4](evidence/cards/e03/move.mp4)
+
+## E04 · 虹膜深度曲线 · `IrisDepthCurveExponent`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 虹膜与视差
+
+调大后，虹膜中段的花纹随视角移动得更多，位移到外圈才迅速减弱。 
+
+**风险与回调**　放射纹挤在外圈，调低曲线指数，让纹路逐渐过渡。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.52 | [局部图](evidence/cards/e04/near-0.webp) | [全图](evidence/cards/e04/look-0.webp) |
+| B | 2.2 | [局部图](evidence/cards/e04/near-1.webp) | [全图](evidence/cards/e04/look-1.webp) |
+
+[GIF](evidence/cards/e04/move.gif) · [MP4](evidence/cards/e04/move.mp4)
+
+## E05 · 虹膜视差幅度 · `IrisDepthScale`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 虹膜与视差
+
+调大后斜看，瞳孔与外圈的相对位移更明显。设为零会消除这层视差。 
+
+**风险与回调**　转头后瞳孔快贴到外圈，降低幅度，留出完整的一圈虹膜。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.15 | [局部图](evidence/cards/e05/near-0.webp) | [全图](evidence/cards/e05/look-0.webp) |
+| B | 0.7 | [局部图](evidence/cards/e05/near-1.webp) | [全图](evidence/cards/e05/look-1.webp) |
+
+[GIF](evidence/cards/e05/move.gif) · [MP4](evidence/cards/e05/move.mp4)
+
+## E06 · 虹膜内光亮度 · `IrisLightIntensity`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 内光与光晕
+
+调大后，虹膜亮带中由属性图蓝通道标出的细纹更亮。 
+
+**风险与回调**　亮带断成几段，先看亮带是否对准蓝通道的亮纹，再补齐缺失的纹路。
+
+保持固定　IrisGlowIntensity = 1.1，IrisGlowScale = 0.52，HighlightIntensity = 0.66，ReflectionOpacity = 0.34，IrisDistanceMid = 0.31
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 1.0 | [局部图](evidence/cards/e06/near-0.webp) | [全图](evidence/cards/e06/look-0.webp) |
+| B | 7.4 | [局部图](evidence/cards/e06/near-1.webp) | [全图](evidence/cards/e06/look-1.webp) |
+
+[GIF](evidence/cards/e06/move.gif) · [MP4](evidence/cards/e06/move.mp4)
+
+## E07 · 内光环绕位置 · `IrisLightAngleMid`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 内光与光晕
+
+调整后，亮带和光晕一起绕瞳孔转。看最亮处落在哪一段虹膜上。 
+
+**风险与回调**　亮段总被上眼睑挡住，旋到露出的虹膜区域，避开手绘白点。
+
+保持固定　IrisLightIntensity = 5.8，IrisGlowIntensity = 1.1，IrisGlowScale = 0.52，HighlightIntensity = 0.66，ReflectionOpacity = 0.34，IrisDistanceMid = 0.31
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.34 | [局部图](evidence/cards/e07/near-0.webp) | [全图](evidence/cards/e07/look-0.webp) |
+| B | 0.64 | [局部图](evidence/cards/e07/near-1.webp) | [全图](evidence/cards/e07/look-1.webp) |
+
+[GIF](evidence/cards/e07/move.gif) · [MP4](evidence/cards/e07/move.mp4)
+
+## E08 · 内光带厚度 · `IrisLightDistanceLength`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 内光与光晕
+
+调大后，亮带沿瞳孔到外圈的方向加厚。设为零会连同光晕一起消失。 
+
+**风险与回调**　亮带铺满虹膜，调小厚度，保留瞳孔边和外圈的暗色。
+
+保持固定　IrisLightIntensity = 5.8，IrisGlowIntensity = 1.1，IrisGlowScale = 0.52，HighlightIntensity = 0.66，ReflectionOpacity = 0.34，IrisDistanceMid = 0.31
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.17 | [局部图](evidence/cards/e08/near-0.webp) | [全图](evidence/cards/e08/look-0.webp) |
+| B | 0.53 | [局部图](evidence/cards/e08/near-1.webp) | [全图](evidence/cards/e08/look-1.webp) |
+
+[GIF](evidence/cards/e08/move.gif) · [MP4](evidence/cards/e08/move.mp4)
+
+## E09 · 内光弧长 · `IrisLightAngleDistance`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 内光与光晕
+
+调大后，亮带沿虹膜圆周延长，最大可连成整圈。 
+
+**风险与回调**　亮带像一圈发光描边，缩短弧长，留一段暗面衬出亮部。
+
+保持固定　IrisLightIntensity = 5.8，IrisGlowIntensity = 1.1，IrisGlowScale = 0.52，HighlightIntensity = 0.66，ReflectionOpacity = 0.34，IrisDistanceMid = 0.31
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.19 | [局部图](evidence/cards/e09/near-0.webp) | [全图](evidence/cards/e09/look-0.webp) |
+| B | 0.79 | [局部图](evidence/cards/e09/near-1.webp) | [全图](evidence/cards/e09/look-1.webp) |
+
+[GIF](evidence/cards/e09/move.gif) · [MP4](evidence/cards/e09/move.mp4)
+
+## E10 · 虹膜光晕亮度 · `IrisGlowIntensity`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 内光与光晕
+
+调大后，亮带周围泛起的柔光更亮。设为零仍保留内光细纹。 
+
+**风险与回调**　放射纹像蒙了一层白雾，减弱光晕，留住纹路之间的暗色。
+
+保持固定　IrisLightIntensity = 5.8，IrisGlowScale = 0.52，HighlightIntensity = 0.66，ReflectionOpacity = 0.34，IrisDistanceMid = 0.31
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.34 | [局部图](evidence/cards/e10/near-0.webp) | [全图](evidence/cards/e10/look-0.webp) |
+| B | 2.15 | [局部图](evidence/cards/e10/near-1.webp) | [全图](evidence/cards/e10/look-1.webp) |
+
+[GIF](evidence/cards/e10/move.gif) · [MP4](evidence/cards/e10/move.mp4)
+
+## E11 · 虹膜光晕范围 · `IrisGlowScale`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 内光与光晕
+
+调大后，光晕沿圆周和半径同时铺开，亮带本身的宽度不变。 
+
+**风险与回调**　光晕盖到瞳孔边，缩小范围，让柔光贴着亮带。
+
+保持固定　IrisLightIntensity = 5.8，IrisGlowIntensity = 1.1，HighlightIntensity = 0.66，ReflectionOpacity = 0.34，IrisDistanceMid = 0.31
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.26 | [局部图](evidence/cards/e11/near-0.webp) | [全图](evidence/cards/e11/look-0.webp) |
+| B | 0.81 | [局部图](evidence/cards/e11/near-1.webp) | [全图](evidence/cards/e11/look-1.webp) |
+
+[GIF](evidence/cards/e11/move.gif) · [MP4](evidence/cards/e11/move.mp4)
+
+## E12 · 光晕边缘衰减 · `IrisGlowFalloff`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 内光与光晕
+
+调大后，离亮带中心越远暗得越快，光晕会收紧。 
+
+**风险与回调**　柔光缩成孤立的亮斑，降低衰减，让亮斑边缘融入虹膜底色。
+
+保持固定　IrisLightIntensity = 5.8，IrisGlowIntensity = 1.85，IrisGlowScale = 0.52，HighlightIntensity = 0.66，ReflectionOpacity = 0.34，IrisDistanceMid = 0.31
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.75 | [局部图](evidence/cards/e12/near-0.webp) | [全图](evidence/cards/e12/look-0.webp) |
+| B | 2.6 | [局部图](evidence/cards/e12/near-1.webp) | [全图](evidence/cards/e12/look-1.webp) |
+
+[GIF](evidence/cards/e12/move.gif) · [MP4](evidence/cards/e12/move.mp4)
+
+## E13 · 内光径向位置 · `IrisLightDistanceMid`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 内光与光晕
+
+调大后，亮带和光晕沿虹膜半径向外圈移动。 
+
+**风险与回调**　亮带挤到虹膜外圈只剩一条细线，把中心往瞳孔方向收。
+
+保持固定　IrisLightIntensity = 5.8，IrisGlowIntensity = 1.1，IrisGlowScale = 0.52，HighlightIntensity = 0.66，ReflectionOpacity = 0.34，IrisDistanceMid = 0.31
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.44 | [局部图](evidence/cards/e13/near-0.webp) | [全图](evidence/cards/e13/look-0.webp) |
+| B | 0.8 | [局部图](evidence/cards/e13/near-1.webp) | [全图](evidence/cards/e13/look-1.webp) |
+
+[GIF](evidence/cards/e13/move.gif) · [MP4](evidence/cards/e13/move.mp4)
+
+## E14 · 内光随视角转动 · `IrisLightViewRotation`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 内光与光晕
+
+数值离零越远，斜看时亮带绕瞳孔转得越多。正负号控制转向。 
+
+**风险与回调**　转头时亮带偏离原来那簇纹路，把数值往零调，减小转幅。
+
+保持固定　IrisLightIntensity = 5.8，IrisGlowIntensity = 1.1，IrisGlowScale = 0.52，HighlightIntensity = 0.66，ReflectionOpacity = 0.34，IrisDistanceMid = 0.31
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -0.55 | [局部图](evidence/cards/e14/near-0.webp) | [全图](evidence/cards/e14/look-0.webp) |
+| B | 0.55 | [局部图](evidence/cards/e14/near-1.webp) | [全图](evidence/cards/e14/look-1.webp) |
+
+[GIF](evidence/cards/e14/move.gif) · [MP4](evidence/cards/e14/move.mp4)
+
+## E15 · 内光渐变中心 · `IrisDistanceMid`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 内光与光晕
+
+启用距离渐变后，调大可把内光渐暗的过渡中心推向远处。 
+
+**风险与回调**　拉远一点内光就淡了，把过渡中心推远，让近景多保留些亮纹。
+
+保持固定　IrisLightIntensity = 5.8，IrisGlowIntensity = 1.1，IrisGlowScale = 0.52，HighlightIntensity = 0.66，ReflectionOpacity = 0.34，IrisDistanceRange = 0.52
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.21 | [局部图](evidence/cards/e15/near-0.webp) | [全图](evidence/cards/e15/look-0.webp) |
+| B | 0.85 | [局部图](evidence/cards/e15/near-1.webp) | [全图](evidence/cards/e15/look-1.webp) |
+
+[GIF](evidence/cards/e15/move.gif) · [MP4](evidence/cards/e15/move.mp4)
+
+## E16 · 内光远近过渡 · `IrisDistanceRange`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 内光与光晕
+
+调大后，拉远时内光变化更缓。设为零则忽略属性图透明通道的距离遮罩。 
+
+**风险与回调**　远近切换时虹膜忽明忽暗，增大过渡宽度，让内光逐渐淡出。
+
+保持固定　IrisLightIntensity = 5.8，IrisGlowIntensity = 1.1，IrisGlowScale = 0.52，HighlightIntensity = 0.66，ReflectionOpacity = 0.34，IrisDistanceMid = 0.67
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.12 | [局部图](evidence/cards/e16/near-0.webp) | [全图](evidence/cards/e16/look-0.webp) |
+| B | 0.84 | [局部图](evidence/cards/e16/near-1.webp) | [全图](evidence/cards/e16/look-1.webp) |
+
+[GIF](evidence/cards/e16/move.gif) · [MP4](evidence/cards/e16/move.mp4)
+
+## E17 · 虹膜暗部深浅 · `IrisShadowIntensity`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 虹膜明暗
+
+调大后，虹膜底色的暗部加深，留意放射纹和外圈的层次。 
+
+**风险与回调**　外圈与瞳孔糊成一片，减弱暗部，让两者之间重新露出虹膜颜色。
+
+保持固定　IrisShadowContrastMultiplier = 0.51，IrisShadowContrastExponent = 2.3
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.25 | [局部图](evidence/cards/e17/near-0.webp) | [全图](evidence/cards/e17/look-0.webp) |
+| B | 1.0 | [局部图](evidence/cards/e17/near-1.webp) | [全图](evidence/cards/e17/look-1.webp) |
+
+[GIF](evidence/cards/e17/move.gif) · [MP4](evidence/cards/e17/move.mp4)
+
+## E18 · 虹膜明暗横移 · `IrisShadowOffsetX`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 虹膜明暗
+
+横向移动虹膜内阴影的中心。靠近中心的一侧能保留更多底色。 
+
+**风险与回调**　一侧放射纹全被压暗，把中心往暗侧移，找回那一侧的纹理。
+
+保持固定　IrisShadowContrastMultiplier = 0.51，IrisShadowContrastExponent = 2.3
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -0.14 | [局部图](evidence/cards/e18/near-0.webp) | [全图](evidence/cards/e18/look-0.webp) |
+| B | 0.14 | [局部图](evidence/cards/e18/near-1.webp) | [全图](evidence/cards/e18/look-1.webp) |
+
+[GIF](evidence/cards/e18/move.gif) · [MP4](evidence/cards/e18/move.mp4)
+
+## E19 · 虹膜明暗纵移 · `IrisShadowOffsetY`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 虹膜明暗
+
+纵向移动虹膜内阴影的中心，看瞳孔上下的放射纹哪一边更清晰。 
+
+**风险与回调**　虹膜露出的部分过暗，把中心移向露出的纹路，避开眼睑遮住的区域。
+
+保持固定　IrisShadowContrastMultiplier = 0.51，IrisShadowContrastExponent = 2.3
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -0.12 | [局部图](evidence/cards/e19/near-0.webp) | [全图](evidence/cards/e19/look-0.webp) |
+| B | 0.2 | [局部图](evidence/cards/e19/near-1.webp) | [全图](evidence/cards/e19/look-1.webp) |
+
+[GIF](evidence/cards/e19/move.gif) · [MP4](evidence/cards/e19/move.mp4)
+
+## E20 · 虹膜暗部曲线 · `IrisShadowContrastExponent`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 虹膜明暗
+
+调大指数后，中心附近保留更多底色，暗部更集中在外缘。 
+
+**风险与回调**　外圈暗边过于突兀，降低指数，让中间色逐渐过渡到暗边。
+
+保持固定　IrisShadowContrastMultiplier = 0.51
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 1.05 | [局部图](evidence/cards/e20/near-0.webp) | [全图](evidence/cards/e20/look-0.webp) |
+| B | 3.6 | [局部图](evidence/cards/e20/near-1.webp) | [全图](evidence/cards/e20/look-1.webp) |
+
+[GIF](evidence/cards/e20/move.gif) · [MP4](evidence/cards/e20/move.mp4)
+
+## E21 · 虹膜暗化倍率 · `IrisShadowContrastMultiplier`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 虹膜明暗
+
+调大后，偏离中心的区域更快变暗，外圈最容易失去细节。 
+
+**风险与回调**　外圈黑成一整块，降低倍率，直到能分清边缘花纹。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.16 | [局部图](evidence/cards/e21/near-0.webp) | [全图](evidence/cards/e21/look-0.webp) |
+| B | 0.68 | [局部图](evidence/cards/e21/near-1.webp) | [全图](evidence/cards/e21/look-1.webp) |
+
+[GIF](evidence/cards/e21/move.gif) · [MP4](evidence/cards/e21/move.mp4)
+
+## E22 · 眼球阴影浓度 · `EyeShadowIntensity`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 眼睑阴影
+
+调大后，阴影色对眼白、虹膜和亮片的影响都更强，留意眼睑下方。 
+
+**风险与回调**　眼睑下的亮点被压没，降低浓度，保留暗部里的微弱反光。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.38 | [局部图](evidence/cards/e22/near-0.webp) | [全图](evidence/cards/e22/look-0.webp) |
+| B | 0.99 | [局部图](evidence/cards/e22/near-1.webp) | [全图](evidence/cards/e22/look-1.webp) |
+
+[GIF](evidence/cards/e22/move.gif) · [MP4](evidence/cards/e22/move.mp4)
+
+## E23 · 眼球亮区横移 · `EyeShadowOffsetX`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 眼睑阴影
+
+横向移动椭圆亮区，观察内外眼角的阴影覆盖是否均衡。 
+
+**风险与回调**　一个眼角有突兀的黑块，把亮区中心稍微移向这个眼角。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -0.2 | [局部图](evidence/cards/e23/near-0.webp) | [全图](evidence/cards/e23/look-0.webp) |
+| B | 0.2 | [局部图](evidence/cards/e23/near-1.webp) | [全图](evidence/cards/e23/look-1.webp) |
+
+[GIF](evidence/cards/e23/move.gif) · [MP4](evidence/cards/e23/move.mp4)
+
+## E24 · 眼球亮区纵移 · `EyeShadowOffsetY`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 眼睑阴影
+
+纵向移动椭圆亮区，观察亮暗分界与眼睑之间的距离。 
+
+**风险与回调**　阴影压到瞳孔中间，把亮区移向被遮住的部分，让暗边贴近眼睑。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.21 | [局部图](evidence/cards/e24/near-0.webp) | [全图](evidence/cards/e24/look-0.webp) |
+| B | 0.62 | [局部图](evidence/cards/e24/near-1.webp) | [全图](evidence/cards/e24/look-1.webp) |
+
+[GIF](evidence/cards/e24/move.gif) · [MP4](evidence/cards/e24/move.mp4)
+
+## E25 · 眼球亮区宽度 · `EyeShadowSquish`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 眼睑阴影
+
+调大后，椭圆亮区横向展开，眼角的阴影变窄。 
+
+**风险与回调**　两侧眼白亮得像平面，把宽度收窄一些，恢复眼角的暗部。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.86 | [局部图](evidence/cards/e25/near-0.webp) | [全图](evidence/cards/e25/look-0.webp) |
+| B | 1.38 | [局部图](evidence/cards/e25/near-1.webp) | [全图](evidence/cards/e25/look-1.webp) |
+
+[GIF](evidence/cards/e25/move.gif) · [MP4](evidence/cards/e25/move.mp4)
+
+## E26 · 眼球亮区大小 · `EyeShadowSize`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 眼睑阴影
+
+调大后，椭圆亮区向四周扩大，暗部退向眼球边缘。 
+
+**风险与回调**　整只眼睛都染上阴影色，逐渐放大亮区，同时确认宽度大于零。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.74 | [局部图](evidence/cards/e26/near-0.webp) | [全图](evidence/cards/e26/look-0.webp) |
+| B | 1.04 | [局部图](evidence/cards/e26/near-1.webp) | [全图](evidence/cards/e26/look-1.webp) |
+
+[GIF](evidence/cards/e26/move.gif) · [MP4](evidence/cards/e26/move.mp4)
+
+## E27 · 眼球阴影软边 · `EyeShadowBlend`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 眼睑阴影
+
+调大后，阴影从亮区边缘向内渐变，完全明亮的部分随之缩小。 
+
+**风险与回调**　暗色漫进瞳孔，调低软边宽度，让亮区中心重新清晰。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.1 | [局部图](evidence/cards/e27/near-0.webp) | [全图](evidence/cards/e27/look-0.webp) |
+| B | 0.37 | [局部图](evidence/cards/e27/near-1.webp) | [全图](evidence/cards/e27/look-1.webp) |
+
+[GIF](evidence/cards/e27/move.gif) · [MP4](evidence/cards/e27/move.mp4)
+
+## E28 · 眼球阴影颜色 · `EyeShadowColor`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 眼睑阴影
+
+换色后看眼白、虹膜和亮片暗侧的色调。白色会去掉这层染色。 
+
+**风险与回调**　阴影把眼白染得过红，给阴影色补些绿和蓝，逐渐调回中性。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.56 · 0.3 · 0.31 · 1 | [局部图](evidence/cards/e28/near-0.webp) | [全图](evidence/cards/e28/look-0.webp) |
+| B | 0.28 · 0.32 · 0.56 · 1 | [局部图](evidence/cards/e28/near-1.webp) | [全图](evidence/cards/e28/look-1.webp) |
+
+[GIF](evidence/cards/e28/move.gif) · [MP4](evidence/cards/e28/move.mp4)
+
+## E29 · 眼白边缘颜色 · `ScleraColor`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 眼白与受光
+
+换色后看内外眼角，比较眼白边缘和中间的色差。 
+
+**风险与回调**　眼角出现厚重的红边，把边缘色往眼白原色调，降低饱和度。
+
+保持固定　ScleraPos = 0.484，ScleraFalloff = 0.27
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.98 · 0.41 · 0.4 · 0.0 | [局部图](evidence/cards/e29/near-0.webp) | [全图](evidence/cards/e29/look-0.webp) |
+| B | 0.48 · 0.47 · 0.86 · 0.0 | [局部图](evidence/cards/e29/near-1.webp) | [全图](evidence/cards/e29/look-1.webp) |
+
+[GIF](evidence/cards/e29/move.gif) · [MP4](evidence/cards/e29/move.mp4)
+
+## E30 · 眼白染色范围 · `ScleraPos`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 眼白与受光
+
+调大后，眼白边缘的颜色向眼球正面延伸。 
+
+**风险与回调**　边缘色盖到虹膜，减小范围，让颜色只留在靠近眼角的地方。
+
+保持固定　ScleraColor = 0.96 · 0.48 · 0.54 · 0.0，ScleraFalloff = 0.27
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.33 | [局部图](evidence/cards/e30/near-0.webp) | [全图](evidence/cards/e30/look-0.webp) |
+| B | 0.525 | [局部图](evidence/cards/e30/near-1.webp) | [全图](evidence/cards/e30/look-1.webp) |
+
+[GIF](evidence/cards/e30/move.gif) · [MP4](evidence/cards/e30/move.mp4)
+
+## E31 · 眼白染色过渡 · `ScleraFalloff`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 眼白与受光
+
+调大后，眼白边缘的颜色过渡更柔，靠近中心的染色会变淡。 
+
+**风险与回调**　眼角颜色淡得看不见，缩窄过渡，找回边缘的色差。
+
+保持固定　ScleraColor = 0.96 · 0.48 · 0.54 · 0.0，ScleraPos = 0.484
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.095 | [局部图](evidence/cards/e31/near-0.webp) | [全图](evidence/cards/e31/look-0.webp) |
+| B | 0.58 | [局部图](evidence/cards/e31/near-1.webp) | [全图](evidence/cards/e31/look-1.webp) |
+
+[GIF](evidence/cards/e31/move.gif) · [MP4](evidence/cards/e31/move.mp4)
+
+## E32 · 眼白横向染色 · `ScleraSquish`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 眼白与受光
+
+调大后，朝向正面的眼球两侧染色变淡。斜看时留意眼角的颜色。 
+
+**风险与回调**　眼角和正面几乎同色，适当调小，让两侧恢复柔和的颜色过渡。
+
+保持固定　ScleraColor = 0.96 · 0.48 · 0.54 · 0.0，ScleraPos = 0.484，ScleraFalloff = 0.27
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.72 | [局部图](evidence/cards/e32/near-0.webp) | [全图](evidence/cards/e32/look-0.webp) |
+| B | 1.42 | [局部图](evidence/cards/e32/near-1.webp) | [全图](evidence/cards/e32/look-1.webp) |
+
+[GIF](evidence/cards/e32/move.gif) · [MP4](evidence/cards/e32/move.mp4)
+
+## E33 · 眼球受光法线 · `CustomNormal(Tangent)`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 眼白与受光
+
+换法线图后转动主光，看眼球弧面上的明暗和反光是否连贯。 
+
+**风险与回调**　两眼受光方向对不上，换回匹配眼球切线方向的法线图，核对镜像一侧。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_FlatNormal | [局部图](evidence/cards/e33/near-0.webp) | [全图](evidence/cards/e33/look-0.webp) |
+| B | T_Role002_eye01_Normal | [局部图](evidence/cards/e33/near-1.webp) | [全图](evidence/cards/e33/look-1.webp) |
+
+[GIF](evidence/cards/e33/move.gif) · [MP4](evidence/cards/e33/move.mp4)
+
+## E34 · 手绘亮点图案 · `Hightlight`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 手绘亮点
+
+换图后看瞳孔上下两枚亮点的形状、颜色和间距。 搜索时保留 Hightlight 的原拼写。
+
+**风险与回调**　亮点周围有发白的方框，把贴图中图案以外的底色涂黑。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_Role002_eye01_Highlight | [局部图](evidence/cards/e34/near-0.webp) | [全图](evidence/cards/e34/look-0.webp) |
+| B | T_ToonEye_Highlight | [局部图](evidence/cards/e34/near-1.webp) | [全图](evidence/cards/e34/look-1.webp) |
+
+[GIF](evidence/cards/e34/move.gif) · [MP4](evidence/cards/e34/move.mp4)
+
+## E35 · 亮点随视角移动 · `HighlightTrack`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 手绘亮点
+
+数值离零越远，转动镜头时两枚亮点滑得越远。改变正负号可反向。 
+
+**风险与回调**　侧看亮点跑出虹膜，把跟随量往零收，留意两眼是否都能看到亮点。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -0.36 | [局部图](evidence/cards/e35/near-0.webp) | [全图](evidence/cards/e35/look-0.webp) |
+| B | 0.38 | [局部图](evidence/cards/e35/near-1.webp) | [全图](evidence/cards/e35/look-1.webp) |
+
+[GIF](evidence/cards/e35/move.gif) · [MP4](evidence/cards/e35/move.mp4)
+
+## E36 · 手绘亮点大小 · `HighlightScale`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 手绘亮点
+
+调大后，两枚手绘亮点一起变大，间距也会拉开。 
+
+**风险与回调**　亮点被眼睑截掉，缩小图案，让两枚亮点都落回可见区域。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.47 | [局部图](evidence/cards/e36/near-0.webp) | [全图](evidence/cards/e36/look-0.webp) |
+| B | 0.85 | [局部图](evidence/cards/e36/near-1.webp) | [全图](evidence/cards/e36/look-1.webp) |
+
+[GIF](evidence/cards/e36/move.gif) · [MP4](evidence/cards/e36/move.mp4)
+
+## E37 · 手绘亮点亮度 · `HighlightIntensity`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 手绘亮点
+
+调大能提亮两枚手绘亮点。调到零仍会看到倒影和弧形反光。 
+
+**风险与回调**　两枚亮点白得看不清彩边，降低亮度，让白色中心与彩边重新分开。
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.41 | [局部图](evidence/cards/e37/near-0.webp) | [全图](evidence/cards/e37/look-0.webp) |
+| B | 1.5 | [局部图](evidence/cards/e37/near-1.webp) | [全图](evidence/cards/e37/look-1.webp) |
+
+[GIF](evidence/cards/e37/move.gif) · [MP4](evidence/cards/e37/move.mp4)
+
+## E38 · 侧视亮点偏移 · `HighlightViewRefractionStrength`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 手绘亮点
+
+保留亮点跟随，调大后斜看时两枚亮点的位移会增加，正面变化较小。 HighlightTrack 需要非零。
+
+**风险与回调**　正面合适、侧面亮点却突然消失，先减小这项，保留原来的跟随方向。
+
+保持固定　HighlightTrack = 0.39，HighlightScale = 0.66，HighlightIntensity = 1.06
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.1 | [局部图](evidence/cards/e38/near-0.webp) | [全图](evidence/cards/e38/look-0.webp) |
+| B | 1.37 | [局部图](evidence/cards/e38/near-1.webp) | [全图](evidence/cards/e38/look-1.webp) |
+
+[GIF](evidence/cards/e38/move.gif) · [MP4](evidence/cards/e38/move.mp4)
+
+## E39 · 亮点移动转角 · `HighlightDirectionBendDegrees`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 手绘亮点
+
+保留亮点跟随，调整角度可让亮点在斜看时沿不同方向移动。 HighlightTrack 需要非零。
+
+**风险与回调**　转头时亮点拐向眼睑，先把角度归零，再小幅转向虹膜内部。
+
+保持固定　HighlightTrack = 0.39，HighlightScale = 0.66，HighlightIntensity = 1.06
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -48 | [局部图](evidence/cards/e39/near-0.webp) | [全图](evidence/cards/e39/look-0.webp) |
+| B | 48 | [局部图](evidence/cards/e39/near-1.webp) | [全图](evidence/cards/e39/look-1.webp) |
+
+[GIF](evidence/cards/e39/move.gif) · [MP4](evidence/cards/e39/move.mp4)
+
+## E40 · 贴图倒影图案 · `ReflectionTex`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 环境倒影
+
+换图后看虹膜上倒影的轮廓和颜色，透明通道控制哪些部分能透出底色。 
+
+**风险与回调**　倒影变成一整块亮斑，补回透明通道，把图案以外的区域涂黑。
+
+保持固定　ReflectionBrightness = 1.61，ReflectionOpacity = 0.46，ReflectionTint = 0.32 · 0.61 · 1 · 1，HighlightIntensity = 0.85
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_Role002_eye01_Ref02 | [局部图](evidence/cards/e40/near-0.webp) | [全图](evidence/cards/e40/look-0.webp) |
+| B | T_ToonEye_ReflectionPBR | [局部图](evidence/cards/e40/near-1.webp) | [全图](evidence/cards/e40/look-1.webp) |
+
+[GIF](evidence/cards/e40/move.gif) · [MP4](evidence/cards/e40/move.mp4)
+
+## E41 · 倒影横向位置 · `ReflectionOffsetX`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 环境倒影
+
+横向移动倒影，看图案与瞳孔两侧的间距。 
+
+**风险与回调**　倒影一侧被眼角截断，把图案移回虹膜，给侧视留出余量。
+
+保持固定　ReflectionBrightness = 1.61，ReflectionOpacity = 0.69，ReflectionTint = 0.32 · 0.61 · 1 · 1，HighlightIntensity = 0.85
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -0.094 | [局部图](evidence/cards/e41/near-0.webp) | [全图](evidence/cards/e41/look-0.webp) |
+| B | 0.048 | [局部图](evidence/cards/e41/near-1.webp) | [全图](evidence/cards/e41/look-1.webp) |
+
+[GIF](evidence/cards/e41/move.gif) · [MP4](evidence/cards/e41/move.mp4)
+
+## E42 · 倒影纵向位置 · `ReflectionOffsetY`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 环境倒影
+
+纵向移动倒影，看它与上眼睑、瞳孔中心的距离。 
+
+**风险与回调**　倒影被睫毛挡住，沿纵向移向露出的虹膜，避开手绘亮点。
+
+保持固定　ReflectionBrightness = 1.61，ReflectionOpacity = 0.69，ReflectionTint = 0.32 · 0.61 · 1 · 1，HighlightIntensity = 0.85
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -0.068 | [局部图](evidence/cards/e42/near-0.webp) | [全图](evidence/cards/e42/look-0.webp) |
+| B | 0.083 | [局部图](evidence/cards/e42/near-1.webp) | [全图](evidence/cards/e42/look-1.webp) |
+
+[GIF](evidence/cards/e42/move.gif) · [MP4](evidence/cards/e42/move.mp4)
+
+## E43 · 倒影图案大小 · `ReflectionScale`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 环境倒影
+
+调大后图案放大，边缘的反光也会离图案中心更远。 
+
+**风险与回调**　放大后倒影反而消失，先缩回图案，让边缘亮块重新落进眼球。
+
+保持固定　ReflectionBrightness = 1.61，ReflectionOpacity = 0.69，ReflectionTint = 0.32 · 0.61 · 1 · 1，HighlightIntensity = 0.85
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.44 | [局部图](evidence/cards/e43/near-0.webp) | [全图](evidence/cards/e43/look-0.webp) |
+| B | 0.71 | [局部图](evidence/cards/e43/near-1.webp) | [全图](evidence/cards/e43/look-1.webp) |
+
+[GIF](evidence/cards/e43/move.gif) · [MP4](evidence/cards/e43/move.mp4)
+
+## E44 · 倒影倾斜角度 · `ReflectionRotationDegrees`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 环境倒影
+
+调整角度会旋转整张倒影图，看亮块边缘与眼睑弧线的夹角。 
+
+**风险与回调**　倒影斜切瞳孔像一道划痕，把图案转回一些，让长边顺着眼睑展开。
+
+保持固定　ReflectionBrightness = 1.61，ReflectionOpacity = 0.69，ReflectionTint = 0.32 · 0.61 · 1 · 1，HighlightIntensity = 0.85
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -23 | [局部图](evidence/cards/e44/near-0.webp) | [全图](evidence/cards/e44/look-0.webp) |
+| B | 34 | [局部图](evidence/cards/e44/near-1.webp) | [全图](evidence/cards/e44/look-1.webp) |
+
+[GIF](evidence/cards/e44/move.gif) · [MP4](evidence/cards/e44/move.mp4)
+
+## E45 · 倒影随视角移动 · `ReflectionTrack`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 环境倒影
+
+数值离零越远，转动镜头时倒影移动越多。正负号控制移动方向。 
+
+**风险与回调**　转头时倒影和亮点越分越远，把跟随量往零收，再看是否需要反向。
+
+保持固定　ReflectionBrightness = 1.61，ReflectionOpacity = 0.69，ReflectionTint = 0.32 · 0.61 · 1 · 1，HighlightIntensity = 0.85
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -0.25 | [局部图](evidence/cards/e45/near-0.webp) | [全图](evidence/cards/e45/look-0.webp) |
+| B | 0.35 | [局部图](evidence/cards/e45/near-1.webp) | [全图](evidence/cards/e45/look-1.webp) |
+
+[GIF](evidence/cards/e45/move.gif) · [MP4](evidence/cards/e45/move.mp4)
+
+## E46 · 倒影颜色 · `ReflectionTint`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 环境倒影
+
+调整虹膜上彩色倒影的冷暖。调成白色可保留倒影原图的颜色。 
+
+**风险与回调**　倒影把眼睛染成另一种颜色，往白色调，逐步减轻偏色。
+
+保持固定　ReflectionBrightness = 1.61，ReflectionOpacity = 0.69，HighlightIntensity = 0.85
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.24 · 0.53 · 1.12 · 1 | [局部图](evidence/cards/e46/near-0.webp) | [全图](evidence/cards/e46/look-0.webp) |
+| B | 1.0 · 0.54 · 0.58 · 1 | [局部图](evidence/cards/e46/near-1.webp) | [全图](evidence/cards/e46/look-1.webp) |
+
+[GIF](evidence/cards/e46/move.gif) · [MP4](evidence/cards/e46/move.mp4)
+
+## E47 · 倒影亮度 · `ReflectionBrightness`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 环境倒影
+
+调大后，倒影比眼睛底色更亮的部分会更明显，先看虹膜暗处。 
+
+**风险与回调**　彩色亮块变成一片白，降低亮度，直到能分清图案内部的明暗。
+
+保持固定　ReflectionOpacity = 0.69，ReflectionTint = 0.32 · 0.61 · 1 · 1，HighlightIntensity = 0.85
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.78 | [局部图](evidence/cards/e47/near-0.webp) | [全图](evidence/cards/e47/look-0.webp) |
+| B | 2.04 | [局部图](evidence/cards/e47/near-1.webp) | [全图](evidence/cards/e47/look-1.webp) |
+
+[GIF](evidence/cards/e47/move.gif) · [MP4](evidence/cards/e47/move.mp4)
+
+## E48 · 倒影不透明度 · `ReflectionOpacity`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 环境倒影
+
+调大后，贴图透明通道较亮的部分更显眼。设为零可隐藏整层倒影。 
+
+**风险与回调**　倒影压住瞳孔轮廓，降低不透明度，让深色底纹重新露出来。
+
+保持固定　ReflectionBrightness = 1.61，ReflectionTint = 0.32 · 0.61 · 1 · 1，HighlightIntensity = 0.85
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.18 | [局部图](evidence/cards/e48/near-0.webp) | [全图](evidence/cards/e48/look-0.webp) |
+| B | 0.73 | [局部图](evidence/cards/e48/near-1.webp) | [全图](evidence/cards/e48/look-1.webp) |
+
+[GIF](evidence/cards/e48/move.gif) · [MP4](evidence/cards/e48/move.mp4)
+
+## E49 · 表面反光形状 · `SurfaceHighlightMaskTex`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 表面反光
+
+换遮罩后看虹膜上沿的反光弧片。红通道越亮，弧片越明显。 
+
+**风险与回调**　反光铺满眼球，把弧形画进遮罩的红通道，弧形外的区域涂黑。
+
+保持固定　SurfaceHighlightIntensity = 2.17，SurfaceHighlightOpacity = 0.49，ReflectionOpacity = 0.321，HighlightIntensity = 0.78，SurfaceHighlightColor = 0.52 · 0.77 · 1.0 · 1.0
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | T_Role002_eye01_Ref01 | [局部图](evidence/cards/e49/near-0.webp) | [全图](evidence/cards/e49/look-0.webp) |
+| B | T_ToonEye_Reflection2 | [局部图](evidence/cards/e49/near-1.webp) | [全图](evidence/cards/e49/look-1.webp) |
+
+[GIF](evidence/cards/e49/move.gif) · [MP4](evidence/cards/e49/move.mp4)
+
+## E50 · 反光弧片横移 · `SurfaceHighlightOffsetX`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 表面反光
+
+横向移动弧片，观察弧片两端和虹膜两侧的距离。 
+
+**风险与回调**　弧片只剩一端露在虹膜里，把中心横向移回，给两端留出空间。
+
+保持固定　SurfaceHighlightIntensity = 2.17，SurfaceHighlightOpacity = 0.54，ReflectionOpacity = 0.321，HighlightIntensity = 0.78，SurfaceHighlightColor = 0.52 · 0.77 · 1.0 · 1.0
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -0.091 | [局部图](evidence/cards/e50/near-0.webp) | [全图](evidence/cards/e50/look-0.webp) |
+| B | 0.088 | [局部图](evidence/cards/e50/near-1.webp) | [全图](evidence/cards/e50/look-1.webp) |
+
+[GIF](evidence/cards/e50/move.gif) · [MP4](evidence/cards/e50/move.mp4)
+
+## E51 · 反光弧片纵移 · `SurfaceHighlightOffsetY`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 表面反光
+
+纵向移动弧片，看弧片与上眼睑之间留了多少空隙。 
+
+**风险与回调**　弧片压住瞳孔，往虹膜上沿移，直到瞳孔边缘清晰。
+
+保持固定　SurfaceHighlightIntensity = 2.17，SurfaceHighlightOpacity = 0.54，ReflectionOpacity = 0.321，HighlightIntensity = 0.78，SurfaceHighlightColor = 0.52 · 0.77 · 1.0 · 1.0
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -0.086 | [局部图](evidence/cards/e51/near-0.webp) | [全图](evidence/cards/e51/look-0.webp) |
+| B | 0.073 | [局部图](evidence/cards/e51/near-1.webp) | [全图](evidence/cards/e51/look-1.webp) |
+
+[GIF](evidence/cards/e51/move.gif) · [MP4](evidence/cards/e51/move.mp4)
+
+## E52 · 反光弧片宽度 · `SurfaceHighlightScaleX`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 表面反光
+
+调大后弧片沿图案自身的横轴拉宽，观察两端是否顺着眼球展开。 
+
+**风险与回调**　弧片伸进两侧眼白，减小宽度，保留虹膜上沿的反光。
+
+保持固定　SurfaceHighlightIntensity = 2.17，SurfaceHighlightOpacity = 0.54，ReflectionOpacity = 0.321，HighlightIntensity = 0.78，SurfaceHighlightColor = 0.52 · 0.77 · 1.0 · 1.0
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.7 | [局部图](evidence/cards/e52/near-0.webp) | [全图](evidence/cards/e52/look-0.webp) |
+| B | 1.36 | [局部图](evidence/cards/e52/near-1.webp) | [全图](evidence/cards/e52/look-1.webp) |
+
+[GIF](evidence/cards/e52/move.gif) · [MP4](evidence/cards/e52/move.mp4)
+
+## E53 · 反光弧片高度 · `SurfaceHighlightScaleY`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 表面反光
+
+调大后弧片沿图案自身的纵轴拉高，看弧片覆盖了多少放射纹。 
+
+**风险与回调**　弧片厚得像一道色带，减小高度，露出被盖住的纹路。
+
+保持固定　SurfaceHighlightIntensity = 2.17，SurfaceHighlightOpacity = 0.54，ReflectionOpacity = 0.321，HighlightIntensity = 0.78，SurfaceHighlightColor = 0.52 · 0.77 · 1.0 · 1.0
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.65 | [局部图](evidence/cards/e53/near-0.webp) | [全图](evidence/cards/e53/look-0.webp) |
+| B | 1.38 | [局部图](evidence/cards/e53/near-1.webp) | [全图](evidence/cards/e53/look-1.webp) |
+
+[GIF](evidence/cards/e53/move.gif) · [MP4](evidence/cards/e53/move.mp4)
+
+## E54 · 反光弧片倾角 · `SurfaceHighlightRotationDegrees`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 表面反光
+
+调整角度会旋转弧片，看弧片两端是否顺着眼球弧面。 
+
+**风险与回调**　一端贴住睫毛，另一端压住瞳孔，转动弧片，让两端沿虹膜外圈排列。
+
+保持固定　SurfaceHighlightIntensity = 2.17，SurfaceHighlightOpacity = 0.68，ReflectionOpacity = 0.321，HighlightIntensity = 0.78，SurfaceHighlightColor = 0.52 · 0.77 · 1.0 · 1.0
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -19 | [局部图](evidence/cards/e54/near-0.webp) | [全图](evidence/cards/e54/look-0.webp) |
+| B | 23 | [局部图](evidence/cards/e54/near-1.webp) | [全图](evidence/cards/e54/look-1.webp) |
+
+[GIF](evidence/cards/e54/move.gif) · [MP4](evidence/cards/e54/move.mp4)
+
+## E55 · 弧片随视角移动 · `SurfaceHighlightViewStrength`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 表面反光
+
+数值离零越远，转动镜头时弧片在眼球表面滑动得越远。 
+
+**风险与回调**　侧面看弧片滑到眼白上，把跟随量往零收，再核对正面的落点。
+
+保持固定　SurfaceHighlightIntensity = 2.17，SurfaceHighlightOpacity = 0.54，ReflectionOpacity = 0.321，HighlightIntensity = 0.78，SurfaceHighlightColor = 0.52 · 0.77 · 1.0 · 1.0
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | -0.18 | [局部图](evidence/cards/e55/near-0.webp) | [全图](evidence/cards/e55/look-0.webp) |
+| B | 0.5 | [局部图](evidence/cards/e55/near-1.webp) | [全图](evidence/cards/e55/look-1.webp) |
+
+[GIF](evidence/cards/e55/move.gif) · [MP4](evidence/cards/e55/move.mp4)
+
+## E56 · 反光弧片颜色 · `SurfaceHighlightColor`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 表面反光
+
+换色后看虹膜上沿弧片的冷暖，和旁边的倒影、手绘亮点分开看。 
+
+**风险与回调**　弧片像一道彩色眼线，降低颜色饱和度，让它融入周围的反光。
+
+保持固定　SurfaceHighlightIntensity = 2.17，SurfaceHighlightOpacity = 0.54，ReflectionOpacity = 0.321，HighlightIntensity = 0.78
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.27 · 0.57 · 1.0 · 1.0 | [局部图](evidence/cards/e56/near-0.webp) | [全图](evidence/cards/e56/look-0.webp) |
+| B | 0.99 · 0.48 · 0.31 · 1 | [局部图](evidence/cards/e56/near-1.webp) | [全图](evidence/cards/e56/look-1.webp) |
+
+[GIF](evidence/cards/e56/move.gif) · [MP4](evidence/cards/e56/move.mp4)
+
+## E57 · 反光弧片亮度 · `SurfaceHighlightIntensity`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 表面反光
+
+调大后弧片更亮，调到零会连同这层遮罩一起关闭。 
+
+**风险与回调**　弧片亮得和手绘白点连在一起，降低亮度，保留两层之间的明暗差。
+
+保持固定　SurfaceHighlightOpacity = 0.54，ReflectionOpacity = 0.321，HighlightIntensity = 0.78，SurfaceHighlightColor = 0.52 · 0.77 · 1.0 · 1.0
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.46 | [局部图](evidence/cards/e57/near-0.webp) | [全图](evidence/cards/e57/look-0.webp) |
+| B | 2.42 | [局部图](evidence/cards/e57/near-1.webp) | [全图](evidence/cards/e57/look-1.webp) |
+
+[GIF](evidence/cards/e57/move.gif) · [MP4](evidence/cards/e57/move.mp4)
+
+## E58 · 弧片不透明度 · `SurfaceHighlightOpacity`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 表面反光
+
+调大后弧片覆盖得更实，透出的虹膜纹路更少。设为零可隐藏弧片。 
+
+**风险与回调**　反光像一张不透光的贴纸，降低不透明度，让放射纹透过弧片。
+
+保持固定　SurfaceHighlightIntensity = 2.17，ReflectionOpacity = 0.321，HighlightIntensity = 0.78，SurfaceHighlightColor = 0.52 · 0.77 · 1.0 · 1.0
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.15 | [局部图](evidence/cards/e58/near-0.webp) | [全图](evidence/cards/e58/look-0.webp) |
+| B | 0.72 | [局部图](evidence/cards/e58/near-1.webp) | [全图](evidence/cards/e58/look-1.webp) |
+
+[GIF](evidence/cards/e58/move.gif) · [MP4](evidence/cards/e58/move.mp4)
+
+## E59 · 眼球基底反射 · `ExteriorF0`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 角膜光泽
+
+调大后，正面映出的环境反光增强，瞳孔和虹膜暗处最容易看出变化。 
+
+**风险与回调**　瞳孔被反光冲成灰色，减弱基底反射，找回瞳孔和虹膜的明暗差。
+
+保持固定　ExteriorBaseRoughness = 0.47，ExteriorClearCoat = 0.74
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.035 | [局部图](evidence/cards/e59/near-0.webp) | [全图](evidence/cards/e59/look-0.webp) |
+| B | 0.31 | [局部图](evidence/cards/e59/near-1.webp) | [全图](evidence/cards/e59/look-1.webp) |
+
+[GIF](evidence/cards/e59/move.gif) · [MP4](evidence/cards/e59/move.mp4)
+
+## E60 · 基底反光柔化 · `ExteriorBaseRoughness`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 角膜光泽
+
+调大后，角膜下方的环境反光变得柔散。斜看时留意反光边界。 先给 ExteriorF0 一点亮度。
+
+**风险与回调**　眼球深处的反光像蒙了雾，调低粗糙度，再看基底反射是否足够。
+
+保持固定　ExteriorF0 = 0.21，ExteriorClearCoat = 0.74
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.18 | [局部图](evidence/cards/e60/near-0.webp) | [全图](evidence/cards/e60/look-0.webp) |
+| B | 0.85 | [局部图](evidence/cards/e60/near-1.webp) | [全图](evidence/cards/e60/look-1.webp) |
+
+[GIF](evidence/cards/e60/move.gif) · [MP4](evidence/cards/e60/move.mp4)
+
+## E61 · 角膜反光覆盖 · `ExteriorClearCoat`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 角膜光泽
+
+调大后外层角膜的反光覆盖更多。斜看眼球边缘，留意表面的湿润感。 放大看虹膜边缘的一层薄光。
+
+**风险与回调**　整只眼睛像罩了层玻璃，降低角膜覆盖度，露出更多虹膜底色。
+
+保持固定　ExteriorF0 = 0.0，ExteriorBaseRoughness = 0.67，ExteriorClearcoatRoughness = 0.041，ReflectionOpacity = 0.275，SurfaceHighlightOpacity = 0.225，HighlightIntensity = 0.88
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.0 | [局部图](evidence/cards/e61/near-0.webp) | [全图](evidence/cards/e61/look-0.webp) |
+| B | 1.0 | [局部图](evidence/cards/e61/near-1.webp) | [全图](evidence/cards/e61/look-1.webp) |
+
+[GIF](evidence/cards/e61/move.gif) · [MP4](evidence/cards/e61/move.mp4)
+
+## E62 · 角膜反光柔化 · `ExteriorClearcoatRoughness`
+
+MI_Role002_eye01 · 槽 5 · 主光偏航 58° · 角膜光泽
+
+保留角膜覆盖，调大后表面环境反光更散，调小后边缘更清晰。 先开启 ExteriorClearCoat。变化很细，放大看眼球侧缘。
+
+**风险与回调**　侧面反光太硬，盖过手绘亮点，稍微提高角膜粗糙度，柔化亮边。
+
+保持固定　ExteriorF0 = 0.21，ExteriorBaseRoughness = 0.47，ExteriorClearCoat = 1.0
+
+| 档位 | 输入 | 局部 | 整体 |
+|---|---|---|---|
+| A | 0.06 | [局部图](evidence/cards/e62/near-0.webp) | [全图](evidence/cards/e62/look-0.webp) |
+| B | 0.53 | [局部图](evidence/cards/e62/near-1.webp) | [全图](evidence/cards/e62/look-1.webp) |
+
+[GIF](evidence/cards/e62/move.gif) · [MP4](evidence/cards/e62/move.mp4)
+

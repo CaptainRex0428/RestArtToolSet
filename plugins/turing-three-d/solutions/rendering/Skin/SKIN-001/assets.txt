@@ -1,0 +1,146 @@
+# 资源标注 · 皮肤与脸部
+
+`/Game` 对应 Content，`/GameMaterials` 对应插件 Content，`/GameShaders` 对应插件 Shaders。后两者是不同挂载。表格中源于摄影的绑定是读回值。当前硬盘快照为迁移输入，两者时间不同。
+
+## Role001 · LOD0
+
+| Section | 槽 | 实例 | 普通投影 | Toon 投射 | Exclude Self |
+|---|---|---|---|---|---|
+| 0 | 0 | MI_Role001_hair01 | 开 | Caster | 开 |
+| 1 | 1 | MI_Role001_prop01 | 开 | None | 关 |
+| 2 | 2 | MI_Role001_prop02 | 开 | None | 关 |
+| 3 | 3 | MI_Role001_face01 | 开 | None | 开 |
+| 4 | 4 | MI_Role001_eye01 | 开 | None | 关 |
+| 5 | 5 | MI_Role001_body01 | 开 | None | 关 |
+| 6 | 6 | MI_Role001_body03 | 开 | None | 关 |
+| 7 | 7 | MI_Role001_skin01 | 开 | None | 关 |
+
+### MI_Role001_face01
+
+| 材质输入 | 资源 | 包内原件 |
+|---|---|---|
+| Attr | T_Default_RMOH | [查看资源](private/UE/project/Plugins/GameMaterials/Content/BaseTexture/T_Default_RMOH.uasset) |
+| BaseColor | T_Role001_face01_BaseColor | [查看资源](private/UE/project/Content/Players/Role001/Materials/T_Role001_face01_BaseColor.uasset) |
+| Normal | T_FlatNormal | [查看资源](private/UE/project/Plugins/GameMaterials/Content/BaseTexture/T_FlatNormal.uasset) |
+| Curvature | T_Role001_face01_3S | [查看资源](private/UE/project/Content/Players/Role001/Materials/T_Role001_face01_3S.uasset) |
+| IsFace(T) | T_Role001_face01_is | [查看资源](private/UE/project/Content/Players/Role001/Materials/T_Role001_face01_is.uasset) |
+| Highlight | T_Role001_face01_highlight | [查看资源](private/UE/project/Content/Players/Role001/Materials/T_Role001_face01_highlight.uasset) |
+| CustomNormal(Tangent) | T_Role001_face01_Normal | [查看资源](private/UE/project/Content/Players/Role001/Materials/T_Role001_face01_Normal.uasset) |
+
+### MI_Role001_skin01
+
+| 材质输入 | 资源 | 包内原件 |
+|---|---|---|
+| Attr | T_Role001_skin01_Attr | [查看资源](private/UE/project/Content/Players/Role001/Materials/T_Role001_skin01_Attr.uasset) |
+| BaseColor | T_Role001_skin01_BaseColor | [查看资源](private/UE/project/Content/Players/Role001/Materials/T_Role001_skin01_BaseColor.uasset) |
+| Normal | T_Role001_skin01_Normal | [查看资源](private/UE/project/Content/Players/Role001/Materials/T_Role001_skin01_Normal.uasset) |
+| Curvature | T_Role001_skin01_3S | [查看资源](private/UE/project/Content/Players/Role001/Materials/T_Role001_skin01_3S.uasset) |
+| IsFace(T) | CommonTex_Black | [查看资源](private/UE/project/Content/Players/Materials/Common_Texture/CommonTex_Black.uasset) |
+| Highlight | T_Face_Hightlight | [查看资源](private/UE/project/Content/Test/role/T_Face_Hightlight.uasset) |
+| CustomNormal(Tangent) | FlatNormal | 父级或内置 |
+## Role002 · LOD0
+
+| Section | 槽 | 实例 | 普通投影 | Toon 投射 | Exclude Self |
+|---|---|---|---|---|---|
+| 0 | 0 | MI_Role002_body03 | 开 | None | 关 |
+| 1 | 1 | MI_Role002_body01 | 开 | None | 关 |
+| 2 | 2 | MI_Role002_skin01 | 开 | None | 关 |
+| 3 | 3 | MI_Role002_body02 | 开 | None | 关 |
+| 4 | 4 | MI_Role002_face01 | 开 | None | 开 |
+| 5 | 5 | MI_Role002_eye01 | 开 | None | 关 |
+| 6 | 6 | MI_Role002_hair01 | 开 | Caster | 开 |
+| 7 | 7 | MI_Role002_prop01 | 开 | None | 关 |
+
+### MI_Role002_skin01
+
+| 材质输入 | 资源 | 包内原件 |
+|---|---|---|
+| Attr | T_Role002_skin01_Attr | [查看资源](private/UE/project/Content/Players/Role002/Materials/T_Role002_skin01_Attr.uasset) |
+| BaseColor | T_Role002_skin01_BaseColor | [查看资源](private/UE/project/Content/Players/Role002/Materials/T_Role002_skin01_BaseColor.uasset) |
+| Normal | T_Role002_skin01_Normal | [查看资源](private/UE/project/Content/Players/Role002/Materials/T_Role002_skin01_Normal.uasset) |
+| Curvature | T_Role002_skin01_3S | [查看资源](private/UE/project/Content/Players/Role002/Materials/T_Role002_skin01_3S.uasset) |
+| IsFace(T) | CommonTex_Black | [查看资源](private/UE/project/Content/Players/Materials/Common_Texture/CommonTex_Black.uasset) |
+| Highlight | T_Face_Hightlight | [查看资源](private/UE/project/Content/Test/role/T_Face_Hightlight.uasset) |
+| CustomNormal(Tangent) | FlatNormal | 父级或内置 |
+
+### MI_Role002_face01
+
+| 材质输入 | 资源 | 包内原件 |
+|---|---|---|
+| Attr | T_Default_RMOH | [查看资源](private/UE/project/Plugins/GameMaterials/Content/BaseTexture/T_Default_RMOH.uasset) |
+| BaseColor | T_Role002_face01_BaseColor | [查看资源](private/UE/project/Content/Players/Role002/Materials/T_Role002_face01_BaseColor.uasset) |
+| Normal | T_FlatNormal | [查看资源](private/UE/project/Plugins/GameMaterials/Content/BaseTexture/T_FlatNormal.uasset) |
+| Curvature | T_Role002_face01_3S | [查看资源](private/UE/project/Content/Players/Role002/Materials/T_Role002_face01_3S.uasset) |
+| IsFace(T) | T_Role002_face01_Is | [查看资源](private/UE/project/Content/Players/Role002/Materials/T_Role002_face01_Is.uasset) |
+| Highlight | T_Role002_face01_Highlight | [查看资源](private/UE/project/Content/Players/Role002/Materials/T_Role002_face01_Highlight.uasset) |
+| CustomNormal(Tangent) | T_Role002_face01_Normal | [查看资源](private/UE/project/Content/Players/Role002/Materials/T_Role002_face01_Normal.uasset) |
+
+## 包内资产
+
+| 包名 | 文件 | SHA-256 前缀 |
+|---|---|---|
+| /Game/Players/Materials/Common_Texture/CommonTex_Black | [uasset](private/UE/project/Content/Players/Materials/Common_Texture/CommonTex_Black.uasset) | d152ef483e4a |
+| /Game/Players/Role001/Materials/MI_Role001_face01 | [uasset](private/UE/project/Content/Players/Role001/Materials/MI_Role001_face01.uasset) | d7804937a091 |
+| /Game/Players/Role001/Materials/MI_Role001_skin01 | [uasset](private/UE/project/Content/Players/Role001/Materials/MI_Role001_skin01.uasset) | e270853f4622 |
+| /Game/Players/Role001/Materials/T_Role001_face01_3S | [uasset](private/UE/project/Content/Players/Role001/Materials/T_Role001_face01_3S.uasset) | 7ebc42a04503 |
+| /Game/Players/Role001/Materials/T_Role001_face01_BaseColor | [uasset](private/UE/project/Content/Players/Role001/Materials/T_Role001_face01_BaseColor.uasset) | 1e625d94bd90 |
+| /Game/Players/Role001/Materials/T_Role001_face01_highlight | [uasset](private/UE/project/Content/Players/Role001/Materials/T_Role001_face01_highlight.uasset) | 414086bff830 |
+| /Game/Players/Role001/Materials/T_Role001_face01_is | [uasset](private/UE/project/Content/Players/Role001/Materials/T_Role001_face01_is.uasset) | fb3aea298fb2 |
+| /Game/Players/Role001/Materials/T_Role001_face01_Normal | [uasset](private/UE/project/Content/Players/Role001/Materials/T_Role001_face01_Normal.uasset) | 3b05c881f2ff |
+| /Game/Players/Role001/Materials/T_Role001_skin01_3S | [uasset](private/UE/project/Content/Players/Role001/Materials/T_Role001_skin01_3S.uasset) | b859a505c382 |
+| /Game/Players/Role001/Materials/T_Role001_skin01_Attr | [uasset](private/UE/project/Content/Players/Role001/Materials/T_Role001_skin01_Attr.uasset) | 7851872c8fa9 |
+| /Game/Players/Role001/Materials/T_Role001_skin01_BaseColor | [uasset](private/UE/project/Content/Players/Role001/Materials/T_Role001_skin01_BaseColor.uasset) | c527cae9e353 |
+| /Game/Players/Role001/Materials/T_Role001_skin01_Normal | [uasset](private/UE/project/Content/Players/Role001/Materials/T_Role001_skin01_Normal.uasset) | 26da45f3c920 |
+| /Game/Players/Role001/MDT_Role001 | [uasset](private/UE/project/Content/Players/Role001/MDT_Role001.uasset) | 59686e30f81f |
+| /Game/Players/Role001/Role001 | [uasset](private/UE/project/Content/Players/Role001/Role001.uasset) | 5957e5c65798 |
+| /Game/Players/Role001/Role001_PhysicsAsset | [uasset](private/UE/project/Content/Players/Role001/Role001_PhysicsAsset.uasset) | 30363d80d3d2 |
+| /Game/Players/Role001/Role001_Skeleton | [uasset](private/UE/project/Content/Players/Role001/Role001_Skeleton.uasset) | 3d811b455dec |
+| /Game/Players/Role002/Materials/MI_Role002_face01 | [uasset](private/UE/project/Content/Players/Role002/Materials/MI_Role002_face01.uasset) | 228ab2e80b62 |
+| /Game/Players/Role002/Materials/MI_Role002_skin01 | [uasset](private/UE/project/Content/Players/Role002/Materials/MI_Role002_skin01.uasset) | d695a6dec3f7 |
+| /Game/Players/Role002/Materials/T_Role002_face01_3S | [uasset](private/UE/project/Content/Players/Role002/Materials/T_Role002_face01_3S.uasset) | 2194d4a9af1a |
+| /Game/Players/Role002/Materials/T_Role002_face01_BaseColor | [uasset](private/UE/project/Content/Players/Role002/Materials/T_Role002_face01_BaseColor.uasset) | fa70dbe38b4f |
+| /Game/Players/Role002/Materials/T_Role002_face01_Highlight | [uasset](private/UE/project/Content/Players/Role002/Materials/T_Role002_face01_Highlight.uasset) | 86221be1079b |
+| /Game/Players/Role002/Materials/T_Role002_face01_Is | [uasset](private/UE/project/Content/Players/Role002/Materials/T_Role002_face01_Is.uasset) | 3df3752de961 |
+| /Game/Players/Role002/Materials/T_Role002_face01_Normal | [uasset](private/UE/project/Content/Players/Role002/Materials/T_Role002_face01_Normal.uasset) | a8e9b8e0e02f |
+| /Game/Players/Role002/Materials/T_Role002_skin01_3S | [uasset](private/UE/project/Content/Players/Role002/Materials/T_Role002_skin01_3S.uasset) | 094fcdd91096 |
+| /Game/Players/Role002/Materials/T_Role002_skin01_Attr | [uasset](private/UE/project/Content/Players/Role002/Materials/T_Role002_skin01_Attr.uasset) | ac0ba2023e5a |
+| /Game/Players/Role002/Materials/T_Role002_skin01_BaseColor | [uasset](private/UE/project/Content/Players/Role002/Materials/T_Role002_skin01_BaseColor.uasset) | 9dfe221e6273 |
+| /Game/Players/Role002/Materials/T_Role002_skin01_Normal | [uasset](private/UE/project/Content/Players/Role002/Materials/T_Role002_skin01_Normal.uasset) | 5a6bff2b8eaa |
+| /Game/Players/Role002/MDT_Role002 | [uasset](private/UE/project/Content/Players/Role002/MDT_Role002.uasset) | 45dbef7993a9 |
+| /Game/Players/Role002/Role002 | [uasset](private/UE/project/Content/Players/Role002/Role002.uasset) | ac59952a9c6d |
+| /Game/Players/Role002/Role002_PhysicsAsset | [uasset](private/UE/project/Content/Players/Role002/Role002_PhysicsAsset.uasset) | f27078e1e46e |
+| /Game/Players/Role002/Role002_Skeleton | [uasset](private/UE/project/Content/Players/Role002/Role002_Skeleton.uasset) | 5a6a045cd1f6 |
+| /Game/Test/role/hair_fapian | [uasset](private/UE/project/Content/Test/role/hair_fapian.uasset) | a6cde51cd02b |
+| /Game/Test/role/T_Face | [uasset](private/UE/project/Content/Test/role/T_Face.uasset) | 5b4e7e601a90 |
+| /Game/Test/role/T_Face_Hightlight | [uasset](private/UE/project/Content/Test/role/T_Face_Hightlight.uasset) | c9bd68675eb8 |
+| /GameMaterials/BaseTexture/T_CommonRamp | [uasset](private/UE/project/Plugins/GameMaterials/Content/BaseTexture/T_CommonRamp.uasset) | db027f808360 |
+| /GameMaterials/BaseTexture/T_Default_RMOH | [uasset](private/UE/project/Plugins/GameMaterials/Content/BaseTexture/T_Default_RMOH.uasset) | 81bec1b3855c |
+| /GameMaterials/BaseTexture/T_FlatNormal | [uasset](private/UE/project/Plugins/GameMaterials/Content/BaseTexture/T_FlatNormal.uasset) | 1a10f2db0d51 |
+| /GameMaterials/Material/Character/M_Player_Skin_BSDF | [uasset](private/UE/project/Plugins/GameMaterials/Content/Material/Character/M_Player_Skin_BSDF.uasset) | e78714d14d63 |
+| /GameMaterials/MaterialFunction/Effect/MF_CharacterDitherFade | [uasset](private/UE/project/Plugins/GameMaterials/Content/MaterialFunction/Effect/MF_CharacterDitherFade.uasset) | d4cd1aa704e2 |
+
+## 需要目标工程核实的名称
+
+这里只列在二进制可见名称中识别到、未打包的引用或目录。包含衣服、其它部位实例、预览引用和仅为目录的字符串。不能把它当成精确依赖列表。全角色穿搭与完整关卡没有随某个部位打包。用 Reference Viewer 核对硬依赖和软依赖；孤立测试只显示指定 Section，其余槽在测试副本换中性材质。缺少目标部位贴图或材质函数必须中止并补齐。
+
+- `/Game/Landscape_Height_Displacement/MasterMaterial`
+- `/Game/Players/Materials/Common_Texture`
+- `/Game/Players/Role001`
+- `/Game/Players/Role001/Materials`
+- `/Game/Players/Role001/Materials/MI_Role001_body01`
+- `/Game/Players/Role001/Materials/MI_Role001_body03`
+- `/Game/Players/Role001/Materials/MI_Role001_eye01`
+- `/Game/Players/Role001/Materials/MI_Role001_hair01`
+- `/Game/Players/Role001/Materials/MI_Role001_prop01`
+- `/Game/Players/Role001/Materials/MI_Role001_prop02`
+- `/Game/Players/Role002`
+- `/Game/Players/Role002/Materials`
+- `/Game/Players/Role002/Materials/MI_Role002_body01`
+- `/Game/Players/Role002/Materials/MI_Role002_body02`
+- `/Game/Players/Role002/Materials/MI_Role002_body03`
+- `/Game/Players/Role002/Materials/MI_Role002_eye01`
+- `/Game/Players/Role002/Materials/MI_Role002_hair01`
+- `/Game/Players/Role002/Materials/MI_Role002_prop01`
+- `/Game/Test/role`
+- `/Game/Weapon/AR_a_001/Rigs/AR_a_001`
+- `/GameMaterials/BaseTexture`

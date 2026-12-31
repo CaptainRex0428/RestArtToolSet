@@ -1,5 +1,5 @@
 import {serverIndex,toolMetadata} from './registry-metadata.mjs'
-import {agentRole} from './agent-projection.mjs'
+import {agentRole,parseAgentTemplate,templateId} from './agent-projection.mjs'
 import {checkedTerms} from './task-match.mjs'
 // Read-only package metadata. All relative links resolve inside one skill.
 // A document body requires an explicit solution ID inside a named, assigned pack.
@@ -48,17 +48,7 @@ function references(file,body){
   for(const m of doc.matchAll(/^\s*\[([^\]\n]+)\]:\s*(\S+)/gm))add(m[1],m[2])
   return refs
 }
-// Static data only. Recognize Distill's exact three-field serialization without a TOML interpreter.
-const templateId=v=>typeof v==='string'&&/^[a-z][a-z0-9-]{0,62}$/.test(v)&&!/^(?:con|prn|aux|nul|com\d|lpt\d)$/.test(v)
-export function agentTemplate(raw,name){
-  const parts=/^name = "([a-z0-9-]+)"\ndescription = (".*")\ndeveloper_instructions = '''\n([\s\S]+)\n'''\n$/.exec(raw)
-  requireIndex(templateId(name)&&parts&&parts[1]===name&&Buffer.byteLength(raw)<=32768)
-  const description=JSON.parse(parts[2]),body=parts[3]
-  requireIndex(typeof description==='string'&&JSON.stringify(description)===parts[2]&&description.trim()&&description.length<=300&&
-    !/[\x00-\x1f\x7f\u2028\u2029]/.test(description)&&body.trim()===body&&!body.includes("'''")&&!body.includes('"""')&&
-    !/(?:[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]|(?:https?|file|ssh|git):|!\[|\]\(|^## 证据\s*$)/im.test(description+'\n'+body))
-  return description
-}
+export const agentTemplate=(raw,name)=>parseAgentTemplate(raw,name,requireIndex)
 function indexTemplates(base,files){
   const refs=path.join(base,'references'),root=path.join(refs,'agent-templates')
   if(!fs.lstatSync(refs,{throwIfNoEntry:false}))return

@@ -1,0 +1,44 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+// The low 25 bits of the equivalent direction word hold Oct24 + 1.
+#define TOONSKIN_FACE_DIFFUSE_LIT    (1u << 25)
+#define TOONSKIN_FACE_DIFFUSE_SHADOW (1u << 26)
+#define TOONSKIN_FACE_FORWARD  (1u << 27)
+
+bool ToonSkinHasDiffuseSide(uint DirectionWord)
+{
+	return (DirectionWord & (TOONSKIN_FACE_DIFFUSE_LIT | TOONSKIN_FACE_DIFFUSE_SHADOW)) != 0u;
+}
+
+float ToonSkinDeferredDiffuseMask(uint DirectionWord, float FaceMainLightMask, bool bMainLight)
+{
+	if (DirectionWord & TOONSKIN_FACE_DIFFUSE_LIT) return abs(FaceMainLightMask);
+	if (DirectionWord & TOONSKIN_FACE_DIFFUSE_SHADOW) return -abs(FaceMainLightMask);
+	return bMainLight ? FaceMainLightMask : 0.0f;
+}
+
+// Tag 0xA adds two light words after the profile. Untagged IDs and the 0x9 mask layout remain readable.
+bool ToonSkinProfileHasEquivalentLight(uint Packed)
+{
+	return (Packed >> 28u) == 0xAu;
+}
+
+uint PackToonSkinFaceProfile(float ProfileId, float SignedMask, bool HasEquivalentLight = false)
+{
+	if (SignedMask == 0.0f && !HasEquivalentLight)
+	{
+		return asuint(ProfileId);
+	}
+	uint Weight = uint(round(saturate(abs(SignedMask)) * 2047.0f));
+	return (HasEquivalentLight ? 0xA0000000u : 0x90000000u) | (SignedMask < 0.0f ? 0x08000000u : 0u) | (Weight << 16) | f32tof16(ProfileId);
+}
+
+void UnpackToonSkinFaceProfile(uint Packed, out float ProfileId, out float SignedMask)
+{
+	bool HasMask = (Packed >> 28u) == 0x9u || ToonSkinProfileHasEquivalentLight(Packed);
+	ProfileId = HasMask ? f16tof32(Packed & 0xFFFFu) : asfloat(Packed);
+	float Weight = float((Packed >> 16) & 0x7FFu) / 2047.0f;
+	SignedMask = HasMask ? ((Packed & 0x08000000u) != 0u ? -Weight : Weight) : 0.0f;
+}

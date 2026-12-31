@@ -5,10 +5,10 @@ import {enrichCatalog} from './intake.mjs'
 import {catalog} from './library.mjs'
 import {handoffSchema} from './handoff.mjs'
 import {featurePackages} from './project-policy.mjs'
-const name='turing-catalog',version='0.3.0'
+const name='turing-catalog',version='0.3.1'
 const instructions='收录或整理选型经验前，先用 catalog_status 核对本机目录。项目已授权时，用 turing_search 按短主题查全部来源，核对 results.hub 的 status、cache、partial 和 items。'+
   '已获准联网刷新时先核对 sync_git_profile，再用 sync_git_refresh 刷新并复查，不用 sync_git_run。按命中 id 用单一来源 hub 与 entryId 查正文，对照来源、版本和适用条件决定复用、增补或新建。'+
-  '未配置、未授权、空镜像、过期、截断或查询失败时说明缺口，仅按可用证据处理。Distill 保留可复用实现，Catalog 整理同源的选型与用法。仅用户指定该条入库时用 handoff 准备私有预览参数，不自动保存或发布。'
+  '未配置、未授权、空镜像、过期、截断或查询失败时说明缺口，仅按可用证据处理。Distill 保留可复用实现，Catalog 整理同源的选型与用法。目录审定后用 catalog_status 的 handoff 核对版本和指纹。用户指定定稿公开入库时，处理本机结果后自动交给 turing_knowledge_publish 预览。已有该目标与版本的明确批准时连续执行一次 apply 和同票据 verify。结果不明仅复验，不重发。'
 const str={type:'string'},bool={type:'boolean'},int={type:'integer'}
 const list=items=>({type:'array',items})
 const schema=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false})

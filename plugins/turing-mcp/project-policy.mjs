@@ -147,10 +147,22 @@ export const packageIds=Object.freeze(['turing-keeper','turing-sync','turing-mcp
   'turing-distill','turing-catalog',...featurePackages])
 export const packageName=id=>id==='game-dev'?'turing-three-d':featurePackages.find(key=>bundleDirections[key].includes(id))??id
 export const directionSkill=id=>id==='gameplay'?'turing-game-dev':'turing-'+id
+export const technicalArtSkills=Object.freeze([
+  'toon-sdf-normal-baker',
+  'turingta-route',
+  'turingta-material',
+  'turingta-payload',
+  'turingta-lookdev',
+  'turingta-shadow',
+  'turingta-transfer',
+  'turingta-trace',
+  'turingta-ui',
+  'turingta-vfx'
+])
 export function skillIds(pluginId){
   if(!featurePackages.includes(pluginId))return []
   const ids=bundleDirections[pluginId].map(directionSkill)
-  if(pluginId==='turing-three-d')ids.push('three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check')
+  if(pluginId==='turing-three-d')ids.push('three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check',...technicalArtSkills)
   return ids
 }
 export function packSelection(p,pluginId){

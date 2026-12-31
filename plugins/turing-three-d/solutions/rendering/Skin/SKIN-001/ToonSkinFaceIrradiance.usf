@@ -1,0 +1,22 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#include "../LightAccumulator.ush"
+
+Texture2D<float4> FaceTotal;
+Texture2D<float3> FaceResidual;
+
+void ResolveFaceIrradiancePS(float4 SVPos : SV_Position, out float4 OutColor : SV_Target0)
+{
+	const int3 Address = int3(SVPos.xy, 0);
+	const float4 Total = FaceTotal.Load(Address);
+	if (!any(Total.rgb))
+	{
+		discard;
+	}
+
+	// Clamp the signed directional moment only after all lights have contributed.
+	const float3 Diffuse = min(Total.rgb, FaceResidual.Load(Address));
+	FLightAccumulator Light = (FLightAccumulator)0;
+	LightAccumulator_AddSplit(Light, Diffuse, 0.0f, Diffuse, 1.0f, Total.a > 0.0f);
+	OutColor = LightAccumulator_GetResultSplit(Light).DiffuseLighting;
+}

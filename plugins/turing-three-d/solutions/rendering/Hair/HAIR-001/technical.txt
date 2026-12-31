@@ -1,0 +1,91 @@
+# 头发｜把发束走向、透射宽度、遮蔽和投影分开控制
+
+**SDC-HAIR · UE 5.8.4 发片方案**　适用于 Masked 发片、ToonHairCard 和标准延迟光。真实发丝、移动前向和路径追踪需要单独验收。先定形和发色，再看逆光透射，最后调发束遮蔽。刘海属于发片投射组。
+
+![头发管线](flow.svg)
+
+## 美术操作与资源
+
+Role001 使用槽 0，Role002 使用槽 6。父级 `M_Player_Hair_PBR`。先勾 Toon Character、Cast Shadow，角色来源取 Asset，发片 Section 设 Caster，按 LOD 复核。实例参数要勾覆盖，取消覆盖会继承父级。完整对照见 [21 个参数](parameters.md)，背光宽度另有独立实测。
+
+|输入|如何检查|容易误判的地方|
+|---|---|---|
+|Attr UV0|R 深度、G 发束 ID、B 底色 AO、A 透明裁切|把 ID 当法线会改变整片亮带方向。检查数据贴图和压缩|
+|Feature 与 AOIntensity(UV1)|检查第二套 UV 的遮蔽走向与 AO 端口|和底色里的 AO 同时加深可产生很黑的沟槽|
+|RootColor、TipColor、Brightness|先设两端色，再看整体|过亮时先看是否局部纹理被剪白，避免用曝光强压|
+|TangentA/B、Tangent|调沿发丝方向的高光，旋转角色检查两侧|卡片几何法线仅用于判断朝向，和发丝切线分开|
+|Roughness、Specular|正光看 R 反射和 TRT 次反射|改变基础粗糙度在旧设置下也会改变 TT|
+|Backlit、BacklitRange、BacklitRoughness|分别检查透射量、视角边缘带宽、TT 纵向瓣宽|并非所有 MI 都暴露节点全部输入。Range=0 会关闭边缘窗口，Roughness=0 沿用基础值|
+|ShadowIntensity|校正几何朝向造成的受光差|设零仍保留 AO 和真实遮挡，不能当作关闭接收自阴影|
+
+### 发片作者层
+
+`HairPBR.ush` 返回的默认 RGB 为零。真正使用的是 opacityMask、tangent、PDO、BaseColor 四个 out 值，检查 Custom 的引脚名称与输出序号。根梢插值 t = smoothstep(p−w/2,p+w/2,uv.y)，w 应大于零。颜色由根梢插值、噪声、Brightness、ID 色差和 lerp(1,Attr.B,saturate(AOIntensityUV0)) 构成，当前调用传入的 noise 为 1，检查实际乘性增益。切线为 normalize(lerp(A,B,id)+offset)，两端反向时先处理零向量。桌面 OpacityMask 根据绝对视角、深度和裁切调节，移动分支处理不同。出破边时先关 PDO 复测深度和透明裁切。
+
+### 镜面与逆光窗口
+
+R 表示表面反射，TT 表示穿透，TRT 表示进入纤维后一次内部反射再透出。以下 N 为归一化世界卡片法线，T 为纤维方向，V 和 L 分别指向相机与光。Area 为已有面积展宽项，输入无量纲。代码基线 eb8bf1b56485。
+
+~~~text
+r = clamp(Roughness,1/255,1)
+b = BacklitRoughness > 0 ? clamp(BacklitRoughness,1/255,1) : r
+B_R = Area + r²     B_TT = Area + b²/2     B_TRT = Area + 2r²
+w = saturate(BacklitRange)
+edge = w > 0 ? 1 − smoothstep(0.3w,w,abs(N·V)) : 0
+TTVisibility = edge × smoothstep(0,0.5,−V·L)
+~~~
+
+w 的计算在实现中带 1e−4 下限。TT 的幅度还受 Backlit、透射颜色与纤维散射项影响。B 是分布宽度参数，不等于亮度。Roughness=0.20，独立粗糙度从跟随改为 0.32，TT 的附加宽度从 0.0200 到 0.0512，R 与 TRT 不变。以上为量化前。实际 BacklitRoughness 写 Header 的 R8，近零值可能量化回零，检查导出与读回。
+
+![跟随基础粗糙度](evidence/tt/sun5-base.png)
+
+![独立透射粗糙度](evidence/tt/sun5-tt32.png)
+
+Role002 灰棚主光偏转 +5°，右侧发束采样区灰度从 127.44 到 148.69，单位为 8 位显示灰度。取 [tt.json](data/tt.json) 的 sun5-base 与 sun5-tt32 第一项，不能用其推算全画面能量。另对比 [一起加宽](evidence/tt/shared32.png) 和 [恢复](evidence/tt/restored.png)。
+
+### AO 与直接光如何合成
+
+~~~text
+A = lerp(1,lerp(saturate(AOFloor),1,saturate(AO)),saturate(AOStrength))
+C = min(A,lerp(1,smoothstep(−0.2,0.2,N·L),saturate(ShadowIntensity)))
+S = min(A,lerp(1,smoothstep(−0.6,0.2,N·L),saturate(ShadowIntensity)))
+direct = HairLighting × C + TRT × (A−C) + scatter × (S−C)
+env = saturate(BaseColor) × saturate(Scatter) × A
+~~~
+
+全量 HairLighting 已含 TRT 和 scatter，所以只补可见性差值。发片背面散射衰减较缓。低频环境不重复直接高光，通用临时结构里的 Metallic 承载散射权重。默认 AOFloor=0.25，AOStrength=1，反向 UNORM7 保存 1−A，旧高位全零解为无遮蔽。先排解码给 AO 补黑，再改美术参数。
+
+### 局部补光把鬓角冲白
+
+只在非 FastPath 的材质容器读取路径、发片且为径向局部光时调整逐灯 BSDF 副本。`r.Toon.HairCard.AdaptiveScatter` 默认 1，设 0 做对照。不要修改材质原值影响间接光。
+
+~~~text
+F = Y(灯色 × LightFunction × 衰减色) × LightMask × SpecularScale × Falloff × TransmissionShadow
+U = Y(大气主光到地照度)
+x = saturate(1 − 0.43U / max(Scatter × F,1e−6))
+R = min(0.40,x²/(x+0.05))
+W = smoothstep(0.31,0.45,U/max(U+F,1e−6))
+Scatter′ = Scatter × (1 − 开关 × 逆光 × 正面补光 × 内部 × 暗侧 × R × W)
+~~~
+
+四个窗口依次为 smoothstep(0.60,0.93,−V·SunL)、smoothstep(0,0.65,V·L)、smoothstep(0.08,0.42,|N·V|)、1−smoothstep(−0.50,0.05,N朝相机·SunL)。限制仅作用于当前光，理论上最多减 40%。补光自己成为主光时 W 会退去。改动复用现有阴影，无新 RT；计算时间需目标平台实测。
+
+## 钟楼暗纹与亮边要分开验收
+
+12 月 29 日 Role002 钟楼离屏场景隐藏了头盔、锁定曝光。看后脑中央 280×210 区域的 P90−P10。AOIntensity(UV0)、AOIntensity(UV1)、Scatter 从 0.60 / 0.65 / 0.90 试到 0.42 / 0.32 / 0.65。历史记录的平均灰度从 107 到 109，跨度从 39 到 22。单降两路 AO 会提到约 134。正光平均约从 184 到 182，发丝分区也会变淡。此试调未保存，不能代替带头盔的亮边验证。
+
+![原图](evidence/ao/shade-ref.png)
+
+![试调](evidence/ao/shade-tune.png)
+
+[完整角度与单变量对照](backlight.md)　[帽檐问题标注](evidence/cases/hat-edge.png)
+
+排查亮边时保留帽子和刘海，同姿态分别关 TT、Scatter、PDO、Toon 轮廓和泛光，每次恢复 A 值。若只在遮挡交界发亮，先查灯的几何替换与深度；若 HDR 没变化但最终边缘扩大，再查后处理。未做此组完整回归，不能判定已修复。
+
+## 实验分支与回退
+
+`HighlightShift` 控制整体偏移，`HighlightStagger` 用发束 ID 在剩余范围中制造错位。整体项 0.12 × clamp(Shift,−1,1)，0.80 对应 0.096。偏移进入 R 和 TRT，不能当作 TT 参数。十个引擎文件的差异及材质 / Shader 前后配对位于 private/experiments/offset，来源 87d9f65d70bf。当前提交不含这套偏移。不要弹出原 stash 或用试验包覆盖工作区。用隔离副本比较 [0](evidence/cases/05-offset-1.png) 与 [+0.80](evidence/cases/05-offset-2.png)，每次保持另一项为 0，恢复时同时回退引擎、母材质和 Shader。
+
+[逐灯和阴影配置](shadow.md) 给出外物互投、同组替换、LOD 和 Rect 的边界。
+
+[渲染目标、特性与验收](profile.md) · [方案编号](solution.json)

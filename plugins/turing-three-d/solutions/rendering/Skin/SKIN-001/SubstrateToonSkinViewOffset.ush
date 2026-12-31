@@ -1,0 +1,24 @@
+#pragma once
+
+float2 ToonSkinSpecularViewOffset(
+    float3 FaceRightWS,
+    float3 FaceUpWS,
+    float3 FaceForwardWS,
+    float DepthGuide,
+    float ViewStrength,
+    float MaxUVOffset)
+{
+#if RAYTRACINGSHADER
+    float3 ViewToCameraWS = normalize(-ResolveView().ViewForward);
+#else
+    float3 ViewToCameraWS = normalize(-ResolvedView.ViewForward);
+#endif
+
+    float2 ViewOnFace = float2(
+        dot(ViewToCameraWS, normalize(FaceRightWS)),
+        dot(ViewToCameraWS, normalize(FaceUpWS)));
+    float Facing = max(dot(ViewToCameraWS, normalize(FaceForwardWS)), 0.3f);
+    float2 Offset = ViewOnFace * saturate(DepthGuide) * ViewStrength / Facing;
+    float Travel = length(Offset);
+    return Offset * min(1.0f, max(MaxUVOffset, 0.0f) / max(Travel, 1.0e-5f));
+}

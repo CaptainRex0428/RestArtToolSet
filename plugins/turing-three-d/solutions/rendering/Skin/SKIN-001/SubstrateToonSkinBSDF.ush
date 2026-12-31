@@ -1,0 +1,238 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+/*
+	SubstrateToonSkinBSDF.ush: ToonSkin direct-lighting functions.
+
+	ToonSkin uses the native Slab representation for storage, SSS, environment
+	lighting, and sampling. This file only overrides direct-light evaluation.
+
+	Direct specular supports GGX or a texture-shaped broad reflection.
+*/
+
+#pragma once
+
+#include "SubstrateToonSkinSpecular.ush"
+
+#include "/Engine/Private/ShadingModels.ush"
+
+#ifndef TOONSKIN_DIRECT_RAMP_THRESHOLD
+#define TOONSKIN_DIRECT_RAMP_THRESHOLD 0.5f
+#endif
+
+#ifndef TOONSKIN_DIRECT_RAMP_SOFTNESS
+#define TOONSKIN_DIRECT_RAMP_SOFTNESS 0.03f
+#endif
+
+#ifndef TOONSKIN_AUTHORED_SPECULAR_DARK_RESPONSE
+#define TOONSKIN_AUTHORED_SPECULAR_DARK_RESPONSE 0.15f
+#endif
+
+#ifndef TOONSKIN_FACE_DIFFUSE_FILL
+#define TOONSKIN_FACE_DIFFUSE_FILL 0.25f
+#endif
+
+#ifndef TOONSKIN_FACE_SHADOW_VISIBILITY
+#define TOONSKIN_FACE_SHADOW_VISIBILITY 0.21f
+#endif
+
+#ifndef TOONSKIN_BACKLIT_RAMP_THRESHOLD
+#define TOONSKIN_BACKLIT_RAMP_THRESHOLD 0.2f
+#endif
+
+#ifndef TOONSKIN_BACKLIT_RAMP_SOFTNESS
+#define TOONSKIN_BACKLIT_RAMP_SOFTNESS 0.08f
+#endif
+
+struct FSubstrateEvaluateToonSkinResult
+{
+	float3 IntegratedDiffuseValue;
+	float3 IntegratedSpecularValue;
+	float3 FaceShadowDiffuse;
+
+	float3 DiffuseColor;
+
+	float3 EmissivePathValue;
+	float3 DiffusePathValue;
+	float3 SpecularPathValue;
+	float3 TransmissionPathValue;
+
+	float DiffusePDF;
+	float TransmissionPDF;
+
+	float3 ThroughputV;
+	float3 TransmittanceAlongN;
+};
+
+float SubstrateToonSkinEvaluateRamp(float Value, float Threshold, float Softness)
+{
+	const float Width = max(Softness, 1.0e-5f);
+	const float T = saturate((Value - (Threshold - Width)) / (2.0f * Width));
+	return T * T * (3.0f - 2.0f * T);
+}
+
+float SubstrateToonSkinEvaluateDirectLightingFactor(float SurfaceShadow, float ToonSkinNoL)
+{
+	// Real shadow-map visibility bounds the standard ToonSkin terminator.
+	const float ToonRamp = SubstrateToonSkinEvaluateRamp(ToonSkinNoL, TOONSKIN_DIRECT_RAMP_THRESHOLD, TOONSKIN_DIRECT_RAMP_SOFTNESS);
+	return min(saturate(SurfaceShadow), ToonRamp);
+}
+
+float SubstrateToonSkinPrecomputedShadow(half4 PrecomputedShadowFactors, half4 ShadowMapChannelMask)
+{
+#if ALLOW_STATIC_LIGHTING
+	const half UsesStaticShadowMap = dot(ShadowMapChannelMask, half4(1, 1, 1, 1));
+	return lerp(1.0f, dot(PrecomputedShadowFactors, ShadowMapChannelMask), UsesStaticShadowMap);
+#else
+	return 1.0f;
+#endif
+}
+
+// ToonSkin backlit transmission. Drives the SSS glow on the shaded side of the surface.
+// Same shape as SubstrateToonHairEvaluateBacklitTransmission; kept independent so Step 2/3
+// can replace either pipeline without coupling.
+float3 SubstrateToonSkinEvaluateBacklitTransmission(
+	float3 BaseColor,
+	float3 SSSMeanFreePath,
+	float3 N,
+	float3 L,
+	float TransmissionShadow)
+{
+	const float BacklitNoL = saturate(-dot(N, L));
+	const float BacklitRamp = SubstrateToonSkinEvaluateRamp(BacklitNoL, TOONSKIN_BACKLIT_RAMP_THRESHOLD, TOONSKIN_BACKLIT_RAMP_SOFTNESS);
+	const float MFP = max(max(SSSMeanFreePath.x, SSSMeanFreePath.y), SSSMeanFreePath.z);
+	const float MFPWeight = saturate(1.0f - exp(-MFP * 4.0f));
+	// TransmissionShadow is the main-light opaque shadow modulated by per-pixel SSS transmittance,
+	// which is the right term for the backlit path: when the surface is fully shadowed from the
+	// front, SSS bleed from the back can still leak energy. When MFP is 0, fall back to a pure
+	// backlit response.
+	const float3 BacklitResponse = BaseColor * BacklitNoL * BacklitNoL * BacklitRamp * saturate(TransmissionShadow);
+	return BacklitResponse * (MFPWeight + (1.0f - MFPWeight) * BacklitNoL);
+}
+
+
+float ToonSkinLegacyFaceResponse(float FaceDiffuseMask, float FaceCoverage, float Visibility, float3 EquivalentLightDirectionWS, float3 L)
+{
+	const bool bHasSharedDirection = any(EquivalentLightDirectionWS);
+	const float FaceProjection = dot(EquivalentLightDirectionWS, L);
+	const float FaceWrap = 0.5f;
+	const float FaceLit = saturate((FaceProjection + FaceWrap) / Square(1.0f + FaceWrap));
+	float FaceResponse = FaceDiffuseMask > 0.0f ? (bHasSharedDirection ? FaceLit : 1.0f) * Visibility : 0.0f;
+	if (bHasSharedDirection && FaceDiffuseMask < 0.0f)
+	{
+		// Local lights can drive the shared direction even when there is no sun.
+		const float KeyWeight = FaceCoverage > 0.0f ? 1.0f : saturate(FaceProjection);
+		const float SdfVisibility = lerp(1.0f, saturate(TOONSKIN_FACE_SHADOW_VISIBILITY), KeyWeight);
+		const float Fill = saturate(TOONSKIN_FACE_DIFFUSE_FILL);
+		// Reserve the opposing lobe's energy and apply overlapping occlusion only once.
+		const float Front = (1.0f - Fill) * FaceLit * min(Visibility, SdfVisibility);
+		const float Back = Fill * saturate(-FaceProjection) * Visibility;
+		FaceResponse = max(Front, Back);
+	}
+	return FaceResponse;
+}
+
+FSubstrateEvaluateToonSkinResult SubstrateToonSkinEvaluateCommon(
+	float3 BaseColor,
+	float Roughness,
+	float3 F0,
+	float StoredSpecularRegion,
+	float FaceMainLightMask,
+	float FaceDiffuseMask,
+	float3 EquivalentLightDirectionWS,
+	float3 SSSMeanFreePath,
+	float3 Emissive,
+	BxDFContext Context,
+	float3 N,
+	float3 V,
+	FAreaLight AreaLight,
+	float SurfaceShadow,
+	float TransmissionShadow,
+	float FaceNoL = -1.0f)
+{
+	FSubstrateEvaluateToonSkinResult Result = (FSubstrateEvaluateToonSkinResult)0;
+
+	float SpecularRegion, AuthoredCoverage;
+	ToonSkinUnpackSpecularBlend(StoredSpecularRegion, SpecularRegion, AuthoredCoverage);
+
+	const bool bRectLight = IsRectLight(AreaLight);
+	const float ProjectedNoL = bRectLight ? saturate(AreaLight.NoL) : saturate(dot(N, AreaLight.DiffuseL));
+	const float ToonSkinNoL = bRectLight ? ProjectedNoL : saturate(SphereHorizonCosWrap(ProjectedNoL, Square(AreaLight.SphereSinAlpha)));
+	const float ToonDirectLightingFactor = SubstrateToonSkinEvaluateDirectLightingFactor(SurfaceShadow, ToonSkinNoL);
+	const float Visibility = saturate(SurfaceShadow);
+	const float FaceVisibility = FaceMainLightMask > 0.0f ? Visibility : 0.0f;
+	const float FaceCoverage = abs(FaceMainLightMask);
+	const bool bFaceIrradiance = FaceNoL >= 0.0f;
+	const bool bResolveShadow = bFaceIrradiance && FaceDiffuseMask < 0.0f;
+	const float FaceResponse = bFaceIrradiance ? FaceNoL * Visibility
+		: ToonSkinLegacyFaceResponse(FaceDiffuseMask, FaceCoverage, Visibility, EquivalentLightDirectionWS, AreaLight.DiffuseL);
+	const float3 FaceDiffuse = Diffuse_Lambert(any(EquivalentLightDirectionWS) ? saturate(BaseColor) : BaseColor) * FaceResponse;
+	// The lit side is linear. Only the shadow side needs a cross-light resolve.
+	const float3 DirectFaceDiffuse = bResolveShadow ? 0.0f : FaceDiffuse;
+
+	Init(Context, N, V, AreaLight.SpecularL);
+	SphereMaxNoH(Context, AreaLight.SphereSinAlpha, true);
+	Context.NoV = saturate(max(abs(Context.NoV), 1.0e-5f));
+
+	Result.DiffuseColor = BaseColor;
+	Result.TransmittanceAlongN = 0.0f;
+
+	const float3 FalloffColor = AreaLight.Falloff * AreaLight.FalloffColor;
+	BRANCH
+	if (SpecularRegion >= 0.0f)
+	{
+		// Legacy packed coverage scales only the authored lobe, including at zero coverage.
+		const float Weight = saturate(SpecularRegion) * (AuthoredCoverage >= 0.0f ? saturate(AuthoredCoverage) : 1.0f);
+		// Convert the material F0 to an effective painted-coat reflectance for this direct lobe only.
+		const float ReferenceDielectricF0 = 0.04f;
+		const float3 MaterialF0 = saturate(F0);
+		const float3 PaintedReflectance = MaterialF0 / (MaterialF0 + ReferenceDielectricF0 * (1.0f - MaterialF0));
+		const float3 Reflectance = Weight * PaintedReflectance;
+		const float ToonVisibility = clamp(lerp(ToonDirectLightingFactor, FaceVisibility, FaceCoverage), 0.0f, Visibility);
+		const float DarkResponse = min(Visibility, saturate(TOONSKIN_AUTHORED_SPECULAR_DARK_RESPONSE));
+		const float SpecularVisibility = max(ToonVisibility, DarkResponse);
+		Result.IntegratedSpecularValue = Reflectance * (ProjectedNoL * SpecularVisibility / PI) * FalloffColor;
+
+		const float3 Diffuse = Diffuse_Burley(BaseColor, Roughness, Context.NoV, ToonSkinNoL, Context.VoH);
+		const float3 DiffuseLimit = saturate(BaseColor) * (ProjectedNoL * Visibility / PI);
+		const float3 SkinDiffuse = min(max(Diffuse, 0.0f) * ToonDirectLightingFactor, DiffuseLimit);
+		Result.IntegratedDiffuseValue = lerp(SkinDiffuse, DirectFaceDiffuse, abs(FaceDiffuseMask)) * (1.0f - Reflectance) * FalloffColor;
+		if (bResolveShadow)
+		{
+			Result.FaceShadowDiffuse = FaceDiffuse * abs(FaceDiffuseMask) * (1.0f - Reflectance) * FalloffColor;
+		}
+	}
+	else if (ToonSkinNoL > 0.0f || FaceMainLightMask > 0.0f || FaceResponse > 0.0f)
+	{
+		const float SafeRoughness = MakeRoughnessSafe(Roughness, SUBSTRATE_MIN_GGX_ROUGHNESS);
+		const float Alpha2 = SafeRoughness * SafeRoughness;
+
+		const float3 Diffuse = Diffuse_Burley(BaseColor, Roughness, Context.NoV, ToonSkinNoL, Context.VoH)
+			* ToonDirectLightingFactor;
+
+		Result.IntegratedDiffuseValue = lerp(Diffuse, DirectFaceDiffuse, abs(FaceDiffuseMask)) * FalloffColor;
+
+		FBxDFEnergyTerms EnergyTerms = ComputeGGXSpecEnergyTerms(SafeRoughness, Context.NoV, F0);
+		const float3 DiffuseEnergy = ComputeEnergyPreservation(EnergyTerms);
+		Result.IntegratedDiffuseValue *= DiffuseEnergy;
+		if (bResolveShadow)
+		{
+			Result.FaceShadowDiffuse = FaceDiffuse * abs(FaceDiffuseMask) * FalloffColor * DiffuseEnergy;
+		}
+		const float D = D_GGX(Alpha2, Context.NoH);
+		const float Vis = Vis_SmithJointApprox(Alpha2, Context.NoV, ToonSkinNoL);
+		const float3 F = F_Schlick(F0, Context.VoH);
+		Result.IntegratedSpecularValue = D * Vis * F * ToonDirectLightingFactor * FalloffColor * ComputeEnergyConservation(EnergyTerms);
+	}
+	Result.DiffusePathValue = Result.IntegratedDiffuseValue;
+	Result.SpecularPathValue = Result.IntegratedSpecularValue;
+
+	Result.TransmissionPathValue = SubstrateToonSkinEvaluateBacklitTransmission(
+		BaseColor, SSSMeanFreePath, N, AreaLight.DiffuseL, TransmissionShadow);
+	Result.TransmissionPDF = 1.0f / (4.0f * PI);
+
+	Result.EmissivePathValue = Emissive;
+	Result.ThroughputV = 0.0f;
+	Result.DiffusePDF = max(0.0f, dot(N, V)) * (1.0f / PI);
+
+	return Result;
+}

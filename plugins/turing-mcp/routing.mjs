@@ -1,13 +1,23 @@
 import {toolCandidates} from './tool-routing.mjs'
-import {agentRole} from './agent-projection.mjs'
+import {agentRole,reviewRole} from './agent-projection.mjs'
 import {reason} from './access.mjs'
 
 // Domain vocabulary supplies extra evidence. Membership always comes from the current authorized index.
 const hints={
- 'three-d-model-review':['模型复核',/模型法线|法线翻转|翻面|拓扑|网格检查|非流形|mesh audit|normals?/i,'列出网格问题、位置和复现证据'],
+ 'toon-sdf-normal-baker':['SDF Normal Baker',/sdf[ -]+normal[ -]+baker|鼻部法线烘焙|阴影图集生成法线|手绘阴影序列/i,'核对角度、UV、SDF 预览和导出法线误差'],
+ 'turingta-route':['技术美术分工',/技术美术分工|角色ta交接|渲染ta分派/i,'明确待查阶段与交接证据'],
+ 'turingta-material':['角色装配与材质',/角色装配与材质|角色装配|角色换装|材质槽错位|材质参数回读|角色衣服材质/i,'对齐网格分段、材质槽与实例参数'],
+ 'turingta-payload':['角色着色与数据传递',/角色着色与数据传递|eye-003|hair-001|skin-001|虹膜穿边|眼球折射|发片分层|发片逆光|脸身高光|手绘高光|脸部阴影方案|着色载荷|闭包读写/i,'按方案核对数据输入、着色、合成和回读'],
+ 'turingta-lookdev':['角色灯光与曝光',/角色灯光与曝光|角色过曝|脸部过曝|远近亮度|灰棚验收|角色扫光|角色入场景过曝/i,'控制单一变量并标明曝光与显示条件'],
+ 'turingta-shadow':['逐灯投影与自阴影',/逐灯投影与自阴影|自阴影|刘海双影|投影外泛|自投排除|casttoonshadow|tooncharacter/i,'核对每盏灯、投射边界与接收关系'],
+ 'turingta-transfer':['方案迁移与归档',/方案迁移与归档|角色方案迁移|技术美术迁移|角色管线迁移|离线依赖检查/i,'整理可移植实现、依赖和未验证项'],
+ 'turingta-trace':['运行时追踪',/运行时追踪|角色资源追踪|android偏移|日志时钟|流式加载追踪/i,'给出时间线、证据和首处分歧'],
+ 'turingta-ui':['界面绘制与命中',/界面绘制与命中|透视命中|控件命中|界面绘制|ui交接/i,'对齐控件绘制和命中区域'],
+ 'turingta-vfx':['Niagara 与角色特效',/Niagara 与角色特效|niagara|特效挂接|拖尾特效|命中特效/i,'核对挂接、事件、回收及性能预算'],
+ 'three-d-model-review':['模型复核',/模型法线|法线翻转|翻面|拓扑|网格检查|非流形|mesh audit|normals?(?![ -]+baker)/i,'列出网格问题、位置和复现证据'],
  'three-d-material-review':['材质复核',/材质色偏|材质通道|颜色空间|贴图丢失|材质检查|材质复核|roughness|色彩管理|pbr/i,'核对贴图通道与色彩空间，给出复核证据'],
  'three-d-export-check':['导出检查',/(?:glb|gltf|fbx).{0,8}(?:回导|导出|重导|检查|验收|验证)|(?:回导|导出|检查|验收).{0,8}(?:glb|gltf|fbx)|导出检查|round.trip/i,'核对导出与回导一致性，列明未验证项'],
- 'turing-unreal':['TuringTA',/(?:ue[45]?|unreal|虚幻).{0,16}(?:shader|渲染性能|材质|着色器|gpu)|shader.{0,8}(?:耗时|性能)|turingta/i,'定位渲染开销，区分测量结果和假设'],
+ 'turing-unreal':['TuringTA',/(?:ue[45]?|unreal|虚幻).{0,16}(?:shader|渲染性能|材质|着色器|gpu)|shader.{0,8}(?:耗时|性能)|turingta(?!-)/i,'定位渲染开销，区分测量结果和假设'],
  'turing-game-dev':['Gamer',/godot.{0,16}(?:判定|碰撞|跳跃|落地|输入|玩法|原型|游戏|移动)|玩法原型|游戏玩法|游戏开发|游戏碰撞/i,'给出复现条件和玩法验证结果'],
  'turing-garment':['服装设计',/服装设计|版型|制版|marvelous designer|服装打板/i,'核对版型与制作条件'],
  'three-d-blender-bridge':['Blender 连接',/blender.{0,8}(?:mcp|连接|桥接)/i,'核对连接状态和适用范围'],
@@ -38,7 +48,7 @@ export function plan(query,items){
    const [base,evidence]=match?[80,[match[0]]]:score(text,skillId,description,tokens)
    const add=(weight,proof,agent)=>{
     const sensitive=safety.test(text)||['turing-manager','turing-sync','turing-mcp'].includes(pluginId)
-    const readOnly=sensitive||!/制作|创建|实现|生成|修复|修改|编写|开发|build|create|implement|fix/i.test(text)
+    const readOnly=reviewRole(item)||sensitive||!/制作|创建|实现|生成|修复|修改|编写|开发|build|create|implement|fix/i.test(text)
     const task={pluginId,pluginVersion,skillId,fingerprint,specialty,acceptance:sensitive?'只提供操作计划、权限要求和风险，不执行变更':acceptance,
       evidence:proof,confidence:'high',readOnly,hostRole:agent?agentRole({pluginId,skillId,agentId:agent.agentId}):readOnly?'explorer':'worker'}
     if(agent)task.agent={agentId:agent.agentId,version:agent.version,sha256:agent.sha256}

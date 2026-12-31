@@ -33,7 +33,7 @@ function fixture(t){
  })
  const repo=fileURLToPath(new URL('../',import.meta.url)),source=join(codex,'.tmp/marketplaces/restart-toolset')
  const cache=join(codex,'plugins/cache/restart-toolset')
- const ids=['turing-design','turing-three-d','turing-gamer','turing-keeper','turing-catalog','turing-distill']
+ const ids=['turing-design','turing-three-d','turing-development','turing-gamer','turing-keeper','turing-catalog','turing-distill']
  const market=JSON.parse(fs.readFileSync(join(repo,'.agents/plugins/marketplace.json')))
  write(join(source,'.agents/plugins/marketplace.json'),{...market,plugins:market.plugins.filter(p=>ids.includes(p.name))})
  write(join(codex,'config.toml'),'[marketplaces.restart-toolset]\nsource_type="git"\nsource="CaptainRex0428/RestArtToolSet"\n'+
@@ -70,7 +70,23 @@ test('installed packages, pending slots, helpers, references and explicit tool b
  assert.equal(get('plugin','turing-design').state,'disabled')
  assert.equal(get('direction','design').state,'pending')
  assert.equal(children(get('direction','design'),'方向技能').length,0)
- assert.equal(children(get('direction','three-d'),'方向技能').length,5)
+ assert.equal(children(get('direction','three-d'),'方向技能').length,6)
+ assert.ok(children(get('direction','three-d'),'方向技能').includes(get('skill','toon-sdf-normal-baker')))
+ const ta=children(get('direction','unreal'),'方向技能').map(skill=>skill.identifier)
+ assert.equal(ta.filter(key=>key.startsWith('turingta-')).length,9)
+ assert.ok(ta.includes('turing-unreal')&&ta.includes('turingta-payload'))
+ const solutions=children(get('skill','turingta-payload'),'技能参考').filter(n=>n.kind==='solution')
+ assert.deepEqual(solutions.map(n=>n.identifier).sort(),['EYE-003','HAIR-001','SKIN-001'])
+ const engineSolutions=children(get('skill','turing-engine-development'),'技能参考').filter(n=>n.kind==='solution')
+ assert.deepEqual(engineSolutions.map(n=>n.identifier),['UE-MATERIAL-LABEL-PORT-001'])
+ assert.equal(g.nodes.filter(n=>n.kind==='solution').length,6)
+ const owners={'turingta-route':'turingta-lead','turingta-material':'turingta-assets','turingta-payload':'turingta-render','turingta-transfer':'turingta-review'}
+ for(const [skill,agent] of Object.entries(owners)){
+  const roles=children(get('skill',skill),'技能参考').filter(n=>n.kind==='agent')
+  assert.deepEqual(roles.map(n=>n.identifier),[agent])
+ }
+ assert.ok(!JSON.stringify(g).includes('你只做只读核验'))
+ assert.ok(!JSON.stringify(g).includes('float3('))
  assert.deepEqual(children(get('direction','gameplay'),'方向技能').map(n=>n.label),['turing-game-dev'])
  assert.ok(g.nodes.some(n=>n.kind==='script'))
  assert.ok(g.nodes.some(n=>n.kind==='hook'))
@@ -85,6 +101,7 @@ test('installed packages, pending slots, helpers, references and explicit tool b
  assert.equal(reads,1)
  assert.equal(docs.knowledgeStatus,'unavailable')
  assert.ok(docs.nodes.some(n=>n.kind==='reference'))
+ assert.ok(docs.nodes.some(n=>n.kind==='solution'&&n.identifier==='SKIN-001'))
  assert.ok(docs.nodes.some(n=>n.kind==='script'))
  const row=verified.find(r=>r.id==='turing-three-d')
  const file=join(path.dirname(row.file),'skill-index.json'),index=JSON.parse(fs.readFileSync(file))
@@ -95,6 +112,10 @@ test('installed packages, pending slots, helpers, references and explicit tool b
  const tampered=await view('plugins')
  assert.ok(tampered.truncated)
  assert.ok(!tampered.nodes.some(n=>n.identifier===item.skillId))
+ write(join(path.dirname(row.file),'solutions/rendering/Skin/SKIN-001/node-01.hlsl'),'wrong')
+ const invalid=await view('plugins')
+ assert.ok(invalid.truncated)
+ assert.deepEqual(invalid.nodes.filter(n=>n.kind==='solution').map(n=>n.identifier),['UE-MATERIAL-LABEL-PORT-001'])
  valid(tampered)
 })
 test('public mirror projects latest titles only, exact same-project links and approved local Catalog bindings',async t=>{
@@ -178,4 +199,25 @@ test('Distill metadata requires a selected authorized project and exact capabili
  const denied=await view('knowledge',{...opts,lineage})
  assert.equal(calls.length,1)
  assert.ok(!denied.nodes.some(n=>n.identifier==='brush'))
+})
+
+test('tampered agent content and unowned files cannot add a role to the plugin view',async t=>{
+ const {view,verified}=fixture(t)
+ const dir=path.dirname(verified.find(r=>r.id==='turing-three-d').file)
+ const role=join(dir,'skills/turingta-route/references/agent-templates/turingta-lead/v1.toml.txt')
+ fs.appendFileSync(role,'UNTRUSTED_TEXT')
+ const bad=await view('plugins')
+ assert.ok(bad.truncated)
+ assert.ok(!bad.nodes.some(n=>n.identifier==='turingta-lead'))
+ assert.ok(!JSON.stringify(bad).includes('UNTRUSTED_TEXT'))
+ assert.equal(bad.nodes.filter(n=>n.kind==='agent'&&n.identifier?.startsWith('turingta-')).length,3)
+ const file=join(dir,'skill-index.json'),idx=JSON.parse(fs.readFileSync(file))
+ const item=idx.skills.find(x=>x.skillId==='turingta-material')
+ const fake=item.files.find(f=>f.template)
+ fake.template.name='bogus'
+ item.fingerprint=hash(JSON.stringify(item.files))
+ write(file,idx)
+ const next=await view('plugins')
+ assert.ok(next.truncated)
+ assert.ok(!next.nodes.some(n=>n.identifier==='bogus'||n.identifier==='turingta-assets'))
 })

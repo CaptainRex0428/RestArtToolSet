@@ -132,6 +132,11 @@ const designEntries=new Map([
   ['图像','turing-image'],['图像处理','turing-image'],['图像制作','turing-image'],
   ['演示','turing-presentation'],['演示文稿','turing-presentation'],['演示与图表','turing-presentation']
 ])
+const artEntries=new Map([
+  ...['blender-skills','blender skills','blender 建模','三维建模','3d 建模'].map(s=>[s,'turing-three-d']),
+  ...['动画与绑定','动画和绑定','动画绑定','骨骼绑定','动画制作与绑定','animation and rigging','animation & rigging','animation rigging','rigging'].map(s=>[s,'turing-animation-rigging']),
+  ...['材质与贴图','材质与纹理','材质和纹理','材质和贴图','材质贴图','纹理绘制','materials and textures','materials & textures','materials textures','texture painting'].map(s=>[s,'turing-materials-textures'])
+])
 const developmentEntries=new Map([
   ['web','turing-web'],['web 开发','turing-web'],['网站开发','turing-web'],['网页开发','turing-web'],['web development','turing-web'],
   ['ai 工程','turing-ai-engineering'],['ai工程','turing-ai-engineering'],['ai engineering','turing-ai-engineering'],
@@ -140,7 +145,7 @@ const developmentEntries=new Map([
 ])
 export function matchRefs(index,query,allow){
   const key=query.normalize('NFKC').trim().toLowerCase()
-  const labels=index.pluginId==='turing-development'?developmentEntries:index.pluginId==='turing-design'?designEntries:null
+  const labels=index.pluginId==='turing-three-d'?artEntries:index.pluginId==='turing-development'?developmentEntries:index.pluginId==='turing-design'?designEntries:null
   const exact=labels&&(labels.get(key)??([...labels.values()].includes(key)?key:undefined))
   const terms=words(query)
   requireIndex(terms.length>0)

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-three-d",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "skills": [
     {
       "skillId": "animation-rigging-method-retarget-review",
@@ -315,6 +315,51 @@
       ]
     },
     {
+      "skillId": "turing-animation-rigging",
+      "entry": "SKILL.md",
+      "description": "制作三维骨架绑定和可编辑动画。设置关节轴、刚性附件与软蒙皮，制作关键姿势，验证根运动、接触、循环和目标端播放。",
+      "fingerprint": "8c426492bb124a9f8a0ad6d06187b42873457b685a4edb67b608d796a3191543",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1395,
+          "sha256": "2506658553165f4601a143859594d37834dc9e3eca237edc3b6c433d5b2ef7b2",
+          "links": [
+            {
+              "label": "绑定与诊断姿势",
+              "path": "references/bind.md"
+            },
+            {
+              "label": "帧区间、接触与实播",
+              "path": "references/playback.md"
+            },
+            {
+              "label": "铰链臂采样演练",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/bind.md",
+          "bytes": 1961,
+          "sha256": "e860219fdbb42e0c8740498e119504291090cc4f40c56f787bb0f2a7d5d74ca7",
+          "links": []
+        },
+        {
+          "path": "references/playback.md",
+          "bytes": 4044,
+          "sha256": "e11ce2f015307aa5a72de061000c83c2f56f8240b5f1014a64b7965994be73e9",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 2894,
+          "sha256": "73df5ccce99831c581680a55c60cb701140cc12ca726c6e722ddb01a8d7ef690",
+          "links": []
+        }
+      ]
+    },
+    {
       "skillId": "turing-garment",
       "entry": "SKILL.md",
       "description": "复核服装版型、缝合长度、松量和数字样衣试穿，定位 Marvelous Designer 一类流程中的扭转或穿插。",
@@ -380,16 +425,65 @@
       ]
     },
     {
-      "skillId": "turing-three-d",
+      "skillId": "turing-materials-textures",
       "entry": "SKILL.md",
-      "description": "制定三维资产制作方案、按使用距离分配模型和纹理预算，安排多阶段交付。单独的材质、导出或服装问题走相应技能。",
-      "fingerprint": "fe88960635b66ad90412e21d6e279706db3f46c17e11532cd9640710fe965f20",
+      "description": "三维材质与贴图制作。为模型展开和布局 UV，配置纹素密度、烘焙扩边、PBR 图层、切线法线和 ORM 打包，导出后按采样位置验证。",
+      "fingerprint": "b902ef681a60ca12849c75f9fabc20ec84d411f4fb9af1483c7c3497595eedbd",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 924,
-          "sha256": "d8537a7d7aaed3f195edbf2b22580cad377eafb1b342f58cf351a33c2a0e3d40",
+          "bytes": 1476,
+          "sha256": "67f3f010b2a9bb02f959a25993c8ea7104541fecf29b67b283197e9c4517af74",
           "links": [
+            {
+              "label": "实际采样页与纹素预算",
+              "path": "references/layout.md"
+            },
+            {
+              "label": "颜色、数据与切线",
+              "path": "references/surface.md"
+            },
+            {
+              "label": "机械臂材质演练",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/layout.md",
+          "bytes": 2266,
+          "sha256": "cbec27a06662d0de73d066e1889dd0c46c2e070b4a37b4306840f018039e87e8",
+          "links": []
+        },
+        {
+          "path": "references/surface.md",
+          "bytes": 3548,
+          "sha256": "a344827a8d599b9683219517418f6fe1741471e39ff4fd96a02b194e171afe16",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 3353,
+          "sha256": "ef48dc324d8fb39546404a621517dda82cd85630b9db13fda71562ecfd1430f5",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-three-d",
+      "entry": "SKILL.md",
+      "description": "创建或修改三维模型、制作道具与场景，默认按任务使用随包的 Blender Skills 建模方法。也可制定三维资产制作计划、估算模型和纹理预算。单独的材质、导出或服装问题走相应技能。",
+      "fingerprint": "bd4a10862f3b3f555eb14c3794070e81b347b27684cbac7fa56ceb48836c317f",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1509,
+          "sha256": "267a50a7497b24920ada310fa4bb777925e9c9d8f89ba2b54c3294df859acde4",
+          "links": [
+            {
+              "label": "Blender 建模入口与专项索引",
+              "path": "references/blender.md"
+            },
             {
               "label": "三维资产制作计划与验收卡",
               "path": "references/brief.md"
@@ -399,6 +493,133 @@
               "path": "references/budget.md"
             }
           ]
+        },
+        {
+          "path": "references/blender.md",
+          "bytes": 7802,
+          "sha256": "a54054f7f1960ab13ec84ce67a5c801430706b934f79078e5bbc20b84eac6d93",
+          "links": [
+            {
+              "label": "建模正文",
+              "path": "references/blender-modeling.json"
+            },
+            {
+              "label": "技术正文",
+              "path": "references/blender-production.json"
+            },
+            {
+              "label": "风格正文",
+              "path": "references/blender-style.json"
+            },
+            {
+              "label": "世界正文",
+              "path": "references/blender-worlds.json"
+            },
+            {
+              "label": "共享参考",
+              "path": "references/blender-shared.json"
+            },
+            {
+              "label": "指南与版本",
+              "path": "references/blender-meta.json"
+            },
+            {
+              "label": "建模、道具、角色、环境与表面制作",
+              "path": "references/blender-modeling.md"
+            },
+            {
+              "label": "几何节点、动画、灯光、渲染与交付",
+              "path": "references/blender-production.md"
+            },
+            {
+              "label": "写实、低多边形、手绘与其他视觉风格",
+              "path": "references/blender-style.md"
+            },
+            {
+              "label": "世界设定、氛围、玩法与视觉年代",
+              "path": "references/blender-worlds.md"
+            },
+            {
+              "label": "完整 MIT 许可与版权声明",
+              "path": "references/LICENSE.txt"
+            },
+            {
+              "label": "外部原版只读核验示例",
+              "path": "references/blender-verify.md"
+            }
+          ]
+        },
+        {
+          "path": "references/blender-modeling.json",
+          "bytes": 116021,
+          "sha256": "bd0191471245503854d21dcc9e1409747767336c6d6617524b0c8281e373f2b9",
+          "links": []
+        },
+        {
+          "path": "references/blender-production.json",
+          "bytes": 85152,
+          "sha256": "9b6538e918d1989575c4b823a2e07be2b8a0a270ee5cc131c0f23ea06be8f42a",
+          "links": []
+        },
+        {
+          "path": "references/blender-style.json",
+          "bytes": 63414,
+          "sha256": "fd633a36f7cfc89c8bc581e8cc5fbb979b7abc56892ac84af709f002fe9f2ff8",
+          "links": []
+        },
+        {
+          "path": "references/blender-worlds.json",
+          "bytes": 24137,
+          "sha256": "502ef90f1dcc5f586b682ba355349d8a86e0120224e6aa61aa567df7c0453fad",
+          "links": []
+        },
+        {
+          "path": "references/blender-shared.json",
+          "bytes": 36979,
+          "sha256": "7895ef6b5a970ee428125e153b69648a0c303fda40489f780b4694b039aa275a",
+          "links": []
+        },
+        {
+          "path": "references/blender-meta.json",
+          "bytes": 11213,
+          "sha256": "c40c21eff94ae2f663161e2b2303f8241d8e66b3508b4c9c20645374e4d78b65",
+          "links": []
+        },
+        {
+          "path": "references/blender-modeling.md",
+          "bytes": 3585,
+          "sha256": "d0afbb0f358c9c9040133f235f4745ac57f96790ee420f885ab93f2339bea8b6",
+          "links": []
+        },
+        {
+          "path": "references/blender-production.md",
+          "bytes": 3894,
+          "sha256": "27b07391a8228e6d9139f6472d1770b5d216b840f6ff1096f1b407586dd80afe",
+          "links": []
+        },
+        {
+          "path": "references/blender-style.md",
+          "bytes": 5856,
+          "sha256": "56605cb60b029870fb13f0391eaacf49658d49da198865d215e29898cd7b8a86",
+          "links": []
+        },
+        {
+          "path": "references/blender-worlds.md",
+          "bytes": 4829,
+          "sha256": "9cfcc189bf987bde71aa9fce2c2def7fb438be720656c8f4bed8c5b52c93cac5",
+          "links": []
+        },
+        {
+          "path": "references/LICENSE.txt",
+          "bytes": 1084,
+          "sha256": "693a17a74eacc8ad849d248356fba7fab357b0bef5c94f783029033ab2d950d7",
+          "links": []
+        },
+        {
+          "path": "references/blender-verify.md",
+          "bytes": 6238,
+          "sha256": "5582ce76f887e19963e67ed790c4132816ff50cec8050c941f80dda6815a0339",
+          "links": []
         },
         {
           "path": "references/brief.md",

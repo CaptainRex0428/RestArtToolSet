@@ -58,7 +58,65 @@ const developmentEntries={
 }
 const developmentRoutes={...developmentChecks,...developmentEntries}
 const developmentObjective=text=>text.replace(/(?:使用|调用|启用|通过|用)\s*(?:现有的?|已有的?)?\s*(?:[a-z0-9_-]+\s+){0,3}(?:mcp|agent|skill|hook)(?:\s*(?:服务|工具|插件))?(?![a-z0-9_-])/gi,'')
+const artEntries={
+ 'turing-animation-rigging':['动画与绑定',/动画(?:制作)?(?:与|和)?绑定|绑定(?:角色)?(?:骨骼|骨架)|绑骨|建骨|骨架绑定|三维动画|关键帧动画|机械臂绑定|骨骼(?:绑定|动画|蒙皮)|角色(?:绑定|动画|动作|蒙皮)|模型蒙皮|(?:刷|绘制|调整)权重|蒙皮(?:权重|绑定)|(?:制作|做|创建|调整|绘制|设计|修复).{0,8}(?:走路|行走|跑步|待机|跳跃|循环|三维|3d|角色)动画|(?:制作|刷|绘制|调整|修复).{0,6}蒙皮|(?:动作|步态|走路|跑步)循环|制作关键姿势|\b(?:animation\s*(?:&| )\s*rigging|rigging|skinning|skin weights|skeletal animation|character animation|walk cycle|rig (?:a |the )?character)\b/i,'核对骨架、蒙皮变形与动作回放'],
+ 'turing-materials-textures':['材质与贴图',/材质(?:与|和)?(?:贴图|纹理)|材质(?:制作|球制作)|纹理绘制|贴图绘制|纹素密度|orm\s*(?:贴图|通道|打包)|打包\s*orm|(?:金属度|粗糙度|法线|基础色|漫反射)贴图制作|制作纹理|(?:展开|拆分)\s*uv|uv\s*(?:展开|拆分)|(?:制作|做|绘制|创建|生成|烘焙|画|重绘|修改|调整).{0,10}(?:材质(?!实例|函数|参数|槽|复核|检查|色偏)|贴图|纹理)|pbr\s*(?:材质|贴图)|\b(?:materials?\s*(?:&| )\s*textures?|texture painting|uv mapping|uv unwrapping|pbr (?:textures?|materials?)|(?:create|paint|make|author|bake) (?:a |the )?(?:material|textures?))\b/i,'核对贴图通道、色彩空间和重载后的模型表面']
+}
+const artChecks={
+ 'animation-rigging-method-retarget-review':['骨骼重定向',/(?:动画|动作|骨骼|角色)重定向|(?:检查|复核)重定向|重定向(?:检查|复核)|滑步|接触漂移|\b(?:motion|animation|skeleton) retargeting\b/i,'核对骨骼映射以及回放中的接触漂移'],
+ 'materials-textures-method-uv-coverage':['UV 覆盖率',/uv\s*(?:格子?|贴图)?(?:覆盖率|利用率|占用率)|贴图(?:格子?)?利用率|跨格三角形|\buv (?:coverage|utilization)\b/i,'逐格核对面积并集和重叠处理']
+}
+const artRoutes={...artEntries,...artChecks}
+const artWrite=/(?:打包\s*orm|orm\s*打包|绑骨|建骨|绑定(?:角色)?(?:骨骼|骨架)|制作|创建|新建|绘制|重绘|调整|烘焙|修改|生成|修复|展开|刷权重|做.{0,8}(?:动画|材质|贴图|骨架|骨骼)|\b(?:create|paint|make|author|bake|rig|animate)\b)/i
+const artReview=/审批|检查|核对|验收|复核|审查|排查|\b(?:review|check|inspect)\b/i
+function artTarget(text,names){
+ const named=Object.keys(artRoutes).find(id=>names.has(id))
+ if(named)return named
+ if(/ppt|幻灯片|演示动画|界面绑定|控件绑定|ui\s*绑定|数据绑定|账号绑定|动画脚本|动画视频|视频剪辑|css\s*动画/i.test(text))return
+ const check=Object.entries(artChecks).find(([,v])=>v[1].test(text))
+ if(check)return check[0]
+ const entry=Object.entries(artEntries).find(([,v])=>v[1].test(text))
+ if(hints['turingta-author'][1].test(text))return 'turingta-author'
+ if(!entry){
+  // Without the requested specialist, do not guess from a shared tool or asset name.
+  return ['turingta-material','three-d-blender-bridge'].find(id=>hints[id][1].test(text))
+ }
+ if(/blender.{0,8}(?:连接|桥接)|连接.{0,6}blender/i.test(text)&&hints['three-d-blender-bridge'][1].test(text))return 'three-d-blender-bridge'
+ // Existing specialists own diagnostics and target-specific operations.
+ for(const id of ['toon-sdf-normal-baker','turingta-material','turing-unreal'])
+  if(hints[id][1].test(text))return id
+ if(/材质色偏|贴图丢失|丢图|材质复核|材质检查|材质导入后反光过强/.test(text)||entry[0]==='turing-materials-textures'&&artReview.test(text)&&hints['three-d-material-review'][1].test(text))return 'three-d-material-review'
+ return entry[0]
+}
+// A model to be built can include an export format, dimensions and a preview.
+// These constraints do not request a separate audit of an existing file.
+const modelAction=/制作|做|创建|建个|建一|修改|调整|重建|搭建|生成|缩小|放大|拉长|改成|加厚|倒角|减面|雕刻|建模(?=\s*[一-龥])|build|create|make/i
+const modeling=/建模\s*(?:一|个|这|那).+|^(?:只做|仅做)?建模$|blender(?:[- ]skills)?\s*(?:帮我|给我|里|中)?\s*(?:做|制作|创建|建个|建一|修改|雕刻|搭建)|三维建模|3d\s*建模|blender\s*建模|\bblender[- ]skills\b|(?:低模|高模|道具|场景|角色|模型)建模|(?:制作|做|建个|建一|创建|建造|搭建|生成|修改|调整|重建|建模|雕刻|建一个).{0,36}(?:低模|高模|模型|三维|3d|网格|可导出\s*(?:glb|gltf|fbx))|(?:低模|高模|模型|网格).{0,16}(?:缩小|放大|加厚|拉长|改成|倒角|减面)|\b(?:3d modeling|blender modeling|(?:build|create|model|make) (?:a |an |the )?(?:low[- ]poly|3d model))\b/i
+const modelScope=/模型.{0,16}(?:加厚|拉长|倒角|减面)|可编辑模型|三维|3d|blender|低模|高模|建模|网格|轮廓|倒角|减面|拓扑|多边形|三角面|[长宽高深厚]\s*\d+\s*(?:毫米|厘米|mm|cm)|\b(?:glb|gltf|fbx|low[- ]poly)\b/i
+const modelAdvice=/只做验收|仅做验收|仅查看|只查看|只看|先别做|先不要|只读|仅分析|先分析|先评估|先看|只分析|只问|只做(?:分析|验收|检查|计划)|如何|咨询|教程|说明|是什么|怎么|预算|方案|计划|验收|检查|复核|排查|不(?:要)?建模|先不做|安装|配置|下载|\b(?:review|check|read.only|explain|how to|install)\b/i
+const avoidBlender=/(?:不用|别用|跳过|禁用|关闭|不使用|不采用|排除|无需|不要|禁止|拒绝|without|avoid|skip|disable|do not use|don't use)[^,;。\n]{0,10}?blender(?!\s*mcp)|(?<!不|别|不要|无需|禁止|不用|不使)(?:使用|只用|改用|用|在|指定|限定|in |using )\s*(?:maya|3ds\s*max|cinema\s*4d|c4d|houdini|zbrush|犀牛|rhino)/i
+// An object brief and its requested model files often occupy separate sentences.
+const modelDelivery=/^(?:请)?(?:交付|输出|提供|导出|保存为|附上)\s*(?:可编辑(?:的)?模型|(?:glb|gltf|fbx)\b)/i
+const objectRequest=/^(?:(?:请|帮我|给我)\s*)*(?:做|制作|建个|建一|创建|搭建|生成).+/i
+const otherObject=/网站|网页|海报|插画|教程|图片|渲染图|产品图|预览图|分析|评估|检查|验证|脚本|程序|插件|演示|动画|材质|贴图/
+const modelPreview=/^(?!.*(?:制作|检查|绘制|设计|生成|做|另|再)).{0,18}(?:产品图|预览图|渲染图)$/
+function modelTarget(text,query,object){
+ if(text!==object&&(!modeling.test(text)||!modelScope.test(query)))return false
+ if(/海报|插画|图片|网页|网站|演示文稿|风格图|数据建模|建模(?:预测|分析|估算|计算|统计)|预测(?:销售|销量)|(?:大|语言|数学|商业|统计|业务|数据|金融|分类|机器学习|神经网络|本地|ai\s*)模型|模型(?:训练|接口|适配|接入|开发|推理|参数|服务)|效果图|图标|绘制插图|插件|脚本|视频|教程录制|动画(?:短片|视频)|材质实例|材质参数|导出检查|制作视频|模型法线|网格检查|模型复核|拓扑检查|blender.{0,8}(?:连接|桥接)|(?:连接|桥接).{0,8}blender/i.test(text))return false
+ if(hints['three-d-export-check'][1].test(text)&&!/(?:低模|高模|模型|三维道具|三维场景|可导出|可编辑)/.test(text))return false
+ return true
+}
+function supportsModelReference(version){
+ const match=/^(\d+)\.(\d+)\.\d+$/.exec(version)
+ return !!match&&(Number(match[1])>0||Number(match[2])>=5)
+}
+const modelReference=Object.freeze({
+ skillId:'blender-skills',sourceId:'blender-skills-v130',version:'1.3.0',
+ entry:'skills/turing-three-d/references/blender.md',mode:'bundled',native:'trusted-enabled-same-version',onDisabled:'stop',
+ requiresHostVerification:true,install:false
+})
 const hints={
+ ...artRoutes,
  ...developmentRoutes,
  ...designChecks,
  ...creative,
@@ -71,7 +129,7 @@ const hints={
  'turing-sales':['销售跟进',salesIntent,'核对需求，拟项目内跟进草稿，不联系客户或作承诺'],
  'turing-operations':['机构运营',operationsIntent,'核对统计口径和业务约束，给出可验证的下一步'],
  'turing-export':['导出独立插件',/(?:技能|智能体|插件|skills?|agents?).{0,12}(?:打包|独立插件|分享包|zip)|(?:打包|分享|导出).{0,12}(?:技能|智能体|插件|skills?|agents?)/i,'核对可分享范围和依赖'],
- 'turingta-author':['材质资产写入',/材质资产写入|编辑材质实例|新建材质函数|创建参数集合|ue-material-agent|修改材质参数/i,'核对目标、编译、保存与跨进程读回'],
+ 'turingta-author':['材质资产写入',/材质资产写入|(?:编辑|修改|创建|新建)\s*(?:(?:ue[45]?|unreal|虚幻)\s*(?:中的?|里的?)?)?材质实例|材质实例(?:编辑|创建|写入)|新建材质函数|创建参数集合|ue-material-agent|修改材质参数/i,'核对目标、编译、保存与跨进程读回'],
  'turingta-engine':['引擎着色研发',/引擎着色研发|旧版着色路径|toon-development|ue-substrate|toonpayload|双编译器/i,'对照分支、编译器、着色路径和历史依据'],
  'turingta-history':['项目历史经验',/项目历史经验|查找历史事故|技术美术记忆|ta-rex|历史决策/i,'按来源和版本回查旧案，核对当前结论'],
  'turingta-recovery':['技能备份与恢复',/技能备份与恢复|恢复项目技能|技能备份|迁移恢复脚本|经验增量采集/i,'核对快照、冲突和隔离恢复证据'],
@@ -85,14 +143,14 @@ const hints={
  'turingta-trace':['运行时追踪',/运行时追踪|角色资源追踪|android偏移|日志时钟|流式加载追踪/i,'给出时间线、证据和首处分歧'],
  'turingta-ui':['界面绘制与命中',/界面绘制与命中|透视命中|控件命中|界面绘制|ui交接/i,'对齐控件绘制和命中区域'],
  'turingta-vfx':['Niagara 与角色特效',/Niagara 与角色特效|niagara|特效挂接|拖尾特效|命中特效/i,'核对挂接、事件、回收及性能预算'],
- 'three-d-model-review':['模型复核',/模型法线|法线翻转|翻面|拓扑|网格检查|非流形|mesh audit|normals?(?![ -]+baker)/i,'列出网格问题、位置和复现证据'],
- 'three-d-material-review':['材质复核',/材质色偏|材质通道|颜色空间|贴图丢失|材质检查|材质复核|roughness|色彩管理|pbr/i,'核对贴图通道与色彩空间，给出复核证据'],
+ 'three-d-model-review':['模型复核',/(?:检查|复核)(?:现有|已有|既有|三维|3d\s*)模型$|模型法线|法线翻转|翻面|拓扑|网格检查|非流形|mesh audit|normals?(?![ -]+baker)/i,'列出网格问题、位置和复现证据'],
+ 'three-d-material-review':['材质复核',/丢图|材质导入后反光过强|材质色偏|材质通道|(?:检查|复核|分析)\s*orm|颜色空间|贴图丢失|材质检查|材质复核|roughness|色彩管理|pbr/i,'核对贴图通道与色彩空间，给出复核证据'],
  'three-d-export-check':['导出检查',/(?:glb|gltf|fbx).{0,8}(?:回导|导出|重导|检查|验收|验证)|(?:回导|导出|检查|验收).{0,8}(?:glb|gltf|fbx)|导出检查|round.trip/i,'核对导出与回导一致性，列明未验证项'],
  'turing-unreal':['TuringTA',/(?:ue[45]?|unreal|虚幻).{0,16}(?:shader|渲染性能|材质|着色器|gpu)|shader.{0,8}(?:耗时|性能)|turingta(?!-)/i,'定位渲染开销，区分测量结果和假设'],
  'turing-game-dev':['Gamer',/godot.{0,16}(?:判定|碰撞|跳跃|落地|输入|玩法|原型|游戏|移动)|玩法原型|游戏玩法|游戏开发|游戏碰撞/i,'给出复现条件和玩法验证结果'],
  'turing-garment':['服装设计',/服装设计|版型|制版|marvelous designer|服装打板/i,'核对版型与制作条件'],
  'three-d-blender-bridge':['Blender 连接',/blender.{0,8}(?:mcp|连接|桥接)/i,'核对连接状态和适用范围'],
- 'turing-three-d':['三维建模',/三维建模|3d建模|创建三维|blender.{0,8}建模/i,'按要求核对形态、尺寸与可交付性']
+ 'turing-three-d':['三维建模',modeling,'按要求核对形态、尺寸与可交付性']
 }
 // A named method takes precedence. A generic request must describe a design
 // decision, not merely mention a demo, a project or the word "design".
@@ -136,20 +194,31 @@ const disabled=/不(?:用|要|需)(?:分派|分工|委派|子任务)|禁止委�
 const readOnlyRequest=/只读|(?:不要|禁止|不允许|无需|别|不)(?:再|直接|实际|做任何)?(?:修改|改动|写入|变更|保存|编辑)|\bread[ -]?only\b|\b(?:without|no|do not|don't)\s+(?:any\s+)?(?:chang|edit|writ|modif)/i
 const alternative=/(?:或|(?<![a-z0-9_-])or(?![a-z0-9_-])|二选一)/
 // Preserve registered compound labels when splitting adjacent goals.
-const compounds=Object.values(hints).map(([label])=>label.toLowerCase()).filter(label=>label.includes('与')).concat(['研究与检索','资产与权限治理','考试与题库','图像生成与编辑','图像制作与编辑'])
-const splitGoals=text=>text.replace(/(?<!参)与/g,(word,i)=>
- compounds.some(label=>text.startsWith(label,i-label.indexOf(word)))?word:'、').split(/、|以及|(?<!涉)及(?!时)|同时|并且|配合|搭配|结合|然后|接着|二选一|(?:再|最后)(?=实现|接入|开发|编写|做|写|润色|修整|制作|改写|排版)|(?:再|并)(?=用|使用|检查|统一|建立|创建|审阅|评审|设计|复核|调整|优化|评估)|(?<!饱)和(?!度)|(?<!\+)\+(?!\+)|(?<![a-z0-9_-])(?:and|plus|then|or)(?![a-z0-9_-])|或者?/)
+const compounds=Object.values(hints).map(([label])=>label.toLowerCase()).filter(label=>label.includes('与')).concat(['动画制作与绑定','材质与纹理','研究与检索','资产与权限治理','考试与题库','图像生成与编辑','图像制作与编辑'])
+const splitGoals=text=>text
+ // Keep the common verb when two art deliverables share it.
+ .replace(/((?:制作|创建|做).{0,8}(?:角色动画|骨骼动画|关键帧动画|走路动画|蒙皮|骨骼绑定|绑骨)|绑定骨骼|绑骨|建骨)(?:和|与|并)(?=贴图|纹理|材质(?!实例))/g,'$1、制作')
+ .replace(/((?:制作|创建|做|绘制).{0,8}(?:贴图|材质|纹理))(?:和|与|并)(角色|骨骼|关键帧)?动画/g,
+  (_,prefix,kind)=>prefix+'、制作'+(kind||'三维')+'动画')
+ .replace(/(绑骨|骨骼绑定|建骨)(?:和|与)动画/g,'$1 动画')
+ .replace(/(金属度|金属感|粗糙度|法线|基础色|漫反射|角色动作|骨骼绑定|蒙皮权重)(?:和|与)(?=粗糙度|金属度|法线|基础色|漫反射|蒙皮权重|角色动作)/g,'$1 ')
+ .replace(/\b(animation|materials?)\s+and\s+(rigging|textures?)\b/gi,'$1 & $2')
+ .replace(/动画和绑定|材质和(?:贴图|纹理)/g,s=>s.replace('和','与'))
+ .replace(/(?<!参)与/g,(word,i,normalized)=>
+ compounds.some(label=>normalized.startsWith(label,i-label.indexOf(word)))?word:'、').split(/、|以及|(?<!涉)及(?!时)|同时|并且|配合|搭配|结合|然后|接着|二选一|(?:再|最后)(?=建个|打包|绑骨|建骨|为.{0,8}(?:绑定|制作|绘制)|给.{0,8}(?:绑定|制作|绘制)|绑定|绘制|烘焙|展开|实现|接入|开发|编写|做|写|润色|修整|制作|改写|排版)|并(?=导出\s*(?:glb|gltf|fbx)|绑定|制作|绘制|烘焙|展开)|(?:再|并)(?=用|使用|检查|统一|建立|创建|审阅|评审|设计|复核|调整|优化|评估)|(?<!饱)和(?!度)|(?<!\+)\+(?!\+)|(?<![a-z0-9_-])(?:and|plus|then|or)(?![a-z0-9_-])|或者?/)
  .map(s=>s.trim()).filter(Boolean)
+const scopedExclusions=Object.entries(hints).filter(([id])=>
+ Object.hasOwn(developmentRoutes,id)||Object.hasOwn(artRoutes,id)||id==='turing-three-d'||/^(?:three-d-|turingta-|toon-sdf-normal-baker$|turing-unreal$)/.test(id))
 const ids=text=>new Set(text.split(/[^a-z0-9_-]+/).filter(Boolean))
 function goals(query,items){
  // Gather exclusions before ranking any clause, including ambiguity previews.
  const positive=[],excluded=[]
  for(const clause of query.split(/[,，;；。\n]/)){
   // Match exclusions against the same labels and aliases used for dispatch.
-  const reject=/(?:不做|别做|不进行|禁止|停用|关闭|不开发|不写|\b(?:do not|don't|avoid|no)\b)\s*/i.exec(clause)
+  const reject=/(?:不(?=检查|复核|制作|建模)|不制作|不绘制|不绑定|不做|别做|不进行|禁止|停用|关闭|不开发|不写|\b(?:do not|don't|avoid|no)\b)\s*/i.exec(clause)
   const target=reject&&clause.slice(reject.index+reject[0].length).trim()
   const general=negative.exec(clause)
-  const match=target&&(!general||reject.index<general.index)&&Object.entries(developmentRoutes).some(([id,[,pattern]])=>
+  const match=target&&(!general||reject.index<general.index)&&scopedExclusions.some(([id,[,pattern]])=>
     ids(target).has(id)||pattern.test(target)||pattern.test(clause.slice(reject.index)))?reject:general
   if(!match)positive.push(...splitGoals(clause))
   else{
@@ -235,8 +304,9 @@ export function plan(query,items){
  // Keep related observations together even when punctuation splits the goal.
  const opsOff=/(?:关闭|停用|禁用|别用|跳过|不要用|不用|排除)\s*(?:机构运营|运营|turing-operations)/.test(normalized)
  // A package veto also covers its methods. A veto of the main entry does not.
- const excluded=[...normalized.matchAll(/(?:关闭|停用|禁用|别用|跳过|不用|排除|不使用|不要|无需|不需要|不做|别做|不进行|禁止使用)\s*(?:用|使用|做|进行)?\s*(自媒体|媒体|平台运营|turing-media|销售|turing-sales|教学|教育|求职|职业|视频|音频|turing-education|turing-career|turing-video|turing-audio|考试|研究|组卷|项目管理|项目主入口|文件治理|资产治理|运营|机构运营|turing-operations|turing-exam|turing-research|turing-project|turing-governance|设计与创作|设计包|视觉设计|设计|写作|图像|演示|turing-design|turing-writing|turing-image|turing-presentation|开发包|turing-development|网站开发|网页开发|web|ai\s*(?:工程|engineering)|自动化|turing-web|turing-ai-engineering|turing-automation)\s*(主入口|主技能|标准入口)?/g)]
+ const excluded=[...normalized.matchAll(/(?:关闭|停用|禁用|别用|跳过|不用|排除|不使用|不要|无需|不需要|不做|别做|不进行|禁止使用)\s*(?:用|使用|做|进行)?\s*(自媒体|媒体|平台运营|turing-media|销售|turing-sales|教学|教育|求职|职业|视频|音频|turing-education|turing-career|turing-video|turing-audio|考试|研究|组卷|项目管理|项目主入口|文件治理|资产治理|运营|机构运营|turing-operations|turing-exam|turing-research|turing-project|turing-governance|设计与创作|设计包|视觉设计|设计|写作|图像|演示|turing-design|turing-writing|turing-image|turing-presentation|3d包|turing-three-d|turing 3d|3d(?![a-z0-9_-])|开发包|turing-development|网站开发|网页开发|web|ai\s*(?:工程|engineering)|自动化|turing-web|turing-ai-engineering|turing-automation)\s*(主入口|主技能|标准入口)?/g)]
  const designPackOff=excluded.some(([,target,entry])=>!entry&&/^(?:设计与创作|设计包|turing-design)$/.test(target))
+ const artPackOff=excluded.some(([,target,entry])=>!entry&&/^(?:3d包?|turing 3d|turing-three-d)$/.test(target))
  const developmentPackOff=excluded.some(([,target,entry])=>!entry&&/^(?:开发包|turing-development)$/.test(target))
  const mediaOff=excluded.some(([,target])=>/媒体|平台运营|turing-media/.test(target))
  const mediaPackOff=excluded.some(([,target,entry])=>!entry&&/媒体|turing-media/.test(target))
@@ -250,7 +320,14 @@ export function plan(query,items){
   if(target==='自动化')off.add('turing-automation')
  }
  const paired=Object.values(methods).every(m=>m.named.test(normalized))&&!/双钻(?:石)?(?:戒|耳|项链|珠宝|价格|吊坠)|斯坦福大学的?申请/.test(normalized)
- const {parts,eligible,sharedReview}=goals(normalized,items),overall=sharedReview?'review':intent(parts.join(' '))
+ const {parts:clauses,eligible,sharedReview}=goals(normalized,items)
+ const object=clauses.some(t=>modelDelivery.test(t))&&!clauses.some(t=>modeling.test(t))?
+   clauses.find(t=>objectRequest.test(t)&&!modelAdvice.test(t)&&!otherObject.test(t)):undefined
+ const modelBrief=clauses.some(t=>modelTarget(t,normalized,object)&&!artTarget(t,ids(t)))
+ // Count actual goals, not the individual dimensions and appearance notes in a model brief.
+ const parts=modelBrief?clauses.filter(t=>!modelPreview.test(t)&&!/^(?:可?导出|交付|输出|保存为)\s*(?:glb|gltf|fbx)(?:格式|文件)?$/i.test(t)&&(modelTarget(t,normalized,object)||/先|再|另|然后|接着|请|制作|创建|写|做|检查|验证|分析|复核|验收|发布|部署/.test(t)||
+   Object.values(hints).some(([,pattern])=>pattern.test(t))||[...ids(t)].some(id=>Object.hasOwn(hints,id)))):clauses
+ const overall=sharedReview?'review':intent(parts.join(' '))
  if(parts.length>10)return none
  const observation=/(打开率|打开量|阅读量|下载量|访问量|安装量?).{0,12}(?:咨询|转化|复用|留存).{0,5}(?:少|低|差|下降|不足)/.exec(parts.join(' '))
  // Recruitment and admissions both use 复试. Explicit academic context takes priority.
@@ -263,6 +340,7 @@ export function plan(query,items){
   if(productionGoal&&/^(?:验收|制作验收|交付验收|评估|反馈)$/.test(text))continue
   const tokens=words(text),candidates=[],choice=designChoice(text,paired)
   const names=ids(text),goal=phrase(text)
+  const artGoal=artTarget(text,names)
   const topics=designTopics.filter(([pattern])=>pattern.test(text)).map(([pattern,name])=>[pattern.exec(text)[0],name])
   const action=intent(text)??overall
   const productionTopic=Object.values(production).some(([,pattern])=>pattern.test(text))
@@ -280,6 +358,9 @@ export function plan(query,items){
   const objective=developmentObjective(text)
   const buildGoal=Object.entries(developmentEntries).find(([id])=>names.has(id))?.[0]??
    (!knowledgeSite&&Object.entries(developmentEntries).find(([id,[,pattern]])=>pattern.test(objective)&&!(id==='turing-automation'&&scriptContent))?.[0])
+  const model=!artGoal&&!buildGoal&&!checkGoal&&modelTarget(text,normalized,object)
+  const advice=model&&(modelAdvice.test(text)||/(?:只|仅|先)(?:做)?(?:查看|看|分析|评估|咨询|验收|检查|计划)|先不(?:做|改|建模)/.test(normalized))
+  const modelingOnly=model&&!advice&&!avoidBlender.test(normalized)
   const engineering=/代码|插件|程序|接口|编译|报错|异常|故障|崩溃|调试|脚本开发|\b(?:api|bug|error|debug)\b/i.test(text)
   const slides=creative['turing-presentation'][1].test(text)
   // A follow-up clause describing how to document an existing decision is not a second assignment.
@@ -288,15 +369,18 @@ export function plan(query,items){
   const otherDomain=productionTopic||outcome||specificEducation||specificMedia||specificManagement||mediaIntent.test(text)||salesIntent.test(text)||operationsIntent.test(text)
   for(const item of eligible){
    const {skillId,pluginId,pluginVersion,agents,description,fingerprint}=item
-   if(guidanceOnly(item)||pluginId==='turing-development'&&developmentPackOff||pluginId==='turing-design'&&designPackOff||pluginId==='turing-media'&&mediaPackOff||pluginId==='turing-education'&&educationPackOff||pluginId==='turing-operations'&&operationsPackOff)continue
+   if(guidanceOnly(item)||pluginId==='turing-three-d'&&artPackOff||pluginId==='turing-development'&&developmentPackOff||pluginId==='turing-design'&&designPackOff||pluginId==='turing-media'&&mediaPackOff||pluginId==='turing-education'&&educationPackOff||pluginId==='turing-operations'&&operationsPackOff)continue
+   if(model&&skillId!=='turing-three-d'||skillId==='turing-three-d'&&modeling.test(text)&&!model)continue
    const namedAgent=agents.some(a=>names.has(a.agentId))
+   // Decide before considering grants. Never substitute another package for a missing art slot.
+   if(artGoal?skillId!==artGoal&&!names.has(skillId)&&!namedAgent:Object.hasOwn(artRoutes,skillId))continue
    const method=pluginId==='turing-design'&&Object.hasOwn(methods,skillId)?methods[skillId]:null
    if(method&&choice?.key!==skillId&&!names.has(skillId)&&!namedAgent)continue
    const [specialty,pattern,acceptance]=method?[method.name,null,method.acceptance]:Object.hasOwn(hints,skillId)?hints[skillId]:[skillId,null,'按技能要求提交可复核结果与限制']
    const ops=pluginId==='turing-operations'&&skillId===pluginId
    const media=pluginId==='turing-media'&&skillId===pluginId
    const sales=pluginId==='turing-sales'&&skillId===pluginId
-   const match=pattern?.exec(text)??(ops&&observation&&text.includes(observation[1])?[observation[1]]:null)
+   const match=model&&text===object?[text]:pattern?.exec(text)??(ops&&observation&&text.includes(observation[1])?[observation[1]]:null)
    const build=Object.hasOwn(developmentEntries,skillId),inspection=Object.hasOwn(developmentChecks,skillId)
    if(build&&(off.has(skillId)||!names.has(skillId)&&(checkGoal||buildGoal!==skillId)))continue
    if(inspection&&!match&&!names.has(skillId)&&!namedAgent)continue
@@ -337,9 +421,12 @@ export function plan(query,items){
     match?[80,[match[0]]]:topic??score(skillId,description,tokens,names,goal)
    const add=(weight,proof,agent)=>{
     const sensitive=safety.test(normalized)||build&&/计费|付费|扣款|付款|收费|billing|charge/.test(normalized)||['turing-manager','turing-sync','turing-mcp','turing-export'].includes(pluginId)
-    const readOnly=inspection&&!webReviewSkill(item)||checkEntry||creativeEntry||managementMethod||educationMethod||productionEntry||ops||media||sales||(agent?reviewRole({pluginId,skillId,agentId:agent.agentId}):webReviewSkill(item)||reviewRole(item))||sensitive||readOnlyRequest.test(normalized)||(topic?action!=='create':build&&/^(?:请|先|再|最后)?(?:搭建|构建|接入|写.{0,10}脚本|改造)/.test(text)?false:!/制作|创建|实现|生成|修复|修改|编写|开发|build|create|implement|fix/i.test(text))
+    const art=Object.hasOwn(artEntries,skillId)
+    const readOnly=advice||Object.hasOwn(artChecks,skillId)||art&&artReview.test(text)||inspection&&!webReviewSkill(item)||checkEntry||creativeEntry||managementMethod||educationMethod||productionEntry||ops||media||sales||(agent?reviewRole({pluginId,skillId,agentId:agent.agentId}):webReviewSkill(item)||reviewRole(item))||sensitive||readOnlyRequest.test(normalized)||(model?!modelAction.test(text):art?!artWrite.test(text):topic?action!=='create':build&&/^(?:请|先|再|最后)?(?:搭建|构建|接入|写.{0,10}脚本|改造)/.test(text)?false:!/制作|创建|实现|生成|修复|修改|编写|开发|build|create|implement|fix/i.test(text))
     const task={pluginId,pluginVersion,skillId,fingerprint,specialty,acceptance:sensitive?'只提供操作计划、权限要求和风险，不执行变更':acceptance,
       evidence:proof,confidence:'high',readOnly,hostRole:agent?agentRole({pluginId,skillId,agentId:agent.agentId}):readOnly?'explorer':'worker'}
+    if(modelingOnly&&pluginId==='turing-three-d'&&skillId===pluginId&&!sensitive&&!readOnlyRequest.test(normalized)&&
+      supportsModelReference(pluginVersion))task.hostLoad=modelReference
     if(agent)task.agent={agentId:agent.agentId,version:agent.version,sha256:agent.sha256}
     candidates.push({weight,task})
    }

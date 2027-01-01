@@ -59,8 +59,8 @@ test('installed packages and stable direction IDs share eight scenarios without 
   assert.equal(items.length,41)
   const directions=items.filter(i=>i.pluginId)
   assert.equal(directions.length,33)
-  assert.equal(directions.filter(i=>i.status==='pending').length,9)
-  assert.deepEqual(directions.filter(i=>i.status==='available').map(i=>i.id).sort(),['ai-engineering','audio','automation','career','design','development','education','engine-development','exam','gameplay','garment','governance','image','media','operations','presentation','project','research','sales','three-d','unreal','video','web','writing'])
+  assert.equal(directions.filter(i=>i.status==='pending').length,7)
+  assert.deepEqual(directions.filter(i=>i.status==='available').map(i=>i.id).sort(),['ai-engineering','animation-rigging','audio','automation','career','design','development','education','engine-development','exam','gameplay','garment','governance','image','materials-textures','media','operations','presentation','project','research','sales','three-d','unreal','video','web','writing'])
   assert.deepEqual([...new Set(items.filter(i=>i.status!=='entry').map(i=>i.pluginId||i.id))].sort(),listed)
   for(const row of items.filter(i=>i.status!=='entry')){
     assert.equal(row.pluginId??row.id,packageName(row.id))

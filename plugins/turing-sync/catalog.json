@@ -121,7 +121,7 @@
         {
           "id": "animation-rigging",
           "name": "动画与绑定",
-          "status": "pending",
+          "status": "available",
           "description": "骨骼、蒙皮和角色动作",
           "icon": "🦴",
           "pluginId": "turing-three-d"
@@ -129,7 +129,7 @@
         {
           "id": "materials-textures",
           "name": "材质与贴图",
-          "status": "pending",
+          "status": "available",
           "description": "表面材质、UV 与纹理制作",
           "icon": "🖌️",
           "pluginId": "turing-three-d"

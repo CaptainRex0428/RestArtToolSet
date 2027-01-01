@@ -152,7 +152,7 @@ test('MCP and CLI only see the assigned project and only expose three operations
   const calls=[{method:'initialize'},{method:'tools/list'},...([a,b,{...b,root:a.root}].map(args=>({method:'tools/call',params:{name:'catalog_status',arguments:args}})))]
   const out=command('mcp',calls.map((r,i)=>JSON.stringify({...r,id:i+1,jsonrpc:'2.0'})).join('\n')+'\n')
     .trim().split('\n').map(s=>JSON.parse(s).result)
-  assert.equal(out[0].serverInfo.version,'0.3.11')
+  assert.equal(out[0].serverInfo.version,'0.3.12')
   assert.match(out[0].instructions,/turing_search.*sync_git_refresh.*entryId/)
   assert.ok(out[1].tools[0].annotations.readOnlyHint)
   assert.equal(out[1].tools[0].inputSchema.properties.handoff.properties.knowledgeRequested.const,true)
@@ -643,4 +643,36 @@ test('Ponytail attribution leaves current and previous user records readable and
  assert.equal(view().items[0].reviewed,null)
  assert.throws(()=>validateRecord({...record,id:'f3d'}),/CATALOG_RESERVED/)
  assert.throws(()=>validateRecord({...record,source:builtins.get('f3d').source}),/CATALOG_DUPLICATE/)
+})
+
+test('Blender Skills is reference-only and existing sources survive case, git suffix and rollback',async t=>{
+ const {a}=await setup(t)
+ const id='blender-skills-v130'
+ const view=(query='blender-skills')=>catalog('status',{...a,query})
+ const source=view().builtins.find(r=>r.id===id)
+ assert.equal(source.kind,'skill')
+ assert.equal(source.version,'1.3.0')
+ assert.equal(source.author,'arjun988')
+ assert.equal(source.source,'https://github.com/arjun988/blender-skills')
+ assert.equal(source.license,'MIT')
+ assert.match(source.manual,/904f095d8f36a6e72adaebb08d07f884a074743d/)
+ assert.equal(source.releases,undefined)
+ assert.equal(builtins.has(id),false)
+ const aliases=[source.source,source.source+'.git',source.source+'/',source.source+'.git/',source.source.toUpperCase()+'.GIT/']
+ for(const query of [...aliases,'三维建模','Blender 建模'])assert.ok(view(query).builtins.some(x=>x.id===id),query)
+ const record={...source,id:'blender-skills',source:'https://github.com/Arjun988/Blender-Skills.git',name:'Saved reference',features:['modeling'],purpose:'Local reference'}
+ commit(a,{action:'collect',record})
+ const fingerprint=view().items[0].fingerprint
+ assert.throws(()=>catalog('preview',{...a,action:'collect',record:source}),/CATALOG_DUPLICATE/)
+ commit(a,{action:'review',id:record.id,verified:true})
+ for(const q of [...aliases,'blender-skills','三维建模','Blender 建模']){
+   const result=view(q)
+   assert.ok(!result.builtins.some(r=>r.id===id))
+   assert.deepEqual(result.items[0].record,record)
+   assert.equal(result.items[0].fingerprint,fingerprint)
+ }
+ commit(a,{action:'rollback'})
+ assert.equal(view().items[0].reviewed,null)
+ assert.deepEqual(view().items[0].record,record)
+ assert.equal(view().items[0].fingerprint,fingerprint)
 })

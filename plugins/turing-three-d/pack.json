@@ -1,11 +1,13 @@
 {
   "schema": 1,
   "id": "turing-three-d",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "index": "skill-index.json",
   "skills": [
     "turing-three-d",
     "turing-garment",
+    "turing-animation-rigging",
+    "turing-materials-textures",
     "turing-unreal",
     "three-d-blender-bridge",
     "three-d-model-review",
@@ -48,7 +50,7 @@
     {
       "id": "animation-rigging",
       "skillId": "turing-animation-rigging",
-      "status": "pending",
+      "status": "active",
       "methods": [
         "animation-rigging-method-retarget-review"
       ]
@@ -56,7 +58,7 @@
     {
       "id": "materials-textures",
       "skillId": "turing-materials-textures",
-      "status": "pending",
+      "status": "active",
       "methods": [
         "materials-textures-method-uv-coverage"
       ]

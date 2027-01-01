@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-mcp",
-  "version": "0.8.7",
+  "version": "0.8.8",
   "skills": [
     {
       "skillId": "turing-mcp",
@@ -42,7 +42,7 @@
   "mcp": {
     "server": "turing_mcp",
     "entry": "./mcp.mjs",
-    "fingerprint": "21848352e0ee9a59b6434ee221ca61d366baa4f9e8a12496462d8bc215c1db50",
+    "fingerprint": "8a2c7989d7ce6ec55947518c1f0abfea219cb373055a91cada1eb1cad63937c1",
     "operations": [
       {
         "id": "turing_agent_resolve",
@@ -106,8 +106,8 @@
       },
       {
         "id": "turing_search",
-        "purpose": "即使没有 Hook，主会话接到项目任务时也先传简短主题，省略 sources。主会话逐项核权并核对目标和输入输出。routing.status=ambiguous 时只读比较 candidates，不派发。能判定时保留约束，用明确编号重查。仅宿主允许且 routing.status=ready 时按 tasks 的 hostRole 自动分派，无需再次确认。核对 combination.order，sequential 依次验收，independent 仅无依赖和冲突时并行。等待并核验结果，合并互补项，暂停采用冲突项。子任务禁止递归。子任务只读规划不限制主会话已获准的发布。用唯一来源 hub 和 delivery 核对 Sync 的单条回执，核对同一项目、目标和版本的 onlineSynced，检索命中不能证明已入库。",
-        "fingerprint": "8f8e6910fdf30d0fd06e12aa7d3af334a955758c068fbe385e13e768b8a9b096"
+        "purpose": "即使没有 Hook，主会话接到项目任务时也先传简短主题，省略 sources。主会话逐项核权并核对目标和输入输出。routing.status=ambiguous 时只读比较 candidates，不派发。能判定时保留约束，用明确编号重查。仅宿主允许且 routing.status=ready 时按 tasks 的 hostRole 自动分派，无需再次确认。核对 combination.order，sequential 依次验收，independent 仅无依赖和冲突时并行。等待并核验结果，合并互补项，暂停采用冲突项。子任务禁止递归。只有建模任务返回 hostLoad 时，才按该字段指定的索引自动选读随包方法。可复用可信且启用的同版原生入口。禁用、冲突或未授权时停止，另核对软件环境。不安装软件，不执行检索结果。子任务只读规划不限制主会话已获准的发布。用唯一来源 hub 和 delivery 核对 Sync 的单条回执，核对同一项目、目标和版本的 onlineSynced，检索命中不能证明已入库。",
+        "fingerprint": "ef6e1ced7950489cd35d2573c0d63d991a828f103b53ebc49b5bd2322fd04dcb"
       },
       {
         "id": "turing_skill_find",

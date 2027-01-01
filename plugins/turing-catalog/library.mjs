@@ -20,10 +20,15 @@ function verify(record,verified){
   check(verified===true&&![record.license,record.author,record.version].some(s=>
     /^(?:unknown|unverified|n\/a|tbd|none|待核验|待确认|未知|不详|未确认)$/i.test(s)),'CATALOG_REVIEW')
 }
+// Compare sources without rewriting a saved record, its review digest or rollback data.
+function sourceKey(value){
+  const key=value.toLowerCase().replace(/\/$/,'')
+  return /^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(key)?key.replace(/\.git$/,''):key
+}
 function set(rows,row){
   const r=row.record
   check(!rows.some(x=>x.record.id===r.id||
-    x.record.source.replace(/\/$/,'').toLowerCase()===r.source.replace(/\/$/,'').toLowerCase()),'CATALOG_DUPLICATE')
+    sourceKey(x.record.source)===sourceKey(r.source)),'CATALOG_DUPLICATE')
   check(rows.length<256,'CATALOG_SIZE')
   rows.push(row)
 }
@@ -96,14 +101,16 @@ function differences(before,after){
 }
 function read(data,o){
   const query=(o.query??'').trim().toLowerCase()
-  const filter=record=>!query||JSON.stringify(record).toLowerCase().includes(query)
-  const hits=data.items.filter(x=>filter(x.record))
+  const filter=record=>!query||sourceKey(record.source)===sourceKey(query)||JSON.stringify(record).toLowerCase().includes(query)
+  const references=tools.filter(r=>r.kind==='skill'&&filter(r))
+  const hits=data.items.filter(x=>filter(x.record)||references.some(r=>sourceKey(r.source)===sourceKey(x.record.source)))
+  const existing=new Set(hits.map(x=>sourceKey(x.record.source)))
   const offset=o.offset??0,limit=o.limit??12
   check(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(limit)&&limit>=1&&limit<=64)
   const items=hits.slice(offset,offset+limit)
   const result={projectId:o.projectId,revision:data.revision,canRollback:!!data.previous,items:items.map(x=>({
     ...x,fingerprint:digest(x.record),state:x.bindings.length?'associated':x.reviewed?'reviewed':'collected'
-  })),total:hits.length,next:offset+limit<hits.length?offset+limit:null,builtins:tools.filter(filter)}
+  })),total:hits.length,next:offset+limit<hits.length?offset+limit:null,builtins:tools.filter(r=>filter(r)&&(r.kind!=='skill'||!existing.has(sourceKey(r.source))))}
   if(o.exportIds){
     check(Array.isArray(o.exportIds)&&o.exportIds.length>0&&o.exportIds.length<=64&&
       new Set(o.exportIds).size===o.exportIds.length)

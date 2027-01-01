@@ -39,3 +39,25 @@ test('unsafe only lists exact linked roots, including archived associations',()=
  projects.splice(1,1)
  assert.match(warning(project),/toolset.json/)
 })
+
+test('Catalog labels Blender Skills as a reference and keeps the separate Blender tool action',async()=>{
+ const {tools}=await import('../plugins/turing-manager/tool-recipes.mjs')
+ const output={},calls=[]
+ const panel=vm.runInNewContext(source('packages')+';packagePanel',{esc:identity,$:id=>{
+  assert.equal(id,'wsCatalogResult')
+  return output
+ }})
+ const ui=panel({context:()=>({project:{...project,packages:['turing-catalog'],grants:['catalog']},packs:[],revision:1}),
+  value:()=>'',caption:identity,button:identity,post:async(_,request)=>{
+   calls.push(request.op)
+   return {items:[],builtins:tools.filter(t=>['blender-skills-v130','blender'].includes(t.id)),total:0,revision:1,next:null}
+  }})
+ await ui.actions.showCatalog()
+ assert.deepEqual(calls,['status'])
+ const html=output.innerHTML
+ assert.match(html,/Blender Skills · 技能资料/)
+ assert.match(html,/按任务自动选读，无需另装技能/)
+ assert.match(html,/Blender · 内置参考/)
+ assert.equal(html.match(/data-ws="catalogCollect"/g).length,1)
+ assert.doesNotMatch(html.split('<details>')[1],/收录工具|下载安装|启动安装/)
+})

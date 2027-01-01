@@ -23,7 +23,10 @@ test('0.2 keeps its seven helpers and a previous whole-package assignment grants
     fs.writeFileSync(file,JSON.stringify(value))
   }
   const oldPack=JSON.parse(fs.readFileSync(path.join(dir,'pack.json')))
-  for(const slot of oldPack.slots)delete slot.methods
+  for(const slot of oldPack.slots){
+    delete slot.methods
+    if(!skills.includes(slot.skillId))slot.status='pending'
+  }
   write(path.join(root,'pack.json'),{...oldPack,skills,version})
   write(path.join(root,'.codex-plugin/plugin.json'),{name:id,version,skills:'./skills/'})
   write(path.join(root,'skill-index.json'),{schema:1,pluginId:id,version,skills:skills.map(skillId=>({skillId}))})
@@ -85,13 +88,13 @@ test('Gamer owns the gameplay method without inheriting a legacy 3D selection', 
   assert.doesNotMatch(entry,/pluginId=turing-three-d/)
 })
 
-test('3D pack provides twenty-three independently selectable skills and only the requested reading path', () => {
+test('3D pack provides twenty-five independently selectable skills and only the requested reading path', () => {
   const pack = JSON.parse(fs.readFileSync(path.join(dir,'pack.json'),'utf8'))
   assert.equal(pack.id,'turing-three-d')
   assert.deepEqual(pack.skills,skillIds(pack.id,['animation-rigging-method-retarget-review','materials-textures-method-uv-coverage']).filter(id=>!pack.slots.some(s=>s.skillId===id&&s.status==='pending')))
   assert.deepEqual(pack.tools,['f3d','blender','blender-mcp'])
   const index = buildIndex(dir)
-  assert.equal(index.skills.length,23)
+  assert.equal(index.skills.length,25)
   for (const skill of index.skills) {
     assert.ok(skill.files.length >= 3)
     const files = fs.readdirSync(path.join(dir,'skills',skill.skillId),{

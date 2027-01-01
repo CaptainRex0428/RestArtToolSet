@@ -610,3 +610,52 @@
 - Cause. Free-text scoring matched shared words in other packages. A separate exclusion list omitted aliases and privileged one phrasing regardless of position. The skill index writer validates the separate solution index against the package version without refreshing it.
 - Fix. Resolve the requested development entry or check before scoring eligible skills. Use the same aliases for exclusions, honor the earliest valid veto and ignore existing tool names used as instruments. Refresh the Development solution index with solutionIndex(dir,{write:true}), inspect the version-only change, then rebuild and verify all skill indexes.
 - Boundary. Retain project grants and revocation, read-only acceptance, guidance-only development rules, and existing knowledge-site and media routes. Do not regenerate solution hashes to accept unreviewed content.
+
+## 3D entry lookup and assignment
+
+- Symptom. Animation and rigging tied with project tools, texture creation selected a review, and UV coverage failed to route. In native MCP search, an exact Chinese label still returned retargeting and historical files even when skill_find was precise.
+- Cause. The general splitter divided compound labels and discarded shared production verbs. The skills source ranked separate words before the complete label. Existing checks also shared these words.
+- Fix. Recognize the requested entry or specialist before filtering by availability, keep compound targets together and pass the known slot ID to the skills source for exact labels. Test both task orders, disabled entries, cross-project access and 0.4.0 upgrades.
+- Boundary. Resolve only the approved item. Keep the previous 23 independent, preserve read-only diagnostics, keep all other sources on bounded keywords and never execute search results.
+
+## Animation round trips and material sampling
+
+- Symptom. In the wind-vane fixture, headless Godot 4.7.1 replay ran one frame longer per cycle than the expected 24 frames. A glTF material could omit the UV set and multipliers despite having valid texture input.
+- Cause. Keys from 1/24 to 25/24 seconds span one second, but the player retained the initial hold. Core glTF defaults are UV set 0 and factors of 1 when absent.
+- Fix. Check the imported duration and sample matching phases across wraparound. Trimming the confirmed unintended lead-in on a copy restored a one-second period. Across 31 samples, the reported maximum nearest-point distance between 26 CPU-recomputed points and the same-phase Blender reference was 3.73e-8 m. Check the actual UV set, transform overrides and linear channels, preserving explicit zero factors.
+- Boundary. Keep intentional holds. The headless geometry comparison does not verify GPU rendering. A declared but missing image or required UV set fails the check even when a constant approximation looks similar.
+
+## Portable examples and local path detection
+
+- Symptom. An animation assertion containing a slash-delimited root label was rejected by the portable archive check.
+- Cause. The regular expression resembled an absolute home-directory path.
+- Fix. The example now asserts the more specific anchor drift diagnostic. Re-run the fixed examples, individual exports and the combined archive.
+- Boundary. Keep path checks intact. Do not exempt example code from privacy checks.
+
+## Modeling requests and host availability
+
+- Symptom. A new object with a GLB output constraint was treated as a file audit. A detailed brief could also exceed the goal limit after each measurement and surface detail became a separate goal. Later audit clauses suppressed the earlier creation step.
+- Cause. Format terms had a specialist but modeling verbs lacked geometry context. Splitting happened before distinguishing delivery constraints from goals, and review intent was applied to the whole request.
+- Fix. Recognize modeling actions and scope, retain explicit review goals, and mark each task independently. Use a fixed host reference only for the approved 3D skill on compatible versions. Verify the exported guide and all its internal links without executing Markdown. Count the two new portable choices in the export test and keep all five project-bound omissions.
+- Boundary. Reject unrelated kinds of models. A reference is not an installation, enabled host capability, Blender connection or project grant. Keep read-only requests and explicit opt-outs outside host loading.
+
+## Catalog references versus tools
+
+- Symptom. An upstream repository ending in a clone suffix was absent from search despite matching the canonical source. The Manager reference row also offered a tool collection action that only accepts installable recipes.
+- Cause. Search used a raw substring, comparison omitted the clone suffix and the UI rendered the same controls for different kinds.
+- Fix. Compare canonical repository keys for GitHub case, optional clone suffix and final slash. Prefer matching saved records and preserve their exact content and review digests. Label built-in skill references separately in Manager.
+- Boundary. Do not migrate existing projects, change release recipes or infer installation from a source. Preserve rollback and the original collection button for tools.
+
+## 2027-01-02 — Offline modeling references and split briefs
+
+- Symptom. A new installation could locate the modeling entry but could not read its methods. Some object requests named the model format only in the deliverable list.
+- Cause. The first design depended on an optional global skill. Matching each clause independently lost the connection between the creation verb and requested file.
+- Fix. Index the licensed, pinned text in six topic maps with exact source keys. Check all 94 entries, 175 references, guide, version and license against fixed digests in standalone export tests. Associate an explicit model deliverable with a creation clause and preserve the original evidence.
+- Boundary. One upstream FBX example used an absolute output path and a Blender operator resembling an internal export command. Preserve its settings as text and a relative example without changing archive or dependency checks. Software, native opt-outs, approvals and separate review tasks retain their own checks.
+
+## 2027-01-02 — Static hook text and resource names
+
+- Symptom. The prompt privacy check matched a tool name even with no user text interpolated.
+- Cause. A package-specific name was embedded in shared privileged guidance.
+- Fix. Refer only to the returned hostLoad index in shared guidance. Keep the specific name in the approved task response.
+- Boundary. Keep the original hook privacy assertion and project checks. A missing grant must still suppress the task.

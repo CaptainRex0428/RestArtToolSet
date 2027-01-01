@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-catalog",
-  "version": "0.3.11",
+  "version": "0.3.12",
   "skills": [
     {
       "skillId": "compatibility-review",
@@ -297,7 +297,7 @@
   "mcp": {
     "server": "turing_catalog",
     "entry": "./catalog.mjs",
-    "fingerprint": "d1afbcc2544b84252baeff3ba23fe1ca2e98cfd284b60faf558c9c167e8574a8",
+    "fingerprint": "7e3f19aec3d9cc09b6bad1f83aacd7fe9f04055af53651fe6b856a7858057080",
     "operations": [
       {
         "id": "catalog_apply",
@@ -331,6 +331,21 @@
       ],
       "license": "MIT",
       "fingerprint": "a1b30b186d7308b07c0be96b0d10be39e42c0dce4b2ac0ee6123f955b13b7989"
+    },
+    {
+      "id": "blender-skills-v130",
+      "name": "Blender Skills",
+      "version": "1.3.0",
+      "kind": "skill",
+      "source": "https://github.com/arjun988/blender-skills",
+      "purpose": "Blender 建模方法参考。按三维建模任务选择所需章节，检查模型比例、拓扑和交付格式。",
+      "features": [
+        "blender-skills",
+        "三维建模",
+        "Blender 建模"
+      ],
+      "license": "MIT",
+      "fingerprint": "5a434ccb09a029cfab4ff1377f24c074a0f467130be5728c4b4bb850d0e39d20"
     },
     {
       "id": "f3d",

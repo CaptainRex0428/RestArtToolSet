@@ -106,12 +106,20 @@ function source(access,key,scope,terms,limit){
   }
   return {status:'ok',...extra,partial:partial||items.length>limit,items:items.slice(0,limit)}
 }
+// Preserve only the two known 3D slot names for skill lookup. Other sources
+// still receive the ordinary bounded terms, never the original request.
+const artLabels=new Map([
+  ...['blender-skills','blender skills','blender 建模','三维建模','3d 建模'].map(s=>[s,'turing-three-d']),
+  ...['动画与绑定','动画和绑定','动画绑定','骨骼绑定','动画制作与绑定','animation and rigging','animation & rigging','animation rigging','rigging'].map(s=>[s,'turing-animation-rigging']),
+  ...['材质与贴图','材质与纹理','材质和纹理','材质和贴图','材质贴图','纹理绘制','materials and textures','materials & textures','materials textures','texture painting'].map(s=>[s,'turing-materials-textures'])
+])
 export function taskSearch(access,{root,projectId,query,limit=2},selected=taskSources){
   const terms=taskTerms(query)
+  const exact=artLabels.get(query.normalize('NFKC').trim().toLowerCase())
   check(terms.length,'INVALID_INPUT')
   const results={}
   for(const key of selected){
-    try{results[key]=source(access,key,{root,projectId},terms,limit)}
+    try{results[key]=source(access,key,{root,projectId},key==='skills'&&exact?[exact]:terms,limit)}
     catch(err){
       const code=reason(err)
       if(['STALE_AUTHORIZATION','MCP_DISABLED','MCP_NOT_INSTALLED','TIMEOUT','PAUSED'].includes(code))throw err

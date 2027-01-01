@@ -40,11 +40,129 @@ const developmentExamples=[
   ['turing-development',entries[1],'MCP 开发','2fc336a3f921d000030117d9caf08a9841b856860d4ed7397bf3a823ece633d6'],
   ['turing-development',entries[2],'自动化脚本','972aab581af9ffcac0b2e6c4a3cb151a3d3a23b457cac27a7007a81122005d26']
 ]
+const artIds=['turing-animation-rigging','turing-materials-textures']
+const artExamples=[
+  ['turing-three-d',artIds[0],'动画与绑定','0ec44b1fe179e5784909082c894b5fe400eb4c1253197b91f0607dc19270309e'],
+  ['turing-three-d',artIds[1],'材质与贴图','cff5d20c63b415c949784673c1a9fb3b90e72d21cb5d8413253fc51d25419e06']
+]
+// Host packages must participate too: ambiguous matches with Sync or Export
+// disappear if the test includes only the nine feature packages.
+const all=catalog.concat(fs.readdirSync(plugins).filter(id=>!indexes.has(id)).flatMap(id=>
+  checkedIndex(join(plugins,id)).skills.map(s=>({...s,pluginId:id,agents:[]}))))
+test('Modeling requires the approved 3D entry, keeps export constraints and respects host opt-outs',()=>{
+  const id='turing-three-d'
+  const denied=all.filter(s=>s.skillId!==id)
+  const model='做一个原创低模水壶模型，宽 60、深 50、高 90 毫米。金属壶盖和陶瓷壶身，保留手柄内孔，底面中心为原点，三角面不超过 3000，交付源文件、GLB 和一张预览图。'
+  for(const q of [model,'不用 Maya，改用 Blender 做低模水壶','帮我建模一个保温杯','给我做一个3D杯子','把模型的手柄加厚','做一把椅子并导出 GLB','制作一个可编辑的三维水壶','做一盏墨绿台灯，浅色灯罩。交付可编辑模型、GLB 和侧面产品图。','制作一把木椅，交付 GLB 和预览图','做一把可导出 GLB 的木椅','建个低模路灯','用 blender-skills 给我做一个模型',
+    '用 Blender 做一把木椅','用 Blender 做一个杯子','用 Blender 制作灯笼','用 Blender 建模一个杯子',
+    '修改现有模型的轮廓','把现有 3D 模型的底座缩小','用 Blender 做一只水壶，导出 GLB']){
+    const result=plan(q,all)
+    assert.deepEqual(result.tasks.map(t=>t.skillId),[id],q)
+    const [task]=result.tasks
+    assert.equal(task.hostLoad?.skillId,'blender-skills',q)
+    assert.equal(task.hostLoad.install,false)
+    assert.equal(task.hostLoad.mode,'bundled')
+    assert.equal(task.hostLoad.onDisabled,'stop')
+    assert.equal(task.hostRole,'worker',q)
+    assert.equal(task.readOnly,false,q)
+    assert.equal(plan(q,denied).status,'none',q)
+  }
+  for(const version of ['0.4.0','0.5.0','0.5.1','0.10.0','1.0.0','unknown']){
+    const rows=all.map(s=>s.skillId===id?{...s,pluginVersion:version}:s)
+    assert.equal(!!plan(model,rows).tasks[0].hostLoad,!['0.4.0','unknown'].includes(version))
+  }
+  for(const q of ['三维建模','Blender 建模','blender-skills','不用 Blender MCP，只用 Blender 建模']){
+    assert.equal(plan(q,all).tasks[0]?.hostLoad?.skillId,'blender-skills',q)
+    assert.equal(plan(q,denied).status,'none',q)
+  }
+  for(const q of ['制作 AI 模型','创建一个语言模型','修改商业模型','建立数学模型','做模型训练']){
+    assert.ok(!pick(q,all).includes(id),q)
+  }
+  for(const q of ['用三维建模预测销量','建模分析运营数据','做一个3D风格的图标','把数据模型的字段加厚','必须在 Maya 里做低模茶壶','建模预测销售数据','帮我做一张3D风格的海报','不要建模，只讲步骤','制作图标，交付 GLB','制作网页，交付 GLB','只看已有茶具，交付可编辑模型','做一台烤箱，不要交付可编辑模型','只读分析三维建模','先分析，再做一个低模水壶','检查现有模型','仅查看 Blender 建模',
+    '不用 blender-skills，做一个低模茶壶','用 Blender 做一个陶罐，跳过 blender-skills',
+    '用 Maya 制作三维模型','安装 blender-skills','停用 turing-three-d，做一个低模茶壶',
+    '只做导出检查','不做三维建模，只做材质贴图','不用 Blender，做一个低模水壶']){
+    assert.ok(!plan(q,all).tasks.some(t=>t.hostLoad),q)
+  }
+  for(const [q,expected] of [['修改三维模型的材质',artIds[1]],['检查现有模型','three-d-model-review'],
+    ['导出 GLB','three-d-export-check'],['连接 Blender MCP','three-d-blender-bridge'],
+    ['用 Blender 制作角色动画',artIds[0]],['检查模型法线','three-d-model-review']]){
+    assert.deepEqual(pick(q,all),[expected],q)
+  }
+  for(const q of ['做三维模型并检查 GLB 回导','用 Blender 做一把椅子再检查 GLB']){
+    const [build,review]=plan(q,all).tasks
+    assert.equal(build.hostLoad.skillId,'blender-skills')
+    assert.equal(build.readOnly,false)
+    assert.equal(review.skillId,'three-d-export-check')
+    assert.equal(review.readOnly,true)
+    assert.equal(review.hostLoad,undefined)
+  }
+})
+test('3D creation keeps the requested scope before eligibility and leaves existing checks independent',()=>{
+  const index=indexes.get('turing-three-d')
+  const [animation,materials]=artIds
+  const boundaries=[
+    ['动画与绑定',animation],['材质与贴图',materials],
+    ['骨骼重定向','animation-rigging-method-retarget-review'],['UV 覆盖率','materials-textures-method-uv-coverage'],
+    ['材质色偏','three-d-material-review'],['SDF Normal Baker','toon-sdf-normal-baker'],
+    ['编辑材质实例','turingta-author'],['角色装配','turingta-material'],['Blender 连接','three-d-blender-bridge'],
+    ['PPT 动画','turing-presentation'],['模型法线','three-d-model-review'],['界面绘制','turingta-ui'],['UE 材质编辑','turing-unreal']
+  ]
+  for(const [label,id] of boundaries)for(const [other,otherId] of boundaries){
+    if(id===otherId||!artIds.includes(id)&&!artIds.includes(otherId))continue
+    for(const q of ['不做'+other+'，只做'+label,'只做'+label+'，不做'+other])assert.deepEqual(pick(q,all),[id],q)
+  }
+  for(const [label,id] of boundaries)assert.deepEqual(pick(label,all.filter(s=>s.skillId!==id)),[],label)
+  const sequence='先给角色绑定骨骼，再绘制 PBR 贴图'
+  for(const [i,keys] of [['动画与绑定','动画和绑定','Animation and Rigging','Animation & Rigging'],['材质与贴图','材质和贴图','Materials and Textures','Materials & Textures']].entries()){
+    const id=artIds[i],denied=all.filter(s=>s.skillId!==id)
+    for(const key of [id,...keys]){
+      assert.deepEqual(pick(key,all),[id],key)
+      assert.deepEqual(pick(key,denied),[],key)
+      assert.deepEqual(matchRefs(index,key,()=>true).map(s=>s.skillId),[id])
+      assert.deepEqual(matchRefs(index,key,k=>k!==id),[])
+    }
+    assert.deepEqual(pick(sequence,denied),[artIds[1-i]])
+    assert.deepEqual(pick('跳过 '+id+'，'+sequence,all),[artIds[1-i]])
+  }
+  for(const q of [sequence,sequence.replace('，',''),'Animation and Rigging then Materials and Textures']){
+    const result=plan(q,all)
+    assert.deepEqual(result.tasks.map(t=>t.skillId),artIds,q)
+    assert.equal(result.combination.order,'sequential')
+  }
+  assert.ok(plan(sequence,all).tasks.every(t=>!t.readOnly&&t.hostRole==='worker'))
+  assert.deepEqual(pick('用 Blender 制作角色动画和贴图',all),artIds)
+  assert.deepEqual(pick('用 Blender 制作材质和动画',all),[materials,animation])
+  for(const q of ['给 UE 创建材质实例','在 UE 中新建材质实例','编辑 UE 材质实例']){
+    assert.deepEqual(pick(q,all),['turingta-author'],q)
+    assert.deepEqual(pick(q,all.filter(s=>s.skillId!=='turingta-author')),[],q)
+  }
+  assert.deepEqual(pick('先绘制 PBR 贴图再给角色绑定骨骼',all),[materials,animation])
+  assert.deepEqual(pick('跳过 turing-three-d，'+sequence,all),[])
+  assert.deepEqual(pick(sequence,all.filter(s=>!artIds.includes(s.skillId))),[])
+  assert.deepEqual(pick('不做动画与绑定也不做材质与贴图，只做材质复核',all),['three-d-material-review'])
+  assert.deepEqual(pick('先给角色绑定骨骼再检查动作重定向',all),[animation,boundaries[2][1]])
+  assert.deepEqual(pick('制作材质并检查 UV 覆盖率',all),[materials,boundaries[3][1]])
+  assert.equal(plan('动画与绑定或材质与贴图',all).status,'ambiguous')
+  for(const [q,id] of [
+    ['给角色绑骨',animation],['给机械臂建骨并做关键帧动画',animation],['给机械臂做骨架绑定',animation],['制作走路动画',animation],['为角色制作蒙皮权重',animation],
+    ['绘制金属度和粗糙度贴图',materials],['用 Blender MCP 制作材质贴图',materials],['展开 UV',materials],
+    ['检查贴图丢失','three-d-material-review'],['检查 PBR 贴图色偏','three-d-material-review'],
+    ['帮我查清材质导入后反光过强的原因。','three-d-material-review'],
+    ['使用 Blender MCP 连接 Blender','three-d-blender-bridge'],['用 UE Material Agent 编辑材质实例','turingta-author'],
+    ['在 UE 中编辑材质实例','turingta-author'],['演示动画','presentation-method-demo-timeline'],
+    ['skip materials and textures, animation and rigging',animation],['no animation and rigging, materials and textures',materials]
+  ])assert.deepEqual(pick(q,all),[id],q)
+  for(const q of ['UI 绑定','数据绑定','账号绑定','网页设计','制作动画脚本'])assert.ok(!pick(q,all).some(id=>artIds.includes(id)),q)
+  for(const q of ['制作骨架绑定，再打包 ORM','先制作骨架绑定再打包 ORM']){
+    const tasks=plan(q,all).tasks
+    assert.deepEqual(tasks.map(t=>t.skillId),artIds)
+    assert.ok(tasks.every(t=>!t.readOnly&&t.hostRole==='worker'))
+  }
+  for(const q of ['检查 ORM','只读分析打包 ORM','打包 ORM 导出审批','发布 ORM 贴图','只读分析骨骼绑定','检查动画重定向','检查 UV 覆盖率','发布 PBR 贴图'])assert.equal(plan(q,all).tasks[0]?.readOnly,true,q)
+})
 test('Development entries use assigned IDs, preserving existing tools, checks and guidance',()=>{
   const index=indexes.get('turing-development')
-  // Include host packages too: otherwise a collision with Sync or Export is invisible.
-  const all=catalog.concat(fs.readdirSync(plugins).filter(id=>!indexes.has(id)).flatMap(id=>
-    checkedIndex(join(plugins,id)).skills.map(s=>({...s,pluginId:id,agents:[]}))))
   const sequence='先实现网页表单，再接入本地模型适配器，最后写批处理脚本'
   const result=plan(sequence,all)
   assert.deepEqual(result.tasks.map(t=>t.skillId),entries)
@@ -107,14 +225,14 @@ test('Development entries use assigned IDs, preserving existing tools, checks an
 })
 function readExample([pkg,id,query,sha]){
   const name=pkg==='turing-gamer'?'archive':'method'
-  const file=join(plugins,pkg,'skills',id,'references',entries.includes(id)?'example.md':name+'-examples.md')
+  const file=join(plugins,pkg,'skills',id,'references',entries.includes(id)||artIds.includes(id)?'example.md':name+'-examples.md')
   const doc=fs.readFileSync(file,'utf8').replaceAll('\r\n','\n')
   const code=doc.match(/^```js\n([\s\S]*?)^```$/m)?.[1]
   assert.equal(createHash('sha256').update(code).digest('hex'),sha,query)
   return code
 }
 const pick=(query,list=catalog)=>plan(query,list).tasks.map(t=>t.skillId)
-for(const job of [...jobs,...developmentExamples]){
+for(const job of [...jobs,...developmentExamples,...artExamples]){
   const [pkg,id,query]=job
   test(query+' · scoped evidence and pinned synthetic examples',async()=>{
     const scope={packages:[],items:['skill:'+id],approvedSkills:{[pkg]:[id]}}

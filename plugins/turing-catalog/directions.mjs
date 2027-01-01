@@ -21,10 +21,10 @@ const policies=[
     'three-d:三维建模|image:图像处理','服装制版|服装设计|打版|服装打版|版型设计|布料仿真|裁片|虚拟试衣|Marvelous Designer|CLO3D|pattern making|garment simulation'],
   ['animation-rigging','动画与绑定','给模型绑定骨骼并制作能在目标软件中回放的动作',
     '骨骼绑定文件|角色动作片段','关节弯曲时蒙皮没有明显穿插|动作循环起止姿势衔接自然',
-    'three-d:网格检查报告|video:剪辑工程','骨骼绑定|角色动画|蒙皮权重|动作重定向|rigging|skinning|motion retargeting'],
+    'three-d:网格检查报告|video:剪辑工程','动画绑定|骨骼动画|动画与绑定|绑定骨骼|animation and rigging|骨骼绑定|角色动画|蒙皮权重|动作重定向|rigging|skinning|motion retargeting'],
   ['materials-textures','材质与贴图','为模型制作表面材质和配套纹理',
     '纹理贴图集|材质通道表','贴图重载后位置与模型吻合|各通道用途和色彩空间标注明确',
-    'three-d:模型导出|unreal:UE着色器','材质贴图|材质制作|纹理绘制|UV展开|PBR贴图|texture painting|UV mapping'],
+    'three-d:模型导出|unreal:UE着色器','材质与贴图|制作贴图|制作材质|materials and textures|材质贴图|材质制作|纹理绘制|UV展开|PBR贴图|texture painting|UV mapping'],
   ['unreal','TuringTA 技术美术','在引擎里调试实时画面，核对效果和性能开销',
     '虚幻材质图|实时特效性能报告','材质能在指定引擎版本编译|目标场景的帧耗时在预算内',
     'materials-textures:纹理贴图集|engine-development:渲染后端','技术美术|TuringTA|虚幻引擎|蓝图组件|UE材质|UE着色器|Unreal|UE5|UE4|Niagara|Unreal Engine|UE shader|technical art'],
@@ -107,7 +107,7 @@ const policies=[
 const split=value=>value.split('|')
 const builtins=policies.map(([id,name,scope,outputs,checks,handoffs,aliases])=>{
   const targets=split(handoffs).map(value=>value.split(':'))
-  const marketActive=['design','writing','image','presentation','three-d','garment','unreal','gameplay','development','web','ai-engineering','automation','engine-development','operations','media','sales','education','career','video','audio','exam','research','project','governance'].includes(id)
+  const marketActive=['design','writing','image','presentation','three-d','garment','animation-rigging','materials-textures','unreal','gameplay','development','web','ai-engineering','automation','engine-development','operations','media','sales','education','career','video','audio','exam','research','project','governance'].includes(id)
   return {id,name,scope,deliverables:split(outputs),acceptance:split(checks),
     exclusions:targets.map(([,reason])=>reason),redirects:targets.map(([to])=>to),
     keywords:split(aliases),status:marketActive?'active':'pending',marketActive}

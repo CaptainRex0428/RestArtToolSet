@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.8.7')
+  assert.equal(rpc[0].result.serverInfo.version,'0.8.8')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -809,7 +809,7 @@ nativeTest('pending packages never pre-authorize a future skill on this or a sib
   assert.deepEqual(ready.pending,pack.slots.filter(s=>s.status==='pending').map(s=>s.skillId))
   assert.deepEqual(find().items.map(s=>s.skillId),[skill])
   assert.equal(resolve({root:second,projectId:'other'}).status,'approval_required')
-  assert.equal(call('pack_resolve',{...scope,pluginId:'turing-three-d'}).skills.length,23)
+  assert.equal(call('pack_resolve',{...scope,pluginId:'turing-three-d'}).skills.length,25)
   grant(projectId,['mcp','sync'])
   assert.equal(resolve().error,'GRANT_REQUIRED')
   assert.deepEqual(find().items,[])
@@ -1765,6 +1765,111 @@ nativeTest('TA-Rex archive is paged through MCP with the live skill, digest, roo
   assign('turingta-author')
   assert.ok(run({query:'ue-5.8-material-python'}).items.some(i=>i.skillId==='turingta-author'))
   assert.deepEqual(run({query:'equivalent-light'}).items,[])
+})
+
+nativeTest('Modeling selects the approved 3D entry and separates host guidance from software availability',t=>{
+ const pluginId='turing-three-d',catalog='turing-catalog'
+ const {root,second,scope,packages,init,call,configure,grant,user,link}=fixture(t,[...all,pluginId,catalog])
+ const base=[...packages,catalog]
+ packages.push(catalog,pluginId)
+ init()
+ link('other',[second])
+ const allow=()=>grant(projectId,['sync','mcp','keeper','packs','catalog'])
+ const search=(query,dir=root)=>call('search',{root:dir,query,limit:5})
+ const model='做一个可导出 GLB 的低模茶壶模型'
+ const check=q=>{
+   const response=search(q)
+   assert.equal(response.routing.status,'ready',q)
+   assert.deepEqual(response.routing.tasks.map(t=>t.skillId),[pluginId],q)
+   const task=response.routing.tasks[0]
+   assert.deepEqual(task.hostLoad,{skillId:'blender-skills',sourceId:'blender-skills-v130',version:'1.3.0',
+     entry:'skills/turing-three-d/references/blender.md',mode:'bundled',native:'trusted-enabled-same-version',onDisabled:'stop',requiresHostVerification:true,install:false})
+   assert.ok(!response.routing.tools.some(r=>r.id==='blender-skills-v130'))
+   return response
+ }
+ const absent=(q,dir=root)=>assert.ok(!search(q,dir).routing.tasks.some(t=>t.hostLoad),q)
+ absent(model)
+ allow()
+ grant('other',['sync','mcp','keeper','catalog'])
+ absent(model,second)
+ for(const q of ['blender-skills','三维建模','Blender 建模']){
+   const response=check(q)
+   assert.ok(response.results.tools.items.some(r=>r.id==='blender-skills-v130'&&r.state==='builtin'),q)
+   assert.deepEqual(response.results.skills.items.filter(r=>r.pluginId===pluginId).map(r=>r.skillId),[pluginId])
+   const found=call('skill_find',{...scope,pluginId,query:q})
+   assert.deepEqual(found.items.map(r=>r.skillId),[pluginId])
+ }
+ for(const q of [model,'制作一盏台灯，黄铜灯架。交付可编辑模型、GLB 和侧面产品图。','建个低模水壶','用 blender-skills 给我做一个模型'])assert.equal(check(q).routing.tasks[0].hostRole,'worker')
+ for(const q of ['不用 blender-skills，'+model,'只读分析三维建模','检查已有 GLB','使用 Blender MCP 连接 Blender'])absent(q)
+ user([pluginId])
+ absent(model)
+ user()
+ configure({action:'assign',projectId,packages:base,items:['skill:three-d-export-check']})
+ allow()
+ assert.deepEqual(search(model).routing.tasks,[])
+ configure({action:'assign',projectId,packages:base,items:['skill:'+pluginId]})
+ allow()
+ check(model)
+ grant(projectId,['sync','mcp','keeper','catalog'])
+ absent(model)
+})
+
+nativeTest('3D art entries require their own live approval, independently of existing checks',t=>{
+ const pluginId='turing-three-d'
+ const {root,second,scope,packages,init,call,configure,grant,user,link}=fixture(t,[...all,pluginId])
+ const base=[...packages],entries=['turing-animation-rigging','turing-materials-textures']
+ const labels=['动画与绑定','材质与贴图']
+ const sequence='先给角色绑定骨骼，再绘制 PBR 贴图'
+ const search=(query,dir=root)=>call('search',{root:dir,query,limit:5})
+ const lookup=(q,dir)=>search(q,dir).routing.tasks.map(t=>t.skillId)
+ const find=query=>{
+   const result=call('skill_find',{...scope,pluginId,query})
+   assert.ok(!result.error,result.error)
+   return result.items.map(s=>s.skillId)
+ }
+ const allow=()=>grant(projectId,['sync','mcp','keeper','packs'])
+ packages.push(pluginId)
+ init()
+ link('other',[second])
+ assert.deepEqual(lookup(sequence),[])
+ allow()
+ grant('other',['sync','mcp','keeper'])
+ assert.deepEqual(lookup(sequence,second),[])
+ assert.equal(call('pack_resolve',{...scope,pluginId}).items.length,25)
+ for(const [i,id] of entries.entries()){
+   for(const key of [id,labels[i]]){
+     assert.deepEqual(find(key),[id])
+     const item=search(key)
+     assert.deepEqual(item.routing.tasks.map(t=>t.skillId),[id])
+     assert.deepEqual(item.results.skills.items.filter(r=>r.pluginId===pluginId).map(r=>r.skillId),[id])
+   }
+ }
+ const result=search(sequence).routing
+ assert.equal(result.combination.order,'sequential')
+ assert.deepEqual(result.tasks.map(t=>t.skillId),entries)
+ user([pluginId])
+ assert.deepEqual(lookup(sequence),[])
+ user()
+ for(const [i,id] of entries.entries()){
+   configure({action:'assign',projectId,packages:base,items:['skill:'+id]})
+   allow()
+   assert.deepEqual(lookup(sequence),[id])
+   assert.deepEqual(find(entries[1-i]),[])
+   assert.deepEqual(lookup(labels[1-i]),[])
+   assert.deepEqual(lookup('检查骨骼重定向和 UV 覆盖率'),[])
+ }
+ const checks=['animation-rigging-method-retarget-review','materials-textures-method-uv-coverage']
+ configure({action:'assign',projectId,packages:base,items:checks.map(id=>'skill:'+id)})
+ allow()
+ assert.deepEqual(lookup('检查骨骼重定向和 UV 覆盖率'),checks)
+ assert.deepEqual(lookup(sequence),[])
+ configure({action:'assign',projectId,packages,items:['exclude:'+entries[1]]})
+ allow()
+ assert.deepEqual(lookup(sequence),[entries[0]])
+ assert.deepEqual(find(entries[1]),[])
+ assert.deepEqual(lookup('材质与贴图'),[])
+ grant(projectId,['sync','mcp','keeper'])
+ assert.deepEqual(lookup(sequence),[])
 })
 
 nativeTest('Development entries stay independent across search, assignment, disable and revocation',t=>{

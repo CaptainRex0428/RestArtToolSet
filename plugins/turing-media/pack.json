@@ -1,10 +1,12 @@
 {
   "schema": 1,
   "id": "turing-media",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "index": "skill-index.json",
   "skills": [
     "turing-media",
+    "turing-video",
+    "turing-audio",
     "media-method-claim-review",
     "media-method-evidence-grading",
     "media-method-source-matrix",
@@ -26,7 +28,7 @@
     {
       "id": "video",
       "skillId": "turing-video",
-      "status": "pending",
+      "status": "active",
       "methods": [
         "video-method-transcript-evidence"
       ]
@@ -34,7 +36,7 @@
     {
       "id": "audio",
       "skillId": "turing-audio",
-      "status": "pending"
+      "status": "active"
     }
   ],
   "tools": [],

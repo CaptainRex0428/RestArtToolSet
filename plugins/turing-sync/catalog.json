@@ -259,7 +259,7 @@
         {
           "id": "video",
           "name": "Video",
-          "status": "pending",
+          "status": "available",
           "description": "视频制作、剪辑、口播、动画",
           "icon": "🎬",
           "pluginId": "turing-media"
@@ -267,7 +267,7 @@
         {
           "id": "audio",
           "name": "Audio",
-          "status": "pending",
+          "status": "available",
           "description": "音乐、配音、转录、制谱",
           "icon": "🎵",
           "pluginId": "turing-media"
@@ -288,7 +288,7 @@
         {
           "id": "education",
           "name": "Education",
-          "status": "pending",
+          "status": "available",
           "description": "教学、课程、教研、课件",
           "icon": "🎓",
           "pluginId": "turing-education"
@@ -354,7 +354,7 @@
         {
           "id": "career",
           "name": "Career",
-          "status": "pending",
+          "status": "available",
           "description": "简历、岗位匹配、作品集、面试准备",
           "icon": "💼",
           "pluginId": "turing-career"

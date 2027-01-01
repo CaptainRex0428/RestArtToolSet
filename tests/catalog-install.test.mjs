@@ -152,7 +152,7 @@ test('MCP and CLI only see the assigned project and only expose three operations
   const calls=[{method:'initialize'},{method:'tools/list'},...([a,b,{...b,root:a.root}].map(args=>({method:'tools/call',params:{name:'catalog_status',arguments:args}})))]
   const out=command('mcp',calls.map((r,i)=>JSON.stringify({...r,id:i+1,jsonrpc:'2.0'})).join('\n')+'\n')
     .trim().split('\n').map(s=>JSON.parse(s).result)
-  assert.equal(out[0].serverInfo.version,'0.3.7')
+  assert.equal(out[0].serverInfo.version,'0.3.8')
   assert.match(out[0].instructions,/turing_search.*sync_git_refresh.*entryId/)
   assert.ok(out[1].tools[0].annotations.readOnlyHint)
   assert.equal(out[1].tools[0].inputSchema.properties.handoff.properties.knowledgeRequested.const,true)
@@ -519,6 +519,34 @@ test('bundle aborts if a project changes during staging',async t=>{
   assert(!fs.existsSync(toolFile))
   assert.equal(receipts().revision,0)
 })
+test('a legacy empty Career pack is preserved with no tool, installation or grant',async t=>{
+  const {a,market}=await setup(t)
+  const id='turing-career',version='0.1.1'
+  const listing=join(market,'.agents/plugins/marketplace.json')
+  const doc=JSON.parse(fs.readFileSync(listing,'utf8'))
+  doc.plugins.push({name:id,source:{source:'local',path:'./plugins/'+id},policy:{installation:'AVAILABLE',authentication:'ON_INSTALL'}})
+  write(listing,doc)
+  const dir=join(market,'plugins',id)
+  fs.cpSync(join(repo,'plugins',id),dir,{recursive:true,filter:file=>file!==join(repo,'plugins',id,'skills')})
+  for(const name of ['pack.json','.codex-plugin/plugin.json','requirements.json','skill-index.json']){
+    const file=join(dir,name),value=JSON.parse(fs.readFileSync(file,'utf8'))
+    value.version=version
+    if(name==='.codex-plugin/plugin.json')delete value.skills
+    if(name==='pack.json'){value.skills=[];value.slots[0].status='pending'}
+    if(name==='skill-index.json')value.skills=[]
+    write(file,value)
+  }
+  const args=await assignBundle(a,[id])
+  const plan=await installer({add:()=>assert.fail(),fetch:()=>assert.fail()}).bundlePreview(args)
+  const row=plan.packages.find(p=>p.pluginId===id)
+  assert.equal(row.status,'pending')
+  assert.equal(row.pluginAction,'preserve')
+  assert.deepEqual(row.selected,[])
+  assert.deepEqual(row.approved,[])
+  assert.deepEqual(plan.tools,[])
+  assert.equal(plan.canApply,false)
+})
+
 test('one page ticket covers 15 saved packages across three roots with empty items, including all nine business packs',async t=>{
   const {a,b,market,dir}=await setup(t)
   const third=join(dir,'three')
@@ -545,7 +573,13 @@ test('one page ticket covers 15 saved packages across three roots with empty ite
   assert.equal(plan.root,b.root)
   assert.equal(plan.packages.length,9)
   assert(plan.packages.every(p=>p.assigned.length))
-  assert(plan.packages.some(p=>p.status==='pending'&&p.pluginAction==='preserve'))
+  for(const p of plan.packages){
+    assert.equal(p.status,'ready',p.pluginId)
+    assert.ok(['reuse','install'].includes(p.pluginAction))
+    assert.ok(p.selected.length)
+    assert.deepEqual(p.selected,p.assigned.filter(k=>p.active.includes(k)))
+    assert.deepEqual(p.approved,[])
+  }
   assert(plan.canApply&&plan.ticket)
   await assert.rejects(service.request({...req,input:{mode:'light',pluginId}}),/INPUT/)
   const {ticket}=await service.request(req)

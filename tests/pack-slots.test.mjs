@@ -54,10 +54,13 @@ function fixture(t,pluginId='turing-design',legacyVersion='0.1.0'){
   // Keep the maintenance test repeatable after actual skills start shipping.
   const pack=read(join(dir,'pack.json')),meta=read(join(dir,'.codex-plugin/plugin.json'))
   const req=read(join(dir,'requirements.json'))
-  if(pluginId==='turing-media'&&legacyVersion==='0.2.0'){
-    fs.rmSync(join(dir,'skills',pluginId),{recursive:true})
-    pack.slots[0].status='pending'
-    pack.skills=pack.skills.filter(k=>k!==pluginId)
+  if(pluginId==='turing-media'||pluginId==='turing-education'){
+    for(const slot of pack.slots){
+      if(slot.status!=='active'||legacyVersion==='0.3.0'&&slot.skillId==='turing-media')continue
+      fs.rmSync(join(dir,'skills',slot.skillId),{recursive:true})
+      slot.status='pending'
+      pack.skills=pack.skills.filter(k=>k!==slot.skillId)
+    }
   }else{
     if(meta.skills)fs.rmSync(join(dir,'skills'),{recursive:true})
     delete meta.skills
@@ -275,18 +278,18 @@ test('Operations 0.1.1 grants do not activate the new method on upgrade',t=>{
   assert.deepEqual(resolve().pending,['turing-project','turing-governance'])
 })
 
-for(const [id,version] of [['turing-media','0.2.0'],['turing-sales','0.1.1']]){
-  test(id+' requires fresh approval for its main entry after upgrade',t=>{
+for(const [id,version,count] of [['turing-media','0.2.0',5],['turing-media','0.3.0',6],['turing-sales','0.1.1',0],['turing-career','0.1.1',0],['turing-education','0.2.0',1]]){
+  test(id+' requires fresh approval after upgrade from '+version,t=>{
     const {dir,grant,install,resolve}=fixture(t,id,version)
     const previous=read(join(dir,'pack.json')).skills
-    assert.equal(previous.length,id==='turing-media'?5:0)
+    assert.equal(previous.length,count)
     assert.deepEqual(resolve().items,previous)
     fs.cpSync(join(source,'plugins',id),dir,{recursive:true})
     install()
-    const next=resolve()
+    const next=resolve(),current=read(join(dir,'pack.json')).skills
     assert.deepEqual(next.items,previous)
-    assert.deepEqual(next.needsApproval,[id])
+    assert.deepEqual(next.needsApproval,current.filter(k=>!previous.includes(k)))
     grant()
-    assert.deepEqual(resolve().items,[id,...previous])
+    assert.deepEqual(resolve().items,current)
   })
 }

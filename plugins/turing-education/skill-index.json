@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-education",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "skills": [
     {
       "skillId": "education-method-outcome-planning",
@@ -45,6 +45,41 @@
               "path": "references/method.md"
             }
           ]
+        }
+      ]
+    },
+    {
+      "skillId": "turing-education",
+      "entry": "SKILL.md",
+      "description": "教学实施与课程制作。把学习任务写成能直接开讲的教案、演示、练习和反馈，依据独立作业验收并修订教学。",
+      "fingerprint": "03044070a84b20df71e098e0a4c6597bdddbf7898f5b5dca6fe2fb04f288b16a",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1420,
+          "sha256": "2c49eb8f593554e521bc3bda5f9a46d16d00b5d19de30081aea1dd20cdf3aa38",
+          "links": [
+            {
+              "label": "讲解、练习和验收",
+              "path": "references/lesson.md"
+            },
+            {
+              "label": "交付包实操课",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/lesson.md",
+          "bytes": 2076,
+          "sha256": "d60b3a901ca5055eed6547bd51d7eade0f143705bcdfa718753c4915ecead253",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 2479,
+          "sha256": "8027e4dddbcc5e19f054d371dd88fd3d6636263442b2dfcdb794e1620ff9ab18",
+          "links": []
         }
       ]
     }

@@ -31,7 +31,7 @@ const workflows=[
   ["turing-media","media-method-spoken-adaptation","口播时长","references/method-examples.md","085ad28e59fd129f6cfdc6dd5fe27ba582b6fa8e26db04be9e20fbc1c493b4c1"]
 ]
 const root=fileURLToPath(new URL('../plugins/',import.meta.url))
-const checked=new Map([['turing-sales',checkedIndex(join(root,'turing-sales'))]])
+const checked=new Map(['turing-sales','turing-career'].map(id=>[id,checkedIndex(join(root,id))]))
 for(const [plugin,id,query,name,sha] of workflows){
   const dir=join(root,plugin)
   if(!checked.has(plugin))checked.set(plugin,checkedIndex(dir))
@@ -76,9 +76,10 @@ test('dispatch uses the complete assigned feature catalog and honours exclusions
   const crops='image-method-cover-crops',spoken='media-method-spoken-adaptation'
   const selection=(query,items=catalog)=>plan(query,items).tasks.map(t=>t.skillId)
   for(const [plugin,expected] of [
-    ['turing-media',Array(3).fill('turing-media')],
+    ['turing-media',['turing-media','turing-video','turing-audio']],
     ['turing-sales',Array(3).fill('turing-sales')],
-    ['turing-education',Array(3).fill('education-method-outcome-planning')]
+    ['turing-education',Array(3).fill('turing-education')],
+    ['turing-career',Array(3).fill('turing-career')]
   ]){
     const meta=JSON.parse(readFileSync(join(root,plugin,'.codex-plugin/plugin.json'),'utf8'))
     assert.deepEqual(meta.interface.defaultPrompt.map(q=>selection(q)),expected.map(id=>[id]))
@@ -87,6 +88,34 @@ test('dispatch uses the complete assigned feature catalog and honours exclusions
     assert.deepEqual(selection(q),[id],q)
     assert.ok(!selection(q,catalog.filter(x=>x.skillId!==id)).includes('turing-media'))
   }
+  const edu='turing-education',video='turing-video',audio='turing-audio',career='turing-career'
+  const outcome='education-method-outcome-planning'
+  const sequence='先设计一节课，再做视频分镜，最后安排配音混音'
+  assert.deepEqual(selection(sequence),[edu,video,audio])
+  assert.equal(plan(sequence,catalog).combination.order,'sequential')
+  for(const [id,queries] of [
+    [edu,['给新手做一份课程大纲','设计一节入门课','设计一套练习','课程练习','课堂评估','课程设计','准备教案','设计课堂练习','安排教学评估']],
+    [outcome,['按课程目标安排课时、练习和考核。','检查这份教学计划，哪些学习成果还缺少验收标准？','课时有限，怎样让每项练习都能检验一个学习成果？']],
+    [career,['按这个岗位写一封求职信','我要准备公司岗位复试面试','求职复试','公司复试','招聘二面','职业规划','职业发展','职业发展规划','简历求职','模拟一次面试','简历匹配','检查作品集','准备模拟面试','准备一场面试']],
+    [video,['把这几段素材剪成一条短片','素材粗剪','剪一个视频','视频制作','视频分镜','视频剪辑验收','制作短视频分镜','视频制作与验收','视频如何剪辑']],
+    [audio,['给视频录一段旁白，处理底噪','对白录音','音频制作','配音混音','音频制作验收']],
+    ['turing-media',['起草短视频脚本','写短视频文案']],
+    [spoken,['检查配音口播时长']],
+    ['video-method-transcript-evidence',['核对视频字幕时间码']]
+  ])for(const query of queries){
+    assert.deepEqual(selection(query),[id],query)
+    assert.deepEqual(selection(query,catalog.filter(t=>t.skillId!==id)),[],query)
+  }
+  assert.deepEqual(selection('只做教案，不做视频分镜'),[edu])
+  assert.deepEqual(selection('禁用视频，'+sequence),[edu,audio])
+  assert.deepEqual(selection('关闭音频，'+sequence),[edu,video])
+  assert.deepEqual(selection('不用媒体，'+sequence),[edu])
+  assert.deepEqual(selection('不用教育，检查学习成果'),[])
+  assert.deepEqual(selection('只用课程目标与课时安排，不用教育主入口'),[outcome])
+  assert.deepEqual(selection('不用求职，帮我检查简历'),[])
+  assert.deepEqual(selection('不用媒体主入口，安排配音混音'),[audio])
+  assert.equal(plan('视频剪辑或配音混音',catalog).status,'ambiguous')
+  for(const query of ['考研岗位复试面试','考研复试，按岗位匹配简历','复试面试','招考面试','考研面试','考研复试面试','招生面试','试题组卷','论文研究'])assert.ok(!selection(query).some(id=>[edu,career].includes(id)))
   const ops='turing-operations',media='turing-media',sales='turing-sales'
   const q='先分析转化漏斗，再写一篇公众号文章，最后拟一份客户跟进话术'
   const result=plan(q,catalog)

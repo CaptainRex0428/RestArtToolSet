@@ -1,19 +1,19 @@
 {
   "name": "turing-education",
-  "version": "0.2.0",
-  "description": "教学、考试与研究。已收录 1 项技能，常规入口 0/3。请在 Manager 中按项目分配和授权。",
+  "version": "0.3.0",
+  "description": "准备教案、课堂练习和教学评估。课程目标与课时安排可单独授权。考试和研究入口暂未开放。",
   "interface": {
     "displayName": "Turing Education",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#00A99B",
-    "shortDescription": "教学、考试与研究 · 已收录 1 项技能",
+    "shortDescription": "教学设计、课堂练习与教学评估",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
     "defaultPrompt": [
-      "按课程目标安排课时、练习和考核。",
-      "检查这份教学计划，哪些学习成果还缺少验收标准？",
-      "课时有限，怎样让每项练习都能检验一个学习成果？"
+      "给初学者设计一节课。",
+      "根据这份教案安排课堂练习。",
+      "为本节课拟一份教学评估表。"
     ]
   },
   "skills": "./skills/"

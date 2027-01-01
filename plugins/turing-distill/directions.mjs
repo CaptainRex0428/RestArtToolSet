@@ -69,16 +69,16 @@ const policies=[
     'unreal:实时特效性能报告|game-programming:存档模块','引擎开发|引擎内核|引擎源码|渲染后端|TuringEngineer|engine development|render backend'],
   ['video','视频制作','沿时间线剪辑画面或制作动画',
     '剪辑工程|视频成片','音画和字幕同步|时长与帧率符合交付要求',
-    'audio:音频混音|media:平台运营','视频剪辑|视频制作|口播剪辑|动画制作|视频转码|剪辑时间线|video editing|video production|animation|Premiere Pro'],
+    'audio:音频混音|media:平台运营','视频分镜|视频剪辑|视频制作|口播剪辑|动画制作|视频转码|剪辑时间线|video editing|video production|animation|Premiere Pro'],
   ['audio','音频与制谱','处理声音、转录语音或整理乐谱',
     '分轨音频|转录稿','音频无意外削波|录音与转录时间点可核对',
-    'video:视频剪辑|writing:文本创作','音频处理|音频混音|语音转录|语音合成|配音|制谱|音乐制作|transcription|audio mixing|speech synthesis|music notation|Audacity'],
+    'video:视频剪辑|writing:文本创作','音频处理|配音混音|音频混音|语音转录|语音合成|配音|制谱|音乐制作|transcription|audio mixing|speech synthesis|music notation|Audacity'],
   ['media','平台运营','按发布渠道安排内容、分发与复盘',
     '发布排期|渠道复盘表','平台和账号对应正确|能按同一口径回看发布效果',
     'writing:文案定稿|sales:销售跟进','自媒体|社媒运营|平台运营|渠道执行计划|公众号文章|账号运营|选题排期|小红书|公众号|知乎|抖音|B站|social media|content calendar|channel analytics'],
   ['education','课程与教学','确定学习目标并安排讲授、练习与反馈',
     '课程教案|教学活动单','练习对应学习目标|教师能据此判断掌握程度',
-    'exam:试题组卷|presentation:演示文稿','课程设计|教学设计|课程开发|教学活动|教研|教案|讲义|lesson plan|curriculum|teaching|instructional design'],
+    'exam:试题组卷|presentation:演示文稿','课程设计|教学设计|课堂练习|教学评估|课程开发|教学活动|教研|教案|讲义|lesson plan|curriculum|teaching|instructional design'],
   ['exam','考试与题库','按考查目标组织试题、答案和评分依据',
     '试卷|评分细则','题目与答案逐项对应|分值和评分条件可复算',
     'education:教学设计|research:论文检索','考研|题库|试题组卷|组卷|试题解析|评分标准|答案解析|question bank|exam paper|grading rubric'],
@@ -99,7 +99,7 @@ const policies=[
     'media:渠道复盘表|operations:经营报表','销售跟进|客户需求|商机复盘|销售管理|销售转化|销售话术|商机管理|客户跟进|售前咨询|线索转化|CRM|lead qualification|sales pipeline|sales follow-up'],
   ['career','简历与求职','围绕求职者和目标岗位组织经历与面试材料',
     '求职简历|面试准备清单','经历能追溯到真实项目|关键能力与岗位要求逐项对应',
-    'writing:文本创作|sales:销售话术','简历|求职|求职信|面试准备|模拟面试|岗位匹配|职业规划|resume|résumé|job application|interview prep|curriculum vitae']
+    'writing:文本创作|sales:销售话术','简历|求职|作品集|求职信|面试准备|模拟面试|岗位匹配|职业规划|resume|résumé|job application|interview prep|curriculum vitae']
 ]
 
 // This module has no I/O. The caller verifies live source lines, project
@@ -107,7 +107,7 @@ const policies=[
 const split=value=>value.split('|')
 const builtins=policies.map(([id,name,scope,outputs,checks,handoffs,aliases])=>{
   const targets=split(handoffs).map(value=>value.split(':'))
-  const marketActive=['three-d','garment','unreal','gameplay','development','engine-development','operations','media','sales'].includes(id)
+  const marketActive=['three-d','garment','unreal','gameplay','development','engine-development','operations','media','sales','education','career','video','audio'].includes(id)
   return {id,name,scope,deliverables:split(outputs),acceptance:split(checks),
     exclusions:targets.map(([,reason])=>reason),redirects:targets.map(([to])=>to),
     keywords:split(aliases),status:marketActive?'active':'pending',marketActive}

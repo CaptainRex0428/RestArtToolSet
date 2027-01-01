@@ -1,14 +1,16 @@
 {
   "schema": 1,
   "id": "turing-career",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "index": "skill-index.json",
-  "skills": [],
+  "skills": [
+    "turing-career"
+  ],
   "slots": [
     {
       "id": "career",
       "skillId": "turing-career",
-      "status": "pending"
+      "status": "active"
     }
   ],
   "tools": [],

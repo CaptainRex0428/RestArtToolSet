@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.8.2')
+  assert.equal(rpc[0].result.serverInfo.version,'0.8.3')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -754,7 +754,7 @@ nativeTest('pending packages never pre-authorize a future skill on this or a sib
   // Recreate the release before independent Media methods were published.
   const cache=path.join(codex,'plugins/cache/restart-toolset',pluginId)
   const released=meta.version
-  assert.deepEqual(pack.skills,['turing-media','media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])
+  assert.deepEqual(pack.skills,['turing-media','turing-video','turing-audio','media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])
   delete meta.skills
   for(const slot of pack.slots){delete slot.methods;slot.status='pending'}
   pack.skills=[]
@@ -1877,6 +1877,39 @@ nativeTest('Media and Sales execute no external actions and route independently 
  allow()
  assert.deepEqual(tasks('来源矩阵'),['media-method-source-matrix'])
  assert.deepEqual(tasks(query),[sales])
+ grant(projectId,['sync','mcp','keeper'])
+ assert.deepEqual(tasks(query),[])
+})
+
+nativeTest('Teaching, career and production route through search with live individual grants',t=>{
+ const edu='turing-education',career='turing-career',media='turing-media'
+ const video='turing-video',audio='turing-audio'
+ const {root,packages,init,call,grant,user,configure}=fixture(t,[...all,edu,career,media])
+ const base=[...packages]
+ packages.push(edu,career,media)
+ init()
+ const query='先设计一节课，再做视频分镜，最后安排配音混音'
+ function lookup(q){
+  const reply=call('search',{root,query:q,limit:2})
+  assert.ok(reply.routing,reply.error||q)
+  return reply.routing
+ }
+ const tasks=q=>lookup(q).tasks.map(t=>t.skillId)
+ const allow=()=>grant(projectId,['sync','mcp','keeper','packs'])
+ assert.deepEqual(tasks(query),[])
+ allow()
+ const result=lookup(query)
+ assert.deepEqual(result.tasks.map(t=>t.skillId),[edu,video,audio])
+ assert.equal(result.combination.order,'sequential')
+ assert.ok(result.tasks.every(t=>t.readOnly))
+ assert.deepEqual(tasks('按岗位匹配简历'),[career])
+ user([media])
+ assert.deepEqual(tasks(query),[edu])
+ user()
+ configure({action:'assign',projectId,packages:base,items:['skill:'+audio,'skill:education-method-outcome-planning']})
+ allow()
+ assert.deepEqual(tasks(query),[audio])
+ assert.deepEqual(tasks('核对课程目标与课时安排'),['education-method-outcome-planning'])
  grant(projectId,['sync','mcp','keeper'])
  assert.deepEqual(tasks(query),[])
 })

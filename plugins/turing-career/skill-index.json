@@ -1,6 +1,42 @@
 {
   "schema": 1,
   "pluginId": "turing-career",
-  "version": "0.1.1",
-  "skills": []
+  "version": "0.2.0",
+  "skills": [
+    {
+      "skillId": "turing-career",
+      "entry": "SKILL.md",
+      "description": "职业发展与求职准备。对照岗位描述（JD）找出能力证据和缺口，写简历、作品集案例、STAR 面试回答与追问练习。不代投递。",
+      "fingerprint": "a1cbed2edcfdcb4899d3fbeb915c93bdd31a2b726b618a7f34d270378f563c04",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1375,
+          "sha256": "619d6da954df5a8edd23a04ff309abd9ed2e4b76e239528f54c8a482593f5415",
+          "links": [
+            {
+              "label": "岗位证据与表达",
+              "path": "references/evidence.md"
+            },
+            {
+              "label": "交付检查练习",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/evidence.md",
+          "bytes": 1926,
+          "sha256": "786a15af1cba3ab3b880245d8022a7a94fe9fe355d896534d35ef3853dcc5e0d",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 2372,
+          "sha256": "9fa3eb38d5f19451ffc3fc8123e37e4a883b7dc224bc8f00dc7465e54fbd25a4",
+          "links": []
+        }
+      ]
+    }
+  ]
 }

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-media",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "skills": [
     {
       "skillId": "media-method-claim-review",
@@ -184,6 +184,51 @@
       ]
     },
     {
+      "skillId": "turing-audio",
+      "entry": "SKILL.md",
+      "description": "音频制作、配音录制、对白剪接、混音与母版交付。整理音轨、对齐画面，核对可懂度、声道和实际导出，记录校听结果。",
+      "fingerprint": "83de3d6df3df177bc412287f53b8aedc6d496792c54195d808150d23e91a7668",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1397,
+          "sha256": "f7fd2bbe96121d107927f2e5ee11a2df5cc9319a4142d15e412334733c8d2d9a",
+          "links": [
+            {
+              "label": "录制和剪接",
+              "path": "references/edit.md"
+            },
+            {
+              "label": "混音与校听",
+              "path": "references/check.md"
+            },
+            {
+              "label": "交付包自查的 30 秒音轨单",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/edit.md",
+          "bytes": 1707,
+          "sha256": "f5d1f901b7e094ec20eaf4cd5cceaf1d5aca49afd4a72defb5d0197fed785b8b",
+          "links": []
+        },
+        {
+          "path": "references/check.md",
+          "bytes": 1902,
+          "sha256": "7ec43605926ca55cf3d56645a9d592055f7e55a88dfbf33495fa1a07be4bab36",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 1580,
+          "sha256": "2b04afa43de8a8c110aeda9692c5b4dbeb16f6f4f03a4152aa92b047b6f140ee",
+          "links": []
+        }
+      ]
+    },
+    {
       "skillId": "turing-media",
       "entry": "SKILL.md",
       "description": "自媒体选题、内容生产与渠道执行准备。把受众任务和证据写成图文、短视频脚本或多渠道成稿，交付渠道清单与试验复盘。",
@@ -224,6 +269,51 @@
           "path": "references/example.md",
           "bytes": 2913,
           "sha256": "3fe87c4c4573cc8db49d9709d9a347de62510f797f8f6ee759d99fa9ab16f19a",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-video",
+      "entry": "SKILL.md",
+      "description": "视频制作与交片验收。把已有内容拆成可拍分镜，准备素材，完成本地剪辑、字幕与声画同步、试导出和成片检查。",
+      "fingerprint": "c26c12073c3a4412bad6ce8b7d2adf1ad3208ba9a30d1260f2bfe37f36c3df30",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1441,
+          "sha256": "6da35ecebb3f1ed13da3afb377a3765385a7895d23f5814821900c15ead4c560",
+          "links": [
+            {
+              "label": "镜头设计与剪辑",
+              "path": "references/edit.md"
+            },
+            {
+              "label": "导出与验收",
+              "path": "references/check.md"
+            },
+            {
+              "label": "交付包自查的 30 秒分镜",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/edit.md",
+          "bytes": 1986,
+          "sha256": "876f88336b07b0284a0a2bb33d3fe4b286643526539265aadc18a311dd497649",
+          "links": []
+        },
+        {
+          "path": "references/check.md",
+          "bytes": 1793,
+          "sha256": "544d077369852a1a905fde0eea970fa30e6ccde06085f91f57a1e4475dd94e83",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 1624,
+          "sha256": "ba23a4ef3ab2646cd298e3e7a9666417141d789357a2ba21e302a751d01a23be",
           "links": []
         }
       ]

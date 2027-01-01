@@ -1,19 +1,19 @@
 {
   "name": "turing-media",
-  "version": "0.3.0",
-  "description": "按读者和渠道安排选题、写草稿、拟发布和复盘计划。五项独立方法可分别授权。",
+  "version": "0.4.0",
+  "description": "按读者和渠道准备内容，规划视频分镜、剪辑、配音与混音。三个主入口和五项方法分别授权。",
   "interface": {
     "displayName": "Turing Media",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#E83184",
-    "shortDescription": "媒体选题、内容草稿与渠道计划",
+    "shortDescription": "自媒体内容、视频制作与音频制作",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
     "defaultPrompt": [
       "为公众号安排下周选题。",
-      "把这份素材写成一篇公众号文章。",
-      "给新栏目拟一份平台运营计划。"
+      "把脚本拆成视频分镜，列出剪辑验收清单。",
+      "安排配音混音，列出试听检查项。"
     ]
   },
   "skills": "./skills/"

@@ -568,3 +568,17 @@
 - Cause. The matcher interpreted the negated action as a separate positive goal.
 - Fix. Recognize the additional negative forms next to business actions. Distinguish a Media package veto from exclusion of its main entry.
 - Boundary. A prohibition on sending or contacting customers still allows an explicitly requested local draft. Test both outcomes without changing project grants.
+
+## Specialist requests and missing assignments
+
+- Symptom. A learning-outcome review also selected the general teaching entry. Without the specialist, a shared review term could select an unrelated delivery method.
+- Cause. Clause splitting separated the plan from the outcome, and fallback scoring still accepted generic wording.
+- Fix. Keep the teaching-plan review with the outcome method and test missing assignments against the full business catalog.
+- Boundary. Explicit selections and independent goals keep their own scopes. An unavailable specialist cannot grant its sibling.
+
+## Bundle checks after all nine feature packages gained skills
+
+- Symptom. The three-root bundle test expected an empty package even after Career shipped.
+- Cause. The test used the current marketplace as a historical fixture.
+- Fix. Check ready selections without grants for the current nine packages. Recreate the empty Career release in an isolated marketplace and verify preservation separately.
+- Boundary. Keep the original ticket cancellation, revision and authorization checks. No installer behavior changed.

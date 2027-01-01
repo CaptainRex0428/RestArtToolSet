@@ -850,7 +850,7 @@ function managedPackageFixture(t){
  const scope={projectId,root:project}
  return {...base,projectId,pluginId,project,extra,scope,sideId,state,call,save,grants,packages}
 }
-test('Career installs without tools while its pending slots stay out of the project graph',async t=>{
+test('Career installs without tools while pending directions stay out of the project graph',async t=>{
  const {projectId,scope,save,call,grants,codex}=managedPackageFixture(t)
  const pluginId='turing-career'
  const assigned=save({action:'assign',projectId,packages:['turing-sync',pluginId],items:[]})
@@ -860,9 +860,9 @@ test('Career installs without tools while its pending slots stay out of the proj
  const {packs}=await post('summary')
  const features=packs.filter(p=>p.feature)
  assert.equal(features.length,9)
- assert.equal(features.filter(p=>p.features.status==='pending').length,1)
- assert.equal(features.flatMap(p=>p.features.pending).length,24)
- assert.equal(features.flatMap(p=>p.features.active).length,45)
+ assert.equal(features.filter(p=>p.features.status==='pending').length,0)
+ assert.equal(features.flatMap(p=>p.features.pending).length,20)
+ assert.equal(features.flatMap(p=>p.features.active).length,49)
  assert.deepEqual(features.find(p=>p.id==='turing-operations').features.active,["turing-operations","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
  assert.deepEqual(features.find(p=>p.id==='turing-development').features.active,['turing-development','turing-engine-development'])
  const three=features.find(p=>p.id==='turing-three-d').features
@@ -874,15 +874,16 @@ test('Career installs without tools while its pending slots stay out of the proj
  assert.deepEqual(design.features.active,['design-stanford-thinking','design-double-diamond',
    'image-method-cover-crops','presentation-method-demo-timeline'])
  assert.deepEqual(features.find(p=>p.id==='turing-media').features.active,
-   ['turing-media','media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])
+   ['turing-media','turing-video','turing-audio','media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])
  const career=features.find(p=>p.id===pluginId)
  assert.deepEqual(features.find(p=>p.id==='turing-sales').features.active,['turing-sales'])
- assert.deepEqual(career.features.active,[])
+ assert.deepEqual(career.features.active,[pluginId])
+ assert.deepEqual(features.find(p=>p.id==='turing-education').features.pending,['turing-exam','turing-research'])
  const scopeView={projectId,index:0,revision:state.revision}
  const preview=await post('packages',{...scopeView,op:'preview',kind:'install',input:{pluginId,mode:'full'}})
- assert.equal(preview.mode,'light')
+ assert.equal(preview.mode,'full')
  assert.equal(preview.pluginAction,'reuse')
- assert.match(preview.warnings.join(' '),/待蒸馏/)
+ assert.doesNotMatch(preview.warnings.join(' '),/待蒸馏/)
  assert.deepEqual(preview.tools,[])
  assert.equal((await post('packages',{op:'confirm',ticket:preview.ticket,confirm:true})).status,'unchanged')
  assert.deepEqual(call('sync','private_status',{}).projects[0].grants,state.projects[0].grants)
@@ -897,7 +898,7 @@ test('Career installs without tools while its pending slots stay out of the proj
  assert.deepEqual(missing.features,career.features)
  const plan=call('manager','install_preview',{...scope,pluginId,mode:'standard'})
  assert.equal(plan.pluginAction,'install')
- assert.equal(plan.mode,'light')
+ assert.equal(plan.mode,'standard')
  assert.deepEqual(plan.tools,[])
 })
 

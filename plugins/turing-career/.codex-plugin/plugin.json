@@ -1,14 +1,20 @@
 {
   "name": "turing-career",
-  "version": "0.1.1",
-  "description": "简历、作品集与面试准备。当前版本只提供目录，技能待蒸馏。",
+  "version": "0.2.0",
+  "description": "对照岗位要求检查简历和作品集，准备模拟面试。只使用获准的匿名材料。",
   "interface": {
     "displayName": "Turing Career",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#048DE9",
-    "shortDescription": "简历、作品集与面试准备 · 待蒸馏",
+    "shortDescription": "简历匹配、作品集与面试准备",
     "developerName": "RestArtToolSet",
-    "category": "Productivity"
-  }
+    "category": "Productivity",
+    "defaultPrompt": [
+      "对照岗位要求检查匿名简历。",
+      "为求职作品集安排项目顺序。",
+      "根据岗位说明准备模拟面试。"
+    ]
+  },
+  "skills": "./skills/"
 }

@@ -1,16 +1,17 @@
 {
   "schema": 1,
   "id": "turing-education",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "index": "skill-index.json",
   "skills": [
+    "turing-education",
     "education-method-outcome-planning"
   ],
   "slots": [
     {
       "id": "education",
       "skillId": "turing-education",
-      "status": "pending",
+      "status": "active",
       "methods": [
         "education-method-outcome-planning"
       ]

@@ -1,16 +1,16 @@
 {
   "name": "turing-design",
-  "version": "0.4.0",
-  "description": "规划需求与原型，检查空间视线、参观动线、精灵帧、封面裁切和演示时间轴。请按项目核对授权。",
+  "version": "0.5.0",
+  "description": "规划产品与原型，给页面排版、改稿、修图或制作演示文稿。可单独检查空间动线、精灵帧、封面裁切和演示时间轴。请按项目核对授权。",
   "interface": {
     "displayName": "Turing Design",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#E8215C",
-    "shortDescription": "产品与流程设计、空间动线、精灵帧与演示检查 · 已收录 6 项技能",
+    "shortDescription": "视觉设计、写作、图像处理与演示文稿 · 已收录 10 项技能",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
-    "longDescription": "规划需求与原型，检查空间视线、参观动线、精灵帧、封面裁切和演示时间轴。",
+    "longDescription": "从用户需求和产品方案出发，安排页面层级，核对文字与来源，制定修图和导出规格，准备逐页讲稿。另有空间动线、精灵帧、封面裁切和演示时间轴检查。",
     "defaultPrompt": [
       "用斯坦福设计思维把这个产品想法做成可测试的 Demo。",
       "用双钻模型为这个项目制定计划，写明每次取舍的依据和试点条件。",

@@ -1,9 +1,13 @@
 {
   "schema": 1,
   "id": "turing-design",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "index": "skill-index.json",
   "skills": [
+    "turing-design",
+    "turing-writing",
+    "turing-image",
+    "turing-presentation",
     "design-stanford-thinking",
     "design-double-diamond",
     "design-method-spatial-review",
@@ -15,7 +19,7 @@
     {
       "id": "design",
       "skillId": "turing-design",
-      "status": "pending",
+      "status": "active",
       "methods": [
         "design-method-spatial-review"
       ]
@@ -23,12 +27,12 @@
     {
       "id": "writing",
       "skillId": "turing-writing",
-      "status": "pending"
+      "status": "active"
     },
     {
       "id": "image",
       "skillId": "turing-image",
-      "status": "pending",
+      "status": "active",
       "methods": [
         "image-method-cover-crops",
         "image-method-sprite-audit"
@@ -37,7 +41,7 @@
     {
       "id": "presentation",
       "skillId": "turing-presentation",
-      "status": "pending",
+      "status": "active",
       "methods": [
         "presentation-method-demo-timeline"
       ]

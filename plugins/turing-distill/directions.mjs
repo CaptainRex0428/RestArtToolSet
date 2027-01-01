@@ -3,16 +3,16 @@
 const policies=[
   ['design','视觉设计','确定信息层级、版式和界面外观',
     '视觉规范|界面原型','字号和间距遵守同一套规则|各交互状态有对应画面',
-    'image:图像处理|web:前端实现','版式设计|视觉层级|排版|UI设计|设计系统|界面设计|网页设计|品牌视觉|视觉排版|web design|visual design|UI design|typography|Figma'],
+    'image:图像处理|web:前端实现','视觉设计|版式设计|视觉层级|排版|UI设计|设计系统|界面设计|网页设计|品牌视觉|视觉排版|web design|visual design|UI design|typography|Figma'],
   ['writing','文本创作','把主题写成可直接使用的文字',
     '文案定稿|标题备选','核对原意和事实|读者能看懂关键行动',
-    'media:平台运营|sales:销售跟进','文案|润色|文本创作|写作|标题改写|校对|copywriting|proofreading|text editing'],
+    'media:平台运营|sales:销售跟进','文案|文章改写|润色|文本创作|写作|标题改写|校对|copywriting|proofreading|text editing'],
   ['image','图像制作','生成、修复或加工单幅图像',
     '分层图像|出图参数','像素尺寸达到约定值|能用源图和参数复现处理步骤',
-    'design:视觉规范|video:视频剪辑','图像处理|图像加工|图像编辑|图像生成|AI绘图|修图|抠图|生图|图像修复|ComfyUI|GIMP|image editing|image processing|image generation|inpainting'],
+    'design:视觉规范|video:视频剪辑','图片处理|图像处理|图像加工|图像编辑|图像生成|AI绘图|修图|抠图|生图|图像修复|ComfyUI|GIMP|image editing|image processing|image generation|inpainting'],
   ['presentation','演示与图表','把论点或数据组织成演示页和图表',
     '演示文稿|信息图','每页能说清一个论点|图表数值可追溯到数据源',
-    'education:课程设计|design:界面原型','幻灯片|数据可视化|演示排版|演示设计|制作PPT|PPT|PowerPoint|slide deck|presentation slides|infographic|data visualization'],
+    'education:课程设计|design:界面原型','演示文稿|幻灯片|数据可视化|演示排版|演示设计|制作PPT|PPT|PowerPoint|slide deck|presentation slides|infographic|data visualization'],
   ['three-d','三维建模','制作三维模型并检查模型能否在不同软件间交换',
     '三维模型|网格检查报告','模型单位和坐标系可复核|导出后重新加载，面数和法线方向正确',
     'garment:服装制版|unreal:虚幻引擎','三维建模|3D建模|三维网格|模型导出|网格导出|模型检查|三维资产导出|拓扑检查|三维资产|Blender|3D asset|model export|3D model|3D modeling|mesh export|glTF|GLB'],
@@ -107,7 +107,7 @@ const policies=[
 const split=value=>value.split('|')
 const builtins=policies.map(([id,name,scope,outputs,checks,handoffs,aliases])=>{
   const targets=split(handoffs).map(value=>value.split(':'))
-  const marketActive=['three-d','garment','unreal','gameplay','development','engine-development','operations','media','sales','education','career','video','audio','exam','research','project','governance'].includes(id)
+  const marketActive=['design','writing','image','presentation','three-d','garment','unreal','gameplay','development','engine-development','operations','media','sales','education','career','video','audio','exam','research','project','governance'].includes(id)
   return {id,name,scope,deliverables:split(outputs),acceptance:split(checks),
     exclusions:targets.map(([,reason])=>reason),redirects:targets.map(([to])=>to),
     keywords:split(aliases),status:marketActive?'active':'pending',marketActive}

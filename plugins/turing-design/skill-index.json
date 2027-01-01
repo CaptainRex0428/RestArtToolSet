@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-design",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "skills": [
     {
       "skillId": "design-double-diamond",
@@ -250,6 +250,186 @@
               "path": "references/method.md"
             }
           ]
+        }
+      ]
+    },
+    {
+      "skillId": "turing-design",
+      "entry": "SKILL.md",
+      "description": "视觉设计与界面排版。把内容做成有尺寸、网格、字体层级、组件状态和响应式规则的版面，检查对比度、阅读顺序与窄屏表现。",
+      "fingerprint": "bacffd0cad0e717da46d9d1b6d11ec9953137961a7b11029d99482eca305fee4",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1592,
+          "sha256": "f9bd84b47b8ef259f0d0ea6cae9759617dd80622d0c6b45d90ebbbc63060ac85",
+          "links": [
+            {
+              "label": "从内容到网格",
+              "path": "references/layout.md"
+            },
+            {
+              "label": "实际尺寸验收",
+              "path": "references/check.md"
+            },
+            {
+              "label": "展览详情页",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/layout.md",
+          "bytes": 1511,
+          "sha256": "b1c7d832a7c00cd442189640bbd97246c632be75fbb6e5cfce2f02bd46bb35c2",
+          "links": []
+        },
+        {
+          "path": "references/check.md",
+          "bytes": 1413,
+          "sha256": "ce6c32b48152cf79c3163f1ba018415b7590b9ecf5eef72dbdb93324d45c1f02",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 1804,
+          "sha256": "e3707c110f247ee669394c3018f0abedc59986f17a4cb04b04f507da660cc54b",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-image",
+      "entry": "SKILL.md",
+      "description": "图像生成与编辑。把用途转成可复用的构图和修改说明，处理局部修图、分层母版、透明 PNG 导出、边缘检查与替代文本。",
+      "fingerprint": "992e1f6c77d62b40d9469058f6c934fd6291fd2a8d8aecc1b612424ba195bcf6",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1653,
+          "sha256": "fe893056f75ed694eff1c73a9bbfcdd168826ca2f92fd621474720f5bfc73c07",
+          "links": [
+            {
+              "label": "构图与分层编辑",
+              "path": "references/edit.md"
+            },
+            {
+              "label": "透明度与交付复查",
+              "path": "references/check.md"
+            },
+            {
+              "label": "折页插画制作单",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/edit.md",
+          "bytes": 1733,
+          "sha256": "b57cfe7263823aba791fb07005fb311fc5875f223a45b70a1fb3a5d5f58dc279",
+          "links": []
+        },
+        {
+          "path": "references/check.md",
+          "bytes": 1782,
+          "sha256": "4e1fabf73e3ade893b810af0494be9e99aaf8070952cee0339b9397b3eb45cd6",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 1932,
+          "sha256": "e6daccab96884eaf884c14d39a6325ca4c6c1473467e83823728b970b63dba26",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-presentation",
+      "entry": "SKILL.md",
+      "description": "PPT 与演示文稿制作。安排逐页叙事、标题、画面和讲稿，分配演讲时间，准备试讲、静态备用版和交付验收。",
+      "fingerprint": "ee60af169d3a0a04b9d56dfed8f7e31a44db3161539db0b1a4371199de411314",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1545,
+          "sha256": "12343295672eb109de917935bb5919b3c106f914fa107cb331830ecbe2e10a9d",
+          "links": [
+            {
+              "label": "从听众问题到逐页稿",
+              "path": "references/slides.md"
+            },
+            {
+              "label": "计时与现场检查",
+              "path": "references/check.md"
+            },
+            {
+              "label": "两分钟展览介绍",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/slides.md",
+          "bytes": 1451,
+          "sha256": "298276837fe3d2a752331cd2f4d0cd5f5a7b5e66ae714188185f326d11abc3ee",
+          "links": []
+        },
+        {
+          "path": "references/check.md",
+          "bytes": 1418,
+          "sha256": "64ae16b2ccd0eddb459c1e8fc754f5c31aaa8f1d066ea365d175b6b5af34dafb",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 2589,
+          "sha256": "e7abd6867ccae13003ed5f3510c6065ffdee9c31618b368c29410eb49bd21c6f",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-writing",
+      "entry": "SKILL.md",
+      "description": "写作、改稿和文字编辑。根据读者任务和资料拟标题、列提纲、写正文，核对出处、事实与语气，交付能直接使用的文本。",
+      "fingerprint": "8d00bc5bad5b476618b21031788dd66ce6166151e9351c2198fc5b30ecf1a858",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1498,
+          "sha256": "0363dfdba3c773e3a8c725955213df669abd2faa79216d1162fc33c3eb73f226",
+          "links": [
+            {
+              "label": "标题、提纲和正文",
+              "path": "references/draft.md"
+            },
+            {
+              "label": "冻结事实与复核",
+              "path": "references/review.md"
+            },
+            {
+              "label": "展览说明与短提醒",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/draft.md",
+          "bytes": 1367,
+          "sha256": "d32ad0dd14ded8c4c7a4fb1678e3bae28be66306dbfbb19cfed97815c75119d8",
+          "links": []
+        },
+        {
+          "path": "references/review.md",
+          "bytes": 1244,
+          "sha256": "fdb9bc2667d6c16015ebb787b04a26e99d4960d3362b5e30203d4293be39e974",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 1770,
+          "sha256": "c9e0811b4c872eeb30f8c2032a36618c72d9a59ad570deaf5177ff41c83ab953",
+          "links": []
         }
       ]
     }

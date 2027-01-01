@@ -13,12 +13,13 @@ const pluginId='turing-design',stanford='design-stanford-thinking',diamond='desi
 const dir=fileURLToPath(new URL('../plugins/turing-design/',import.meta.url))
 const index=checkedIndex(dir)
 const items=index.skills.map(s=>({...s,pluginId,pluginVersion:index.version,agents:[]}))
+const entries=['turing-design','turing-writing','turing-image','turing-presentation']
 const assigned=(query,available=items)=>plan(query,available).tasks.map(t=>t.skillId)
 
 test('Design publishes six discoverable methods while the four creative slots remain independent',()=>{
  const pack=describeFeatures(dir,pluginId,index.version)
- assert.deepEqual(pack.active,[stanford,diamond,'design-method-spatial-review','image-method-cover-crops','image-method-sprite-audit','presentation-method-demo-timeline'])
- assert.deepEqual(pack.pending,['turing-design','turing-writing','turing-image','turing-presentation'])
+ assert.deepEqual(pack.active,[...entries,stanford,diamond,'design-method-spatial-review','image-method-cover-crops','image-method-sprite-audit','presentation-method-demo-timeline'])
+ assert.deepEqual(pack.pending,[])
  for(const [term,id] of [['斯坦福设计思维',stanford],['双钻',diamond],['用户研究',stanford],['项目计划',diamond]]){
    const refs=matchRefs(index,term,()=>true)
    assert.ok(refs.length,term)
@@ -26,6 +27,15 @@ test('Design publishes six discoverable methods while the four creative slots re
    assert.ok(refs.every(r=>r.path.startsWith('skills/'+id+'/')))
  }
  assert.deepEqual(matchRefs(index,'双钻',id=>id===stanford),[])
+ for(const [i,term] of ['视觉设计','写作','图像处理','演示文稿'].entries()){
+  const id=entries[i]
+  for(const query of [id,term]){
+   const refs=matchRefs(index,query,()=>true)
+   assert.deepEqual(refs.map(row=>row.path),['skills/'+id+'/SKILL.md'])
+   assert.deepEqual(matchRefs(index,query,other=>other!==id),[])
+   assert.deepEqual(matchRefs({...index,skills:index.skills.filter(s=>!entries.includes(s.skillId))},query,()=>true),[])
+  }
+ }
 })
 test('The previous Design package remains readable, with no methods granted by an old pack choice',t=>{
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'design-legacy-'))
@@ -34,7 +44,7 @@ test('The previous Design package remains readable, with no methods granted by a
  const put=(file,data)=>fs.writeFileSync(path.join(tmp,file),JSON.stringify(data))
  fs.mkdirSync(path.join(tmp,'.codex-plugin'))
  const historical=JSON.parse(fs.readFileSync(path.join(dir,'pack.json'),'utf8'))
- for(const slot of historical.slots)delete slot.methods
+ for(const slot of historical.slots){slot.status='pending';delete slot.methods}
  put('pack.json',{...historical,version,skills:[]})
  put('.codex-plugin/plugin.json',{name:pluginId,version})
  put('skill-index.json',{schema:1,pluginId,version,skills:[]})

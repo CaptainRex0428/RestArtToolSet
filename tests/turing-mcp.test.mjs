@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.8.5')
+  assert.equal(rpc[0].result.serverInfo.version,'0.8.6')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -1769,24 +1769,58 @@ nativeTest('TA-Rex archive is paged through MCP with the live skill, digest, roo
 
 nativeTest('Design methods route separately after grant, including sibling exclusion and revocation',t=>{
  const pluginId='turing-design',stanford='design-stanford-thinking',diamond='design-double-diamond'
- const {root,scope,packages,init,call,configure,grant}=fixture(t,[...all,pluginId])
+ const {root,scope,packages,init,call,configure,grant,user}=fixture(t,[...all,pluginId])
+ const base=[...packages],entries=['turing-design','turing-writing','turing-image','turing-presentation']
+ const sequence='先为《纸上漫游》做视觉排版，再润色展览说明，接着修整配图，最后做一份两分钟的 PPT'
  packages.push(pluginId)
  init()
- const lookup=query=>call('search',{root,query,limit:2}).routing.tasks.map(t=>t.skillId)
+ const search=query=>call('search',{root,query,limit:2}).routing
+ const lookup=query=>search(query).tasks.map(t=>t.skillId)
  const resolve=()=>call('pack_resolve',{...scope,pluginId})
  const allow=()=>grant(projectId,['sync','mcp','keeper','packs'])
  assert.deepEqual(lookup('双钻设计模型'),[])
  allow()
  const methods=['design-method-spatial-review','image-method-cover-crops','image-method-sprite-audit','presentation-method-demo-timeline']
- assert.deepEqual(resolve().items,[stanford,diamond,...methods])
+ assert.deepEqual(resolve().items,[...entries,stanford,diamond,...methods])
+ const find=query=>call('skill_find',{...scope,pluginId,query}).items.map(s=>s.skillId)
+ const raw=query=>call('search',{root,query,limit:5})
+ for(const id of entries){
+  assert.deepEqual(find(id),[id])
+  const response=raw(id)
+  assert.deepEqual(response.routing.tasks.map(t=>t.skillId),[id])
+  assert.deepEqual(response.results.skills.items.filter(r=>r.pluginId===pluginId).map(r=>r.skillId),[id])
+ }
+ const result=search(sequence)
+ assert.deepEqual(result.tasks.map(t=>t.skillId),entries)
+ assert.equal(result.combination.order,'sequential')
+ assert.ok(result.tasks.every(t=>t.readOnly))
+ assert.deepEqual(lookup('PPT排版'),['turing-presentation'])
+ assert.deepEqual(lookup('图像处理中的封面裁切'),['image-method-cover-crops'])
+ user([pluginId])
+ assert.deepEqual(lookup(sequence),[])
+ user()
  assert.deepEqual(lookup('用双钻规划产品方案，同时用斯坦福设计思维验证原型'),[diamond,stanford])
  configure({action:'assign',projectId,packages,items:['exclude:'+diamond]})
  allow()
- assert.deepEqual(resolve().items,[stanford,...methods])
+ assert.deepEqual(resolve().items,[...entries,stanford,...methods])
  assert.deepEqual(lookup('双钻设计模型'),[])
  assert.deepEqual(lookup('做一个产品原型'),[stanford])
  grant(projectId,['sync','mcp','keeper'])
  assert.deepEqual(lookup('做一个产品原型'),[])
+ assert.deepEqual(lookup(sequence),[])
+ for(const id of entries){
+  configure({action:'assign',projectId,packages:base,items:['skill:'+id]})
+  allow()
+  assert.deepEqual(lookup(sequence),[id])
+  if(id==='turing-image'){
+   assert.deepEqual(lookup('图像处理中的封面裁切'),[])
+   assert.deepEqual(find('图像处理'),[id])
+   assert.deepEqual(find('turing-design'),[])
+   assert.deepEqual(lookup('turing-design'),[])
+  }
+ }
+ grant(projectId,['sync','mcp','keeper'])
+ assert.deepEqual(lookup(sequence),[])
 })
 
 test('Development method across unbound and denied projects and specialist routing',async t=>{

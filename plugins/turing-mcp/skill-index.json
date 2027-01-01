@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-mcp",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "skills": [
     {
       "skillId": "turing-mcp",
@@ -42,7 +42,7 @@
   "mcp": {
     "server": "turing_mcp",
     "entry": "./mcp.mjs",
-    "fingerprint": "4cf85fbbea2fb259c2127de75320d130abd84d152773502902e81f29a59f7099",
+    "fingerprint": "b4eb65392488e57613804f87d96ce47b7d8bac915c3cbd524b195f2da1ce9d33",
     "operations": [
       {
         "id": "turing_agent_resolve",

@@ -77,6 +77,7 @@ test('dispatch uses the complete assigned feature catalog and honours exclusions
   const crops='image-method-cover-crops',spoken='media-method-spoken-adaptation'
   const selection=(query,items=catalog)=>plan(query,items).tasks.map(t=>t.skillId)
   for(const [plugin,expected] of [
+    ['turing-design',['design-stanford-thinking','design-double-diamond','design-double-diamond']],
     ['turing-media',['turing-media','turing-video','turing-audio']],
     ['turing-sales',Array(3).fill('turing-sales')],
     ['turing-education',['turing-education','turing-exam','turing-research']],
@@ -194,4 +195,48 @@ test('Exam, research, project and governance use exact approved methods with rea
   const safety=plan('核查文件权限并删除旧文件',catalog)
   assert.deepEqual(safety.tasks.map(t=>t.skillId),[governance])
   assert.ok(safety.tasks.every(t=>t.readOnly))
+})
+
+test('Design creation routes the requested deliverable without using a denied sibling',()=>{
+  const catalog=[...checked.values()].flatMap(({pluginId,version,skills})=>skills.map(s=>({...s,pluginId,pluginVersion:version,agents:[]})))
+  const selection=(q,items=catalog)=>plan(q,items).tasks.map(t=>t.skillId)
+  const entries=['turing-design','turing-writing','turing-image','turing-presentation']
+  const [design,writing,image,slides]=entries
+  const readme=readFileSync(join(root,'turing-design','README.md'),'utf8')
+  const examples=readme.split('\n').filter(line=>line.includes('/references/example.md)')).map(line=>line.split('|')[2].trim())
+  assert.deepEqual(examples.map(q=>selection(q)),entries.map(id=>[id]))
+  const sequence='先按品牌层级做版式，再润色说明，接着修整配图，最后做演示文稿'
+  for(const q of [sequence,'先为《纸上漫游》做视觉排版，再润色展览说明，接着修整配图，最后做一份两分钟的 PPT','先做版式再写文案再做配图再做PPT','先做设计再做写作再做图像再做演示']){
+    assert.deepEqual(selection(q),entries)
+    assert.equal(plan(q,catalog).combination.order,'sequential')
+    assert.ok(plan(q,catalog).tasks.every(t=>t.readOnly))
+  }
+  for(const [id,requests] of [
+    [design,['设计','视觉设计','版式设计','网页设计','检查窄屏表现','界面设计','作品展海报排版','设计一张海报']],
+    [writing,['写作','文本创作','写一篇展览介绍','写正文','润色这段文字','改写通知','标题改写']],
+    [image,['图像','图像处理','图像生成与编辑','图片修复','图像构图','修图','抠图','修整配图','给照片调色']],
+    [slides,['演示','PPT','PPT排版','演示文稿','幻灯片','演示与图表','制作图表','数据可视化']],
+    ['design-stanford-thinking',['产品设计','产品原型']],
+    ['design-double-diamond',['项目计划']],
+    ['design-method-spatial-review',['检查空间视线与动线','视觉设计中的参观动线']],
+    ['image-method-cover-crops',['图像处理中的封面裁切','封面图裁切']],
+    ['image-method-sprite-audit',['检查精灵帧透明']],
+    ['presentation-method-demo-timeline',['检查演示时间轴','PPT时间轴']]
+  ])for(const q of [id,...requests]){
+    assert.deepEqual(selection(q),[id],q)
+    assert.deepEqual(selection(q,catalog.filter(x=>x.skillId!==id)),[],q)
+  }
+  for(const [q,expected] of [
+    ['禁用写作，'+sequence,[design,image,slides]],['不用图像，'+sequence,[design,writing,slides]],
+    ['只做演示，不生成图像',[slides]],['排版和写作，不要排版',[writing]],
+    ['关闭设计包，'+sequence,[]],['禁用 turing-design，检查封面裁切',[]],
+    ['不用视觉设计，检查空间视线',['design-method-spatial-review']],
+    ['润色简历',['turing-career']],['写公众号文章',['turing-media']],['撰写销售话术',['turing-sales']],
+    ['润色教案',['turing-education']],['运营分析',['turing-operations']],
+    ['设计一下',[]],['设计模式',[]],['JavaScript 原型链',[]]
+  ])assert.deepEqual(selection(q),expected,q)
+  for(const q of ['改写代码','修复图像处理插件','排查 PPT 导出报错','程序设计','演示程序调试','只翻译项目计划','游戏关卡设计','视频剪辑','配音混音']){
+    assert.ok(!selection(q).some(id=>entries.includes(id)),q)
+  }
+  for(const id of entries)assert.deepEqual(selection(sequence,catalog.filter(x=>x.skillId===id)),[id])
 })

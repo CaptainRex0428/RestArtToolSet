@@ -68,7 +68,7 @@
         {
           "id": "design",
           "name": "Design",
-          "status": "pending",
+          "status": "available",
           "description": "视觉设计、UI、排版、设计规范",
           "icon": "🎨",
           "pluginId": "turing-design"
@@ -76,7 +76,7 @@
         {
           "id": "writing",
           "name": "Writing",
-          "status": "pending",
+          "status": "available",
           "description": "文本创作、中文润色、标题、文案",
           "icon": "✍️",
           "pluginId": "turing-design"
@@ -84,7 +84,7 @@
         {
           "id": "image",
           "name": "Image",
-          "status": "pending",
+          "status": "available",
           "description": "AI 绘图、ComfyUI、图像处理",
           "icon": "🖼️",
           "pluginId": "turing-design"
@@ -92,7 +92,7 @@
         {
           "id": "presentation",
           "name": "Presentation",
-          "status": "pending",
+          "status": "available",
           "description": "PPT、信息图、数据可视化",
           "icon": "📊",
           "pluginId": "turing-design"

@@ -30,7 +30,7 @@ test('100 independent methods keep the existing methods and the standard slot se
     fs.writeFileSync(join(folder,'references/method.md'),'Test '+key+'\n')
   }
   const slot=pack.slots.find(s=>s.id==='design')
-  assert.equal(slot.status,'pending')
+  assert.equal(slot.status,'active')
   assert.deepEqual(slot.methods,['design-method-spatial-review',...methods])
   assert.deepEqual(pack.skills,[...before.filter(k=>!methodDirection(id,k)),
     ...[...before.filter(k=>methodDirection(id,k)),...methods].sort()])

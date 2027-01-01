@@ -861,8 +861,8 @@ test('Career installs without tools while pending directions stay out of the pro
  const features=packs.filter(p=>p.feature)
  assert.equal(features.length,9)
  assert.equal(features.filter(p=>p.features.status==='pending').length,0)
- assert.equal(features.flatMap(p=>p.features.pending).length,16)
- assert.equal(features.flatMap(p=>p.features.active).length,62)
+ assert.equal(features.flatMap(p=>p.features.pending).length,12)
+ assert.equal(features.flatMap(p=>p.features.active).length,66)
  assert.deepEqual(features.find(p=>p.id==='turing-operations').features.active,["turing-operations","turing-project","turing-governance","governance-method-conflict-review","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
  assert.deepEqual(features.find(p=>p.id==='turing-development').features.active,['turing-development','turing-engine-development','ai-engineering-method-stage-approval','development-method-repository-check','web-method-acceptance'])
  const three=features.find(p=>p.id==='turing-three-d').features
@@ -871,7 +871,8 @@ test('Career installs without tools while pending directions stay out of the pro
  assert.deepEqual(features.find(p=>p.id==='turing-gamer').features.active,['turing-game-dev',...['game-programming-method-font-audit','game-programming-method-web-audio','game-release-method-web-delivery']])
  const design=features.find(p=>p.id==='turing-design')
  assert.equal(design.status,'ready')
- assert.deepEqual(design.features.active,['design-stanford-thinking','design-double-diamond',
+ assert.deepEqual(design.features.active,['turing-design','turing-writing','turing-image','turing-presentation',
+   'design-stanford-thinking','design-double-diamond',
    'design-method-spatial-review','image-method-cover-crops','image-method-sprite-audit','presentation-method-demo-timeline'])
  assert.deepEqual(features.find(p=>p.id==='turing-media').features.active,
    ['turing-media','turing-video','turing-audio','audio-method-game-loops','media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])

@@ -596,3 +596,10 @@
 - Cause. The patterns required longer phrases, and the goal splitter missed this connector even though the order check recognized it.
 - Fix. Match the short labels exactly and split before the second action. Check skill IDs on search result objects and assert sequential order.
 - Boundary. Keep unrelated research, job interviews and configuration outside these routes. Missing grants must not activate a sibling skill.
+
+## Design entry names, reference search and specialist precedence
+
+- Symptom. Exact lookups for turing-design and turing-image returned sibling references. A slide layout request also tied with page layout.
+- Cause. Tokenization split the package name and method prefixes into shared words. Two equally weighted intents matched the same deliverable.
+- Fix. Resolve a complete Design entry name or ID before matching words, retaining the existing grant check. Prefer the requested slide deck or specific check over generic layout.
+- Boundary. A missing or denied entry yields no replacement. Preserve free-text searches, separately assigned design methods, other packages and project revocation.

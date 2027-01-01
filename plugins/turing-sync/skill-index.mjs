@@ -125,13 +125,22 @@ export function checkedIndex(dir){
 
 const words=q=>q.normalize('NFKC').toLowerCase().match(/[\p{Script=Han}]+|[\p{L}\p{N}]+/gu)??[]
 const aliases={gamer:'游戏 玩法 Godot','three-d':'3D 三维',sales:'销售',design:'设计',development:'开发',operations:'机构管理',career:'简历求职',education:'教学',media:'影音自媒体'}
+// A creative entry can share the package name or a method prefix. Bind the
+// whole label before tokenizing so a denied entry cannot select its siblings.
+const designEntries=new Map([
+  ['设计','turing-design'],['视觉设计','turing-design'],['写作','turing-writing'],['文本创作','turing-writing'],
+  ['图像','turing-image'],['图像处理','turing-image'],['图像制作','turing-image'],
+  ['演示','turing-presentation'],['演示文稿','turing-presentation'],['演示与图表','turing-presentation']
+])
 export function matchRefs(index,query,allow){
+  const key=query.normalize('NFKC').trim().toLowerCase()
+  const exact=index.pluginId==='turing-design'&&(designEntries.get(key)??([...designEntries.values()].includes(key)?key:undefined))
   const terms=words(query)
   requireIndex(terms.length>0)
   const matches=[]
   for(const skill of index.skills){
     const {skillId,description,entry}=skill
-    if(!allow(skillId))continue
+    if(!allow(skillId)||exact&&skillId!==exact)continue
     const pack=index.pluginId
     const context=[pack,aliases[pack.slice(7)]??'',skillId,description].join(' ').normalize('NFKC').toLowerCase()
     const dir='skills/'+skillId+'/'
@@ -142,6 +151,11 @@ export function matchRefs(index,query,allow){
         fingerprint:skill.fingerprint,sha256:file.sha256,bytes:file.bytes,score})
     }
     const files=new Map(skill.files.map(f=>[f.path,f]))
+    if(exact){
+      emit(files.get(entry),description.slice(0,100),terms.length+1)
+      matches.push(...hits.values())
+      continue
+    }
     for(const file of skill.files)for(const ref of file.links){
       const title=(ref.label+' '+ref.path).normalize('NFKC').toLowerCase()
       const count=terms.filter(t=>title.includes(t)).length

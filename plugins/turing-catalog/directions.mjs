@@ -75,7 +75,7 @@ const policies=[
     'video:视频剪辑|writing:文本创作','音频处理|音频混音|语音转录|语音合成|配音|制谱|音乐制作|transcription|audio mixing|speech synthesis|music notation|Audacity'],
   ['media','平台运营','按发布渠道安排内容、分发与复盘',
     '发布排期|渠道复盘表','平台和账号对应正确|能按同一口径回看发布效果',
-    'writing:文案定稿|sales:销售跟进','自媒体|社媒运营|平台运营|账号运营|选题排期|小红书|公众号|知乎|抖音|B站|social media|content calendar|channel analytics'],
+    'writing:文案定稿|sales:销售跟进','自媒体|社媒运营|平台运营|渠道执行计划|公众号文章|账号运营|选题排期|小红书|公众号|知乎|抖音|B站|social media|content calendar|channel analytics'],
   ['education','课程与教学','确定学习目标并安排讲授、练习与反馈',
     '课程教案|教学活动单','练习对应学习目标|教师能据此判断掌握程度',
     'exam:试题组卷|presentation:演示文稿','课程设计|教学设计|课程开发|教学活动|教研|教案|讲义|lesson plan|curriculum|teaching|instructional design'],
@@ -96,7 +96,7 @@ const policies=[
     'project:里程碑计划|sales:销售跟进','机构运营|运营研究|运营工作流|经营复盘|留存率|同期群|业务流程|经营管理|经营分析|运营管理|business operations|business process|operating procedure'],
   ['sales','销售','判断客户需求并推进商机',
     '商机记录|客户跟进计划','客户需求有可查依据|商机阶段和下一步明确',
-    'media:渠道复盘表|operations:经营报表','销售跟进|销售管理|销售转化|销售话术|商机管理|客户跟进|售前咨询|线索转化|CRM|lead qualification|sales pipeline|sales follow-up'],
+    'media:渠道复盘表|operations:经营报表','销售跟进|客户需求|商机复盘|销售管理|销售转化|销售话术|商机管理|客户跟进|售前咨询|线索转化|CRM|lead qualification|sales pipeline|sales follow-up'],
   ['career','简历与求职','围绕求职者和目标岗位组织经历与面试材料',
     '求职简历|面试准备清单','经历能追溯到真实项目|关键能力与岗位要求逐项对应',
     'writing:文本创作|sales:销售话术','简历|求职|求职信|面试准备|模拟面试|岗位匹配|职业规划|resume|résumé|job application|interview prep|curriculum vitae']
@@ -107,7 +107,7 @@ const policies=[
 const split=value=>value.split('|')
 const builtins=policies.map(([id,name,scope,outputs,checks,handoffs,aliases])=>{
   const targets=split(handoffs).map(value=>value.split(':'))
-  const marketActive=['three-d','garment','unreal','gameplay','development','engine-development','operations'].includes(id)
+  const marketActive=['three-d','garment','unreal','gameplay','development','engine-development','operations','media','sales'].includes(id)
   return {id,name,scope,deliverables:split(outputs),acceptance:split(checks),
     exclusions:targets.map(([,reason])=>reason),redirects:targets.map(([to])=>to),
     keywords:split(aliases),status:marketActive?'active':'pending',marketActive}

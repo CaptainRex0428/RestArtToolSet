@@ -1,9 +1,10 @@
 {
   "schema": 1,
   "id": "turing-media",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "index": "skill-index.json",
   "skills": [
+    "turing-media",
     "media-method-claim-review",
     "media-method-evidence-grading",
     "media-method-source-matrix",
@@ -14,7 +15,7 @@
     {
       "id": "media",
       "skillId": "turing-media",
-      "status": "pending",
+      "status": "active",
       "methods": [
         "media-method-source-matrix",
         "media-method-claim-review",

@@ -561,3 +561,10 @@
 - Cause. Previously empty packages had no prompt list. Generic wording matched overlapping evidence topics.
 - Fix. Tie prompts to the released methods, check every new prompt through the existing task planner, and update outdated feature counts in the card text.
 - Boundary. A starter prompt never substitutes for project authorization. Empty packages still omit prompts.
+
+## Scoped business routing exclusions
+
+- Symptom. An interview-only request that ruled out sales follow-up still selected Sales.
+- Cause. The matcher interpreted the negated action as a separate positive goal.
+- Fix. Recognize the additional negative forms next to business actions. Distinguish a Media package veto from exclusion of its main entry.
+- Boundary. A prohibition on sending or contacting customers still allows an explicitly requested local draft. Test both outcomes without changing project grants.

@@ -1,6 +1,6 @@
 {
   "name": "turing-catalog",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "description": "先查已有方案，核对工具和工作流的出处、许可与版本。按你的要求整理选型经验，交给 Keeper 供你核对。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

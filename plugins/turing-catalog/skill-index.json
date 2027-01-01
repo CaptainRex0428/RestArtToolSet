@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-catalog",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "skills": [
     {
       "skillId": "compatibility-review",
@@ -147,7 +147,7 @@
       "skillId": "tool-categorization",
       "entry": "SKILL.md",
       "description": "把已审核的工具分到对应业务包，区分标准安装、可选配置和解除关联。",
-      "fingerprint": "5f779ec056996c6e5e17f3aac9b5389ff8929f933cbdc8d2f3a4f63f1d908ce8",
+      "fingerprint": "2fa5067f0804f70305d8f7826c8c332274b3838adec4802edc761013fbb1ff7a",
       "files": [
         {
           "path": "SKILL.md",
@@ -166,8 +166,8 @@
         },
         {
           "path": "references/packages.md",
-          "bytes": 1652,
-          "sha256": "660a3b811bf5c54875e035f96b82faacaabc52f604beee6e4c1373c010bbf699",
+          "bytes": 1679,
+          "sha256": "f47e2f31b33bcab5c8649983d7fba24983a3501bda105289ef6b2dff96b81b62",
           "links": []
         },
         {
@@ -297,7 +297,7 @@
   "mcp": {
     "server": "turing_catalog",
     "entry": "./catalog.mjs",
-    "fingerprint": "ddae07d70da53354ffa08d3d34a2c25baa175bdb55207df53125b96da7638545",
+    "fingerprint": "9caceadce840d9488f0947dbf51afa8316ec7fc1da8f24aa9765835cc3483c68",
     "operations": [
       {
         "id": "catalog_apply",

@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.8.1')
+  assert.equal(rpc[0].result.serverInfo.version,'0.8.2')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -754,9 +754,9 @@ nativeTest('pending packages never pre-authorize a future skill on this or a sib
   // Recreate the release before independent Media methods were published.
   const cache=path.join(codex,'plugins/cache/restart-toolset',pluginId)
   const released=meta.version
-  assert.deepEqual(pack.skills,['media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])
+  assert.deepEqual(pack.skills,['turing-media','media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])
   delete meta.skills
-  for(const slot of pack.slots)delete slot.methods
+  for(const slot of pack.slots){delete slot.methods;slot.status='pending'}
   pack.skills=[]
   meta.version=pack.version=requirements.version='0.1.1'
   fs.rmSync(path.join(source,'skills'),{recursive:true})
@@ -1845,4 +1845,38 @@ test('Operations routes real requests only after explicit project approval',t=>{
  user()
  grant(projectId,['sync','mcp','keeper'])
  assert.deepEqual(lookup(prompts[0]),[])
+})
+
+nativeTest('Media and Sales execute no external actions and route independently of Operations',t=>{
+ const media='turing-media',sales='turing-sales',ops='turing-operations'
+ const ids=[ops,media,sales]
+ const {root,packages,init,call,grant,user,configure}=fixture(t,[...all,...ids])
+ const base=[...packages]
+ packages.push(...ids)
+ init()
+ const query='先分析转化漏斗，再写一篇公众号文章，最后拟一份客户跟进话术'
+ function lookup(q){
+  const reply=call('search',{root,query:q,limit:2})
+  assert.ok(reply.routing,reply.error||q)
+  return reply.routing
+ }
+ const tasks=q=>lookup(q).tasks.map(t=>t.skillId)
+ const allow=()=>grant(projectId,['sync','mcp','keeper','packs'])
+ assert.deepEqual(tasks(query),[])
+ allow()
+ const sequence=lookup(query)
+ assert.deepEqual(sequence.tasks.map(t=>t.skillId),ids)
+ assert.equal(sequence.combination.order,'sequential')
+ assert.ok(sequence.tasks.every(t=>t.readOnly))
+ assert.deepEqual(tasks('平台运营'),[media])
+ assert.deepEqual(tasks('销售跟进'),[sales])
+ user([sales])
+ assert.deepEqual(tasks(query),[ops,media])
+ user()
+ configure({action:'assign',projectId,packages:base,items:['skill:media-method-source-matrix','skill:'+sales]})
+ allow()
+ assert.deepEqual(tasks('来源矩阵'),['media-method-source-matrix'])
+ assert.deepEqual(tasks(query),[sales])
+ grant(projectId,['sync','mcp','keeper'])
+ assert.deepEqual(tasks(query),[])
 })

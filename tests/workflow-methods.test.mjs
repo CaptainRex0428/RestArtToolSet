@@ -31,7 +31,7 @@ const workflows=[
   ["turing-media","media-method-spoken-adaptation","口播时长","references/method-examples.md","085ad28e59fd129f6cfdc6dd5fe27ba582b6fa8e26db04be9e20fbc1c493b4c1"]
 ]
 const root=fileURLToPath(new URL('../plugins/',import.meta.url))
-const checked=new Map()
+const checked=new Map([['turing-sales',checkedIndex(join(root,'turing-sales'))]])
 for(const [plugin,id,query,name,sha] of workflows){
   const dir=join(root,plugin)
   if(!checked.has(plugin))checked.set(plugin,checkedIndex(dir))
@@ -76,11 +76,45 @@ test('dispatch uses the complete assigned feature catalog and honours exclusions
   const crops='image-method-cover-crops',spoken='media-method-spoken-adaptation'
   const selection=(query,items=catalog)=>plan(query,items).tasks.map(t=>t.skillId)
   for(const [plugin,expected] of [
-    ['turing-media',['media-method-source-matrix','media-method-claim-review',spoken]],
+    ['turing-media',Array(3).fill('turing-media')],
+    ['turing-sales',Array(3).fill('turing-sales')],
     ['turing-education',Array(3).fill('education-method-outcome-planning')]
   ]){
     const meta=JSON.parse(readFileSync(join(root,plugin,'.codex-plugin/plugin.json'),'utf8'))
     assert.deepEqual(meta.interface.defaultPrompt.map(q=>selection(q)),expected.map(id=>[id]))
+  }
+  for(const [q,id] of [['把这些资料整理成来源矩阵，标出每个渠道能用的内容。','media-method-source-matrix'],['核对成稿事实，列出缺少依据的说法。','media-method-claim-review'],['按这段试读的语速和停顿，估算口播时长。',spoken],['给公众号文章检查样本证据分级','media-method-evidence-grading'],['短视频脚本字幕时间码','video-method-transcript-evidence']]){
+    assert.deepEqual(selection(q),[id],q)
+    assert.ok(!selection(q,catalog.filter(x=>x.skillId!==id)).includes('turing-media'))
+  }
+  const ops='turing-operations',media='turing-media',sales='turing-sales'
+  const q='先分析转化漏斗，再写一篇公众号文章，最后拟一份客户跟进话术'
+  const result=plan(q,catalog)
+  assert.deepEqual(selection(q),[ops,media,sales])
+  assert.equal(result.combination.order,'sequential')
+  assert.ok(result.tasks.every(t=>t.readOnly))
+  for(const query of ['平台运营','把这份简报改成多渠道图文稿','给这篇内容安排渠道执行'])assert.deepEqual(selection(query),[media],query)
+  for(const query of ['客户说太贵了，怎么回复','处理销售咨询，写异议回复'])assert.deepEqual(selection(query),[sales],query)
+  assert.deepEqual(selection('不用媒体，核对来源矩阵'),[])
+  assert.deepEqual(selection('只用来源矩阵，不用媒体主入口'),['media-method-source-matrix'])
+  for(const query of ['帮我写一个跨平台脚本','做产品需求访谈'])assert.ok(!selection(query).some(id=>[sales,media].includes(id)))
+
+  assert.deepEqual(selection('只做用户访谈，不做销售跟进'),[ops])
+  assert.deepEqual(selection('不需要销售，拟一份客户跟进话术'),[])
+  assert.deepEqual(selection('只写公众号文章，不做客户跟进'),[media])
+  for(const q of ['拟一份客户跟进话术，不发消息','只做销售跟进草稿，不联系客户','客户说太贵了，不知道怎么回复'])assert.deepEqual(selection(q),[sales],q)
+  for(const q of ['别做客户跟进','不进行客户跟进','先不要做销售跟进','不做销售跟进'])assert.deepEqual(selection(q),[],q)
+  assert.deepEqual(selection('只用来源矩阵，别做媒体主入口'),['media-method-source-matrix'])
+  assert.deepEqual(selection('先不要做媒体，核对来源矩阵'),[])
+  assert.deepEqual(selection('销售跟进'),[sales])
+  assert.deepEqual(selection('禁用媒体，'+q),[ops,sales])
+  assert.deepEqual(selection('关闭销售技能，'+q),[ops,media])
+  assert.deepEqual(selection(q,catalog.filter(t=>t.skillId!==media)),[ops,sales])
+  assert.deepEqual(selection('平台运营',catalog.filter(t=>t.skillId!==media)),[])
+  assert.deepEqual(selection('商机复盘',catalog.filter(t=>t.skillId!==sales)),[])
+  for(const task of ['代发公众号文章','请给客户发销售跟进话术','登录账号发布公众号文章']){
+    const routed=plan(task,catalog).tasks
+    assert.ok(routed.length&&routed.every(t=>t.readOnly),task)
   }
   assert.deepEqual(selection('检查封面裁切'),[crops])
   assert.deepEqual(selection('检查封面裁切和口播时长'),[crops,spoken])

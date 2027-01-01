@@ -1,19 +1,19 @@
 {
   "name": "turing-media",
-  "version": "0.2.0",
-  "description": "自媒体、视频与音频。已收录 5 项技能，常规入口 0/3。请在 Manager 中按项目分配和授权。",
+  "version": "0.3.0",
+  "description": "按读者和渠道安排选题、写草稿、拟发布和复盘计划。五项独立方法可分别授权。",
   "interface": {
     "displayName": "Turing Media",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#E83184",
-    "shortDescription": "自媒体、视频与音频 · 已收录 5 项技能",
+    "shortDescription": "媒体选题、内容草稿与渠道计划",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
     "defaultPrompt": [
-      "把这些资料整理成来源矩阵，标出每个渠道能用的内容。",
-      "核对成稿事实，列出缺少依据的说法。",
-      "按这段试读的语速和停顿，估算口播时长。"
+      "为公众号安排下周选题。",
+      "把这份素材写成一篇公众号文章。",
+      "给新栏目拟一份平台运营计划。"
     ]
   },
   "skills": "./skills/"

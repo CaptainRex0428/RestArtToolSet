@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-media",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "skills": [
     {
       "skillId": "media-method-claim-review",
@@ -180,6 +180,51 @@
               "path": "references/method.md"
             }
           ]
+        }
+      ]
+    },
+    {
+      "skillId": "turing-media",
+      "entry": "SKILL.md",
+      "description": "自媒体选题、内容生产与渠道执行准备。把受众任务和证据写成图文、短视频脚本或多渠道成稿，交付渠道清单与试验复盘。",
+      "fingerprint": "a679c301278fda0b58418ae7a6aae8e0bd7407910db1d330f84ca4d0795a144b",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1612,
+          "sha256": "ddc9899888f11a6bbdf522b492fed16a3b4daee89ac1c1b092f7539bc877a11a",
+          "links": [
+            {
+              "label": "选题和写稿",
+              "path": "references/production.md"
+            },
+            {
+              "label": "渠道执行与复盘",
+              "path": "references/delivery.md"
+            },
+            {
+              "label": "同一主题的图文和短视频",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/production.md",
+          "bytes": 2053,
+          "sha256": "00022acdf2b5cb14cd6d691b2a92273ef841b8022518a06172dd15ac653bd627",
+          "links": []
+        },
+        {
+          "path": "references/delivery.md",
+          "bytes": 2426,
+          "sha256": "72de9c16d67128efb6c86e4f3e0c7cf7418e3ee4572dd1acf5a4dceabf380f78",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 2913,
+          "sha256": "3fe87c4c4573cc8db49d9709d9a347de62510f797f8f6ee759d99fa9ab16f19a",
+          "links": []
         }
       ]
     },

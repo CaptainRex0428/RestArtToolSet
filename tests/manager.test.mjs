@@ -850,9 +850,9 @@ function managedPackageFixture(t){
  const scope={projectId,root:project}
  return {...base,projectId,pluginId,project,extra,scope,sideId,state,call,save,grants,packages}
 }
-test('Sales installs without tools while its pending slots stay out of the project graph',async t=>{
+test('Career installs without tools while its pending slots stay out of the project graph',async t=>{
  const {projectId,scope,save,call,grants,codex}=managedPackageFixture(t)
- const pluginId='turing-sales'
+ const pluginId='turing-career'
  const assigned=save({action:'assign',projectId,packages:['turing-sync',pluginId],items:[]})
  assert.deepEqual(assigned.projects[0].grants,[])
  const state=save({action:'authorize',projectId,grants:grants.filter(x=>['sync','install'].includes(x))})
@@ -860,9 +860,9 @@ test('Sales installs without tools while its pending slots stay out of the proje
  const {packs}=await post('summary')
  const features=packs.filter(p=>p.feature)
  assert.equal(features.length,9)
- assert.equal(features.filter(p=>p.features.status==='pending').length,2)
- assert.equal(features.flatMap(p=>p.features.pending).length,26)
- assert.equal(features.flatMap(p=>p.features.active).length,43)
+ assert.equal(features.filter(p=>p.features.status==='pending').length,1)
+ assert.equal(features.flatMap(p=>p.features.pending).length,24)
+ assert.equal(features.flatMap(p=>p.features.active).length,45)
  assert.deepEqual(features.find(p=>p.id==='turing-operations').features.active,["turing-operations","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
  assert.deepEqual(features.find(p=>p.id==='turing-development').features.active,['turing-development','turing-engine-development'])
  const three=features.find(p=>p.id==='turing-three-d').features
@@ -874,9 +874,10 @@ test('Sales installs without tools while its pending slots stay out of the proje
  assert.deepEqual(design.features.active,['design-stanford-thinking','design-double-diamond',
    'image-method-cover-crops','presentation-method-demo-timeline'])
  assert.deepEqual(features.find(p=>p.id==='turing-media').features.active,
-   ['media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])
- const sales=features.find(p=>p.id===pluginId)
- assert.deepEqual(sales.features.active,[])
+   ['turing-media','media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])
+ const career=features.find(p=>p.id===pluginId)
+ assert.deepEqual(features.find(p=>p.id==='turing-sales').features.active,['turing-sales'])
+ assert.deepEqual(career.features.active,[])
  const scopeView={projectId,index:0,revision:state.revision}
  const preview=await post('packages',{...scopeView,op:'preview',kind:'install',input:{pluginId,mode:'full'}})
  assert.equal(preview.mode,'light')
@@ -890,10 +891,10 @@ test('Sales installs without tools while its pending slots stay out of the proje
  assert(!graph.nodes.some(n=>n.kind==='skill'&&slots.includes(n.label)))
  assert.equal((await post('workspace',{op:'resolvePack',...scopeView,pluginId},false)).error,'ACCESS')
  const file=path.join(codex,'config.toml')
- fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('[plugins."turing-sales@restart-toolset"]\nenabled = true',''))
+ fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('[plugins."turing-career@restart-toolset"]\nenabled = true',''))
  const missing=(await post('summary')).packs.find(p=>p.id===pluginId)
  assert.equal(missing.status,'missing')
- assert.deepEqual(missing.features,sales.features)
+ assert.deepEqual(missing.features,career.features)
  const plan=call('manager','install_preview',{...scope,pluginId,mode:'standard'})
  assert.equal(plan.pluginAction,'install')
  assert.equal(plan.mode,'light')

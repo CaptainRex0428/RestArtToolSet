@@ -1,6 +1,52 @@
 {
   "schema": 1,
   "pluginId": "turing-sales",
-  "version": "0.1.1",
-  "skills": []
+  "version": "0.2.0",
+  "skills": [
+    {
+      "skillId": "turing-sales",
+      "entry": "SKILL.md",
+      "description": "销售咨询、客户需求澄清与服务适配判断。起草异议回复和转化下一步，列出跟进、停止或转交条件，匿名复盘有效咨询。",
+      "fingerprint": "bb62380ba9e3a1ebb3e1e2d8e12369366e61f5f50463ca71ec53365ffcd225f7",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1554,
+          "sha256": "810f24461bba8d4f1b1ccf4b65298a12a903ee225ff2bf73c0b44ab502649595",
+          "links": [
+            {
+              "label": "需求与适配",
+              "path": "references/fit.md"
+            },
+            {
+              "label": "异议、下一步和反馈",
+              "path": "references/response.md"
+            },
+            {
+              "label": "三类咨询回复与漏斗复盘",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/fit.md",
+          "bytes": 1929,
+          "sha256": "d2f8b60164b5507aecef2d61256676ab65e1e4be80bc7944276d24dc4fd14ff2",
+          "links": []
+        },
+        {
+          "path": "references/response.md",
+          "bytes": 2266,
+          "sha256": "c41b750c619cf9c6dbb64b2bb7845af6ce9f35ccf0c8f05b0114f5b6a9c3c3be",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 2802,
+          "sha256": "a9a20afcee655c72a111f03f67009eb5553f3f49a35f57c76aa9fc9e1560d4ad",
+          "links": []
+        }
+      ]
+    }
+  ]
 }

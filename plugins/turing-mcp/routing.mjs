@@ -4,7 +4,19 @@ import {reason} from './access.mjs'
 
 // Domain vocabulary supplies extra evidence. Membership always comes from the current authorized index.
 const operationsIntent=/机构运营|运营.{0,10}(?:研究方法|工作流)|运营(?:研究|方法|工作流|复盘|诊断|分析|试验|实验)|经营(?:分析|复盘)|业务流程|留存(?:率|分析)|同期群|转化漏斗|竞品(?:研究|分析)|市场研究|用户访谈|用户旅程|复购率|每单成本|内容渠道|业务产能|产品试验|渠道分析|服务蓝图|单位经济|\b(?:aarrr|rfm|pdsa)\b|交付(?:产能|排队|瓶颈)|还能接几单|\b(?:business operations|cohort analysis|retention rate|conversion funnel)\b/i
+const mediaIntent=/^自媒体$|平台运营|账号运营|社媒运营|自媒体(?:运营|选题|内容|策划)|内容(?:生产|排期|日历)|多渠道(?:图文|稿件|内容)|图文稿|渠道执行|渠道(?:发布|分发)计划|选题(?:计划|排期|策划)|(?:公众号|小红书|抖音|知乎|视频号|短视频|社媒).{0,8}(?:选题|文案|文章|推文|笔记|脚本|草稿|内容计划)|\b(?:content calendar|social media plan|channel publishing plan)\b/i
+const salesIntent=/^销售$|销售(?:跟进|话术|沟通|访谈|转化|方案|复盘)|客户(?:需求|跟进|异议|沟通|访谈|回访)|跟进(?:客户|话术|草稿|邮件)|客户转化|商机(?:复盘|分析|管理|推进|评估)|复盘.{0,8}(?:商机|成交)|客户.{0,8}(?:太贵|嫌贵|价格高)|异议回复|销售咨询|售前咨询|成交复盘|线索(?:转化|分级)|\b(?:sales follow[ -]?up|lead qualification|sales pipeline)\b/i
+const editorial={
+ 'media-method-source-matrix':['来源矩阵',/来源矩阵|资料分配|渠道用途|素材授权/,'核对资料来源、渠道和用途'],
+ 'media-method-claim-review':['事实审查',/事实审查|成稿核查|事实核验|成稿事实|版本复审/,'列出证据缺口和版本差异'],
+ 'media-method-evidence-grading':['样本证据分级',/样本证据分级|证据分级|独立批次/,'核对样本和复用范围'],
+ 'media-method-spoken-adaptation':['口播时长',/口播时长|试读语速/,'核对语速和停顿'],
+ 'video-method-transcript-evidence':['字幕时间码',/字幕时间码|录音校对|视频转写|逐字证据/,'核对字幕时间和原话']
+}
 const hints={
+ ...editorial,
+ 'turing-media':['平台运营',mediaIntent,'仅拟项目内内容草稿和渠道计划，不登录或发布'],
+ 'turing-sales':['销售跟进',salesIntent,'核对需求，拟项目内跟进草稿，不联系客户或作承诺'],
  'turing-operations':['机构运营',operationsIntent,'核对统计口径和业务约束，给出可验证的下一步'],
  'turing-export':['导出独立插件',/(?:技能|智能体|插件|skills?|agents?).{0,12}(?:打包|独立插件|分享包|zip)|(?:打包|分享|导出).{0,12}(?:技能|智能体|插件|skills?|agents?)/i,'核对可分享范围和依赖'],
  'turingta-author':['材质资产写入',/材质资产写入|编辑材质实例|新建材质函数|创建参数集合|ue-material-agent|修改材质参数/i,'核对目标、编译、保存与跨进程读回'],
@@ -67,7 +79,7 @@ const words=text=>[...new Set([...new Intl.Segmenter('zh',{granularity:'word'}).
  .filter(x=>x.isWordLike&&x.segment.length>=2&&!common.test(x.segment)).map(x=>x.segment))]
 // A short standalone goal can be meaningful even if the segmenter splits
 // it into single characters. Require a literal phrase in the skill's scope.
-const negative=/(?:不要|不用|别用|无需|不采用|不使用|跳过|(?<!自投)排除|禁止使用|禁用|不需要|(?<![a-z0-9_-])(?:skip|exclude|without|do not use|don't use)(?![a-z0-9_-]))/i
+const negative=/(?:(?:不做|别做|不进行)(?=\s*(?:销售|媒体|平台运营|客户跟进|渠道执行|客户回访))|不要|不用|别用|无需|不采用|不使用|跳过|(?<!自投)排除|禁止使用|禁用|不需要|(?<![a-z0-9_-])(?:skip|exclude|without|do not use|don't use)(?![a-z0-9_-]))/i
 const disabled=/不(?:用|要|需)(?:分派|分工|委派|子任务)|禁止委派|不要检查|不要只|仅聊天|闲聊/i
 const readOnlyRequest=/只读|(?:不要|禁止|不允许|无需|别|不)(?:再|直接|实际|做任何)?(?:修改|改动|写入|变更|保存|编辑)|\bread[ -]?only\b|\b(?:without|no|do not|don't)\s+(?:any\s+)?(?:chang|edit|writ|modif)/i
 const alternative=/(?:或|(?<![a-z0-9_-])or(?![a-z0-9_-])|二选一)/
@@ -163,6 +175,11 @@ export function plan(query,items){
  const normalized=query.normalize('NFKC').toLowerCase()
  // Keep related observations together even when punctuation splits the goal.
  const opsOff=/(?:关闭|停用|禁用|别用|跳过|不要用|不用|排除)\s*(?:机构运营|运营|turing-operations)/.test(normalized)
+ // A package veto also covers its methods. A veto of the main entry does not.
+ const excluded=[...normalized.matchAll(/(?:关闭|停用|禁用|别用|跳过|不用|排除|不使用|不要|无需|不需要|不做|别做|不进行|禁止使用)\s*(?:用|使用|做|进行)?\s*(自媒体|媒体|平台运营|turing-media|销售|turing-sales)\s*(主入口|主技能|标准入口)?/g)]
+ const mediaOff=excluded.some(([,target])=>/媒体|平台运营|turing-media/.test(target))
+ const mediaPackOff=excluded.some(([,target,entry])=>!entry&&/媒体|turing-media/.test(target))
+ const salesOff=excluded.some(([,target])=>/销售|turing-sales/.test(target))
  const paired=Object.values(methods).every(m=>m.named.test(normalized))&&!/双钻(?:石)?(?:戒|耳|项链|珠宝|价格|吊坠)|斯坦福大学的?申请/.test(normalized)
  const {parts,eligible,sharedReview}=goals(normalized,items),overall=sharedReview?'review':intent(parts.join(' '))
  if(parts.length>10)return none
@@ -173,15 +190,23 @@ export function plan(query,items){
   const names=ids(text),goal=phrase(text)
   const topics=designTopics.filter(([pattern])=>pattern.test(text)).map(([pattern,name])=>[pattern.exec(text)[0],name])
   const action=intent(text)??overall
+  const specificMedia=Object.entries(editorial).some(([id,[,pattern]])=>names.has(id)||pattern.test(text))
   for(const item of eligible){
    const {skillId,pluginId,pluginVersion,agents,description,fingerprint}=item
-   if(guidanceOnly(item))continue
+   if(guidanceOnly(item)||pluginId==='turing-media'&&mediaPackOff)continue
    const namedAgent=agents.some(a=>names.has(a.agentId))
    const method=pluginId==='turing-design'&&Object.hasOwn(methods,skillId)?methods[skillId]:null
    if(method&&choice?.key!==skillId&&!names.has(skillId)&&!namedAgent)continue
    const [specialty,pattern,acceptance]=method?[method.name,null,method.acceptance]:Object.hasOwn(hints,skillId)?hints[skillId]:[skillId,null,'按技能要求提交可复核结果与限制']
    const ops=pluginId==='turing-operations'&&skillId===pluginId
+   const media=pluginId==='turing-media'&&skillId===pluginId
+   const sales=pluginId==='turing-sales'&&skillId===pluginId
    const match=pattern?.exec(text)??(ops&&observation&&text.includes(observation[1])?[observation[1]]:null)
+   // Do not substitute a package entry for an unavailable specialist or vice versa.
+   if(media&&(mediaOff||!names.has(skillId)&&(!match||specificMedia)))continue
+   if(sales&&(salesOff||!names.has(skillId)&&!match))continue
+   if(Object.hasOwn(editorial,skillId)&&!names.has(skillId)&&!match&&
+      (specificMedia||mediaIntent.test(text)||salesIntent.test(text)||operationsIntent.test(text)))continue
    // Generic description matches such as “流程” or “运营” cross specialist boundaries.
    if(ops&&(opsOff||(!names.has(skillId)&&(!match||/(?:平台运营|社媒运营|账号运营|销售跟进|销售话术|项目里程碑)/.test(text)))))continue
    const topic=pluginId==='turing-design'&&!method&&!names.has(skillId)?topicScore(topics,action,skillId,description):null
@@ -190,7 +215,7 @@ export function plan(query,items){
     match?[80,[match[0]]]:topic??score(skillId,description,tokens,names,goal)
    const add=(weight,proof,agent)=>{
     const sensitive=safety.test(normalized)||['turing-manager','turing-sync','turing-mcp','turing-export'].includes(pluginId)
-    const readOnly=ops||reviewRole(item)||sensitive||readOnlyRequest.test(normalized)||(topic?action!=='create':!/制作|创建|实现|生成|修复|修改|编写|开发|build|create|implement|fix/i.test(text))
+    const readOnly=ops||media||sales||reviewRole(item)||sensitive||readOnlyRequest.test(normalized)||(topic?action!=='create':!/制作|创建|实现|生成|修复|修改|编写|开发|build|create|implement|fix/i.test(text))
     const task={pluginId,pluginVersion,skillId,fingerprint,specialty,acceptance:sensitive?'只提供操作计划、权限要求和风险，不执行变更':acceptance,
       evidence:proof,confidence:'high',readOnly,hostRole:agent?agentRole({pluginId,skillId,agentId:agent.agentId}):readOnly?'explorer':'worker'}
     if(agent)task.agent={agentId:agent.agentId,version:agent.version,sha256:agent.sha256}

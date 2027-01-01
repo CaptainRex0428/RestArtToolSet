@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {featurePackages,skillIds} from '../plugins/turing-sync/project-policy.mjs'
 import {describeFeatures} from '../plugins/turing-sync/pack-state.mjs'
-import {checkedIndex} from '../plugins/turing-sync/skill-index.mjs'
+import {checkedIndex,buildIndex} from '../plugins/turing-sync/skill-index.mjs'
 import {fingerprint} from '../plugins/turing-sync/installed.mjs'
 
 const source=fileURLToPath(new URL('../',import.meta.url))
@@ -54,16 +54,22 @@ function fixture(t,pluginId='turing-design',legacyVersion='0.1.0'){
   // Keep the maintenance test repeatable after actual skills start shipping.
   const pack=read(join(dir,'pack.json')),meta=read(join(dir,'.codex-plugin/plugin.json'))
   const req=read(join(dir,'requirements.json'))
-  if(meta.skills)fs.rmSync(join(dir,'skills'),{recursive:true})
-  delete meta.skills
-  pack.slots.forEach(s=>{s.status='pending';delete s.methods})
-  pack.skills=[]
+  if(pluginId==='turing-media'&&legacyVersion==='0.2.0'){
+    fs.rmSync(join(dir,'skills',pluginId),{recursive:true})
+    pack.slots[0].status='pending'
+    pack.skills=pack.skills.filter(k=>k!==pluginId)
+  }else{
+    if(meta.skills)fs.rmSync(join(dir,'skills'),{recursive:true})
+    delete meta.skills
+    pack.slots.forEach(s=>{s.status='pending';delete s.methods})
+    pack.skills=[]
+  }
   pack.tools=[]
   pack.version=meta.version=req.version=legacyVersion
   save(join(dir,'pack.json'),pack)
   save(join(dir,'.codex-plugin/plugin.json'),meta)
   save(join(dir,'requirements.json'),req)
-  save(join(dir,'skill-index.json'),{schema:1,pluginId,version:meta.version,skills:[]})
+  save(join(dir,'skill-index.json'),pack.skills.length?buildIndex(dir):{schema:1,pluginId,version:meta.version,skills:[]})
   function install(id){
     const src=join(checkout,'plugins',id),marketPkg=join(market,'plugins',id)
     const {version}=read(join(src,'.codex-plugin/plugin.json'))
@@ -268,3 +274,19 @@ test('Operations 0.1.1 grants do not activate the new method on upgrade',t=>{
   assert.deepEqual(resolve().items,["turing-operations","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
   assert.deepEqual(resolve().pending,['turing-project','turing-governance'])
 })
+
+for(const [id,version] of [['turing-media','0.2.0'],['turing-sales','0.1.1']]){
+  test(id+' requires fresh approval for its main entry after upgrade',t=>{
+    const {dir,grant,install,resolve}=fixture(t,id,version)
+    const previous=read(join(dir,'pack.json')).skills
+    assert.equal(previous.length,id==='turing-media'?5:0)
+    assert.deepEqual(resolve().items,previous)
+    fs.cpSync(join(source,'plugins',id),dir,{recursive:true})
+    install()
+    const next=resolve()
+    assert.deepEqual(next.items,previous)
+    assert.deepEqual(next.needsApproval,[id])
+    grant()
+    assert.deepEqual(resolve().items,[id,...previous])
+  })
+}

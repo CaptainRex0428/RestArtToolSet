@@ -275,7 +275,7 @@
         {
           "id": "media",
           "name": "Media",
-          "status": "pending",
+          "status": "available",
           "description": "小红书、公众号、知乎、B站、抖音",
           "icon": "📱",
           "pluginId": "turing-media"
@@ -341,7 +341,7 @@
         {
           "id": "sales",
           "name": "Sales",
-          "status": "pending",
+          "status": "available",
           "description": "需求访谈、客户跟进、方案沟通和成交复盘",
           "icon": "🤝",
           "pluginId": "turing-sales"

@@ -125,16 +125,23 @@ export function checkedIndex(dir){
 
 const words=q=>q.normalize('NFKC').toLowerCase().match(/[\p{Script=Han}]+|[\p{L}\p{N}]+/gu)??[]
 const aliases={gamer:'游戏 玩法 Godot','three-d':'3D 三维',sales:'销售',design:'设计',development:'开发',operations:'机构管理',career:'简历求职',education:'教学',media:'影音自媒体'}
-// A creative entry can share the package name or a method prefix. Bind the
+// An entry can share the package name or a method prefix. Bind the
 // whole label before tokenizing so a denied entry cannot select its siblings.
 const designEntries=new Map([
   ['设计','turing-design'],['视觉设计','turing-design'],['写作','turing-writing'],['文本创作','turing-writing'],
   ['图像','turing-image'],['图像处理','turing-image'],['图像制作','turing-image'],
   ['演示','turing-presentation'],['演示文稿','turing-presentation'],['演示与图表','turing-presentation']
 ])
+const developmentEntries=new Map([
+  ['web','turing-web'],['web 开发','turing-web'],['网站开发','turing-web'],['网页开发','turing-web'],['web development','turing-web'],
+  ['ai 工程','turing-ai-engineering'],['ai工程','turing-ai-engineering'],['ai engineering','turing-ai-engineering'],
+  ['mcp 开发','turing-ai-engineering'],['agent 编排','turing-ai-engineering'],['ai 接口','turing-ai-engineering'],
+  ['自动化','turing-automation'],['自动化脚本','turing-automation'],['流程自动化','turing-automation'],['automation','turing-automation']
+])
 export function matchRefs(index,query,allow){
   const key=query.normalize('NFKC').trim().toLowerCase()
-  const exact=index.pluginId==='turing-design'&&(designEntries.get(key)??([...designEntries.values()].includes(key)?key:undefined))
+  const labels=index.pluginId==='turing-development'?developmentEntries:index.pluginId==='turing-design'?designEntries:null
+  const exact=labels&&(labels.get(key)??([...labels.values()].includes(key)?key:undefined))
   const terms=words(query)
   requireIndex(terms.length>0)
   const matches=[]

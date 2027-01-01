@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.8.6')
+  assert.equal(rpc[0].result.serverInfo.version,'0.8.7')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -1765,6 +1765,45 @@ nativeTest('TA-Rex archive is paged through MCP with the live skill, digest, roo
   assign('turingta-author')
   assert.ok(run({query:'ue-5.8-material-python'}).items.some(i=>i.skillId==='turingta-author'))
   assert.deepEqual(run({query:'equivalent-light'}).items,[])
+})
+
+nativeTest('Development entries stay independent across search, assignment, disable and revocation',t=>{
+ const pluginId='turing-development',entries=['turing-web','turing-ai-engineering','turing-automation']
+ const {root,scope,packages,init,call,configure,grant,user}=fixture(t,[...all,pluginId])
+ const base=[...packages]
+ packages.push(pluginId)
+ init()
+ const query='先实现网页表单，再接入本地模型适配器，最后写批处理脚本'
+ const search=query=>call('search',{root,query,limit:5})
+ const lookup=query=>search(query).routing.tasks.map(t=>t.skillId)
+ const allow=()=>grant(projectId,['sync','mcp','keeper','packs'])
+ const find=query=>call('skill_find',{...scope,pluginId,query}).items.map(s=>s.skillId)
+ assert.deepEqual(lookup(query),[])
+ allow()
+ assert.deepEqual(call('pack_resolve',{...scope,pluginId}).items,['turing-development',...entries,'turing-engine-development','ai-engineering-method-stage-approval','development-method-repository-check','web-method-acceptance'])
+ const result=search(query).routing
+ assert.equal(result.combination.order,'sequential')
+ assert.deepEqual(result.tasks.map(t=>t.skillId),entries)
+ for(const id of entries){
+  assert.deepEqual(find(id),[id])
+  const item=search(id)
+  assert.deepEqual(item.routing.tasks.map(t=>t.skillId),[id])
+  assert.deepEqual(item.results.skills.items.filter(r=>r.pluginId===pluginId).map(r=>r.skillId),[id])
+ }
+ assert.deepEqual(lookup('用 Turing MCP 开发网站'),[entries[0]])
+ assert.deepEqual(lookup('只做网站本地验收'),['web-method-acceptance'])
+ user([pluginId])
+ assert.deepEqual(lookup(query),[])
+ user()
+ for(const id of entries){
+  configure({action:'assign',projectId,packages:base,items:['skill:'+id]})
+  allow()
+  assert.deepEqual(lookup(query),[id])
+  assert.deepEqual(find(entries.find(v=>v!==id)),[])
+  assert.deepEqual(lookup('只做网站本地验收'),[])
+ }
+ grant(projectId,['sync','mcp','keeper'])
+ assert.deepEqual(lookup(query),[])
 })
 
 nativeTest('Design methods route separately after grant, including sibling exclusion and revocation',t=>{

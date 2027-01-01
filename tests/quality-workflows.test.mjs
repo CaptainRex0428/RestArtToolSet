@@ -34,16 +34,87 @@ const jobs=[
   ["turing-education","education-method-learning-diagnosis","检查学习诊断","72d49e8e158bc4fa80489ef5cdf977debf562e855140b28287f2ba46b79f5f13"],
   ["turing-gamer","game-release-method-web-delivery","检查游戏 ZIP 展开限额","782b18e99e3496a6ae21be163ab2d2055fa57ba5554dcfd28666285d97ca1f58"]
 ]
+const entries=['turing-web','turing-ai-engineering','turing-automation']
+const developmentExamples=[
+  ['turing-development',entries[0],'网站开发','5aa516da90570f4d63daf1b1aad12228d6779e2f41d25e3ecd16161a642660d9'],
+  ['turing-development',entries[1],'MCP 开发','2fc336a3f921d000030117d9caf08a9841b856860d4ed7397bf3a823ece633d6'],
+  ['turing-development',entries[2],'自动化脚本','972aab581af9ffcac0b2e6c4a3cb151a3d3a23b457cac27a7007a81122005d26']
+]
+test('Development entries use assigned IDs, preserving existing tools, checks and guidance',()=>{
+  const index=indexes.get('turing-development')
+  // Include host packages too: otherwise a collision with Sync or Export is invisible.
+  const all=catalog.concat(fs.readdirSync(plugins).filter(id=>!indexes.has(id)).flatMap(id=>
+    checkedIndex(join(plugins,id)).skills.map(s=>({...s,pluginId:id,agents:[]}))))
+  const sequence='先实现网页表单，再接入本地模型适配器，最后写批处理脚本'
+  const result=plan(sequence,all)
+  assert.deepEqual(result.tasks.map(t=>t.skillId),entries)
+  assert.equal(result.combination.order,'sequential')
+  assert.ok(result.tasks.every(t=>t.hostRole==='worker'&&!t.readOnly))
+  assert.deepEqual(pick(sequence.replaceAll('，',''),all),entries)
+  assert.deepEqual(pick(sequence,all.filter(s=>!entries.includes(s.skillId))),[])
+  for(const [,id,label] of developmentExamples){
+    const assigned=all.filter(s=>!entries.includes(s.skillId)||s.skillId===id)
+    assert.deepEqual(pick(sequence,assigned),[id])
+    for(const key of [label,id]){
+      assert.deepEqual(pick(key,all),[id])
+      assert.deepEqual(pick(key,all.filter(s=>s.skillId!==id)),[])
+      assert.deepEqual(matchRefs(index,key,()=>true).map(s=>s.skillId),[id])
+      assert.deepEqual(matchRefs(index,key,k=>k!==id),[])
+    }
+  }
+  for(const [query,id] of [
+    ['启用 Blender MCP 连接 Blender','three-d-blender-bridge'],['使用 Blender MCP 连接 Blender','three-d-blender-bridge'],
+    ['用 UE Material Agent 编辑材质实例','turingta-author'],['用 Turing MCP 开发网站',entries[0]],
+    ['用现有 MCP 服务做网页设计','turing-design'],['网页设计','turing-design'],['制作网站设计稿','turing-design'],
+    ['写短视频脚本','turing-media'],['知识库网站建设','turing-sync'],['Agent 编排',entries[1]],
+    ['实现 MCP 适配器',entries[1]],['用现有 Agent 编写自动化脚本',entries[2]],
+    ['web development',entries[0]],['AI engineering',entries[1]],['batch script',entries[2]],
+    ['不做网站开发，只做网站本地验收',jobs[4][1]],['AI 工程分段计费审批',jobs[5][1]],
+    ['检查仓库完整性',jobs[0][1]]
+  ])assert.deepEqual(pick(query,all),[id],query)
+  const boundaries=[
+    ['网站开发',entries[0]],['AI 工程',entries[1]],['流程自动化',entries[2]],
+    ['网页设计','turing-design'],['短视频脚本','turing-media'],['网站本地验收',jobs[4][1]],
+    ['AI 分段计费审批',jobs[5][1]],['仓库完整性检查',jobs[0][1]]
+  ]
+  for(const [label,id] of boundaries)for(const [other] of boundaries){
+    if(label===other)continue
+    for(const q of ['不做'+other+'，只做'+label,'只做'+label+'，不做'+other]){
+      assert.deepEqual(pick(q,all),[id],q)
+    }
+  }
+  for(const [omit,want,id] of [
+    ['不做网页设计','网站开发',entries[0]],['不做网站设计','前端开发',entries[0]],
+    ['不做 AI 分段计费审批','AI 工程',entries[1]],['不做仓库完整性检查','AI 工程',entries[1]],
+    ['不做短视频脚本','批处理脚本',entries[2]],['不做网站本地验收','网站开发',entries[0]],
+    ['不做流程自动化','网站开发',entries[0]],['不做前端开发','AI 工程',entries[1]],
+    ['不做 Web 开发','自动化脚本',entries[2]],['不做 AI Engineering','网站开发',entries[0]],
+    ['不做 Automation','网页开发',entries[0]],['不做 Agent 编排','网站开发',entries[0]],
+    ['禁止使用 MCP 开发','网站开发',entries[0]],['停用 turing-web','自动化脚本',entries[2]],
+    ['skip web development','AI engineering',entries[1]],['no automation','web development',entries[0]]
+  ])assert.deepEqual(pick(omit+'，只做'+want,all),[id],omit)
+  assert.deepEqual(pick('不做前端开发也不要写脚本，只做 AI 工程',all),[entries[1]])
+  assert.deepEqual(pick('no automation and skip AI engineering, web development',all),[entries[0]])
+  assert.deepEqual(pick('先实现网页表单不做自动化也不要 AI 工程',all),[entries[0]])
+  assert.deepEqual(pick('不用 Blender MCP 开发网站，只做 AI 工程',all),[entries[1]])
+  assert.deepEqual(pick('跳过 turing-development，'+sequence,all),[])
+  assert.deepEqual(pick('禁用 turing-web，'+sequence,all),entries.slice(1))
+  assert.deepEqual(pick('turing-development',all),[])
+  for(const q of ['只做网站本地验收','部署网站','接入付费模型接口','只读分析自动化脚本','检查仓库完整性']){
+    assert.equal(plan(q,all).tasks[0]?.readOnly,true,q)
+  }
+  assert.deepEqual(pick('只做网站本地验收',all.filter(v=>v.skillId!==jobs[4][1])),[])
+})
 function readExample([pkg,id,query,sha]){
   const name=pkg==='turing-gamer'?'archive':'method'
-  const file=join(plugins,pkg,'skills',id,'references',name+'-examples.md')
+  const file=join(plugins,pkg,'skills',id,'references',entries.includes(id)?'example.md':name+'-examples.md')
   const doc=fs.readFileSync(file,'utf8').replaceAll('\r\n','\n')
   const code=doc.match(/^```js\n([\s\S]*?)^```$/m)?.[1]
   assert.equal(createHash('sha256').update(code).digest('hex'),sha,query)
   return code
 }
 const pick=(query,list=catalog)=>plan(query,list).tasks.map(t=>t.skillId)
-for(const job of jobs){
+for(const job of [...jobs,...developmentExamples]){
   const [pkg,id,query]=job
   test(query+' · scoped evidence and pinned synthetic examples',async()=>{
     const scope={packages:[],items:['skill:'+id],approvedSkills:{[pkg]:[id]}}

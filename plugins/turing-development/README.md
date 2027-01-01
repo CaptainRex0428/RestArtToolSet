@@ -2,7 +2,7 @@
 
 在插件市场安装并启用 Development 后，写代码、修错、重构或审查代码时，Codex 可以直接选用[通用开发规范](skills/turing-development/SKILL.md)。无需绑定项目或逐项勾选。规范只提供方法，不授予项目访问权。它参考 [Ponytail v5.4.0](skills/turing-development/references/origin.md)，不安装原版脚本或命令。
 
-若已启用并信任 Turing MCP 的提交提示钩子，匹配的开发任务还会收到一条固定提醒。专门技能优先。已有 Ponytail 时只用一份。可在本次请求中说「跳过通用开发规范」。要全局停用，在插件设置中关闭 Development，这也会停用本包的引擎技能。
+若已启用并信任 Turing MCP 的提交提示钩子，匹配的开发任务还会收到一条固定提醒。专门技能优先。已有 Ponytail 时只用一份。可在本次请求中说「跳过通用开发规范」。要全局停用，在插件设置中关闭 Development，本包的其他技能也会一并停用。
 
 | 方向 | 标准入口 ID |
 | --- | --- |
@@ -12,7 +12,17 @@
 | 自动化 | `turing-automation` |
 | TuringEngineer 引擎开发 | `turing-engine-development` |
 
-标准入口仍标为 pending 时，已收录的独立方法可以单独分配。请在 Manager 中按项目逐项授权。
+除通用开发规范外，先在 Manager 为当前项目分配并授权所需技能。下方三项检查方法也可以单独分配。获准开发网页后，如需网站本地验收，请另行确认项目已获准使用验收方法。
+
+## 0.6.0 新增的三个入口
+
+假设你要做一个作品详情页，数据由本地工具提供，还要批量导入作品。可以按任务选用以下入口。
+
+- [Web 开发](skills/turing-web/references/example.md)处理页面切换。用户已经点开第二件作品，第一件作品的请求才返回。示例检查旧结果会不会盖住新页面或新错误提示。
+- [AI 工程](skills/turing-ai-engineering/references/example.md)检查工具调用。示例只允许读取指定作品，拒绝多余字段。撤销授权后，即使有缓存也不能再读。
+- [流程自动化](skills/turing-automation/references/example.md)处理批量导入。示例区分写入前失败和写入后丢失回执。前者可重新计划，后者要先核对目标记录。
+
+三个示例都用内存数据在本地验证。接入真实服务、计费或发布前，仍需核对相应授权。
 
 ## UE 材质参数翻译
 

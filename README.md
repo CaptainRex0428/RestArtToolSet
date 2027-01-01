@@ -6,14 +6,14 @@
 | --- | --- |
 | [Turing Manager 0.16.6](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
 | [Turing Keeper 0.5.4](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.14.6](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
-| [Turing MCP 0.8.6](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
-| [Turing Distill 0.7.2](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
-| [Turing Catalog 0.3.10](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
+| [Turing Sync 0.14.7](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
+| [Turing MCP 0.8.7](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
+| [Turing Distill 0.7.3](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
+| [Turing Catalog 0.3.11](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [Turing Export 0.1.3](plugins/turing-export/README.md) | 选择技能与智能体，生成可独立安装的分享包，保留本地更新方案 |
 | [3D 0.4.0](plugins/turing-three-d/README.md) | 三维建模、换袖走缝、UV 覆盖率、骨骼重定向、Baker、角色着色、材质操作与恢复 |
 | [Gamer 0.3.0](plugins/turing-gamer/README.md) | 验证玩法原型，排查 Godot 输入、中文字体与网页音频，核对游戏交付和 ZIP 包。旧版 3D 用户需单独安装并授权 |
-| [Development 0.5.0](plugins/turing-development/README.md) | 通用开发规范、仓库完整性、网站本地验收、AI 分段计费审批和 UE 材质参数翻译 |
+| [Development 0.6.0](plugins/turing-development/README.md) | 通用开发规范、Web 开发、AI 工程、流程自动化、UE 材质参数翻译，以及仓库、网站和计费审批检查 |
 | [Design 0.5.0](plugins/turing-design/README.md) | 规划产品与原型，给页面排版、改稿、修图或制作演示文稿，检查空间动线、精灵帧、封面裁切和演示时间轴 |
 | [Media 0.5.0](plugins/turing-media/README.md) | 按渠道安排选题，规划分镜、剪辑、配音和混音。核对来源、事实、样本、字幕、口播时长和游戏音频循环 |
 | [Education 0.5.0](plugins/turing-education/README.md) | 按学习目标安排课时、教案、练习和评估，编写模拟卷，整理研究证据。用匿名作品设计复测，拆分题目并标记缺图 |

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "plugin": "turing-development",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "category": "工程与开发",
   "requirements": [
     {

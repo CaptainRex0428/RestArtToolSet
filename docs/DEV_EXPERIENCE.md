@@ -603,3 +603,10 @@
 - Cause. Tokenization split the package name and method prefixes into shared words. Two equally weighted intents matched the same deliverable.
 - Fix. Resolve a complete Design entry name or ID before matching words, retaining the existing grant check. Prefer the requested slide deck or specific check over generic layout.
 - Boundary. A missing or denied entry yields no replacement. Preserve free-text searches, separately assigned design methods, other packages and project revocation.
+
+## Development entry routing and versioned solution checks
+
+- Symptom. Website creation selected Sync, Agent orchestration tied with unrelated tools, and some development phrases returned nothing. A later exclusion also masked the first veto in mixed requests. Updating the Development version then caused SOLUTION_INDEX_INVALID during skill index generation.
+- Cause. Free-text scoring matched shared words in other packages. A separate exclusion list omitted aliases and privileged one phrasing regardless of position. The skill index writer validates the separate solution index against the package version without refreshing it.
+- Fix. Resolve the requested development entry or check before scoring eligible skills. Use the same aliases for exclusions, honor the earliest valid veto and ignore existing tool names used as instruments. Refresh the Development solution index with solutionIndex(dir,{write:true}), inspect the version-only change, then rebuild and verify all skill indexes.
+- Boundary. Retain project grants and revocation, read-only acceptance, guidance-only development rules, and existing knowledge-site and media routes. Do not regenerate solution hashes to accept unreviewed content.

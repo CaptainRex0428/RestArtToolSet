@@ -222,7 +222,7 @@
         {
           "id": "web",
           "name": "Web 开发",
-          "status": "pending",
+          "status": "available",
           "description": "网站、前端、交互、浏览器测试",
           "icon": "🌐",
           "pluginId": "turing-development"
@@ -230,7 +230,7 @@
         {
           "id": "ai-engineering",
           "name": "AI Engineering",
-          "status": "pending",
+          "status": "available",
           "description": "Agent、Skill、MCP、Hooks 开发",
           "icon": "🤖",
           "pluginId": "turing-development"
@@ -238,7 +238,7 @@
         {
           "id": "automation",
           "name": "自动化",
-          "status": "pending",
+          "status": "available",
           "description": "自动化、脚本与工作流",
           "icon": "🔧",
           "pluginId": "turing-development"

@@ -57,13 +57,13 @@ const policies=[
     'web:前端实现|automation:批处理流程','软件工程|软件开发|程序编写|编程规范|单元测试|代码审查|版本控制|代码重构|后端开发|Git|unit test|code review|software engineering|refactoring'],
   ['web','网站开发','实现浏览器中的页面与交互',
     '前端页面|浏览器测试报告','桌面和移动端布局可用|关键交互在目标浏览器通过',
-    'design:界面原型|development:版本控制','网站开发|前端实现|前端开发|网页交互|浏览器测试|响应式网页|Playwright|HTML|CSS|frontend|web development|front-end development|browser testing'],
+    'design:界面原型|development:版本控制','网站开发|网页开发|网页表单|前端实现|前端开发|网页交互|浏览器测试|响应式网页|Playwright|HTML|CSS|frontend|web development|front-end development|browser testing'],
   ['ai-engineering','AI 工程','定义智能体行为、工具接口和调用权限',
     '智能体配置|工具调用协议','协议请求和响应通过校验|越权调用会被拒绝',
-    'automation:任务调度|development:代码审查','智能体开发|技能开发|钩子开发|MCP开发|MCP接入|MCP服务|MCP 服务器|模型接入|AI工程|MCP server|agent development|prompt engineering|skill authoring|AI engineering|hook development'],
+    'automation:任务调度|development:代码审查','智能体开发|Agent 编排|模型适配器|AI 接口|技能开发|钩子开发|MCP开发|MCP接入|MCP服务|MCP 服务器|模型接入|AI工程|MCP server|agent development|prompt engineering|skill authoring|AI engineering|hook development'],
   ['automation','流程自动化','把可重复的操作串成能恢复的执行流程',
     '批处理流程|任务调度表','重复运行不会重复写入|中断后可从检查点恢复',
-    'ai-engineering:工具调用协议|operations:业务流程','脚本自动化|自动化流程|流程自动化|自动化脚本|项目自动化|批量处理|任务调度|定时任务|流水线编排|workflow automation|batch processing|task scheduling|cron'],
+    'ai-engineering:工具调用协议|operations:业务流程','脚本自动化|批处理脚本|自动化流程|流程自动化|自动化脚本|项目自动化|批量处理|任务调度|定时任务|流水线编排|workflow automation|batch processing|task scheduling|cron'],
   ['engine-development','TuringEngineer 引擎开发','修改引擎底层模块并验证多个项目共用的运行能力',
     '引擎内核补丁|渲染后端模块','目标平台能编译并通过引擎测试|基准场景的渲染结果和耗时可复核',
     'unreal:实时特效性能报告|game-programming:存档模块','引擎开发|引擎内核|引擎源码|渲染后端|TuringEngineer|engine development|render backend'],
@@ -107,7 +107,7 @@ const policies=[
 const split=value=>value.split('|')
 const builtins=policies.map(([id,name,scope,outputs,checks,handoffs,aliases])=>{
   const targets=split(handoffs).map(value=>value.split(':'))
-  const marketActive=['design','writing','image','presentation','three-d','garment','unreal','gameplay','development','engine-development','operations','media','sales','education','career','video','audio','exam','research','project','governance'].includes(id)
+  const marketActive=['design','writing','image','presentation','three-d','garment','unreal','gameplay','development','web','ai-engineering','automation','engine-development','operations','media','sales','education','career','video','audio','exam','research','project','governance'].includes(id)
   return {id,name,scope,deliverables:split(outputs),acceptance:split(checks),
     exclusions:targets.map(([,reason])=>reason),redirects:targets.map(([to])=>to),
     keywords:split(aliases),status:marketActive?'active':'pending',marketActive}

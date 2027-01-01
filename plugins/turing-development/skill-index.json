@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-development",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "skills": [
     {
       "skillId": "ai-engineering-method-stage-approval",
@@ -90,6 +90,96 @@
               "path": "references/method.md"
             }
           ]
+        }
+      ]
+    },
+    {
+      "skillId": "turing-ai-engineering",
+      "entry": "SKILL.md",
+      "description": "AI 工程与智能体接入。设计 Agent、Skill、工具、MCP 和 Hook 的职责，实现模型适配、结构化输入输出校验、授权失效处理和离线回归。",
+      "fingerprint": "92aa559375b436039ac9dd76bf6666e0fed0ef229ee1548752033c7138132c5f",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1519,
+          "sha256": "aca79062382e4883601c7fac54eca2b74785c6d332480d12fb6dc78b09d933ec",
+          "links": [
+            {
+              "label": "派发与模型适配",
+              "path": "references/dispatch.md"
+            },
+            {
+              "label": "离线工具的输入和输出",
+              "path": "references/example.md"
+            },
+            {
+              "label": "连接、失效与回归",
+              "path": "references/check.md"
+            }
+          ]
+        },
+        {
+          "path": "references/dispatch.md",
+          "bytes": 2415,
+          "sha256": "ddda4c2a6889230393f2b65f1dcbeff7b1b0009a150d097a631bda12bb7f45ae",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 3019,
+          "sha256": "8fec018dea8278250e72e10e972d99be5b193da0a9c02f7c30233582380b37be",
+          "links": []
+        },
+        {
+          "path": "references/check.md",
+          "bytes": 2707,
+          "sha256": "22441d3b3e10d5127fa86f74fcad4f78244af4cdbaff6da4d9b1a92227532c4a",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-automation",
+      "entry": "SKILL.md",
+      "description": "自动化脚本与批处理。先预演计划，再按业务键和内容版本去重，处理重复运行、部分失败、未知结果、恢复和并发冲突。",
+      "fingerprint": "fb7aa3f1653faeb8dd631e0e09e2305f265f5e2f51dbc0204006d42063098a91",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1483,
+          "sha256": "90161a1b386541e1c79e80f0d485a11342d528e62c3b4a2ef3086ca1e8269c18",
+          "links": [
+            {
+              "label": "计划、业务键与提交边界",
+              "path": "references/plan.md"
+            },
+            {
+              "label": "逐项核对与恢复",
+              "path": "references/recovery.md"
+            },
+            {
+              "label": "离线目录批量登记",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/plan.md",
+          "bytes": 2027,
+          "sha256": "85bfaa267a74024c8e2444fd8187ade247ccd668aba8a354eadb9605542983da",
+          "links": []
+        },
+        {
+          "path": "references/recovery.md",
+          "bytes": 1484,
+          "sha256": "c42d67481eff67726b3e7859465c65a8ea3b22ee7e5875f2c338db214f28daf0",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 2687,
+          "sha256": "74b6c9269ec189fb70bc72f367a01e8800e836b2eaa81b59ffffe381597f0a8b",
+          "links": []
         }
       ]
     },
@@ -189,6 +279,51 @@
           "path": "references/method.md",
           "bytes": 6380,
           "sha256": "15028e7a23cb93346719e57cd0181d65578550406ec8e241191a1bd6f047cd8b",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-web",
+      "entry": "SKILL.md",
+      "description": "网站开发与页面实现。按需求接通路由、表单、接口和数据状态，处理迟到响应、空结果与失败恢复，检查窄屏和键盘交互。",
+      "fingerprint": "b85720e2c5798ef9291aad50ff50c8a7bd3e9f51e9d40ba0651679c864b83603",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1511,
+          "sha256": "1c97012d83399735f32918827b89caa11ddcc411c6f2ca5387649712a01164a4",
+          "links": [
+            {
+              "label": "路由、表单与数据契约",
+              "path": "references/flow.md"
+            },
+            {
+              "label": "可运行的目录查询",
+              "path": "references/example.md"
+            },
+            {
+              "label": "交互与回退",
+              "path": "references/check.md"
+            }
+          ]
+        },
+        {
+          "path": "references/flow.md",
+          "bytes": 2449,
+          "sha256": "f06f5fec3bdd3da6877e87f8e098edc794598e93ef6e545f559c7a8d32c81704",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 2816,
+          "sha256": "957418400aa2c5b55dbddb6b86ea660c6e04208040b32a03b96be0df28f9cba2",
+          "links": []
+        },
+        {
+          "path": "references/check.md",
+          "bytes": 1510,
+          "sha256": "55569d238c4289302f313e3abf6e9759abc98f3781c807f318a22c2121c335be",
           "links": []
         }
       ]

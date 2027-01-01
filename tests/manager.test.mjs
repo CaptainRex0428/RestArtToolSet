@@ -861,10 +861,10 @@ test('Career installs without tools while pending directions stay out of the pro
  const features=packs.filter(p=>p.feature)
  assert.equal(features.length,9)
  assert.equal(features.filter(p=>p.features.status==='pending').length,0)
- assert.equal(features.flatMap(p=>p.features.pending).length,12)
- assert.equal(features.flatMap(p=>p.features.active).length,66)
+ assert.equal(features.flatMap(p=>p.features.pending).length,9)
+ assert.equal(features.flatMap(p=>p.features.active).length,69)
  assert.deepEqual(features.find(p=>p.id==='turing-operations').features.active,["turing-operations","turing-project","turing-governance","governance-method-conflict-review","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
- assert.deepEqual(features.find(p=>p.id==='turing-development').features.active,['turing-development','turing-engine-development','ai-engineering-method-stage-approval','development-method-repository-check','web-method-acceptance'])
+ assert.deepEqual(features.find(p=>p.id==='turing-development').features.active,['turing-development','turing-web','turing-ai-engineering','turing-automation','turing-engine-development','ai-engineering-method-stage-approval','development-method-repository-check','web-method-acceptance'])
  const three=features.find(p=>p.id==='turing-three-d').features
  assert.equal(three.active.length,23)
  assert.ok(!three.active.includes('turing-game-dev'))

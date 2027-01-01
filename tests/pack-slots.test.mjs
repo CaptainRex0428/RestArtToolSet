@@ -54,14 +54,14 @@ function fixture(t,pluginId='turing-design',legacyVersion='0.1.0'){
   // Keep the maintenance test repeatable after actual skills start shipping.
   const pack=read(join(dir,'pack.json')),meta=read(join(dir,'.codex-plugin/plugin.json'))
   const req=read(join(dir,'requirements.json'))
-  if(pluginId==='turing-media'||pluginId==='turing-education'){
+  if(pluginId==='turing-media'||pluginId==='turing-education'||pluginId==='turing-operations'&&legacyVersion!=='0.1.1'){
     for(const slot of pack.slots){
-      if(slot.status!=='active'||legacyVersion==='0.3.0'&&slot.skillId==='turing-media')continue
+      if(slot.status!=='active'||legacyVersion!=='0.2.0'&&slot.skillId===pluginId)continue
       fs.rmSync(join(dir,'skills',slot.skillId),{recursive:true})
       slot.status='pending'
       pack.skills=pack.skills.filter(k=>k!==slot.skillId)
     }
-    const added=['audio-method-game-loops','education-method-learning-diagnosis','exam-method-question-boundaries']
+    const added=legacyVersion==='0.4.0'?[]:['governance-method-conflict-review','audio-method-game-loops','education-method-learning-diagnosis','exam-method-question-boundaries']
     for(const name of pack.skills.filter(k=>added.includes(k)))fs.rmSync(join(dir,'skills',name),{recursive:true})
     pack.skills=pack.skills.filter(k=>!added.includes(k))
     for(const slot of pack.slots)if(slot.methods){
@@ -281,11 +281,12 @@ test('Operations 0.1.1 grants do not activate the new method on upgrade',t=>{
   install()
   assert.equal(resolve().status,'approval_required')
   grant()
-  assert.deepEqual(resolve().items,["turing-operations","governance-method-conflict-review","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
-  assert.deepEqual(resolve().pending,['turing-project','turing-governance'])
+  assert.deepEqual(resolve().items,["turing-operations","turing-project","turing-governance","governance-method-conflict-review","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
+  assert.deepEqual(resolve().pending,[])
 })
 
-for(const [id,version,count] of [['turing-media','0.2.0',5],['turing-media','0.3.0',6],['turing-sales','0.1.1',0],['turing-career','0.1.1',0],['turing-education','0.2.0',1]]){
+for(const [id,version,count] of [['turing-media','0.2.0',5],['turing-media','0.3.0',6],['turing-sales','0.1.1',0],['turing-career','0.1.1',0],['turing-education','0.2.0',1],
+  ['turing-education','0.3.0',2],['turing-operations','0.3.0',4],['turing-education','0.4.0',4],['turing-operations','0.4.0',5]]){
   test(id+' requires fresh approval after upgrade from '+version,t=>{
     const {dir,grant,install,resolve}=fixture(t,id,version)
     const previous=read(join(dir,'pack.json')).skills
@@ -296,6 +297,7 @@ for(const [id,version,count] of [['turing-media','0.2.0',5],['turing-media','0.3
     const next=resolve(),current=read(join(dir,'pack.json')).skills
     assert.deepEqual(next.items,previous)
     assert.deepEqual(next.needsApproval,current.filter(k=>!previous.includes(k)))
+    if(version==='0.4.0')assert.deepEqual(next.needsApproval,id==='turing-education'?['turing-exam','turing-research']:['turing-project','turing-governance'])
     grant()
     assert.deepEqual(resolve().items,current)
   })

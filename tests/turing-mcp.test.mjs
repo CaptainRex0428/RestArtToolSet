@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.8.4')
+  assert.equal(rpc[0].result.serverInfo.version,'0.8.5')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -1835,7 +1835,9 @@ test('Operations routes real requests only after explicit project approval',t=>{
  assert.equal(prompts.length,3)
  assert.deepEqual(lookup(prompts[0]),[])
  grant(projectId,['sync','mcp','keeper','packs'])
- for(const query of [...prompts,'我们针对于运营 有没有什么研究方法和工作流，帮我整理一下']){
+ assert.deepEqual(lookup(prompts[1]).map(t=>t.skillId),['turing-project'])
+ assert.deepEqual(lookup(prompts[2]).map(t=>t.skillId),['turing-governance'])
+ for(const query of [prompts[0],'计算 7 天留存率，比较不同同期群。','本周交付排队，还能接几单？','我们针对于运营 有没有什么研究方法和工作流，帮我整理一下']){
   const tasks=lookup(query)
   assert.deepEqual(tasks.map(t=>t.skillId),[pluginId],query)
   assert.equal(tasks[0].readOnly,true)
@@ -1910,6 +1912,52 @@ nativeTest('Teaching, career and production route through search with live indiv
  allow()
  assert.deepEqual(tasks(query),[audio])
  assert.deepEqual(tasks('核对课程目标与课时安排'),['education-method-outcome-planning'])
+ grant(projectId,['sync','mcp','keeper'])
+ assert.deepEqual(tasks(query),[])
+})
+
+nativeTest('Exam and research hand off to project and governance only with live grants',t=>{
+ const education='turing-education',ops='turing-operations'
+ const exam='turing-exam',research='turing-research',project='turing-project',governance='turing-governance'
+ const {root,packages,init,call,grant,user,configure}=fixture(t,[...all,education,ops])
+ const base=[...packages]
+ packages.push(education,ops)
+ init()
+ const query='先做文献综述，再设计模拟试卷，接着安排项目里程碑，最后核查文件权限'
+ function lookup(q){
+  const reply=call('search',{root,query:q,limit:2})
+  assert.ok(reply.routing,reply.error||q)
+  return reply.routing
+ }
+ const tasks=q=>lookup(q).tasks.map(t=>t.skillId)
+ const allow=()=>grant(projectId,['sync','mcp','keeper','packs'])
+ assert.deepEqual(tasks(query),[])
+ allow()
+ assert.deepEqual(tasks('文件治理中的同标题异文'),['governance-method-conflict-review'])
+ assert.deepEqual(tasks('试卷小题边界'),['exam-method-question-boundaries'])
+ assert.deepEqual(tasks('检查学习诊断'),['education-method-learning-diagnosis'])
+ assert.deepEqual(tasks('考试'),[exam])
+ assert.deepEqual(tasks('研究分析'),[research])
+ const paired=lookup('先做项目里程碑再做文件治理')
+ assert.deepEqual(paired.tasks.map(t=>t.skillId),[project,governance])
+ assert.equal(paired.combination.order,'sequential')
+ const result=lookup(query)
+ assert.deepEqual(result.tasks.map(t=>t.skillId),[research,exam,project,governance])
+ assert.equal(result.combination.order,'sequential')
+ assert.ok(result.tasks.every(t=>t.readOnly))
+ assert.deepEqual(tasks('只做文献检索，不组卷'),[research])
+ assert.deepEqual(tasks('项目授权配置'),['turing-sync'])
+ user([education])
+ assert.deepEqual(tasks(query),[project,governance])
+ user()
+ configure({action:'assign',projectId,packages:base,items:['skill:'+governance,'skill:'+exam]})
+ allow()
+ assert.deepEqual(tasks('文件治理中的同标题异文'),[])
+ assert.deepEqual(tasks('试卷小题边界'),[])
+ configure({action:'assign',projectId,packages:base,items:['skill:'+research,'skill:project-method-handoff']})
+ allow()
+ assert.deepEqual(tasks(query),[research])
+ assert.deepEqual(tasks('核对两次项目交接'),['project-method-handoff'])
  grant(projectId,['sync','mcp','keeper'])
  assert.deepEqual(tasks(query),[])
 })

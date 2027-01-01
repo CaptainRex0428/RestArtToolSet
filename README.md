@@ -6,18 +6,18 @@
 | --- | --- |
 | [Turing Manager 0.16.6](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
 | [Turing Keeper 0.5.4](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.14.4](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
-| [Turing MCP 0.8.4](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
-| [Turing Distill 0.7.0](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
-| [Turing Catalog 0.3.8](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
+| [Turing Sync 0.14.5](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
+| [Turing MCP 0.8.5](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
+| [Turing Distill 0.7.1](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
+| [Turing Catalog 0.3.9](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [Turing Export 0.1.3](plugins/turing-export/README.md) | 选择技能与智能体，生成可独立安装的分享包，保留本地更新方案 |
 | [3D 0.4.0](plugins/turing-three-d/README.md) | 三维建模、换袖走缝、UV 覆盖率、骨骼重定向、Baker、角色着色、材质操作与恢复 |
 | [Gamer 0.3.0](plugins/turing-gamer/README.md) | 验证玩法原型，排查 Godot 输入、中文字体与网页音频，核对游戏交付和 ZIP 包。旧版 3D 用户需单独安装并授权 |
 | [Development 0.5.0](plugins/turing-development/README.md) | 通用开发规范、仓库完整性、网站本地验收、AI 分段计费审批和 UE 材质参数翻译 |
 | [Design 0.4.0](plugins/turing-design/README.md) | 规划需求与原型，检查空间视线、参观动线、精灵帧、封面裁切和演示时间轴 |
 | [Media 0.5.0](plugins/turing-media/README.md) | 按渠道安排选题，规划分镜、剪辑、配音和混音。核对来源、事实、样本、字幕、口播时长和游戏音频循环 |
-| [Education 0.4.0](plugins/turing-education/README.md) | 按学习目标安排课时、教案、练习和评估。用匿名作品设计复测，拆分题目并标记缺图 |
-| [Turing Operations 0.4.0](plugins/turing-operations/README.md) | 分析用户流失与接单能力，安排试验和复盘，核对多来源差异、交付版本、流程例外和项目交接 |
+| [Education 0.5.0](plugins/turing-education/README.md) | 按学习目标安排课时、教案、练习和评估，编写模拟卷，整理研究证据。用匿名作品设计复测，拆分题目并标记缺图 |
+| [Turing Operations 0.5.0](plugins/turing-operations/README.md) | 分析用户流失与接单能力，安排试验和复盘，规划项目里程碑，核查文件权限。核对多来源差异、交付版本、流程例外和项目交接 |
 | [Sales 0.2.0](plugins/turing-sales/README.md) | 梳理客户需求，准备方案说明和跟进草稿，复盘商机 |
 | [Career 0.2.0](plugins/turing-career/README.md) | 对照岗位要求检查简历和作品集，准备模拟面试 |
 

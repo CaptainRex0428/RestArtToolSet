@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-education",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "skills": [
     {
       "skillId": "education-method-learning-diagnosis",
@@ -169,6 +169,96 @@
           "path": "references/example.md",
           "bytes": 2479,
           "sha256": "8027e4dddbcc5e19f054d371dd88fd3d6636263442b2dfcdb794e1620ff9ab18",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-exam",
+      "entry": "SKILL.md",
+      "description": "考试命题与试卷复核。核对年度、科目和原文，按命题蓝图编写原创试卷、单独的答案与评分细则，复算总分和用时，检查泄题风险。",
+      "fingerprint": "d3564711b2206c1838ff15bea768ec678bdabe52c47b847eb1fb62e1f6d46150",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1405,
+          "sha256": "81b4bde77ceaaadebb30678d16be3319787e761dc0f9ed10a06deedc3677041b",
+          "links": [
+            {
+              "label": "依据、蓝图与复核",
+              "path": "references/design.md"
+            },
+            {
+              "label": "离线交付包小卷",
+              "path": "references/paper.md"
+            },
+            {
+              "label": "配套评分页",
+              "path": "references/key.md"
+            }
+          ]
+        },
+        {
+          "path": "references/design.md",
+          "bytes": 2806,
+          "sha256": "e127e6c016cb895a99b0ce1fb596b81fd5e56b1adc15e0a315575e663fc9652a",
+          "links": []
+        },
+        {
+          "path": "references/paper.md",
+          "bytes": 1269,
+          "sha256": "466fa6e7621d43384fe2bd206ccd07ba67b28bd7dfb8b4b443e21ec818a5e463",
+          "links": []
+        },
+        {
+          "path": "references/key.md",
+          "bytes": 1572,
+          "sha256": "392fc2303f3867a33f9858724e3760d9805f36f7d1d99a195a92d0cafe5788a4",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-research",
+      "entry": "SKILL.md",
+      "description": "研究设计、文献检索与证据综合。界定研究问题，记录检索式、筛选排重、来源质量与冲突，整理证据表并写出有边界的结论。",
+      "fingerprint": "0d5c91ce2d4dbae556d7a4b3f97fb6e55612928907763330ef124fe87c87bc18",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1439,
+          "sha256": "9c1f7fa31e65e25e1d8531b2060f76b410a7f50bf8004fb8e926d2730ab3604b",
+          "links": [
+            {
+              "label": "检索记录与纳排",
+              "path": "references/search.md"
+            },
+            {
+              "label": "证据表与综合",
+              "path": "references/synthesis.md"
+            },
+            {
+              "label": "离线交付包模拟研究",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/search.md",
+          "bytes": 1835,
+          "sha256": "a244adf87f9069270401b61485e3b805bcf3c1dde6f8fd211f482189b7f1a122",
+          "links": []
+        },
+        {
+          "path": "references/synthesis.md",
+          "bytes": 1353,
+          "sha256": "cd7cfcf6f99e6056686ab019c1551f9d54de9147b4ba21f3d2d60352f70b9935",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 1567,
+          "sha256": "0e17c90c33e8a3ebe1244621e28adb63c6505ed7fe71d6dff40c8a029808bb66",
           "links": []
         }
       ]

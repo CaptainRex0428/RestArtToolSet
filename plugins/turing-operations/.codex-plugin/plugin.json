@@ -1,19 +1,19 @@
 {
   "name": "turing-operations",
-  "version": "0.4.0",
-  "description": "分析用户流失与接单能力，安排试验和复盘，核对多来源差异、交付版本、流程例外和项目交接。请按项目核对授权。",
+  "version": "0.5.0",
+  "description": "分析用户流失与接单能力，安排试验和复盘，规划项目里程碑，核查文件权限。核对多来源差异、交付版本、流程例外和项目交接。请按项目核对授权。",
   "interface": {
     "displayName": "Turing Operations",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#F57012",
-    "shortDescription": "运营研究、流程改进与经营复盘 · 已收录 5 项技能",
+    "shortDescription": "机构运营、项目管理与文件治理 · 已收录 7 项技能",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
     "defaultPrompt": [
       "资料打开率高，有效咨询少，先查哪一步？",
-      "计算 7 天留存率，比较不同同期群。",
-      "本周交付排队，还能接几单？"
+      "安排项目里程碑，列出风险和应对方案。",
+      "核查文件权限，列出需要确认的事项。"
     ]
   },
   "skills": "./skills/"

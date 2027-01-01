@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-operations",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "skills": [
     {
       "skillId": "governance-method-conflict-review",
@@ -184,6 +184,51 @@
       ]
     },
     {
+      "skillId": "turing-governance",
+      "entry": "SKILL.md",
+      "description": "资料与文件治理。制定资产分类、受控清单、唯一当前版、历史版本、最小权限和留存规则，提出审计、冲突处理与回退方案。",
+      "fingerprint": "ee217cc46c662c2f6520577bc3303e94e1921fa5cf1c5cb02319886b8a9eaab9",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1430,
+          "sha256": "84dff6f9306f76b130c141a6a039cf7b54ea041ca69eea907c8c5ec61b70bab3",
+          "links": [
+            {
+              "label": "受控清单与权限",
+              "path": "references/register.md"
+            },
+            {
+              "label": "变更、审计与恢复",
+              "path": "references/recovery.md"
+            },
+            {
+              "label": "两个文件都写着最终版",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/register.md",
+          "bytes": 1606,
+          "sha256": "5dab4a87363f61cfdb204112c341f5b9c71baf51f45ae608d469d272cc6f5461",
+          "links": []
+        },
+        {
+          "path": "references/recovery.md",
+          "bytes": 1904,
+          "sha256": "3106ea51f10ae32c498bf5ec9f8e4e2acdb26446a1c2be06a7d4f7df192eeeb5",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 1403,
+          "sha256": "50610a4cf828983a630343d79b074a35f45db25ecca10f6efa4d3dbd8d44889d",
+          "links": []
+        }
+      ]
+    },
+    {
       "skillId": "turing-operations",
       "entry": "SKILL.md",
       "description": "做运营诊断、市场与竞品研究、用户访谈设计、产品试验、内容渠道分析、转化漏斗与留存分析，核算服务流程的产能和成本，制定复盘计划。不代写发布稿、不跟进客户。",
@@ -274,6 +319,51 @@
           "path": "references/review.md",
           "bytes": 2389,
           "sha256": "ac62cb61336f127e157f75c5057141781e6936823d08f7d02221b358d6946f29",
+          "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "turing-project",
+      "entry": "SKILL.md",
+      "description": "项目管理与推进。界定项目目标和范围，拆分任务、依赖与里程碑，核对进度证据，处理风险、变更、阻塞、验收和交接。",
+      "fingerprint": "d8f18ecdca2f056f7f8e6f037f47b08eb460c4a8a097787ac89a51862de09dc3",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1409,
+          "sha256": "9de5dc0c87f3c8d56f6d5483401957e5b2f3e6d2141e57ca01c68fd1e6f73289",
+          "links": [
+            {
+              "label": "目标、依赖和状态",
+              "path": "references/plan.md"
+            },
+            {
+              "label": "变更、复核和交接",
+              "path": "references/review.md"
+            },
+            {
+              "label": "离线交付包项目",
+              "path": "references/example.md"
+            }
+          ]
+        },
+        {
+          "path": "references/plan.md",
+          "bytes": 1701,
+          "sha256": "d6bd5571639c11a53dd8e488effa04f14fb625e0e34df29af4c6daf692fdd1c9",
+          "links": []
+        },
+        {
+          "path": "references/review.md",
+          "bytes": 1413,
+          "sha256": "6f9a97e8c5b1748450d391a8395d73c004215dbf44b5b0587a67c8f8223965b1",
+          "links": []
+        },
+        {
+          "path": "references/example.md",
+          "bytes": 1548,
+          "sha256": "d3cf31938f125064c79bc09a9370da8f52ccda74a49f28be6d088f0ad6e49b78",
           "links": []
         }
       ]

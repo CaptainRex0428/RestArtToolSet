@@ -81,16 +81,16 @@ const policies=[
     'exam:试题组卷|presentation:演示文稿','课程设计|教学设计|课堂练习|教学评估|课程开发|教学活动|教研|教案|讲义|lesson plan|curriculum|teaching|instructional design'],
   ['exam','考试与题库','按考查目标组织试题、答案和评分依据',
     '试卷|评分细则','题目与答案逐项对应|分值和评分条件可复算',
-    'education:教学设计|research:论文检索','考研|题库|试题组卷|组卷|试题解析|评分标准|答案解析|question bank|exam paper|grading rubric'],
+    'education:教学设计|research:论文检索','考研|题库|试题组卷|模拟试卷|组卷|试题解析|评分标准|答案解析|question bank|exam paper|grading rubric'],
   ['research','研究与检索','围绕问题查证资料并给出有依据的研究结论',
     '文献综述|研究报告','文献出处可以复查|论点注明证据局限',
-    'writing:文本创作|exam:试题解析','论文检索|资料检索|研究综述|学术研究|论文分析|文献检索|研究分析|literature review|academic research|bibliography|Zotero'],
+    'writing:文本创作|exam:试题解析','论文检索|文献综述|资料检索|研究综述|学术研究|论文分析|文献检索|研究分析|literature review|academic research|bibliography|Zotero'],
   ['project','项目管理','安排有限期项目的任务、里程碑与交接',
     '里程碑计划|项目交接单','每个节点有完成条件|接手方能找到依赖和未完事项',
-    'governance:资产登记|operations:业务流程','项目管理|项目排期|里程碑|任务分配|项目交接|project management|milestone plan|project handoff'],
+    'governance:资产登记|operations:业务流程','项目管理|项目风险|项目排期|里程碑|任务分配|项目交接|project management|milestone plan|project handoff'],
   ['governance','资产与权限治理','核对资产归属、使用权限及留存规则',
     '资产登记表|权限审计记录','能追到资产原件和授权依据|撤权后访问会被拒绝',
-    'project:项目排期|operations:机构运营','文件治理|资产登记|权限审核|权限管理|访问控制|资产治理|档案管理|asset registry|access control|permission audit'],
+    'project:项目排期|operations:机构运营','文件治理|文件权限|文件分类|资产登记|权限审核|权限管理|访问控制|资产治理|档案管理|asset registry|access control|permission audit'],
   ['operations','机构运营','安排反复发生的业务流程和经营复盘',
     '业务流程手册|经营报表','岗位交接条件明确|指标口径和统计周期可核对',
     'project:里程碑计划|sales:销售跟进','机构运营|运营研究|运营工作流|经营复盘|留存率|同期群|业务流程|经营管理|经营分析|运营管理|business operations|business process|operating procedure'],
@@ -107,7 +107,7 @@ const policies=[
 const split=value=>value.split('|')
 const builtins=policies.map(([id,name,scope,outputs,checks,handoffs,aliases])=>{
   const targets=split(handoffs).map(value=>value.split(':'))
-  const marketActive=['three-d','garment','unreal','gameplay','development','engine-development','operations','media','sales','education','career','video','audio'].includes(id)
+  const marketActive=['three-d','garment','unreal','gameplay','development','engine-development','operations','media','sales','education','career','video','audio','exam','research','project','governance'].includes(id)
   return {id,name,scope,deliverables:split(outputs),acceptance:split(checks),
     exclusions:targets.map(([,reason])=>reason),redirects:targets.map(([to])=>to),
     keywords:split(aliases),status:marketActive?'active':'pending',marketActive}

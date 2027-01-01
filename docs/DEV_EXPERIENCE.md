@@ -589,3 +589,10 @@
 - Cause. The scanner also examines fenced code. A literal null device path and adjacent escapes in path validation expressions resembled machine paths.
 - Fix. Use the platform null device (NUL for Git on Windows), express backslash as a single character escape, and build the synthetic drive prefix separately. Test each complete method with the unchanged archive validator and run its pinned examples.
 - Boundary. Exportability does not authorize file access. Inspect each release path independently of the Git listing and reject links, including an in-tree directory link to an external file. Keep parent traversal and link tests separate.
+
+## Short queries and ordered handoffs in task search
+
+- Symptom. Standalone exam and research requests returned no specialist. Two tasks joined by “再做” could produce an ambiguous match.
+- Cause. The patterns required longer phrases, and the goal splitter missed this connector even though the order check recognized it.
+- Fix. Match the short labels exactly and split before the second action. Check skill IDs on search result objects and assert sequential order.
+- Boundary. Keep unrelated research, job interviews and configuration outside these routes. Missing grants must not activate a sibling skill.

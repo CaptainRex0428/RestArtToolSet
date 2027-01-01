@@ -79,7 +79,8 @@ test('dispatch uses the complete assigned feature catalog and honours exclusions
   for(const [plugin,expected] of [
     ['turing-media',['turing-media','turing-video','turing-audio']],
     ['turing-sales',Array(3).fill('turing-sales')],
-    ['turing-education',Array(3).fill('turing-education')],
+    ['turing-education',['turing-education','turing-exam','turing-research']],
+    ['turing-operations',['turing-operations','turing-project','turing-governance']],
     ['turing-career',Array(3).fill('turing-career')]
   ]){
     const meta=JSON.parse(readFileSync(join(root,plugin,'.codex-plugin/plugin.json'),'utf8'))
@@ -151,4 +152,46 @@ test('dispatch uses the complete assigned feature catalog and honours exclusions
   assert.deepEqual(selection('核对来源矩阵和事实审查'),['media-method-source-matrix','media-method-claim-review'])
   assert.deepEqual(selection('检查封面裁切，不要口播时长'),[crops])
   assert.deepEqual(selection('检查封面裁切和口播时长',catalog.filter(item=>item.skillId!==spoken)),[crops])
+})
+
+test('Exam, research, project and governance use exact approved methods with read-only handoffs',()=>{
+  const catalog=[...checked.values()].flatMap(({pluginId,version,skills})=>skills.map(s=>({...s,pluginId,pluginVersion:version,agents:[]})))
+  const selected=(q,items=catalog)=>plan(q,items).tasks.map(t=>t.skillId)
+  const exam='turing-exam',research='turing-research',project='turing-project',governance='turing-governance'
+  const sequence='先做文献综述，再设计模拟试卷，接着安排项目里程碑，最后核查文件权限'
+  const order=[research,exam,project,governance]
+  assert.deepEqual(selected(sequence),order)
+  assert.equal(plan(sequence,catalog).combination.order,'sequential')
+  assert.ok(plan(sequence,catalog).tasks.every(t=>t.readOnly))
+  for(const [id,questions] of [
+    [exam,['考试','模拟口试','试卷与答案','考试与题库','考试标准','试题组卷','出一套模拟题','模拟试卷','考研复试面试','按题库组卷','核对试卷评分细则']],
+    [research,['研究分析','写一份文献综述不要出题','研究与检索','查文献','研究检索','找几篇相关论文','文献检索，不出卷','文献检索，不出题','只做文献检索，不组卷','文献综述','论文研究','研究综述','梳理研究文献']],
+    [project,['项目进度和风险','做一份项目目标与风险清单','只做项目管理，不做文件治理','项目里程碑','项目管理','整理项目风险清单','项目排期']],
+    [governance,['资产与权限治理','给文件做分类','核对文件夹访问权限','文件与资产治理','文件分类','核查文件权限','资产登记']],
+    ['governance-method-conflict-review',['核对多来源冲突','文件治理中的同标题异文','文件治理中的同文异名']],
+    ['exam-method-question-boundaries',['检查题目拆分','试卷小题边界','试卷中的共用题干']],
+    ['education-method-learning-diagnosis',['检查学习诊断','教学设计中的学习诊断']],
+    ['project-method-handoff',['核对两次项目交接','项目管理交接清单']],
+    ['governance-method-release-audit',['检查交付版本','文件治理中的交付版本审计']],
+    ['operations-method-exceptions',['核对流程例外','业务流程异常恢复']],
+    ['education-method-outcome-planning',['检查课程目标与课时安排']]
+  ])for(const query of questions){
+    assert.deepEqual(selected(query),[id],query)
+    assert.deepEqual(selected(query,catalog.filter(x=>x.skillId!==id)),[],query)
+  }
+  for(const [q,expected] of [['不用教育，'+sequence,[project,governance]],['关闭运营，'+sequence,[research,exam]],
+    ['禁用研究，'+sequence,[exam,project,governance]],['不用考试，'+sequence,[research,project,governance]],
+    ['不做项目管理，'+sequence,[research,exam,governance]],['不用文件治理，'+sequence,[research,exam,project]],
+    ['不用运营主入口，核对两次项目交接',['project-method-handoff']]])assert.deepEqual(selected(q),expected,q)
+  const paired='先做项目里程碑再做文件治理'
+  assert.deepEqual(selected(paired),[project,governance])
+  assert.equal(plan(paired,catalog).combination.order,'sequential')
+  assert.deepEqual(selected(paired,catalog.filter(x=>x.skillId!==project)),[governance])
+  assert.deepEqual(selected(sequence,catalog.filter(x=>!order.includes(x.skillId))),[])
+  for(const q of ['研究一下','研究一下这个问题','项目管理软件配置','用户研究分析','市场研究分析','项目授权配置','配置项目权限','项目管理器设置','用户研究','市场研究','客户访谈','求职复试','直接删除文件','移动资料到另一个目录'])assert.ok(!selected(q).some(id=>order.includes(id)),q)
+  assert.deepEqual(selected('不用运营主入口，安排项目里程碑和核查文件权限'),[project,governance])
+  for(const q of ['项目计划','项目规划'])assert.deepEqual(selected(q),['design-double-diamond'])
+  const safety=plan('核查文件权限并删除旧文件',catalog)
+  assert.deepEqual(safety.tasks.map(t=>t.skillId),[governance])
+  assert.ok(safety.tasks.every(t=>t.readOnly))
 })

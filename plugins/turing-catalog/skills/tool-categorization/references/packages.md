@@ -7,8 +7,8 @@
 | turing-gamer | 游戏策划、玩法设计、关卡设计、数值系统、游戏程序、游戏 AI、游戏测试、打包与发行 | 交付可玩的内容、规则、测试结果或发行包 |
 | turing-development | 软件开发、Web 开发、AI Engineering、自动化、TuringEngineer 引擎开发 | 交付软件、引擎模块或基础设施 |
 | turing-media | 自媒体、视频、音频 | 安排选题、制作分镜或规划配音混音 |
-| turing-education | 教育、考研、研究 | 准备教案、课堂练习和评估 |
-| turing-operations | 运营、项目管理、治理 | 分析留存、交付能力或业务流程 |
+| turing-education | 教育、考研、研究 | 准备教案、模拟试卷和文献综述 |
+| turing-operations | 运营、项目管理、治理 | 分析留存、项目风险或资产权限 |
 | turing-sales | 销售 | 梳理客户需求、拟跟进草稿或复盘商机 |
 | turing-career | 求职 | 对照岗位检查简历、作品集和面试材料 |
 

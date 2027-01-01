@@ -296,7 +296,7 @@
         {
           "id": "exam",
           "name": "Exam",
-          "status": "pending",
+          "status": "available",
           "description": "考研、题库、组卷、答案生产",
           "icon": "📝",
           "pluginId": "turing-education"
@@ -304,7 +304,7 @@
         {
           "id": "research",
           "name": "Research",
-          "status": "pending",
+          "status": "available",
           "description": "论文、资料检索、研究与分析",
           "icon": "🔬",
           "pluginId": "turing-education"
@@ -317,7 +317,7 @@
         {
           "id": "project",
           "name": "Project",
-          "status": "pending",
+          "status": "available",
           "description": "项目管理、里程碑、任务与交接",
           "icon": "🗂️",
           "pluginId": "turing-operations"
@@ -325,7 +325,7 @@
         {
           "id": "governance",
           "name": "Governance",
-          "status": "pending",
+          "status": "available",
           "description": "文件治理、资产登记、权限与审核",
           "icon": "📁",
           "pluginId": "turing-operations"

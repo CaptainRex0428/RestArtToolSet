@@ -861,9 +861,9 @@ test('Career installs without tools while pending directions stay out of the pro
  const features=packs.filter(p=>p.feature)
  assert.equal(features.length,9)
  assert.equal(features.filter(p=>p.features.status==='pending').length,0)
- assert.equal(features.flatMap(p=>p.features.pending).length,20)
- assert.equal(features.flatMap(p=>p.features.active).length,58)
- assert.deepEqual(features.find(p=>p.id==='turing-operations').features.active,["turing-operations","governance-method-conflict-review","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
+ assert.equal(features.flatMap(p=>p.features.pending).length,16)
+ assert.equal(features.flatMap(p=>p.features.active).length,62)
+ assert.deepEqual(features.find(p=>p.id==='turing-operations').features.active,["turing-operations","turing-project","turing-governance","governance-method-conflict-review","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
  assert.deepEqual(features.find(p=>p.id==='turing-development').features.active,['turing-development','turing-engine-development','ai-engineering-method-stage-approval','development-method-repository-check','web-method-acceptance'])
  const three=features.find(p=>p.id==='turing-three-d').features
  assert.equal(three.active.length,23)
@@ -878,7 +878,7 @@ test('Career installs without tools while pending directions stay out of the pro
  const career=features.find(p=>p.id===pluginId)
  assert.deepEqual(features.find(p=>p.id==='turing-sales').features.active,['turing-sales'])
  assert.deepEqual(career.features.active,[pluginId])
- assert.deepEqual(features.find(p=>p.id==='turing-education').features.pending,['turing-exam','turing-research'])
+ assert.deepEqual(features.find(p=>p.id==='turing-education').features.active,['turing-education','turing-exam','turing-research','education-method-learning-diagnosis','education-method-outcome-planning','exam-method-question-boundaries'])
  const scopeView={projectId,index:0,revision:state.revision}
  const preview=await post('packages',{...scopeView,op:'preview',kind:'install',input:{pluginId,mode:'full'}})
  assert.equal(preview.mode,'full')

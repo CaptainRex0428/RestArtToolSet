@@ -59,8 +59,8 @@ test('installed packages and stable direction IDs share eight scenarios without 
   assert.equal(items.length,41)
   const directions=items.filter(i=>i.pluginId)
   assert.equal(directions.length,33)
-  assert.equal(directions.filter(i=>i.status==='pending').length,20)
-  assert.deepEqual(directions.filter(i=>i.status==='available').map(i=>i.id).sort(),['audio','career','development','education','engine-development','gameplay','garment','media','operations','sales','three-d','unreal','video'])
+  assert.equal(directions.filter(i=>i.status==='pending').length,16)
+  assert.deepEqual(directions.filter(i=>i.status==='available').map(i=>i.id).sort(),['audio','career','development','education','engine-development','exam','gameplay','garment','governance','media','operations','project','research','sales','three-d','unreal','video'])
   assert.deepEqual([...new Set(items.filter(i=>i.status!=='entry').map(i=>i.pluginId||i.id))].sort(),listed)
   for(const row of items.filter(i=>i.status!=='entry')){
     assert.equal(row.pluginId??row.id,packageName(row.id))

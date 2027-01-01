@@ -1,19 +1,19 @@
 {
   "name": "turing-education",
-  "version": "0.4.0",
-  "description": "按学习目标安排课时、教案、练习和评估。用匿名作品设计复测，拆分题目并标记缺图。请按项目核对授权。",
+  "version": "0.5.0",
+  "description": "按学习目标安排课时、教案、练习和评估，编写模拟卷，整理研究证据。依据匿名作品做学习诊断和复测设计，拆分题目并标记缺图。请按项目核对授权。",
   "interface": {
     "displayName": "Turing Education",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#00A99B",
-    "shortDescription": "教学设计、学习诊断与题目拆分 · 已收录 4 项技能",
+    "shortDescription": "教学设计、考试命题与研究综述 · 已收录 6 项技能",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
     "defaultPrompt": [
       "给初学者设计一节课。",
-      "根据这份教案安排课堂练习。",
-      "为本节课拟一份教学评估表。"
+      "设计一份模拟试卷并附评分细则。",
+      "根据这批文献做一份研究综述。"
     ]
   },
   "skills": "./skills/"

@@ -7,12 +7,38 @@ const sections=['灵感库','项目库','知识库','经验库','工作流库','
 const scenarios=['基础能力','设计与创作','数字艺术与技术','工程与开发','影音与自媒体','教学与研究','机构与管理','简历与求职']
 const assetTypes=['项目与组合','知识与规范','AI 能力','工程实现','工具与模型','来源与参考','待核实来源']
 
+// BEGIN HUB WORKFLOW CONTRACT
+function parseWorkflow(text) {
+  if(typeof text!=='string'||text.length>5985||/\\|:\/\/|www\.|[<>\u202a-\u202e\u2066-\u2069]/i.test(text))return null
+  let flow
+  try{flow=JSON.parse(text)}catch{return null}
+  const exact=(obj,keys)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&
+    Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k))
+  const plain=s=>typeof s==='string'&&s.length>0&&s.trim()===s&&!/[\x00-\x1f\x7f]/.test(s)
+  const id=s=>plain(s)&&/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(s)
+  const unique=a=>Array.isArray(a)&&a.every(plain)&&new Set(a).size===a.length
+  const fields=['title','version','status','trigger','input','output','source']
+  if(!exact(flow,['schema','id',...fields,'dependencies','steps'])||flow.schema!==1||
+    !id(flow.id)||!fields.every(k=>plain(flow[k]))||!/^\d+\.\d+\.\d+$/.test(flow.version)||
+    !['reference','checked','verified'].includes(flow.status)||!unique(flow.dependencies)||
+    !Array.isArray(flow.steps)||!flow.steps.length||flow.steps.length>32)return null
+  // Escapes are outside the portable body grammar. Count keys before JSON.parse hides duplicates.
+  if((text.match(/"[^"]*"\s*:?/g)||[]).filter(s=>s.endsWith(':')).length!==11+5*flow.steps.length)return null
+  const seen=new Set()
+  for(const step of flow.steps){
+    if(!exact(step,['id','name','detail','after','failure'])||!id(step.id)||seen.has(step.id)||
+      ![step.name,step.detail,step.failure].every(plain)||!unique(step.after)||!step.after.every(k=>seen.has(k)))return null
+    seen.add(step.id)
+  }
+  return flow
+}
+// END HUB WORKFLOW CONTRACT
 function catalogPresentation(value) {
   if (typeof value!=='string') return null
-  const match = /^\[hub:(prompt|article|solution|render:eye)\]\r?\n/.exec(value)
+  const match = /^\[hub:(prompt|article|solution|workflow|render:eye)\]\r?\n/.exec(value)
   if (!match) return null
   const body = value.slice(match[0].length)
-  if (!body.trim()) return null
+  if (!body.trim() || (match[1]==='workflow'&&!parseWorkflow(body))) return null
   return {kind:match[1].split(':')[0], body}
 }
 
@@ -27,6 +53,7 @@ const topics=[
   [/发布流程|发布前|持续集成|GitHub Actions/i,'持续集成'],[/课程|教学/,'课程设计']
 ]
 const lexicon=[
+  [2,'n8n',/\bn8n\b/i],[3,'RSS',/\bRSS\b/i],
   [1,'C++',/C\+\+/i],[1,'计算机图形学',/渲染|着色|图形学|光线追踪|shader|ray tracing/i],
   [1,'前端开发',/\b(?:Astro|CSS|HTML|MDX)\b|前端|网页/i],[1,'技术美术',/技术美术/i],
   [2,'Unreal Engine',/\b(?:UE(?:[45](?:\.\d+)*)?|Unreal Engine(?: [45])?)\b|虚幻引擎/i],
@@ -55,7 +82,7 @@ function classify(row,meta={}){
   const text=[e.title,e.summary,e.type==='asset'?e.id:'',...meta.tags??[]].join(' ')
   const tags=new Map()
   const put=(group,label)=>{if(label&&!tags.has(label))tags.set(label,{id:label,label,group:groups[group]})}
-  const topic=topics.find(([re])=>re.test(text))?.[1]??'待归类'
+  const topic=catalogPresentation(e.body)?.kind==='workflow'?'工作流设计':topics.find(([re])=>re.test(text))?.[1]??'待归类'
   if(topic!=='待归类')put(0,topic)
   for(const [group,label,re] of lexicon)if(re.test(text))put(group,label)
   for(const v of text.matchAll(/\b(?:UE|Unreal Engine\s*)([45](?:\.\d+)*)\b/gi))put(6,'UE '+v[1])
@@ -72,7 +99,7 @@ function buildCatalog(rows,indexSha256,native=new Map(),pages=new Set()){
   const tags=new Map()
   const entries=rows.map(row=>{
     const meta=native.get(row.id)
-    const result=classify(row,meta||{page:pages.has(row.id)||/^\[hub:(?:article|prompt|solution|render:eye)\]/.test(row.entry.body)})
+    const result=classify(row,meta||{page:pages.has(row.id)||/^\[hub:(?:article|prompt|solution|workflow|render:eye)\]/.test(row.entry.body)})
     for(const tag of result.tags){
       if(tags.has(tag.id)&&tags.get(tag.id).group!==tag.group)throw Error('Ambiguous tag '+tag.id)
       tags.set(tag.id,tag)

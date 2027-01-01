@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "id": "wf-rss-review",
+  "title": "整理 RSS 条目并按来源去重",
+  "version": "1.0.0",
+  "status": "verified",
+  "trigger": "用户明确要求整理已提供的订阅条目",
+  "input": "1 至 100 条记录，标题 title 和网址 url 必填，摘要 summary 和日期 published 可选",
+  "output": "各主机名下的待审记录、重复数量、保留数量和本次结果标识",
+  "source": "RestArtToolSet 本机处理器，参考 Zie619 n8n-workflows 1122，94007c1 与 c4885ee",
+  "dependencies": [
+    "Turing MCP 的本机 RSS 处理器"
+  ],
+  "steps": [
+    {
+      "id": "step1",
+      "name": "核对输入",
+      "detail": "检查标题、网址和可选字段。只接受 HTTP 或 HTTPS 链接，不访问链接。",
+      "after": [],
+      "failure": "遇到账密、敏感查询参数或字段格式错误时退回整批。"
+    },
+    {
+      "id": "step2",
+      "name": "统一网址",
+      "detail": "删除页内锚点、utm 系列跟踪参数、fbclid 和 gclid，按参数名排序。",
+      "after": [
+        "step1"
+      ],
+      "failure": "不能解析的网址不参与去重，修正后重新提交整批。"
+    },
+    {
+      "id": "step3",
+      "name": "识别不同修订",
+      "detail": "分别计算网址标识和内容版本。网址与标题、摘要、日期都相同才合并，同一网址的内容有变化就保留两个版本。",
+      "after": [
+        "step2"
+      ],
+      "failure": "相同标题指向不同网址时分别保留，交给人工判断。"
+    },
+    {
+      "id": "step4",
+      "name": "分组待审",
+      "detail": "按主机名分组，每条取摘要前 200 个字符，缺少摘要时取标题。返回计数和结果标识，不写库、不发布。",
+      "after": [
+        "step3"
+      ],
+      "failure": "如需跨批去重，另行核对历史记录。本次只比较当前批次。"
+    }
+  ]
+}

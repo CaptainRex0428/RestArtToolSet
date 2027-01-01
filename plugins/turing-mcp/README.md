@@ -1,4 +1,4 @@
-# Turing MCP 0.9.0
+# Turing MCP 0.10.0
 
 在 RestArtToolSet 里找到 Turing MCP，点击「＋」。安装后新开一个 Codex 任务，试着问「用 Turing MCP 看看本机装了哪些插件」。单独安装时可以检查本机安装状态。要查设计和笔记，请再安装 Keeper。要查询本机资源索引、检查资产或提议修改通用技能，请再安装 Sync。
 
@@ -52,6 +52,7 @@
 
 | 来源 | 还要满足的条件 |
 | --- | --- |
+| `workflows` | 已启用并授权对应技能，允许 MCP 的 `search`、`skill_find` 和 Sync 的 `skill_find`、`pack_resolve`。工作流随业务包安装 |
 | `solutions` | 已授权功能包、所属方向和技能检索。查同一对象的多套内置实现，无需安装 Distill |
 | `skills` | 允许 `turing_skill_find` 和 `sync_skill_find`，技能所属包已启用且本项目可用 |
 | `index` | 允许 `sync_status`，已为项目建立索引。智能体、工具和项目技能仅返回当前根目录的索引信息 |
@@ -60,6 +61,10 @@
 | `experience` | 已授权 `distill_search`。项目方向只用于分类，不能当作已发布技能调用 |
 | `notes`、`knowledge`、`design` | 项目已关联，Keeper 已获相应查询授权。设计依据还需 `keeper_knowledge_query` |
 | `hub`、`exchange` | 本机已开启知识同步，已授权本项目的知识、Keeper 和 Sync，允许 `keeper_query`、`keeper_knowledge_query` 及对应的 `sync_git_query` 或 `sync_exchange_query` |
+
+想找现成流程，可以问「Telegram 收到消息后，怎么把内容写进表格？」。Turing MCP 会同时查项目可用的工作流和知识库镜像。要看 Zie619 的 n8n 示例，请先启用开发包的「流程自动化」。可以按编号查，例如「n8n 1122」。用返回的 `pluginId`、`workflowId` 和 `sources: ["workflows"]` 查看步骤或节点关系。若节点来自历史版本，请对照来源再决定是否采用。检索不会安装软件、导入模板或连接实例。
+
+如果你提供一批 RSS 条目并要求去重，可以在本机得到按站点分组的待审摘要。内容有改动的同一链接会保留两个版本。操作示例见[本地工作流](skills/turing-mcp/references/workflows.md)。需要访问自己的 n8n 时，请先看[实例连接与确认](skills/turing-mcp/references/n8n.md)。
 
 以眼睛渲染为例。先搜「眼睛」，同时查看 `results.solutions` 和 `results.hub`。比较每套方案的目标、特性和适用条件。选定后用同一个项目、目录和主题查询，传 `sources: ["solutions"]`、`pluginId` 和 `solutionId`。核对返回的版本、正文、来源和限制。需要源码时，在同一次精确查询中加上 `resource`，例如 `highlight.mjs`。一次只读 `files` 列出的一个已登记附件，返回原文和校验值。查不到某个包时先核对项目分配、启用状态、版本锁定和索引。不要运行命中的脚本。
 

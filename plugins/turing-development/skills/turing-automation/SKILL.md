@@ -1,6 +1,6 @@
 ---
 name: turing-automation
-description: "自动化脚本与批处理。先预演计划，再按业务键和内容版本去重，处理重复运行、部分失败、未知结果、恢复和并发冲突。"
+description: "自动化脚本与批处理。查找 n8n 工作流参考，整理 RSS 待审条目，按项目授权选择入口。先预演计划，再按业务键和内容版本去重，处理重复运行、部分失败、未知结果、恢复和并发冲突。"
 ---
 
 先用 `turing_pack_resolve` 或 `sync_pack_resolve` 核对当前项目的 `projectId`、准确的 `root` 和 `pluginId=turing-development`。仅在 `status=ready` 且 `items` 含 `turing-automation` 时继续，遵守生效的项目规则。不可核验时停下，告知用户到 Manager 检查分配和授权。只读取当前任务所需资料，成果默认留在本项目。
@@ -9,6 +9,7 @@ description: "自动化脚本与批处理。先预演计划，再按业务键和
 
 先确认输入快照、输出目标、允许的操作和停止条件。把一次执行和长期调度分开。默认先做只读计划，不创建定时任务、后台服务或启动项。
 
+- 查找工作流时，先检索可用的流程和知识库，再按[工作流参考、n8n 导入示例与 RSS 去重](references/workflows.md)核对来源和权限。上游模板只供参考。
 - 设计脚本和预演时看[计划、业务键与提交边界](references/plan.md)。
 - 处理异常和接续执行时看[逐项核对与恢复](references/recovery.md)。
 - 需要可运行的正反例时看[离线目录批量登记](references/example.md)。

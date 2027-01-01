@@ -1,6 +1,6 @@
 {
   "name": "turing-distill",
-  "version": "0.7.5",
+  "version": "0.8.0",
   "description": "在授权项目中分别整理技能、独立解决方案和经验文档，按层级与版本建索引。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

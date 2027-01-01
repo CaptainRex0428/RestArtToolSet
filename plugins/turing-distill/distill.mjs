@@ -23,7 +23,7 @@ const properties={
   query:strings,offset:{type:'integer',minimum:0},limit:{type:'integer',minimum:1,maximum:32},history:{type:'boolean'},
   citations:{type:'array',items:{type:'object',required:['path','line'],properties:{path:strings,line:{type:'integer',minimum:1}}}},
   designRef:{type:'object',required:['designId','version','contentId'],properties:{designId:strings,version:{type:'integer'},contentId:strings}},
-  record:{type:'object',description:'编写知识或经验文档用 type=method 和 document，见 knowledge-writer。单项方法、架构、规范和故障仍按各自技能填写。'},
+  record:{type:'object',description:'编写知识或经验文档用 type=method 和 document，见 knowledge-writer。结构化工作流仅传 record.document.workflow，由本机校验后整理为 [hub:workflow]，不运行或上传。单项方法、架构、规范和故障仍按各自技能填写。'},
   candidate:{type:'object',required:['kind','description','body'],properties:{kind:{enum:['skill','agent']},description:strings,body:strings,
     solution:{type:'object',additionalProperties:false,description:'复用方案。缺项保留为草稿，结果仅为提交者提供的证据。',
       properties:Object.fromEntries(Object.entries(solutionFields).map(([key,description])=>[key,{type:'string',description,minLength:1,maxLength:key==='implementation'?12000:2000}]))}}},

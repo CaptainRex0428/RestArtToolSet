@@ -152,7 +152,7 @@ test('MCP and CLI only see the assigned project and only expose three operations
   const calls=[{method:'initialize'},{method:'tools/list'},...([a,b,{...b,root:a.root}].map(args=>({method:'tools/call',params:{name:'catalog_status',arguments:args}})))]
   const out=command('mcp',calls.map((r,i)=>JSON.stringify({...r,id:i+1,jsonrpc:'2.0'})).join('\n')+'\n')
     .trim().split('\n').map(s=>JSON.parse(s).result)
-  assert.equal(out[0].serverInfo.version,'0.3.13')
+  assert.equal(out[0].serverInfo.version,'0.4.0')
   assert.match(out[0].instructions,/turing_search.*sync_git_refresh.*entryId/)
   assert.ok(out[1].tools[0].annotations.readOnlyHint)
   assert.equal(out[1].tools[0].inputSchema.properties.handoff.properties.knowledgeRequested.const,true)
@@ -786,4 +786,23 @@ test('Crayon isolated Git transport stages only a pinned plain tree, reuses and 
   assert.deepEqual(calls,Object.keys(replies))
   await install(api,{...a,pluginId,action:'rollback'})
   assert(!fs.existsSync(dest))
+})
+
+test('n8n references remain searchable and do not create installer reservations',async t=>{
+ const {a}=await setup(t)
+ const id='zie619-n8n-workflows'
+ const view=query=>catalog('status',{...a,query})
+ const entry=view('工作流参考').builtins.find(r=>r.id===id)
+ assert.equal(entry.kind,'workflow')
+ assert.equal(entry.license,'MIT')
+ assert(!entry.releases&&!builtins.has(id))
+ assert.equal(entry.version,'94007c1445d9258a7da116646b79473e7c7c3282')
+ assert.throws(()=>catalog('preview',{...a,action:'collect',id}))
+ const prior={...entry,id:'my-flow',name:'Team reference',source:entry.source.toLowerCase()+'.git',features:['team only']}
+ commit(a,{action:'collect',record:prior})
+ for(const q of ['工作流参考',entry.source,'n8n']){
+  const result=view(q)
+  assert(!result.builtins.some(r=>r.id===id))
+  assert.deepEqual(result.items[0].record,prior)
+ }
 })

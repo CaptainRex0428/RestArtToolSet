@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "turing-education",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "index": "skill-index.json",
   "skills": [
     "turing-education",

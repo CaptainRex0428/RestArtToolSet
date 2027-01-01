@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "pluginId": "turing-operations",
+  "version": "0.5.1",
+  "workflows": [
+    {
+      "id": "wf-operations-drop",
+      "skillId": "turing-operations",
+      "title": "定位转化率变化发生在哪一步",
+      "version": "1.0.0",
+      "status": "checked",
+      "keywords": [
+        "运营",
+        "漏斗",
+        "转化",
+        "异常",
+        "转化率",
+        "funnel",
+        "conversion",
+        "operations"
+      ],
+      "sha256": "2b66438a662b048b6266bb0c5e4da251caf6cfff601b1b39b7660b592ee954de"
+    }
+  ]
+}

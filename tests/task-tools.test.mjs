@@ -85,3 +85,7 @@ test('registered operations are bound to each fixed server entry, content and un
   }
   assert.ok(seen.has('turing_agent_resolve')&&seen.has('turing_plugin_publish')&&seen.has('sync_skill_find'))
 })
+
+test('workflow references never suggest an engine installation',()=>{
+ assert(!run({items:[],tasks:[],query:'n8n 工作流参考'}).some(r=>r.id==='zie619-n8n-workflows'))
+})

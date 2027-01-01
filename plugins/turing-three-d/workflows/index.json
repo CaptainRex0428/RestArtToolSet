@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "pluginId": "turing-three-d",
+  "version": "0.6.1",
+  "workflows": [
+    {
+      "id": "wf-glb-roundtrip",
+      "skillId": "three-d-export-check",
+      "title": "GLB 导出后复查比例和材质",
+      "version": "1.0.0",
+      "status": "checked",
+      "keywords": [
+        "GLB",
+        "glTF",
+        "Blender",
+        "3D",
+        "模型",
+        "导出",
+        "材质",
+        "export",
+        "roundtrip"
+      ],
+      "sha256": "dd4835a6016eefa693b1a11a51d17352fcc69de1b45f919e145efad3d319d96f"
+    }
+  ]
+}

@@ -4,24 +4,28 @@
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.17.0](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
-| [Turing Keeper 0.5.4](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.14.9](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
-| [Turing MCP 0.9.0](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
-| [Turing Distill 0.7.5](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
-| [Turing Catalog 0.3.13](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
+| [Turing Manager 0.18.0](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
+| [Turing Keeper 0.5.5](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
+| [Turing Sync 0.15.0](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
+| [Turing MCP 0.10.0](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
+| [Turing Distill 0.8.0](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
+| [Turing Catalog 0.4.0](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [Turing Export 0.1.3](plugins/turing-export/README.md) | 选择技能与智能体，生成可独立安装的分享包，保留本地更新方案 |
-| [3D 0.6.0](plugins/turing-three-d/README.md) | Blender 建模、服装、动画与绑定、材质与贴图、技术美术。可选用 [Crayon Humans](plugins/turing-three-d/README.md#给角色选动作) 查找动作、预览和导出 GLB |
-| [Gamer 0.3.0](plugins/turing-gamer/README.md) | 验证玩法原型，排查 Godot 输入、中文字体与网页音频，核对游戏交付和 ZIP 包。旧版 3D 用户需单独安装并授权 |
-| [Development 0.6.0](plugins/turing-development/README.md) | 通用开发规范、Web 开发、AI 工程、流程自动化、UE 材质参数翻译，以及仓库、网站和计费审批检查 |
-| [Design 0.5.0](plugins/turing-design/README.md) | 规划产品与原型，给页面排版、改稿、修图或制作演示文稿，检查空间动线、精灵帧、封面裁切和演示时间轴 |
-| [Media 0.5.0](plugins/turing-media/README.md) | 按渠道安排选题，规划分镜、剪辑、配音和混音。核对来源、事实、样本、字幕、口播时长和游戏音频循环 |
-| [Education 0.5.0](plugins/turing-education/README.md) | 按学习目标安排课时、教案、练习和评估，编写模拟卷，整理研究证据。用匿名作品设计复测，拆分题目并标记缺图 |
-| [Turing Operations 0.5.0](plugins/turing-operations/README.md) | 分析用户流失与接单能力，安排试验和复盘，规划项目里程碑，核查文件权限。核对多来源差异、交付版本、流程例外和项目交接 |
-| [Sales 0.2.0](plugins/turing-sales/README.md) | 梳理客户需求，准备方案说明和跟进草稿，复盘商机 |
-| [Career 0.2.0](plugins/turing-career/README.md) | 对照岗位要求检查简历和作品集，准备模拟面试 |
+| [3D 0.6.1](plugins/turing-three-d/README.md) | Blender 建模、服装、动画与绑定、材质与贴图、技术美术。可选用 [Crayon Humans](plugins/turing-three-d/README.md#给角色选动作) 查找动作、预览和导出 GLB |
+| [Gamer 0.3.1](plugins/turing-gamer/README.md) | 验证玩法原型，排查 Godot 输入、中文字体与网页音频，核对游戏交付和 ZIP 包。旧版 3D 用户需单独安装并授权 |
+| [Development 0.7.0](plugins/turing-development/README.md) | 通用开发规范、Web 开发、AI 工程、流程自动化、UE 材质参数翻译，以及仓库、网站和计费审批检查 |
+| [Design 0.5.1](plugins/turing-design/README.md) | 规划产品与原型，给页面排版、改稿、修图或制作演示文稿，检查空间动线、精灵帧、封面裁切和演示时间轴 |
+| [Media 0.5.1](plugins/turing-media/README.md) | 按渠道安排选题，规划分镜、剪辑、配音和混音。核对来源、事实、样本、字幕、口播时长和游戏音频循环 |
+| [Education 0.5.1](plugins/turing-education/README.md) | 按学习目标安排课时、教案、练习和评估，编写模拟卷，整理研究证据。用匿名作品设计复测，拆分题目并标记缺图 |
+| [Turing Operations 0.5.1](plugins/turing-operations/README.md) | 分析用户流失与接单能力，安排试验和复盘，规划项目里程碑，核查文件权限。核对多来源差异、交付版本、流程例外和项目交接 |
+| [Sales 0.2.1](plugins/turing-sales/README.md) | 梳理客户需求，准备方案说明和跟进草稿，复盘商机 |
+| [Career 0.2.1](plugins/turing-career/README.md) | 对照岗位要求检查简历和作品集，准备模拟面试 |
 
-**[开发知识库网站](plugins/turing-sync/skills/turing-sync/references/develop.md)** · [本机模板](plugins/turing-sync/skills/turing-sync/references/kit.md) · [版本与增量更新](plugins/turing-sync/skills/turing-sync/references/index-contract.md) · [搜索与关系图](plugins/turing-sync/skills/turing-sync/references/interface.md) · [建库经验](plugins/turing-sync/skills/turing-sync/references/experience.md)。Sync 0.11.2 配合 Manager 0.15.0 使用。
+**[工作流库搭建](plugins/turing-sync/skills/turing-sync/references/workflows.md)** · [查工作流和整理 RSS](plugins/turing-mcp/skills/turing-mcp/references/workflows.md) · [访问自己的 n8n 实例](plugins/turing-mcp/skills/turing-mcp/references/n8n.md)
+
+工作流随业务包安装，按项目已授权的技能显示。比如，启用 Development 的「流程自动化」后，可以问「Telegram 收到消息后，怎么写进表格？」。Turing MCP 会检索本机工作流和已配置的知识库镜像。查上游模板时可用编号核对当前版本和历史版本。搜索只返回参考，不会连接实例、导入或执行模板。
+
+**[开发知识库网站](plugins/turing-sync/skills/turing-sync/references/develop.md)** · [本机模板](plugins/turing-sync/skills/turing-sync/references/kit.md) · [版本与增量更新](plugins/turing-sync/skills/turing-sync/references/index-contract.md) · [搜索与关系图](plugins/turing-sync/skills/turing-sync/references/interface.md) · [建库经验](plugins/turing-sync/skills/turing-sync/references/experience.md)。本版使用 Sync 0.15.0 和 Manager 0.18.0。
 
 **[搭建知识库图解](plugins/turing-sync/skills/turing-sync/references/setup.md)** · 从空库开始、接入已有网站或核对第一条记录。安装 Sync 后，在 Codex 里说「帮我搭建知识库，先讲步骤，不要连接或写入」。
 
@@ -52,7 +56,7 @@ codex plugin add turing-manager@restart-toolset
 
 在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。升级后请检查 PostToolUse，Codex 可能要求重新确认。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.17.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.18.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 

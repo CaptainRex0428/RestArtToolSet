@@ -1,6 +1,6 @@
 {
   "name": "turing-three-d",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "三维建模、服装、动画与绑定、材质与贴图、技术美术。5 个入口均可在 Manager 按项目分配和授权。",
   "skills": "./skills/",
   "interface": {

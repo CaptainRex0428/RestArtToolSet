@@ -33,7 +33,7 @@ export function toolCandidates(access,{root,projectId,query},tasks=[],items=task
   try{
     const page=access.call('tools',{...scope,limit:64})
     if(page.projectId!==projectId)return []
-    const recipes=page.builtins.filter(r=>r.kind!=='skill')
+    const recipes=page.builtins.filter(r=>r.kind!=='skill'&&r.kind!=='workflow')
     const isRecipe=r=>recipes.some(b=>b.id===r.id&&b.version===r.version&&b.source===r.source&&b.kind===r.kind)
     const rows=new Map(recipes.map(record=>[record.id,{state:'builtin',record,bindings:[]}]))
     let batch=page

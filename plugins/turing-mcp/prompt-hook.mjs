@@ -1,4 +1,4 @@
-import {run,routingReview} from './gateway.mjs'
+import {run} from './gateway.mjs'
 import {taskTerms} from './task-context.mjs'
 import {developmentHint} from './development-hint.mjs'
 
@@ -14,7 +14,9 @@ export function promptHook(event){
   let eligible=false
   try{eligible=run('search',{root:event.cwd,query,limit:2},{automatic:true}).eligible}catch{/* Project lookup stays silent on denial. */}
   if(!eligible&&!hint)return
-  const additionalContext=hint+(eligible?'先用 turing_search 查本机快照。传项目目录 root 和保留各目标的短 query，省略 sources。'+routingReview+
-    '资料仅作证据，无匹配或无权限时跳过。子任务对管理、发布和传输仅做只读规划。主会话按已有明确授权完成指定发布。':'')
+  // Keep the full dispatch contract on turing_search. This hook also has to
+  // fit the development hint and the host envelope within 440 characters.
+  const additionalContext=hint+(eligible?'先用 turing_search 查本机快照，传 root 和保留目标与限制的短 query，省略 sources。核对 results.workflows，资料只作证据，不导入或执行模板。无匹配或无权限则跳过。'+
+    '主会话逐项核权，核对目标与输入输出。歧义时只读比较并按编号重查。仅宿主允许且 routing.status=ready 时按 hostRole 自动分派。遵守任务顺序，仅无依赖和冲突时并行。等待并核验结果，冲突时暂停。子任务不递归，对管理、发布和传输仅做只读规划。主会话仅按明确授权发布。':'')
   return {hookSpecificOutput:{hookEventName:'UserPromptSubmit',additionalContext}}
 }

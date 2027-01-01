@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {fold,text,inventory as inspectPackages} from './installed.mjs'
 import {featureInventory as inventory} from './pack-state.mjs'
-import {readRegistry,projectScope,assigned,uniqueReadOwner} from './project-policy.mjs'
+import {featurePackages,readRegistry,projectScope,assigned,uniqueReadOwner} from './project-policy.mjs'
 
 const win=process.platform==='win32'
 const self=fold(fileURLToPath(new URL('./mcp.mjs',import.meta.url)))
@@ -40,6 +40,7 @@ function codex(blocked){
 }
 
 const errors=new Set([
+  'WORKFLOW_INDEX_INVALID','WORKFLOW_UNAVAILABLE','WORKFLOW_STALE','WORKFLOW_REFERENCE_ONLY',
   'GIT_SITE_CONTENT','GIT_HUB_MISSING','GIT_SITE_READ_ONLY','STALE_AGENT','PRIVATE_SOURCE','PUBLICATION_CONFLICT','PUBLICATION_UNCERTAIN','HUB_NOT_CONFIGURED','HUB_CONFLICT','KNOWLEDGE_NOT_AUTHORIZED','INDEX_EMPTY','SOLUTION_INDEX_INVALID','SOLUTION_INDEX_MISSING',
   'INSTALL_BLOCKED','INSTALL_BUSY','INSTALL_ROOT','INSTALL_INPUT','INSTALL_SOURCE','CATALOG_INPUT','CATALOG_NOT_FOUND','CATALOG_REVIEW','CATALOG_DUPLICATE','CATALOG_MANUAL',
   'INVALID_INPUT','SOURCE','CODEX_CLI_REQUIRED','CODEX_STATE_UNKNOWN','PROJECT_NOT_AUTHORIZED','PACK_UNAVAILABLE','PACK_CONFLICT','PACK_STALE','PACK_INVALID','PACK_VERSION_MISMATCH','STALE_DESIGN',
@@ -182,6 +183,7 @@ const routes={
   install_preview:{plugin:'manager',command:'install_preview',task:'install_preview',extra:'install'},
   registry_sources:{plugin:'sync',command:'registry_sources',task:'search',requiresTask:'skill_find',permission:'skill_find'},
   motion_pack:{plugin:'sync',command:'pack_resolve',task:'search',requiresTask:'skill_find',permission:'pack_resolve',extra:'packs'},
+  workflows:{plugin:'sync',command:'routing_candidates',task:'search',requiresTask:'skill_find',permission:'skill_find',extra:'packs'},
   routing_candidates:{plugin:'sync',command:'routing_candidates',task:'search',requiresTask:'skill_find',permission:'skill_find'},
   agent_resolve:{plugin:'sync',command:'agent_resolve',task:'skill_find',permission:'skill_find',extra:'packs'},
   skill_find:{plugin:'sync',command:'skill_find',task:'skill_find'},
@@ -261,6 +263,7 @@ export function session(action,{root,projectId},budget=15000){
   originalConfig=configDigest(canonical)
   const first=snapshot(canonical)
   guard()
+  let candidates
   function target(key,snap=first){
     check(Object.hasOwn(routes,key))
     const {task,plugin,command,extra,requiresSearch}=routes[key]
@@ -299,6 +302,14 @@ export function session(action,{root,projectId},budget=15000){
       try{return !!installed(first.rows,pluginId.slice(7),project,state,first.native)}
       catch{return false}
     },
+    workflowPackage(pluginId){
+      guard()
+      target('workflows')
+      target('motion_pack')
+      check(action==='search'&&featurePackages.includes(pluginId))
+      const row=installed(first.rows,pluginId.slice(7),project,state,first.native)
+      return {dir:path.dirname(row.file),pluginId,version:row.version,skills:row.features.active,hash:row.hash}
+    },
     animationPackage(paths=[]){
       guard()
       const row=installed(first.rows,'three-d',project,state,first.native)
@@ -311,7 +322,7 @@ export function session(action,{root,projectId},budget=15000){
       return {dir:path.dirname(row.file),version:row.version,hash:row.hash,epoch:scope.epoch,revision:state.revision}
     },
     eligibility(key){
-      try{target(key);return 'permitted'}
+      try{target(key);if(key==='workflows')target('motion_pack');return 'permitted'}
       catch(err){return reason(err)}
     },
     call(key,data,allRoots=false){
@@ -328,6 +339,8 @@ export function session(action,{root,projectId},budget=15000){
           installed(first.rows,'distill',project,state,first.native)
         }
       }
+      // Workflow lookup and dispatch share one read-only snapshot per search.
+      if(key==='routing_candidates'&&Object.keys(data).length===2&&candidates)return candidates
       const others=[]
       if(route.projectWide&&project.roots.length>1){
         check(allRoots,'ALL_ROOTS_REQUIRED')
@@ -348,6 +361,7 @@ export function session(action,{root,projectId},budget=15000){
       }
       for(const dir of others)target(key,snapshot(dir))
       check(output&&typeof output==='object'&&(!output.projectId||output.projectId===projectId),'SOURCE')
+      if(key==='routing_candidates')candidates=output
       return output
     },
     finish(){

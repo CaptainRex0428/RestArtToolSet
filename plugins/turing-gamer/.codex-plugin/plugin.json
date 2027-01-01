@@ -1,6 +1,6 @@
 {
   "name": "turing-gamer",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "验证玩法原型，排查 Godot 输入、中文字体与网页音频，核对游戏交付和 ZIP 包。旧版 3D 用户需单独安装并授权。请按项目核对授权。",
   "skills": "./skills/",
   "interface": {

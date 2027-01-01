@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-catalog",
-  "version": "0.3.13",
+  "version": "0.4.0",
   "skills": [
     {
       "skillId": "compatibility-review",
@@ -297,7 +297,7 @@
   "mcp": {
     "server": "turing_catalog",
     "entry": "./catalog.mjs",
-    "fingerprint": "c0b2aa6e4a29e18929d99cc63b767f0b674f75acdac2ae5026c5b6554cc21f6a",
+    "fingerprint": "63961c286550f8a74c3aba82ef3e5cd7c582f5deea70e27136ac2fa294efa7a7",
     "operations": [
       {
         "id": "catalog_apply",
@@ -317,6 +317,22 @@
     ]
   },
   "tools": [
+    {
+      "id": "zie619-n8n-workflows",
+      "name": "n8n Workflows",
+      "version": "94007c1445d9258a7da116646b79473e7c7c3282",
+      "kind": "workflow",
+      "source": "https://github.com/Zie619/n8n-workflows",
+      "purpose": "查找自动化流程、触发器和集成节点，比较当前版本与历史版本的连线。",
+      "features": [
+        "工作流参考",
+        "n8n",
+        "工作流库",
+        "节点检索"
+      ],
+      "license": "MIT",
+      "fingerprint": "a5496bba30a836970b60c073bce38249b3c3c8bcbc96fd78495c2bbdf7ce94ce"
+    },
     {
       "id": "ponytail-development-method-v54",
       "name": "Ponytail",

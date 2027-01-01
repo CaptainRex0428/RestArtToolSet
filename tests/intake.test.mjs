@@ -95,3 +95,9 @@ test('standalone projections do not depend on sibling installations',()=>{
   assert.deepEqual(read('keeper/intake.mjs'),read('sync/intake.mjs'))
   assert.deepEqual(read('keeper/public-page.mjs'),read('catalog/public-page.mjs'))
 })
+
+test('Distill, Keeper and Hub use the same portable workflow contract',()=>{
+  const text=name=>readFileSync(new URL('../plugins/turing-'+name,import.meta.url),'utf8').replaceAll('\r\n','\n')
+  const contract=text('sync/hub-taxonomy.mjs').match(/\/\/ BEGIN HUB WORKFLOW CONTRACT[\s\S]+?\/\/ END HUB WORKFLOW CONTRACT/)[0]
+  for(const name of ['keeper/intake.mjs','sync/intake.mjs','distill/records.mjs'])assert.ok(text(name).includes(contract),name)
+})

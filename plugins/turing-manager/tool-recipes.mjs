@@ -1,6 +1,10 @@
 // Audited delivery metadata. Manager is the runtime owner. Keep the Catalog
 // projection byte-identical. Neither published tools nor user input contain commands.
 export const tools=[
+  {id:'zie619-n8n-workflows',name:'n8n Workflows',kind:'workflow',author:'Zie619',
+    source:'https://github.com/Zie619/n8n-workflows',license:'MIT',version:'94007c1445d9258a7da116646b79473e7c7c3282',
+    purpose:'查找自动化流程、触发器和集成节点，比较当前版本与历史版本的连线。',features:['工作流参考','n8n','工作流库','节点检索'],
+    manual:'Development 提供只读索引。项目启用自动化技能后，用 Turing MCP 搜索工作流。历史版本 c4885eee92ef14af8e29e78d3ec9bc7bf3c3bfad 仅供比对。目录不安装 n8n，不授予实例访问或运行权限。'},
   {id:'ponytail-development-method-v54',name:'Ponytail',kind:'skill',author:'Dietrich Gebert (DietrichGebert)',
     source:'https://github.com/DietrichGebert/ponytail/releases/tag/v5.4.0',license:'MIT',version:'5.4.0',
     purpose:'通用开发规范的方法来源。先查已有实现，修复根因并验证改动。',features:['代码复用','代码审查','技术债审计'],
@@ -45,7 +49,8 @@ export const tools=[
     purpose:'转码并检查音视频参数。',features:['转码','媒体探测'],
     manual:'核对本机 ffmpeg 和 ffprobe 的版本及编译选项。不同构建的许可和编码支持可能不同。'}
 ]
-export const builtins=new Map(tools.filter(t=>t.kind!=='skill').map(t=>[t.id,t]))
+export const referenceOnly=t=>t.kind==='skill'||t.kind==='workflow'
+export const builtins=new Map(tools.filter(t=>!referenceOnly(t)).map(t=>[t.id,t]))
 export function artifactUrl(record,pin){
   return record.source+'/releases/download/'+pin.tag+'/'+pin.asset
 }

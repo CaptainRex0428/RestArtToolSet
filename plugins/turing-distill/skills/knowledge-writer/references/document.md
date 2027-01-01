@@ -44,3 +44,18 @@
 调用 turing_knowledge_publish，传入 projectId、root、获准的 profile 和 action=preview。把当前记录的 id、version、sha256 放入 input.recordRef。目标元数据、level 和 validation 放入 input，不附 body 或 source。用户只要预览时，展示结果后停下。
 
 用户已经批准这份定稿和目标时，沿用原项目、profile 和 input，带上 previewId、expiresAt 和 confirm=true，自动调用一次 action=apply，不重复询问。回执与指定版本匹配且 onlineSynced=true 才报告入库。Git 目标以推送成功为准。结果不明时只用 verify 核对，避免重发。只有沿用旧版本机草稿流程时才使用 turing_knowledge_preview。
+
+## 整理工作流文档
+
+当用户要看步骤、分支与异常处理时，先查 `results.workflows` 和 `results.hub`。用唯一来源 `workflows`、命中的 `pluginId` 与 `workflowId` 查详情，知识库用单独的 `hub` 查询。原始 n8n 导出文件只作证据。按业务目标重新组织输入、依赖和失败处理，不执行、不照搬节点配置。
+
+用 `distill_preview`，传已授权的 `projectId`、`root`、`paths`、`action:"record"`。下面是 `record` 示例。可另传 `citations` 指定来源行。普通文档的七段字段不能与工作流混用。
+
+```json
+{"document":{"workflow":{"schema":1,"id":"wf-review","title":"整理待审文章","version":"1.0.0","status":"reference","trigger":"手动","input":"RSS 条目","output":"待审表","source":"原创示例","dependencies":["RSS"],"steps":[{"id":"check","name":"核对来源","detail":"按来源和编号去重。","after":[],"failure":"编号缺失时转人工。"}]}}}
+```
+
+- 只保留示例里的字段。标题最多 120 字符。来源写名称和版本。正文用单行纯文本，不带网址、转义符、尖括号或凭据。资源名称不重复，依赖为空时填空数组。标记与紧凑 JSON 合计最多 6000 字符。
+- 流程和步骤编号以英文字母开头，后接英文字母、数字、短横线或下划线，最多 64 个字符。保留 1 至 32 步，编号唯一。`after` 只引用前面出现过的步骤，不能重复。多个前置步骤都要完成。互斥分支或循环拆开说明，保留退出条件。
+- `reference` 供参考。做完静态检查才能写 `checked`。有可复查的运行证据才写 `verified`。Distill 只检查格式。流程是否能运行，要看实际测试记录。
+- 预览自动补标题和编号。保存前核对返回的 `input`，获准后原样提交。提取记录的正文以 `[hub:workflow]` 开头，证据路径仅留在本机。用户指定该版本入库时使用 `recordRef`，核对「工作流库」、适用场景、可见范围和验证依据。只要求入包时请按功能包索引整理，不走知识发布流程。

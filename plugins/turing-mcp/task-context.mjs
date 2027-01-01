@@ -1,13 +1,20 @@
 // One read-only retrieval path for a trusted prompt hook and turing_search.
 // Only local companions receive bounded keywords, never the original event.
+import {workflowSearch} from './workflow-search.mjs'
 import {check,reason} from './access.mjs'
 import {rank,documentText} from './task-match.mjs'
 
 const stop=new Set('我 你 他 的 在 和 跟 与 这个 那个 这样 我们 请 请问 查一下 看一下 帮 帮忙 帮我 能不能 一下 需要 希望 一个 项目 目前 现在 之前 我想 先 再 然后 进行 如何 查 找 查找 搜索 使用 调用 相关 资料 经验 文档 知识库 有没有 可以 继续 做 处理 怎么 the a an with from for to and of this my me how please search use find help'.split(' '))
 export function taskTerms(input){
+  return termsFor(input,false)
+}
+function termsFor(input,workflows){
   const source=input.slice(0,4096).normalize('NFKC').toLowerCase()
     .replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+|(?:[a-z]:)?[\\/]\S+|(?:sk-|gh[pousr]_|github_pat_)\S+|[a-z0-9_-]{32,}/gi,' ')
   const tokens=[]
+  // Only workflow ranking sees the wider, still sanitized term set. Keep
+  // the exact same eight terms for every companion process and the hook.
+  if(workflows&&source.includes('工作流'))tokens.push('工作流')
   const tokenizer=new Intl.Segmenter('zh',{granularity:'word'})
   for(const part of source.match(/[\p{Script=Han}]+|[a-z0-9]+(?:[-_.][a-z0-9]+)*|[\p{L}\p{N}]+/gu)??[]){
     if(/^\p{Script=Han}/u.test(part)){
@@ -19,14 +26,14 @@ export function taskTerms(input){
       }
       if(part.length<=12&&!stop.has(part))tokens.push(part)
     }else if(!stop.has(part)&&part.length>=2&&!/^\d+$/.test(part))tokens.push(part)
-    if(tokens.length>=24)break
+    if(tokens.length>=(workflows?64:24))break
   }
-  const result=[...new Set(tokens)].filter(t=>t.length<=64).slice(0,8)
+  const result=[...new Set(tokens)].filter(t=>t.length<=64).slice(0,workflows?48:8)
   if(!result.length&&/^[\p{L}\p{N}_-]{1,40}$/u.test(source))result.push(source)
   return result
 }
 
-export const taskSources=['notes','knowledge','hub','exchange','experience','skills','solutions','index','assets','tools','design']
+export const taskSources=['notes','knowledge','hub','exchange','experience','skills','solutions','workflows','index','assets','tools','design']
 const clip=(value,n=144)=>String(value??'').replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,n)
 function excerpt(value,terms){
   const text=String(value??'')
@@ -41,6 +48,7 @@ const doc=(row,terms)=>{
 }
 const fallback='先在 Manager 的「知识库」核对仓库，再点「刷新本机镜像」。'
 function source(access,key,scope,terms,limit){
+  if(key==='workflows')return workflowSearch(access,scope,terms,limit)
   const max=Math.max(12,limit)
   const query=terms[0]
   const byTerm={...scope,terms,limit:max}
@@ -115,11 +123,15 @@ const artLabels=new Map([
 ])
 export function taskSearch(access,{root,projectId,query,limit=2},selected=taskSources){
   const terms=taskTerms(query)
+  // A short n8n template number is useful only for workflow lookup.
+  const number=/(?:^\s*(?=\d{1,5}\s*$)|n8n[ #-]*|工作流\s*|编号\s*|#)(\d{1,5})(?!\d)/i.exec(query)?.[1]
+  const workflowTerms=selected.includes('workflows')?termsFor(query,true):[]
+  if(number&&!workflowTerms.includes(number))workflowTerms.push(number)
   const exact=artLabels.get(query.normalize('NFKC').trim().toLowerCase())
   check(terms.length,'INVALID_INPUT')
   const results={}
   for(const key of selected){
-    try{results[key]=source(access,key,{root,projectId},key==='skills'&&exact?[exact]:terms,limit)}
+    try{results[key]=source(access,key,{root,projectId},key==='skills'&&exact?[exact]:key==='workflows'?workflowTerms:terms,limit)}
     catch(err){
       const code=reason(err)
       if(['STALE_AUTHORIZATION','MCP_DISABLED','MCP_NOT_INSTALLED','TIMEOUT','PAUSED'].includes(code))throw err

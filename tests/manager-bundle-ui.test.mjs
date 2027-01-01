@@ -50,11 +50,13 @@ test('Catalog labels Blender Skills as a reference and keeps the separate Blende
  const ui=panel({context:()=>({project:{...project,packages:['turing-catalog'],grants:['catalog']},packs:[],revision:1}),
   value:()=>'',caption:identity,button:identity,post:async(_,request)=>{
    calls.push(request.op)
-   return {items:[],builtins:tools.filter(t=>['blender-skills-v130','blender'].includes(t.id)),total:0,revision:1,next:null}
+   return {items:[],builtins:tools.filter(t=>['blender-skills-v130','blender','zie619-n8n-workflows'].includes(t.id)),total:0,revision:1,next:null}
   }})
  await ui.actions.showCatalog()
  assert.deepEqual(calls,['status'])
  const html=output.innerHTML
+ assert.match(html,/n8n Workflows · 工作流参考/)
+ assert.match(html,/目录不安装 n8n/)
  assert.match(html,/Blender Skills · 技能资料/)
  assert.match(html,/按任务自动选读，无需另装技能/)
  assert.match(html,/Blender · 内置参考/)

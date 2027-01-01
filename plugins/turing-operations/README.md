@@ -1,4 +1,4 @@
-# Turing Operations 0.5.0 · 机构与管理
+# Turing Operations 0.5.1 · 机构与管理
 
 「资料打开率很高，为什么有效咨询这么少？」先核对两项指标统计的是不是同一批人，再看从打开资料到咨询之间缺了哪些记录。Turing Operations 会据此建议先试哪一项改动。
 

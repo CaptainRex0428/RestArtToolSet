@@ -4,7 +4,7 @@ import {structurePolicy} from './project-structure.mjs'
 import {directionLookup,extract} from './direction-lookup.mjs'
 import {prepareHandoff} from './handoff.mjs'
 import {projectScope,privateHome} from './project-policy.mjs'
-import {tools,builtins,artifactUrl} from './tool-recipes.mjs'
+import {tools,builtins,artifactUrl,referenceOnly} from './tool-recipes.mjs'
 import {check,fields,digest,folder,ticket,lock,save,validateRecord,verifiedRow,validateBinding,catalogFile,catalogData} from './tool-store.mjs'
 
 const who=['projectId','root']
@@ -102,7 +102,7 @@ function differences(before,after){
 function read(data,o){
   const query=(o.query??'').trim().toLowerCase()
   const filter=record=>!query||sourceKey(record.source)===sourceKey(query)||JSON.stringify(record).toLowerCase().includes(query)
-  const references=tools.filter(r=>r.kind==='skill'&&filter(r))
+  const references=tools.filter(r=>referenceOnly(r)&&filter(r))
   const hits=data.items.filter(x=>filter(x.record)||references.some(r=>sourceKey(r.source)===sourceKey(x.record.source)))
   const existing=new Set(hits.map(x=>sourceKey(x.record.source)))
   const offset=o.offset??0,limit=o.limit??12
@@ -110,7 +110,7 @@ function read(data,o){
   const items=hits.slice(offset,offset+limit)
   const result={projectId:o.projectId,revision:data.revision,canRollback:!!data.previous,items:items.map(x=>({
     ...x,fingerprint:digest(x.record),state:x.bindings.length?'associated':x.reviewed?'reviewed':'collected'
-  })),total:hits.length,next:offset+limit<hits.length?offset+limit:null,builtins:tools.filter(r=>filter(r)&&(r.kind!=='skill'||!existing.has(sourceKey(r.source))))}
+  })),total:hits.length,next:offset+limit<hits.length?offset+limit:null,builtins:tools.filter(r=>filter(r)&&(!referenceOnly(r)||!existing.has(sourceKey(r.source))))}
   if(o.exportIds){
     check(Array.isArray(o.exportIds)&&o.exportIds.length>0&&o.exportIds.length<=64&&
       new Set(o.exportIds).size===o.exportIds.length)

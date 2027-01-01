@@ -1,6 +1,6 @@
 {
   "name": "turing-sales",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "梳理客户需求，拟跟进草稿，复盘商机进展。不联系客户。",
   "interface": {
     "displayName": "Turing Sales",

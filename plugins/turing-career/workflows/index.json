@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "pluginId": "turing-career",
+  "version": "0.2.1",
+  "workflows": [
+    {
+      "id": "wf-career-evidence",
+      "skillId": "turing-career",
+      "title": "按岗位要求挑选简历项目证据",
+      "version": "1.0.0",
+      "status": "checked",
+      "keywords": [
+        "简历",
+        "求职",
+        "岗位",
+        "招聘",
+        "作品集",
+        "resume",
+        "job",
+        "career",
+        "portfolio"
+      ],
+      "sha256": "cfbdcc331d465db9cb78451bc183378c920451de62bf90dc5b63770be78ea329"
+    }
+  ]
+}

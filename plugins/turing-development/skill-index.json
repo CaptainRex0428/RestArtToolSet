@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-development",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "skills": [
     {
       "skillId": "ai-engineering-method-stage-approval",
@@ -141,14 +141,18 @@
     {
       "skillId": "turing-automation",
       "entry": "SKILL.md",
-      "description": "自动化脚本与批处理。先预演计划，再按业务键和内容版本去重，处理重复运行、部分失败、未知结果、恢复和并发冲突。",
-      "fingerprint": "fb7aa3f1653faeb8dd631e0e09e2305f265f5e2f51dbc0204006d42063098a91",
+      "description": "自动化脚本与批处理。查找 n8n 工作流参考，整理 RSS 待审条目，按项目授权选择入口。先预演计划，再按业务键和内容版本去重，处理重复运行、部分失败、未知结果、恢复和并发冲突。",
+      "fingerprint": "73142ef391386f7638605cddeccdc4fcf638fbdf1382c19d293190c3635e3400",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 1483,
-          "sha256": "90161a1b386541e1c79e80f0d485a11342d528e62c3b4a2ef3086ca1e8269c18",
+          "bytes": 1763,
+          "sha256": "2ee3c1e36fc27eb604cc94a3e050313680a128bebf9081d53786e82bdb241164",
           "links": [
+            {
+              "label": "工作流参考、n8n 导入示例与 RSS 去重",
+              "path": "references/workflows.md"
+            },
             {
               "label": "计划、业务键与提交边界",
               "path": "references/plan.md"
@@ -162,6 +166,23 @@
               "path": "references/example.md"
             }
           ]
+        },
+        {
+          "path": "references/workflows.md",
+          "bytes": 3649,
+          "sha256": "76179caec1be8c0e75acef8e6f8c05725aabe3d5ee56a0480a435b15ff65e713",
+          "links": [
+            {
+              "label": "下载 RSS 双来源示例",
+              "path": "references/rss-review.n8n.json"
+            }
+          ]
+        },
+        {
+          "path": "references/rss-review.n8n.json",
+          "bytes": 4095,
+          "sha256": "b83f62970384ebe8617412019bc6e7bb5efaa5aab662b007037ab68533deb1ca",
+          "links": []
         },
         {
           "path": "references/plan.md",

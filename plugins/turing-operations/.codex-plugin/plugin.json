@@ -1,6 +1,6 @@
 {
   "name": "turing-operations",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "分析用户流失与接单能力，安排试验和复盘，规划项目里程碑，核查文件权限。核对多来源差异、交付版本、流程例外和项目交接。请按项目核对授权。",
   "interface": {
     "displayName": "Turing Operations",

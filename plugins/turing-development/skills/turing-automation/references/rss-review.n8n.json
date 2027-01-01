@@ -1,0 +1,165 @@
+{
+  "name": "RSS 双来源样本 · 批内去重待审",
+  "nodes": [
+    {
+      "id": "1484ccbf-721f-4f10-81c7-52af24d3d450",
+      "name": "手动开始",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "1484ccbf-721f-4f10-81c7-52af24d3d451",
+      "name": "来源 A · 样本 1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"title\": \"材质参数对照\",\n  \"url\": \"https://a.example.invalid/materials\",\n  \"summary\": \"核对粗糙度与反射的差异。\",\n  \"published\": \"2026-01-10\",\n  \"status\": \"pending-review\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "1484ccbf-721f-4f10-81c7-52af24d3d452",
+      "name": "来源 A · 重复样本",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        220
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"title\": \"材质参数对照\",\n  \"url\": \"https://a.example.invalid/materials\",\n  \"summary\": \"核对粗糙度与反射的差异。\",\n  \"published\": \"2026-01-10\",\n  \"status\": \"pending-review\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "1484ccbf-721f-4f10-81c7-52af24d3d453",
+      "name": "来源 B · 样本 2",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        440
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"title\": \"角色动作检查\",\n  \"url\": \"https://b.example.invalid/motion\",\n  \"summary\": \"检查脚步接触和重心移动。\",\n  \"published\": \"2026-01-11\",\n  \"status\": \"pending-review\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "1484ccbf-721f-4f10-81c7-52af24d3d454",
+      "name": "合并三条样本",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        540,
+        220
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "1484ccbf-721f-4f10-81c7-52af24d3d455",
+      "name": "按全部字段去重 · 待审",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        840,
+        220
+      ],
+      "parameters": {
+        "operation": "removeDuplicateInputItems",
+        "compare": "allFields",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "手动开始": {
+      "main": [
+        [
+          {
+            "node": "来源 A · 样本 1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "来源 A · 重复样本",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "来源 B · 样本 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "来源 A · 样本 1": {
+      "main": [
+        [
+          {
+            "node": "合并三条样本",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "来源 A · 重复样本": {
+      "main": [
+        [
+          {
+            "node": "合并三条样本",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "来源 B · 样本 2": {
+      "main": [
+        [
+          {
+            "node": "合并三条样本",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "合并三条样本": {
+      "main": [
+        [
+          {
+            "node": "按全部字段去重 · 待审",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": false,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveExecutionProgress": false
+  }
+}

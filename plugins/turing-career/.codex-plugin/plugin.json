@@ -1,6 +1,6 @@
 {
   "name": "turing-career",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "对照岗位要求检查简历和作品集，准备模拟面试。只使用获准的匿名材料。",
   "interface": {
     "displayName": "Turing Career",

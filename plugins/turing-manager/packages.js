@@ -189,7 +189,7 @@ function packagePanel({post,context,assignedSkills,review,refresh,button,select,
   const x=row.record
   let edit=''
   if(allow){
-   if(row.builtin)edit=x.kind==='skill'?caption('查看资料不会改变项目授权或软件安装状态。'):recordAction('catalogCollect','收录工具',i)
+   if(row.builtin)edit=['skill','workflow'].includes(x.kind)?caption('查看资料不会改变项目授权或软件安装状态。'):recordAction('catalogCollect','收录工具',i)
    else if(!row.reviewed)edit=tick('wsVerified'+i,'yes','我已核对作者、许可、版本和文件摘要')+recordAction('catalogVerify','确认核验结果',i)
    else{
     const choices=features.map(k=>[k.id,k.name+(k.features.status==='pending'?' · 待蒸馏':'')])
@@ -200,7 +200,7 @@ function packagePanel({post,context,assignedSkills,review,refresh,button,select,
      '<div class="ws-row">'+recordAction('catalogAttach','关联功能包',i)+(row.bindings.length?recordAction('catalogDetach','解除关联',i):'')+'</div>'
    }
   }
-  return '<details><summary>'+esc(x.name)+' · '+esc(row.builtin?(x.kind==='skill'?'技能资料':'内置参考'):text(catalogStates,row.state))+'</summary>'+
+  return '<details><summary>'+esc(x.name)+' · '+esc(row.builtin?(x.kind==='skill'?'技能资料':x.kind==='workflow'?'工作流参考':'内置参考'):text(catalogStates,row.state))+'</summary>'+
    (row.builtin?toolInfo(x):rowInfo(row))+edit+'</details>'
  }
  async function showCatalog(offset=0){

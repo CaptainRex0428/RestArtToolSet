@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "plugin": "turing-three-d",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "category": "数字艺术与技术",
   "requirements": [
     {

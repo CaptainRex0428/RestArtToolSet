@@ -40,8 +40,80 @@ function demo(root) {
     })
   const lab = example('demo-lab','release-check','实验报告发布前检查什么？','这个示例与另一个项目使用相同的文章编号。',
     '对照实验记录检查样本范围和测量单位，再让同伴按步骤复算。',{scenario:'教学与研究'})
-  const flow = example('demo-studio','publish-flow','从审稿到发布','分开检查内容和网站，确认授权后再发布。',
-    '核对文章和来源 → 确认公开范围 → 本地构建并检查 → 获得发布授权 → 上线后抽查。',{section:'工作流库'})
+  const guide = {
+    "schema": 1,
+    "id": "wf-library",
+    "title": "如何搭建可检索的工作流库",
+    "version": "1.0.0",
+    "status": "checked",
+    "trigger": "收到一批外部工作流，或上游发布新版本",
+    "input": "来源仓库、固定版本、允许使用的文件清单、脱敏测试样本",
+    "output": "带来源和验证状态的检索目录、步骤图与参考 JSON",
+    "source": "参考 Zie619/n8n-workflows · 94007c1，按 Hub 格式重新设计",
+    "dependencies": [
+      "Git 版本记录",
+      "JSON 结构检查",
+      "隔离测试环境"
+    ],
+    "steps": [
+      {
+        "id": "collect",
+        "name": "登记来源",
+        "detail": "记录仓库、提交号、相对路径、使用许可与文件摘要。同一文件有变化时，另存新版本。",
+        "after": [],
+        "failure": "来源或许可不清时只记出处，不复制原文件。"
+      },
+      {
+        "id": "index",
+        "name": "提取检索字段",
+        "detail": "按业务目标命名。提取触发方式、输入输出、所需服务、节点名称和失败处理，用常用词补齐标签。",
+        "after": [
+          "collect"
+        ],
+        "failure": "识别不了的字段留给人工核对，不从文件名猜测执行结果。"
+      },
+      {
+        "id": "inspect",
+        "name": "检查节点和连线",
+        "detail": "比对当前版本与历史版本。逐条检查连线两端、孤立节点、循环和缺失的触发器。如果有多个节点却没有连线，先回看原图。",
+        "after": [
+          "collect"
+        ],
+        "failure": "把问题文件标为参考方案。即使旧版连线齐全，也要重新验证。"
+      },
+      {
+        "id": "adapt",
+        "name": "改写成可复用的步骤",
+        "detail": "用步骤编号表示前置关系，保留并行和汇合条件。删去凭据与私人地址，写清每一步的失败处理。",
+        "after": [
+          "index",
+          "inspect"
+        ],
+        "failure": "遇到循环或互斥分支时，拆成独立流程，在说明里写清退出条件。"
+      },
+      {
+        "id": "test",
+        "name": "用样本核对结果",
+        "detail": "在隔离环境里用正常、空白和重复样本测试，模拟外部写入，比较预期输出与实际输出。保留测试环境和结果。",
+        "after": [
+          "adapt"
+        ],
+        "failure": "只做过静态检查，选「已检查结构」。有运行证据才能选「已验证运行」。"
+      },
+      {
+        "id": "publish",
+        "name": "发布并复查目录",
+        "detail": "批准后更新索引，按工具、触发条件和关键步骤各搜一次。版本变化时重做检查，保留可回退的旧版本记录。",
+        "after": [
+          "test"
+        ],
+        "failure": "搜不到时先核对分类和索引。发布失败时保留旧目录，核对回执后再处理。"
+      }
+    ]
+  }
+  const flow = example('demo-studio','publish-flow',guide.title,'借鉴 n8n 工作流库的组织方式，保留来源、步骤与验证证据。',
+    '[hub:workflow]\n'+JSON.stringify(guide),{section:'工作流库',assetType:'工程实现',validation:'adopted',
+      source:'https://github.com/Zie619/n8n-workflows/tree/94007c1445d9258a7da116646b79473e7c7c3282'})
   write(path.join(root,'native.json'),JSON.stringify([first,revised,fix,lab],null,2)+'\n')
   write(path.join(root,'entries.json'),index([nativeRow(flow)]))
 }

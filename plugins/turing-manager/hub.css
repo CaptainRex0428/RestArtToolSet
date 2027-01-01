@@ -180,3 +180,22 @@ details code{font-size:12px}
  #heading{font-size:22px}
  #matches{margin-top:10px}
 }
+
+/* BEGIN HUB WORKFLOW */
+.hub-flow{--flow-ink:var(--accent-light,#ffad70);margin:24px 0;overflow-wrap:anywhere;line-height:1.75}
+.hub-flow .flow-meta,.hub-flow .flow-actions{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;font-size:14px}
+.hub-flow .flow-meta b,.hub-flow .flow-level,.hub-flow .flow-card small,.tag.is-workflow{color:var(--flow-ink,#ffad70)}
+.hub-flow dl{display:grid;grid-template-columns:5em minmax(0,1fr);gap:8px;margin:18px 0 30px}
+.hub-flow dl dd,.hub-flow dl dt{margin:0;line-height:1.65;font-size:15px}
+.hub-flow .flow-level,.hub-flow dl dt{font-weight:500}
+.hub-flow .flow-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:8px 0 18px}
+.hub-flow .flow-card{padding:16px 20px;min-width:0;background:#ffffff07;border:1px solid #ffffff29;border-radius:10px}
+.hub-flow .flow-card strong{display:block;font-size:18px;margin:5px 0}
+.hub-flow .flow-card p{font-size:16px;margin:4px 0 10px;line-height:1.75}
+.hub-flow .flow-note,.hub-flow .flow-error{color:#bbbfc8;font-size:14px}
+.hub-flow .flow-actions button{padding:8px 14px;border-radius:8px;border:1px solid #ffffff38;cursor:pointer}
+.hub-flow .flow-actions button:first-child{background:var(--flow-ink);color:#191919;font-weight:600}
+.hub-flow details{margin-top:16px}
+.hub-flow summary{cursor:pointer}
+.hub-flow details pre{white-space:pre-wrap;max-height:420px;overflow:auto;overflow-wrap:anywhere;font-size:14px}
+/* END HUB WORKFLOW */

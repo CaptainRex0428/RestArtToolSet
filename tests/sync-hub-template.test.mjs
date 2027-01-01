@@ -145,3 +145,34 @@ test('the four render modes preserve canonical entry identifiers and public inde
  for(const row of db.rows)renderFixture().presentation(row.entry.body)
  assert.equal(encode(rows),raw)
 })
+
+test('workflow references validate a bounded DAG and share one renderer with Manager',async()=>{
+ const manager=readFileSync(new URL('../plugins/turing-manager/hub.js',import.meta.url),'utf8').replaceAll('\r\n','\n')
+ for(const key of ['CONTRACT','PANEL']){
+  const block=manager.match(new RegExp('// BEGIN HUB WORKFLOW '+key+'[\\s\\S]+?// END HUB WORKFLOW '+key))[0]
+  assert.ok(script.includes(block))
+  if(key==='CONTRACT')assert.ok(read('validate.mjs').includes(block))
+ }
+ const first={id:'pick',name:'读取',detail:'接收条目',after:[],failure:'检查源'}
+ const flow={schema:1,id:'rss',title:'示例',version:'1.0.0',status:'reference',trigger:'手动',input:'文章',output:'待审',
+  source:'原创',dependencies:['RSS'],steps:[first,{...first,id:'draft',after:['pick']},{...first,id:'check',after:['pick']},
+   {...first,id:'join',after:['draft','check']}]}
+ const marker='[hub:workflow]\n'
+ const {presentation,copied}=renderFixture()
+ const panel=presentation(marker+JSON.stringify(flow))
+ assert.equal(panel.cls,'hub-flow')
+ assert.deepEqual(panel.children.filter(c=>c.cls==='flow-row').map(c=>c.children.length),[1,2,1])
+ assert.equal(copied.length,0)
+ await panel.children.find(c=>c.cls==='flow-actions').children[0].onclick()
+ assert.deepEqual(JSON.parse(copied[0]),flow)
+ for(const extra of [{steps:[]},{steps:[first,first]},{steps:[{...first,after:['pick']}]},
+  {steps:[{...first,after:['draft']},flow.steps[1]]},{steps:[first,{...first,id:'dup',after:['pick','pick']}]},
+  {steps:Array.from({length:33},(_,i)=>({...first,id:'a'+i}))},{id:'../wrong'},{source:'https://example.org'},
+  {script:'bad()'},{status:'ok'},{title:'<script>'},{dependencies:['RSS','RSS']}]){
+  const raw=marker+JSON.stringify({...flow,...extra})
+  assert.equal(presentation(raw).text,raw)
+ }
+ for(const body of ['{',JSON.stringify(flow).replace('"id":"rss"','"id":"x","id":"rss"')]){
+  assert.equal(presentation(marker+body).text,marker+body)
+ }
+})

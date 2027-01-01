@@ -1,3 +1,4 @@
+import {mapping,verifyWorkflows} from './build-workflow-index.mjs'
 import {buildIndex,checkedIndex} from './plugins/turing-sync/skill-index.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -43,6 +44,7 @@ for(const {name,source} of market.plugins){
   const current=fs.lstatSync(file,{throwIfNoEntry:false})
   if(current&&(!current.isFile()||current.nlink!==1))throw Error('Unsafe projection')
   const projection=buildIndex(dir)
+  verifyWorkflows(dir,projection)
   if(hosts.includes(name))projection.mcp=serverIndex(dir,name,operations(dir,name))
   else{
     if(fs.existsSync(path.join(dir,'.mcp.json')))throw Error('Unregistered MCP')
@@ -57,4 +59,5 @@ for(const {name,source} of market.plugins){
   console.log(name,index.skills.length,'skills',index.skills.reduce((n,s)=>n+s.files.length,0),'linked files')
 }
 
+if(Object.keys(mapping).some(id=>!seen.has(id)))throw Error('Missing workflow package')
 if(hosts.some(id=>!seen.has(id)))throw Error('Missing base package')

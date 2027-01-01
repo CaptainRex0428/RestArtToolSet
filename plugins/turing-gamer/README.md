@@ -1,4 +1,4 @@
-# Turing Gamer 0.3.0
+# Turing Gamer 0.3.1
 
 在 RestArtToolSet 市场点 Turing Gamer 的「＋」。打开 Manager，在「工程配置」选择项目，展开 Gamer，勾选需要的技能并保存。核对本机的功能包与 Sync 授权后，新开任务。旧版 3D 的游戏开发技能保留编号 `turing-game-dev`，旧授权不会自动转到 Gamer。
 

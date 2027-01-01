@@ -1,6 +1,6 @@
 {
   "name": "turing-education",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "按学习目标安排课时、教案、练习和评估，编写模拟卷，整理研究证据。依据匿名作品做学习诊断和复测设计，拆分题目并标记缺图。请按项目核对授权。",
   "interface": {
     "displayName": "Turing Education",

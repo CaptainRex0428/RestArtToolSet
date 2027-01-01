@@ -1,3 +1,4 @@
+import {resolvePack} from './layers.mjs'
 import {currentTemplate,webReviewSkill} from './agent-projection.mjs'
 import {registeredSources} from './registry-sources.mjs'
 import fs from 'node:fs'
@@ -16,8 +17,8 @@ export function routingCandidates(o){
   check(auth.managed,'PROJECT_NOT_AUTHORIZED')
   const state=readRegistry(),project=state.projects.find(p=>p.projectId===projectId)
   check(project.grants.includes('mcp')&&assigned(project,'mcp','skill_find')&&assigned(project,'mcp','search'),'GRANT_REQUIRED')
-  const items=[]
-  for(const row of featureInventory().rows){
+  const items=[],workflowScopes=[],rows=featureInventory().rows
+  for(const row of rows){
     const role=row.id.slice(7),feature=featurePackages.includes(row.id)
     const base=role==='manager'?project.grants.includes('install')&&assigned(project,'mcp','install_preview'):
       !feature&&project.grants.includes(role)&&assigned(project,role)
@@ -29,6 +30,18 @@ export function routingCandidates(o){
     if(!fs.existsSync(path.join(path.dirname(row.file),'skill-index.json')))continue
     const index=checkedIndex(path.dirname(row.file))
     check(index.pluginId===row.id&&index.version===row.version,'SOURCE')
+    if(feature&&fs.existsSync(path.join(path.dirname(row.file),'workflows'))){
+      // Use the same inventory snapshot as skill routing. A conflict suppresses
+      // just this pack's workflows, never other packs or ordinary skill lookup.
+      try{
+        const pack=resolvePack({root,projectId,pluginId:row.id},rows)
+        workflowScopes.push({pluginId:row.id,version:row.version,status:pack.status,
+          items:pack.status==='ready'?pack.items.filter(k=>allowed.includes(k)):[]})
+      }catch(error){
+        if(['STALE_AUTHORIZATION','PAUSED'].includes(error.message))throw error
+        workflowScopes.push({pluginId:row.id,version:row.version,status:'blocked',items:[]})
+      }
+    }
     const solutions=feature?solutionIndex(path.dirname(row.file))?.solutions??[]:[]
     for(const {skillId,description,files,fingerprint} of index.skills)if(base||allowed.includes(skillId)){
       const agents=files.filter(x=>currentTemplate(row.id,skillId,x.template)).map(({template,sha256})=>({
@@ -41,8 +54,8 @@ export function routingCandidates(o){
   const sources=registeredSources(o,items)
   // Do not let an older planner offer a writable worker for this skill.
   const reviewItems=items.filter(webReviewSkill)
-  if(reviewItems.length)return {projectId,items:items.filter(i=>!webReviewSkill(i)),reviewItems,sources}
-  return {projectId,items,sources}
+  if(reviewItems.length)return {projectId,workflowScopes,items:items.filter(i=>!webReviewSkill(i)),reviewItems,sources}
+  return {projectId,workflowScopes,items,sources}
 }
 
 export async function registrySources(o){

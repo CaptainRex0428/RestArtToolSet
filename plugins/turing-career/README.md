@@ -1,4 +1,4 @@
-# Turing Career 0.2.0 · 简历与求职
+# Turing Career 0.2.1 · 简历与求职
 
 在插件市场安装本包，到 Manager 为当前项目分配并授权「简历与求职」（`turing-career`）。从旧版升级后，请先核对新入口的授权。
 

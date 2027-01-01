@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "pluginId": "turing-sales",
+  "version": "0.2.1",
+  "workflows": [
+    {
+      "id": "wf-sales-followup",
+      "skillId": "turing-sales",
+      "title": "把咨询记录整理成下一次跟进计划",
+      "version": "1.0.0",
+      "status": "checked",
+      "keywords": [
+        "销售",
+        "咨询",
+        "客户",
+        "跟进",
+        "需求",
+        "sales",
+        "lead",
+        "followup"
+      ],
+      "sha256": "a7f3cfc4451aab95a89e06b333055c6e5f1b5fc6dba2f65240b1e15928fa8bb1"
+    }
+  ]
+}

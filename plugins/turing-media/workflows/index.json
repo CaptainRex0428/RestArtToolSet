@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "pluginId": "turing-media",
+  "version": "0.5.1",
+  "workflows": [
+    {
+      "id": "wf-media-evidence",
+      "skillId": "turing-media",
+      "title": "发布前核对稿件中的事实和引文",
+      "version": "1.0.0",
+      "status": "checked",
+      "keywords": [
+        "内容",
+        "选题",
+        "口播",
+        "引用",
+        "来源",
+        "事实核查",
+        "media",
+        "fact",
+        "check",
+        "evidence"
+      ],
+      "sha256": "aad32e405bd313b7a3cdaa1a8767d968db5ba9e1d8470d29b99edffe1e951090"
+    }
+  ]
+}

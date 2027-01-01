@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "pluginId": "turing-design",
+  "version": "0.5.1",
+  "workflows": [
+    {
+      "id": "wf-comfyui-batch",
+      "skillId": "turing-image",
+      "title": "ComfyUI 批量出图前的对照检查",
+      "version": "1.0.0",
+      "status": "checked",
+      "keywords": [
+        "ComfyUI",
+        "批量出图",
+        "出图",
+        "图片",
+        "生成",
+        "图像",
+        "image",
+        "batch",
+        "seed"
+      ],
+      "sha256": "515d715f5c5ad4baa5b1476769b7fc681bad9f095a89565d0238a9ba52f1867b"
+    }
+  ]
+}

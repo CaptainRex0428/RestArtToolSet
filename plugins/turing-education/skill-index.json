@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-education",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "skills": [
     {
       "skillId": "education-method-learning-diagnosis",

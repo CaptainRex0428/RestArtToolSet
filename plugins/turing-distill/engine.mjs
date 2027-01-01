@@ -246,11 +246,11 @@ export function run(op,input){
       const record={...input.record}
       if(record.document&&record.type===undefined){record.type='method';filled=true}
       if(record.title===undefined||typeof record.title==='string'&&!record.title.trim()){
-        const source=record.document?.context??record.steps?.[0]??record.rationale??record.error??record.rules?.[0]?.text
+        const source=record.document?.workflow?.title??record.document?.context??record.steps?.[0]??record.rationale??record.error??record.rules?.[0]?.text
         if(typeof source==='string'){record.title=source.trim().split('\n')[0].slice(0,120).trim();filled=true}
       }
       if(input.id===undefined&&record.title){
-        input={...input,id:'doc-'+hash(JSON.stringify([record.type,record.title])).slice(0,16)}
+        input={...input,id:'doc-'+hash(JSON.stringify([record.type,record.document?.workflow?['workflow',record.document.workflow.id]:record.title])).slice(0,16)}
         filled=true
       }
       if(filled)input={...input,record}

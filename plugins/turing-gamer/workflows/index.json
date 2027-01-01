@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "pluginId": "turing-gamer",
+  "version": "0.3.1",
+  "workflows": [
+    {
+      "id": "wf-game-loop",
+      "skillId": "turing-game-dev",
+      "title": "验证试玩版的胜负和重开流程",
+      "version": "1.0.0",
+      "status": "checked",
+      "keywords": [
+        "游戏",
+        "试玩",
+        "玩法",
+        "回归",
+        "存档",
+        "game",
+        "gameplay",
+        "demo",
+        "restart"
+      ],
+      "sha256": "139aef528ebe27efe7feee38adbcf0c0afb4ed662a4ccd560e3f5e44e91e2b7c"
+    }
+  ]
+}

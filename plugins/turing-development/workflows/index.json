@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "pluginId": "turing-development",
+  "version": "0.7.0",
+  "workflows": [
+    {
+      "id": "wf-rss-review",
+      "skillId": "turing-automation",
+      "title": "整理 RSS 条目并按来源去重",
+      "version": "1.0.0",
+      "status": "verified",
+      "keywords": [
+        "RSS",
+        "订阅",
+        "订阅源",
+        "摘要",
+        "去重",
+        "整理",
+        "feed",
+        "newsletter",
+        "review",
+        "deduplicate"
+      ],
+      "sha256": "69d757af999cb5050673b1b2699496af939a96ca33e7e4b9a2ffcef14eccab69"
+    }
+  ],
+  "upstream": {
+    "skillId": "turing-automation",
+    "count": 2061,
+    "sha256": "4487ea0bc6963c197dc307df72f4b3e1fb31af95e725f8740c5c88bd2389969a"
+  }
+}

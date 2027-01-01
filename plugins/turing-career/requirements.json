@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "plugin": "turing-career",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "category": "简历与求职",
   "requirements": [
     {

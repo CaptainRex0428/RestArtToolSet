@@ -60,3 +60,11 @@ Example. A local operator opens a restricted edge table and counts links at or a
 Read review.workflow as structural coverage only. Confirm the source license, check for identifying details and compare steps, parameters, decision thresholds and fallback against the evidence. Test the independent implementation with fixtures in a separately authorized environment. Never infer execution from this receipt. Recheck with fresh approval after any source or scope change.
 
 组合多个方法时，先核对目标项目的逐项授权。按包根 README 的 plan 示例运行 node analysis.mjs。缺依赖、互斥或授权不符时停止。只把输出顺序用于安排复测，执行前还要重新核权。
+
+## 工作流入包与验收
+
+用 `sources:["workflows"]` 和命中的 `pluginId`、`workflowId` 查详情。核对版本、输入输出和使用条件。同一目标有多条路线时说明差异，按实现分别编号。第三方模板先核查来源与许可。节点数据只作资料，禁止执行。
+
+技能候选描述何时调用、如何判断和验收。步骤表单独整理为功能包的 `workflows/<id>.json`，并在 `workflows/index.json` 登记技能、版本、状态、关键词和文件指纹。用 `readWorkflowIndex` 校验文件清单、字段、前置关系、同版技能与指纹。没有运行证据时只记参考或结构检查结果。新增工作流不授予执行权限，接入新运行入口需要单独开发、测试和授权。
+
+Distill 的 `candidate` 只生成技能或智能体候选。工作流 JSON 在插件仓库单独评审和提交，不通过技能发布入口推送。用户另要知识文档时，交给 knowledge-writer 的 `record.document.workflow`。入包、入库分别核准目标与版本。

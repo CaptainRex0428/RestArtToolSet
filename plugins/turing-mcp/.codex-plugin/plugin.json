@@ -1,7 +1,7 @@
 {
   "name": "turing-mcp",
-  "version": "0.9.0",
-  "description": "为已授权项目检索技能、智能体、内置方案、工具、经验和知识库文档，按你的要求调出 Keeper 定稿，核对 Sync 回执。",
+  "version": "0.10.0",
+  "description": "为已授权项目检索技能、智能体、工作流、内置方案、工具、经验和知识库文档，按你的要求调出 Keeper 定稿，核对 Sync 回执。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
@@ -9,7 +9,7 @@
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "shortDescription": "查项目资料和知识库，核对定稿的入库进度。",
-    "longDescription": "按项目权限查找技能、智能体、内置方案、工具、经验和知识库文档。提炼方法、收录工具或核对知识条目时，会按权限自动查找本机的知识库副本。你指定一条定稿入库后，Turing MCP 会请 Keeper 列出内容供你确认，并向 Sync 查询回执。单独授权后可自动同步指定定稿、技能和独立方案。Git 推送成功即完成。",
+    "longDescription": "按项目权限查找技能、智能体、工作流、内置方案、工具、经验和知识库文档。提炼方法、收录工具或核对知识条目时，会按权限自动查找本机的知识库副本。你指定一条定稿入库后，Turing MCP 会请 Keeper 列出内容供你确认，并向 Sync 查询回执。单独授权后可自动同步指定定稿、技能和独立方案。Git 推送成功即完成。",
     "developerName": "RestArtToolSet",
     "category": "Developer Tools",
     "brandColor": "#10C66B",

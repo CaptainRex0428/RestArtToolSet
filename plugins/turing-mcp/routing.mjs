@@ -1,3 +1,4 @@
+import {attachWorkflows} from './workflow-route.mjs'
 import {motionGoal,motionPlan,motionPack,resolveMotion} from './crayon-route.mjs'
 import {toolCandidates} from './tool-routing.mjs'
 import {agentRole,reviewRole,webReviewSkill} from './agent-projection.mjs'
@@ -55,7 +56,7 @@ const developmentChecks={
 const developmentEntries={
  'turing-web':['Web 开发',/^(?:只做\s*)?(?:web|前端|web\s*前端)$|(?:网站|网页|前端|web)\s*(?:开发|建设|实现|表单|交互|组件|页面|应用)|(?:开发|搭建|实现|构建|做|制作|创建|修复|改造|部署).{0,8}(?:网站|网页|前端|后台页面|登录页|响应式页面)(?!设计|视觉|排版|配图|文案|插画)|响应式网页|\b(?:web development|website development|front[ -]?end development|web form|web app|build a website)\b/i,'交付网页实现，核对交互状态、可访问性和本地测试'],
  'turing-ai-engineering':['AI 工程',/ai\s*(?:工程|接口|开发|集成|工作流)|(?:智能体|技能|钩子|agent|skill|hook|mcp)\s*(?:开发|编排|实现|接入|集成|服务|适配)|(?:开发|实现|编写|创建|接入|编排|集成).{0,6}(?:智能体|技能|钩子|agent|skill|hook|mcp|大模型|本地模型|模型接口)|接入模型|模型(?:接入|适配器|接口)|\b(?:ai engineering|ai integration|ai api|model adapter|model integration|(?:agent|skill|hook|mcp) (?:development|integration|orchestration|server)|(?:create|develop|build) (?:an? )?(?:agent|skill|hook|mcp server)|skill authoring|prompt engineering)\b/i,'核对接口契约、权限与失败分支，用离线样例验证'],
- 'turing-automation':['流程自动化',/^(?:自动化|脚本|script|scripting)$|自动化(?:脚本|流程|任务|测试)|批处理$|(?:做|浏览器|表单|任务)自动化|脚本自动化|流程自动化|项目自动化|批处理(?:脚本|任务|流程)|批量处理|任务调度|定时任务|流水线编排|(?:写|编写|开发|实现).{0,10}脚本|(?:python|powershell|shell|bash)\s*脚本|\b(?:automation|batch processing|batch script|task scheduling|cron|write a script|python script|shell script)\b/i,'核对执行范围、重复运行、失败恢复与确认条件']
+ 'turing-automation':['流程自动化',/\bn8n\b|\brss\b|订阅源|^(?:自动化|脚本|script|scripting)$|自动化(?:脚本|流程|任务|测试)|批处理$|(?:做|浏览器|表单|任务)自动化|脚本自动化|流程自动化|项目自动化|批处理(?:脚本|任务|流程)|批量处理|任务调度|定时任务|流水线编排|(?:写|编写|开发|实现).{0,10}脚本|(?:python|powershell|shell|bash)\s*脚本|\b(?:automation|batch processing|batch script|task scheduling|cron|write a script|python script|shell script)\b/i,'核对执行范围、重复运行、失败恢复与确认条件']
 }
 const developmentRoutes={...developmentChecks,...developmentEntries}
 const developmentObjective=text=>text.replace(/(?:使用|调用|启用|通过|用)\s*(?:现有的?|已有的?)?\s*(?:[a-z0-9_-]+\s+){0,3}(?:mcp|agent|skill|hook)(?:\s*(?:服务|工具|插件))?(?![a-z0-9_-])/gi,'')
@@ -515,6 +516,7 @@ export function route(access,scope,results){
   }
   routing.mcp=matchOperations(query,registered)
   applyTools(routing,items,query)
+  attachWorkflows(routing,scope,results,items,indexed,disabled.test(query)||negative.test(query))
   for(const task of routing.tasks)task.mcp=routing.mcp.filter(op=>op.skillIds.includes(task.skillId)).map(op=>op.id)
   return routing
  }catch(error){

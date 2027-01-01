@@ -316,7 +316,7 @@ test('installed standalone CLI and MCP enforce the same scope and replay checks'
   const invoke=(name,args)=>({method:'tools/call',params:{name:'distill_'+name,arguments:args}})
   const batch=[{method:'initialize'},{method:'tools/list'},invoke('apply',approval),invoke('apply',approval),invoke('status',{...scope,projectId:'other'})]
   const replies=launch('mcp',batch.map((request,id)=>JSON.stringify({jsonrpc:'2.0',id,...request})).join('\n')+'\n')
-  assert.equal(replies[0].result.serverInfo.version,'0.7.5')
+  assert.equal(replies[0].result.serverInfo.version,'0.8.0')
   assert.equal(replies[1].result.tools.length,5)
   assert.match(replies[0].result.instructions,/turing_search.*entryId.*sync_git_refresh/)
   const pre=replies[1].result.tools.find(t=>t.name==='distill_preview')
@@ -743,7 +743,7 @@ test('installed Catalog and Sync route registered external tools by source, batc
 test('Catalog extraction uses the same scope, original evidence, one approval and no manual second adaptation',async t=>{
   const {scope,call,put,get,apply,authorize}=await setup(t,['turing-distill','turing-catalog'],['distill','catalog'])
   const {catalog}=await import('../plugins/turing-catalog/library.mjs')
-  install('turing-distill','0.7.5',src)
+  install('turing-distill','0.8.0',src)
   const files=['tools/local.py','docs/notes.md']
   put(files[0],'# local tool\nprint("not launched")')
   const args={...scope,action:'extract',id:'automatic',paths:files}
@@ -832,7 +832,7 @@ test('project-only directions require two actual claims and live independent rev
   put('skills/survey/SKILL.md',skill('survey').replace('Resolve survey without changing scope.','大地测量 坐标基准 水准闭合差 高程平差'))
   const inspected=call('inspect',{paths:['skills/survey/SKILL.md']})
   assert.ok(inspected.classification.files[0].direction.matches.some(x=>x.id==='geodesy'))
-  install('turing-distill','0.7.5',src)
+  install('turing-distill','0.8.0',src)
   const proposal=catalog('preview',{...scope,action:'collect',record})
   assert.equal(proposal.projectDirections,'checked')
   assert.ok(proposal.directions[0].classification.matches.some(x=>x.id==='geodesy'))
@@ -1313,4 +1313,55 @@ test('resource URI is distinct from drive roots and secrets in source and templa
     template:[{alias:'PROJECT_01',role:'Scene',replace:'Choose scene',verify:'Check scene'}]}
   assert.equal(preview(args).status,'preview')
   assert.throws(()=>preview({...args,candidate:{...args.candidate,body:'PROJECT_01 uses S://share'}}),/UNSAFE/)
+})
+
+test('structured workflow documents keep evidence local and feed a typed knowledge preview',async t=>{
+  const {call,preview,apply,file,put}=await setup(t)
+  await structure()
+  const workflow={schema:1,id:'wf-review',title:'整理订阅条目',version:'1.0.0',status:'reference',trigger:'手动',
+    input:'订阅条目',output:'待审列表',source:'示例',dependencies:['RSS'],steps:[
+      {id:'read',name:'读取',detail:'核对来源',after:[],failure:'转人工'},
+      {id:'dedup',name:'去重',detail:'比对编号',after:['read'],failure:'保留异常项'}
+    ]}
+  const fields={action:'record',paths:['docs/notes.md'],record:{document:{workflow}}}
+  for(const invalid of [{status:'ready'},{steps:[]},{steps:[workflow.steps[1]]},{source:'https://invalid.local'},
+    {steps:[workflow.steps[0],workflow.steps[0]]},{title:'x'.repeat(121)},{run:'node'}]){
+    assert.throws(()=>preview({...fields,record:{document:{workflow:{...workflow,...invalid}}}}))
+  }
+  const draft=preview(fields)
+  assert.equal(draft.input.record.title,workflow.title)
+  assert.equal(draft.group,undefined)
+  assert.equal(draft.catalog,undefined)
+  assert.equal(draft.changes.length,1)
+  assert.match(draft.changes[0].content,/## 证据[\s\S]*docs\/notes.md/)
+  assert.equal(apply(draft.input,draft).status,'applied')
+  assert.equal(preview(fields).status,'unchanged')
+  assert.equal(fs.existsSync(file('.restart')),false)
+  const {id,sha256,version}=call('search',{query:'去重'}).items[0],select={id,sha256,version}
+  assert.throws(()=>call('search',{select,purpose:'contribution'}),/INVALID_PURPOSE/)
+  const chosen=call('search',{select,purpose:'knowledge'})
+  const body=chosen.content.trim()
+  assert.equal(body.split('\n')[0],'[hub:workflow]')
+  assert.deepEqual(JSON.parse(body.split('\n')[1]),workflow)
+  const {versioned}=await import('../plugins/turing-keeper/knowledge.mjs')
+  const state={projectId,revision:0}
+  const plan=versioned('knowledge_preview',{knowledgeRequested:true,body,source:chosen.reference},state,projectId)
+  assert.equal(plan.record.title,workflow.title)
+  assert.equal(plan.record.section,'工作流库')
+  assert.equal(plan.metadata.format,'工作流')
+  assert.equal(plan.metadata.sourceVersion,'1.0.0')
+  assert.equal(plan.record.summary,'手动 → 待审列表')
+  assert.equal(plan.record.visibility,'private')
+  assert.equal(plan.record.validation,'unverified')
+  assert.equal(plan.handoff.onlineSynced,false)
+  let saved
+  const receipt=versioned('knowledge_apply',{...plan.input,previewId:plan.previewId,expiresAt:plan.expiresAt,confirm:true},state,projectId,s=>saved=s)
+  assert.equal(receipt.handoff.onlineSynced,false)
+  const local=versioned('knowledge_query',{section:'工作流库',query:'去重'},saved,projectId)
+  assert.equal(local.items[0].entry.body,body)
+  const isolated={projectId:'another',revision:0}
+  assert.equal(versioned('knowledge_query',{query:'去重'},isolated,'another').total,0)
+  assert.throws(()=>versioned('knowledge_preview',{knowledgeRequested:true,body:'[hub:workflow]\n{}'},state,projectId),/INVALID_WORKFLOW/)
+  put('docs/notes.md','changed')
+  assert.throws(()=>call('search',{select,purpose:'knowledge'}),/STALE_EVIDENCE/)
 })

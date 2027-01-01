@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "pluginId": "turing-education",
+  "version": "0.5.1",
+  "workflows": [
+    {
+      "id": "wf-research-screen",
+      "skillId": "turing-research",
+      "title": "按研究问题筛选文献并保留反例",
+      "version": "1.0.0",
+      "status": "checked",
+      "keywords": [
+        "论文",
+        "研究",
+        "文献",
+        "筛选",
+        "综述",
+        "research",
+        "paper",
+        "literature",
+        "review"
+      ],
+      "sha256": "83e9c6e5e20cf6e1c6e3201ceeab12111119916b367d058a130417a90ac92b6b"
+    }
+  ]
+}

@@ -4,6 +4,32 @@ import {solutionPlan,readSolution} from './solution.mjs'
 import {locator} from './index.mjs'
 import {references} from './inspect.mjs'
 
+// BEGIN HUB WORKFLOW CONTRACT
+function parseWorkflow(text) {
+  if(typeof text!=='string'||text.length>5985||/\\|:\/\/|www\.|[<>\u202a-\u202e\u2066-\u2069]/i.test(text))return null
+  let flow
+  try{flow=JSON.parse(text)}catch{return null}
+  const exact=(obj,keys)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&
+    Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k))
+  const plain=s=>typeof s==='string'&&s.length>0&&s.trim()===s&&!/[\x00-\x1f\x7f]/.test(s)
+  const id=s=>plain(s)&&/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(s)
+  const unique=a=>Array.isArray(a)&&a.every(plain)&&new Set(a).size===a.length
+  const fields=['title','version','status','trigger','input','output','source']
+  if(!exact(flow,['schema','id',...fields,'dependencies','steps'])||flow.schema!==1||
+    !id(flow.id)||!fields.every(k=>plain(flow[k]))||!/^\d+\.\d+\.\d+$/.test(flow.version)||
+    !['reference','checked','verified'].includes(flow.status)||!unique(flow.dependencies)||
+    !Array.isArray(flow.steps)||!flow.steps.length||flow.steps.length>32)return null
+  // Escapes are outside the portable body grammar. Count keys before JSON.parse hides duplicates.
+  if((text.match(/"[^"]*"\s*:?/g)||[]).filter(s=>s.endsWith(':')).length!==11+5*flow.steps.length)return null
+  const seen=new Set()
+  for(const step of flow.steps){
+    if(!exact(step,['id','name','detail','after','failure'])||!id(step.id)||seen.has(step.id)||
+      ![step.name,step.detail,step.failure].every(plain)||!unique(step.after)||!step.after.every(k=>seen.has(k)))return null
+    seen.add(step.id)
+  }
+  return flow
+}
+// END HUB WORKFLOW CONTRACT
 const labels={method:'方法',architecture:'架构',standard:'规范',experience:'故障经验'}
 const md=(name,value)=>'## '+name+'\n\n'+clean(value,5000,true)+'\n\n'
 function reference(file,path,line){
@@ -31,6 +57,13 @@ export function independentPlan(input,index,scan,put){
 function documentText(item){
   keys(item,['type','title','document'])
   const doc=item.document
+  if(Object.hasOwn(doc,'workflow')){
+    keys(doc,['workflow'])
+    const body=JSON.stringify(doc.workflow)
+    const flow=parseWorkflow(body)
+    check(flow&&flow.title===item.title&&flow.title.length<=120,'INVALID_WORKFLOW')
+    return '[hub:workflow]\n'+clean(body,5985)+'\n\n'
+  }
   const headings={context:'背景与目标',decision:'选择与依据',implementation:'实现过程',verification:'复测步骤',
     result:'结果与证据状态',boundary:'适用边界',rollback:'回退方法'}
   keys(doc,['projectType','keywords',...Object.keys(headings)])
@@ -116,7 +149,8 @@ export function recordPlan(input,index,scan,put){
   const rows=index.records.filter(row=>row.id===id),prior=rows.at(-1)
   check(!prior||prior.type===type,'NAME_CONFLICT')
   const version=rows.length+1
-  let content='# '+clean(item.title,160)+'\n\n',rules
+  const structured=type==='method'&&!!item.document&&Object.hasOwn(item.document,'workflow')
+  let content=structured?'':'# '+clean(item.title,160)+'\n\n',rules
   const provenance=evidence(scan,sources)
   if(type==='method')content+=method(item,scan,input.template?provenance:null)
   else if(type==='architecture')content+=architecture(item)
@@ -127,8 +161,9 @@ export function recordPlan(input,index,scan,put){
     rules=result.rules
   }
   if(input.template){
-    content+=instructions(input.template)+'\n## 证据\n\n'+provenance.map((_,i)=>'- '+sourceName(i)).join('\n')+'\n'
+    content+=(structured?'':instructions(input.template))+'\n## 证据\n\n'+provenance.map((_,i)=>'- '+sourceName(i)).join('\n')+'\n'
     if(designRef)content+='- DESIGN_REF_01\n'
+    if(structured)content+=instructions(input.template)
   }else{
     content+='## 证据\n\n'+sources.map(s=>'- `'+s.path+'` L'+s.line+' · `'+s.sha256+'`').join('\n')+'\n'
     if(designRef)content+='\nKeeper `'+designRef.designId+'` v'+designRef.version+' · `'+designRef.contentId+'`\n'

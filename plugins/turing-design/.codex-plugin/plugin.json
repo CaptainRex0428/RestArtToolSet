@@ -1,6 +1,6 @@
 {
   "name": "turing-design",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "规划产品与原型，给页面排版、改稿、修图或制作演示文稿。可单独检查空间动线、精灵帧、封面裁切和演示时间轴。请按项目核对授权。",
   "interface": {
     "displayName": "Turing Design",

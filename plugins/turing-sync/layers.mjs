@@ -70,14 +70,14 @@ function mergeRules(raw){
   return [...merged.values()]
 }
 
-export function resolvePack(input){
+export function resolvePack(input,rows){
   keys(input,['root','projectId','pluginId'])
   const {projectId,pluginId}=input
   const access=packAccess(input.root,projectId,pluginId)
   const root=canonical(input.root)
   const auth=projectScope(root,projectId,'sync',undefined,'pack_resolve')
   // A verified installation is a baseline, not project authorization.
-  const row=inventory().rows.find(x=>x.id===pluginId)
+  const row=(rows??inventory().rows).find(x=>x.id===pluginId)
   safe(projectEnabled(row,root,projectId),'PACK_UNAVAILABLE')
   safe(access.version==='market'||access.version===row.version,'PACK_VERSION_MISMATCH')
   const project=readRegistry().projects.find(p=>p.projectId===projectId)

@@ -67,7 +67,7 @@ function snapshot(file) {
     throw e
   }
 }
-const VERSION='0.14.8'
+const VERSION='0.14.9'
 export function run(op,o={}) {
   if(op==='plugin_publish'){
     const gitPath=preflight('turing-sync',VERSION,'git_run')

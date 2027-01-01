@@ -1,8 +1,12 @@
-# Turing MCP 0.8.8
+# Turing MCP 0.9.0
 
 在 RestArtToolSet 里找到 Turing MCP，点击「＋」。安装后新开一个 Codex 任务，试着问「用 Turing MCP 看看本机装了哪些插件」。单独安装时可以检查本机安装状态。要查设计和笔记，请再安装 Keeper。要查询本机资源索引、检查资产或提议修改通用技能，请再安装 Sync。
 
 只想用已发布的功能包时，无需安装用于编制内容的 Distill 和 Catalog。安装、项目分配、授权和原生开关分别管理。
+
+首次给角色配动作，请先在 Codex 安装并启用 3D、MCP、Sync 和 Manager，再新开任务。在 Manager 的「工程配置」为项目分配 3D 的「动画与绑定」、MCP 和 Sync，保存后授权使用功能包、MCP、Sync。按单项分配时，MCP 需要 `search` 和 `skill_find`，Sync 需要 `skill_find` 和 `pack_resolve`。获得项目安装权限后，到「功能包与配套工具」选择完整模式，核对计划并安装 Crayon Humans。先前只预选过技能的项目需要在装好 3D 后重新授权。
+
+试着说「帮角色搜一下挥手动作」。检索只返回可用性和下一步，不下载工具或生成文件。操作示例见已安装的 3D 插件内 `skills/turing-animation-rigging/references/crayon.md`。宿主核对任务、项目和本地文件后，调用 MCP 插件内的 `crayon-run.mjs`。工具未安装、项目规则冲突、版本不符或授权撤销时停止。预览和导出未指定目标时，会在项目中新建以 `crayon-` 开头的目录。
 
 如果看到「待蒸馏」，可以先安装这个包，给项目选好方向。技能发布后，更新插件并在当前项目重新授权。查询时以 `turing_pack_resolve` 返回的 `items` 为准。
 
@@ -114,7 +118,7 @@ Keeper 帮你比较方案、核对依据和整理定稿。默认不收录聊天�
 
 只有你明确说「把这条经验放到我的知识库」时，才用 `distill_search` 核对所选记录的编号、版本和指纹。把这三个值作为 `recordRef` 交给 `turing_knowledge_preview`，同时填写 `knowledgeRequested=true`、项目、目录和知识条目的分类与版本。不再另传正文或来源。检查 Keeper 返回的私有草稿，确认后交给 Keeper 保存。写进个人知识库、跨设备传输和公开发布各自需要授权。
 
-想查看改动时，先用 `turing_contribution_preview` 获取摘要。明确选择变更编号后，用 `review` 填写适用范围和测试说明。也可以通过 `review.candidate` 指定一个本机 Skill 或 Agent 候选。核对来源与差异后，交给 Sync 保存本机明文提案。测试说明来自提交者。详见[参数和保存范围](../../docs/PRIVATE-ADAPTERS.md#local-content-review)。
+想查看改动时，先用 `turing_contribution_preview` 获取摘要。明确选择变更编号后，用 `review` 填写适用范围和测试说明。也可以通过 `review.candidate` 指定一个本机 Skill 或 Agent 候选。核对来源与差异后，交给 Sync 保存本机明文提案。测试说明来自提交者。详见[参数和保存范围](https://github.com/CaptainRex0428/RestArtToolSet/blob/main/docs/PRIVATE-ADAPTERS.md#local-content-review)。
 
 ## 遇到问题
 

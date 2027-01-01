@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "turing-three-d",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "index": "skill-index.json",
   "skills": [
     "turing-three-d",
@@ -34,7 +34,8 @@
   "tools": [
     "f3d",
     "blender",
-    "blender-mcp"
+    "blender-mcp",
+    "crayon-humans"
   ],
   "slots": [
     {

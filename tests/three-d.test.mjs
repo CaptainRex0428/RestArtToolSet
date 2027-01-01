@@ -92,7 +92,7 @@ test('3D pack provides twenty-five independently selectable skills and only the 
   const pack = JSON.parse(fs.readFileSync(path.join(dir,'pack.json'),'utf8'))
   assert.equal(pack.id,'turing-three-d')
   assert.deepEqual(pack.skills,skillIds(pack.id,['animation-rigging-method-retarget-review','materials-textures-method-uv-coverage']).filter(id=>!pack.slots.some(s=>s.skillId===id&&s.status==='pending')))
-  assert.deepEqual(pack.tools,['f3d','blender','blender-mcp'])
+  assert.deepEqual(pack.tools,['f3d','blender','blender-mcp','crayon-humans'])
   const index = buildIndex(dir)
   assert.equal(index.skills.length,25)
   for (const skill of index.skills) {

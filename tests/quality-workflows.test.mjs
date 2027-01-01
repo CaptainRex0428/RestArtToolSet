@@ -322,3 +322,47 @@ test('website review keeps selected checks, viewport, page and build independent
   records[2].evidence=' '
   assert.deepEqual(run(records).slice(0,4),['fail','fail','pending','pass'])
 })
+
+test('Crayon recognizes whole motion goals without product names and preserves grants and exclusions',()=>{
+  const tasks=(q,items=catalog)=>plan(q,items).tasks
+  for(const [q,action] of [
+    ['给这个角色匹配待机、慢走、快跑，检查滑步，导出 Godot GLB','export'],
+    ['帮我找待机动作','search'],['找一下挥手的动作','search'],['帮我给这个模型匹配挥手动作','preview'],
+    ['帮我做一个挥手的动画，模型在 hero.glb','preview'],['将一个人的姿势从照片还原到我的角色上','preview'],
+    ['给 FBX 角色添加挥手并导出 GLB','export'],['让这个角色走两步','preview'],['让已绑定的角色挥手，不要动原件','preview'],
+    ['从视频提取动作，不开摄像头','preview'],['把视频里的动作套到我的角色上，导出 GLB','export'],['把视频动作迁移到我的角色上','preview'],['让这个人物挥手，只预览，不要导出','preview'],...['搜','搜下','搜一下','搜一搜','查','查一下','找个','挑一下'].map(verb=>['只帮角色'+verb+'挥手动作','search']),
+    ['在动作库找挥手','search'],['给角色找匹配的动作','search'],['让角色挥手，只预览，别导出','preview'],['检查角色走路','inspect']
+  ]){
+    const result=tasks(q)
+    assert.equal(result.length,1,q)
+    const [{hostRun,readOnly,skillId}]=result
+    assert.equal(skillId,'turing-animation-rigging',q)
+    assert.equal(hostRun?.action,action,q)
+    assert.equal(hostRun.requiresMotion,/视频|照片/.test(q))
+    assert.equal(hostRun.motionType,q.includes('视频')?'video':q.includes('照片')?'photo':undefined)
+    assert.equal(hostRun.install||hostRun.executed,false)
+    assert.equal(readOnly,['search','inspect'].includes(action))
+  }
+  const q='让角色挥手'
+  for(const input of ['我用的是一个没绑定的角色，想让他走路','让无骨模型做挥手动画','给角色添加挥手并导出 FBX']){
+    const [task]=tasks(input)
+    assert.equal(task?.skillId,'turing-animation-rigging',input)
+    assert.equal(task.readOnly,true)
+    assert(!task.hostRun)
+  }
+  for(const prefix of ['不','别','勿','禁止','拒绝','只咨询',"don't ",'do not ','no '])for(const op of ['保存','写入','生成文件','落盘','存盘']){
+    const input='角色走路，只预览，'+prefix+op
+    assert(!tasks(input).some(t=>t.hostRun||!t.readOnly),input)
+  }
+  for(const clause of ["don't save","don’t write files",'do not generate files','no saving','no files','no disk writes','no file creation','no writing','不保存文件','请勿直接写入磁盘','不要生成任何文件']){
+    const input='让角色挥手，'+clause
+    assert(!tasks(input).some(t=>t.hostRun||!t.readOnly),input)
+  }
+  const selected=catalog.find(s=>s.skillId==='turing-animation-rigging')
+  assert.equal(tasks(q,catalog.filter(s=>s!==selected)).length,0)
+  assert.equal(tasks(q,[{...selected,pluginVersion:'0.5.0'}])[0]?.hostRun,undefined)
+  for(const input of ['只找角色挥手动作，别生成','只找角色挥手动作，别导出','不用 Crayon Humans，让角色挥手','角色走路，不导出','角色走路，别写文件','禁止动捕','让角色挥手需要多少预算','只读检查角色走路',
+    '制作四足动物角色走路','给角色做镜头动画','角色动作视频剪辑','检查骨骼重定向','修复滑步','角色骨骼绑定','用 Blender 给角色做行走动画']){
+    assert(!tasks(input).some(x=>x.hostRun),input)
+  }
+})

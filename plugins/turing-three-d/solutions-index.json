@@ -1,8 +1,80 @@
 {
   "schema": 1,
   "pluginId": "turing-three-d",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "solutions": [
+    {
+      "schema": 1,
+      "id": "CRAYON-001",
+      "version": 1,
+      "domain": "animation",
+      "object": "Retarget",
+      "skillId": "turing-animation-rigging",
+      "title": "Crayon Humans · 给已有骨架的角色套动作",
+      "goal": "让双足人形角色播放指定动作，定位关节错转、滑步与画面误判。",
+      "features": [
+        "骨骼识别与认骨 skeleton.md，核对关节层级和左右侧",
+        "动作重定向 retarget.md，校准参考姿势和根运动",
+        "足部接触 contact.md，分段测量支撑脚滑移与穿地",
+        "多视角验收 views.md，核对前视、侧视、背视和连续回放"
+      ],
+      "requirements": [
+        "已获授权的双足骨架、蒙皮、参考姿势和动作",
+        "已知时间轴、单位、接触面和复查工具"
+      ],
+      "tradeoffs": [
+        "需人工确认骨链与支撑阶段。静帧无法验证整段运动，简化关节公式不覆盖多骨扭转。"
+      ],
+      "origin": "RestArtToolSet 原创流程。参照 hyp3rclaw/crayon-humans v0.1.0，提交 ecaa46b1ecac1da9aa24472ba515ad17c90b91c9 的 docs/rig.md、docs/export.md 与 CREDITS.md。",
+      "license": "本方案不含第三方动作或模型。Crayon 代码、角色、各动作与用户素材分别按原许可使用。",
+      "verification": "contact.mjs 以合成数据复算滑移、抬脚和穿地，另需逐角色复导与目标端实播。",
+      "resources": [
+        "skeleton.md",
+        "retarget.md",
+        "contact.md",
+        "views.md",
+        "contact.mjs"
+      ],
+      "path": "solutions/animation/Retarget/CRAYON-001/SOLUTION.md",
+      "files": [
+        {
+          "name": "SOLUTION.md",
+          "bytes": 1411,
+          "sha256": "b1a1d3a7ab7bf5d74d60d356a703845897b4d2694edde5a3cf4aabbf55b687e8"
+        },
+        {
+          "name": "contact.md",
+          "bytes": 1269,
+          "sha256": "c6222a31231e8ed42b91cbe652d8a02e4bd4b71acb101373b044d5d2d423ae26"
+        },
+        {
+          "name": "contact.mjs",
+          "bytes": 958,
+          "sha256": "430058b4448e20ca6952c499e50a488ee367d8395f88f9489456bcdc11bfbf05"
+        },
+        {
+          "name": "retarget.md",
+          "bytes": 1418,
+          "sha256": "f8f1aba2f5807969c20a54d1da0ebe10cec6545f51df967b99ae4f4de78fac81"
+        },
+        {
+          "name": "skeleton.md",
+          "bytes": 1072,
+          "sha256": "49b47ca854d7a6986f43c9f7e7934550d27b427f0a40022d9f8adf1439e04e6e"
+        },
+        {
+          "name": "solution.json",
+          "bytes": 1473,
+          "sha256": "bc49b39a02a5bf329f9d9e2582aed433b81b6b690276241e0e15dadde6b34230"
+        },
+        {
+          "name": "views.md",
+          "bytes": 1102,
+          "sha256": "7856744185bc30901dd9c5bd32d169668766fd59da0a80bae3737b675928b1a8"
+        }
+      ],
+      "fingerprint": "89d11568de1160f6499ac946ef48aa8ca9e457ebd8e87673431a8a1c398c08dd"
+    },
     {
       "schema": 1,
       "id": "EYE-001",

@@ -1,6 +1,6 @@
 {
   "name": "turing-three-d",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "三维建模、服装、动画与绑定、材质与贴图、技术美术。5 个入口均可在 Manager 按项目分配和授权。",
   "skills": "./skills/",
   "interface": {
@@ -8,7 +8,7 @@
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "shortDescription": "三维建模、服装、动画与绑定、材质与贴图、技术美术 · 已收录 25 项技能",
-    "longDescription": "按目标尺寸和资源预算制作三维资产。项目获准建模后，会自动选读随包的 Blender Skills，无需另装这套技能。Blender 软件需单独准备。可从 25 项技能中选择「动画与绑定」或「材质与贴图」，也可以只检查模型、UV 覆盖率、骨骼重定向或 GLB 导出结果。升级前的授权不自动覆盖新增技能。",
+    "longDescription": "按目标尺寸和资源预算制作三维资产。项目获准建模后，会自动选读随包的 Blender Skills，无需另装这套技能。Blender 软件需单独准备。启用「动画与绑定」并装好 Crayon Humans 后，可以让人形角色走路、挥手，先看角色的正面、侧面和背面，再导出 GLB。可从 25 项技能中选择「动画与绑定」或「材质与贴图」，也可以只检查模型、UV 覆盖率、骨骼重定向或 GLB 导出结果。升级前的授权不自动覆盖新增技能。",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
     "brandColor": "#03BFD6",

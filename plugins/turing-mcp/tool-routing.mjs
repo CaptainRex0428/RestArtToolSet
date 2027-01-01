@@ -51,6 +51,7 @@ export function toolCandidates(access,{root,projectId,query},tasks=[],items=task
     for(const {record,state,bindings} of rows.values()){
       if(!['tool','mcp','plugin','model','service','workflow'].includes(record.kind))continue
       const {id,name,version,source,purpose}=record
+      if(id==='crayon-humans'&&!tasks.some(t=>t.hostRun?.toolId===id))continue
       const evidence=matches(record,normalize(query),tokens)
       const builtin=isRecipe(record)
       const named=matches(record,normalize(query),[]).length>0

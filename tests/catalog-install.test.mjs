@@ -6,7 +6,7 @@ import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {crc32,deflateRawSync} from 'node:zlib'
 import {execFileSync} from 'node:child_process'
-import {fileURLToPath} from 'node:url'
+import {fileURLToPath,pathToFileURL} from 'node:url'
 import {run} from '../plugins/turing-sync/sync.mjs'
 import {canonical} from '../plugins/turing-sync/scan.mjs'
 import {catalog} from '../plugins/turing-catalog/library.mjs'
@@ -152,7 +152,7 @@ test('MCP and CLI only see the assigned project and only expose three operations
   const calls=[{method:'initialize'},{method:'tools/list'},...([a,b,{...b,root:a.root}].map(args=>({method:'tools/call',params:{name:'catalog_status',arguments:args}})))]
   const out=command('mcp',calls.map((r,i)=>JSON.stringify({...r,id:i+1,jsonrpc:'2.0'})).join('\n')+'\n')
     .trim().split('\n').map(s=>JSON.parse(s).result)
-  assert.equal(out[0].serverInfo.version,'0.3.12')
+  assert.equal(out[0].serverInfo.version,'0.3.13')
   assert.match(out[0].instructions,/turing_search.*sync_git_refresh.*entryId/)
   assert.ok(out[1].tools[0].annotations.readOnlyHint)
   assert.equal(out[1].tools[0].inputSchema.properties.handoff.properties.knowledgeRequested.const,true)
@@ -675,4 +675,115 @@ test('Blender Skills is reference-only and existing sources survive case, git su
  assert.equal(view().items[0].reviewed,null)
  assert.deepEqual(view().items[0].record,record)
  assert.equal(view().items[0].fingerprint,fingerprint)
+})
+
+test('Crayon status tolerates local separator style and one trailing separator only',async t=>{
+  const {flags,a}=await setup(t)
+  const {crayonStatus}=await import('../plugins/turing-mcp/crayon-source.mjs')
+  for(const f of ['crayon-source.mjs'])assert.deepEqual(fs.readFileSync(join(repo,'plugins/turing-mcp',f)),fs.readFileSync(join(repo,'plugins/turing-manager',f)))
+  const base=flags.TOOLS_ROOT
+  for(const dir of [base,base.replaceAll('\\','/'),base+path.sep]){
+    process.env.TOOLS_ROOT=dir
+    assert.equal(crayonStatus(a.root).status,'missing',dir)
+  }
+  const link=join(flags.DEV_ROOT,'junction')
+  fs.symlinkSync(base,link,'junction')
+  for(const dir of [base+path.sep+'.',base+path.sep+'..',base+path.sep+path.sep,path.parse(base).root,'//invalid/share',link]){
+    process.env.TOOLS_ROOT=dir
+    assert.equal(crayonStatus(a.root).status,'unverified',dir)
+  }
+})
+test('Crayon is a full mode dependency only for projects explicitly authorized for animation',async t=>{
+  const {a,flags}=await setup(t,{tools:['f3d','crayon-humans']})
+  const api=installer({fetch:()=>assert.fail()})
+  const grants=['install','sync','catalog','packs']
+  for(const args of [[[pluginId]],[[pluginId],['exclude:turing-animation-rigging'],grants]]){
+    await assignBundle(a,...args)
+    const plan=await api.preview({...a,action:'install',pluginId,mode:'full'})
+    assert(!plan.tools.some(x=>x.id==='crayon-humans'))
+  }
+  const args=await assignBundle(a,[],['skill:turing-animation-rigging'],grants)
+  assert.deepEqual((await api.preview({...a,action:'install',pluginId,mode:'full'})).tools.map(t=>t.id),['crayon-humans'])
+  for(const mode of ['light','standard','full']){
+    const plan=await api.bundlePreview({...args,mode})
+    assert.deepEqual(plan.tools.map(x=>x.id),['crayon-humans'])
+    const [row]=plan.tools
+    assert.equal(row.action,mode==='full'?'download':'skip')
+    if(mode==='full'){
+      assert.equal(row.commit,'ecaa46b1ecac1da9aa24472ba515ad17c90b91c9')
+      assert.equal(row.gitTree,'34be0662d46aa4f1f069293b1feb8f4228bb9846')
+      assert.equal(row.bytes,297114176)
+    }
+  }
+  assert.deepEqual(fs.readdirSync(flags.TOOLS_ROOT),[])
+  write(join(flags.TOOLS_ROOT,'crayon-humans','package.json'),{name:'crayon-humans',version:'0.1.0'})
+  const [bad]=(await api.bundlePreview({...args,mode:'full'})).tools
+  assert.equal(bad.state,'conflict')
+  assert.equal(bad.action,'skip')
+})
+
+test('Crayon isolated Git transport stages only a pinned plain tree, reuses and rolls back once',async t=>{
+  const {a,dir,flags,install}=await setup(t,{tools:['f3d','crayon-humans']})
+  const source=join(repo,'plugins/turing-manager'),fixture=join(dir,'test-only-manager')
+  // This temporary copy alone consumes a synthetic repository. Never teach the actual
+  // installer a fixture digest, URL, alternate executable or transport override.
+  fs.mkdirSync(fixture)
+  for(const file of fs.readdirSync(source).filter(f=>f.endsWith('.mjs')))fs.copyFileSync(join(source,file),join(fixture,file))
+  const data='{"name":"crayon-humans","version":"0.1.0"}'
+  const oid=(type,b)=>createHash('sha1').update(type+' '+b.length+'\0').update(b).digest()
+  const blob=oid('blob',data)
+  const tree=oid('tree',Buffer.concat([Buffer.from('100644 package.json\0'),blob])).toString('hex')
+  const hash=blob.toString('hex'),commit='e'.repeat(40)
+  const text=f=>fs.readFileSync(join(fixture,f),'utf8')
+  write(join(fixture,'crayon-source.mjs'),text('crayon-source.mjs').replace(/ commit:'.+[\r\n]+ files:.+/,
+    ' commit:"'+commit+'",tree:"'+tree+'",files:1,dirs:0,bytes:'+data.length+',maxFile:'+data.length))
+  const installerSource=text('crayon-install.mjs')
+  assert(installerSource.includes("import {execFile} from 'node:child_process'"))
+  const gitImport=installerSource.match(/^import \{gitPath\} from ['"]([^'"]+)['"]$/m)
+  assert.equal(gitImport?.[1],'./update-source.mjs')
+  const dependency=path.resolve(fixture,gitImport[1])
+  assert.ok(fs.lstatSync(dependency).isFile())
+  assert.deepEqual(fs.readFileSync(dependency),fs.readFileSync(join(source,'update-source.mjs')))
+  assert.equal(typeof (await import(pathToFileURL(dependency))).gitPath,'function')
+  const replies={init:'',fetch:'','rev-parse':commit+'\n'+tree+'\n','ls-tree':'100644 blob '+hash+' '+data.length+'\tpackage.json\0',
+    'cat-file':hash+' blob '+data.length+'\n'+data+'\n'}
+  const mockFile=join(fixture,'git-fixture.mjs')
+  const mockSource=[
+    'import assert from "node:assert/strict"',
+    'export const calls=[], replies='+JSON.stringify(replies),
+    'export function execFile(exe,args,options,cb){',
+    ' assert.equal(exe,"fixture")',
+    ' assert.equal(options.env.GIT_ALLOW_PROTOCOL,"https")',
+    ' const op=args.find(a=>Object.hasOwn(replies,a))',
+    ' calls.push(op)',
+    ' return {stdin:{on(){},end(){cb(null,Buffer.from(replies[op]))}}}',
+    '}'
+  ].join('\n')
+  write(mockFile,mockSource)
+  assert.ok(fs.lstatSync(mockFile).isFile())
+  assert.equal(path.relative(mockFile,fs.realpathSync.native(mockFile)),'')
+  assert.equal(fs.readFileSync(mockFile,'utf8'),mockSource)
+  const mockURL=pathToFileURL(mockFile).href
+  const {calls}=await import(mockURL)
+  write(join(fixture,'crayon-install.mjs'),installerSource.replace("import {execFile} from 'node:child_process'",
+    'import {execFile} from '+JSON.stringify(mockURL)).replace(gitImport[0],"const gitPath=()=>'fixture'"))
+  const load=name=>import(pathToFileURL(join(fixture,name)))
+  const api=(await load('install.mjs')).installer({fetch:()=>assert.fail()})
+  const args={...await assignBundle(a,[],['skill:turing-animation-rigging'],['install','sync','catalog','packs']),mode:'full'}
+  const plan=await api.bundlePreview(args)
+  assert.deepEqual(calls,[])
+  assert.equal(plan.tools[0].gitTree,tree)
+  assert.equal((await api.bundleApply(approve(args,plan))).status,'applied')
+  assert.deepEqual(calls,Object.keys(replies))
+  const dest=join(flags.TOOLS_ROOT,'crayon-humans')
+  assert.deepEqual(fs.readdirSync(dest),['package.json'])
+  assert.equal(fs.readFileSync(join(dest,'package.json'),'utf8'),data)
+  const {verifyCrayon:verifyReal}=await import('../plugins/turing-manager/crayon-source.mjs')
+  assert.throws(()=>verifyReal(dest),/CRAYON_UNVERIFIED/)
+  const next=await api.bundlePreview(args)
+  assert.equal(next.tools[0].action,'reuse')
+  assert.equal((await api.bundleApply(approve(args,next))).status,'unchanged')
+  assert.deepEqual(calls,Object.keys(replies))
+  await install(api,{...a,pluginId,action:'rollback'})
+  assert(!fs.existsSync(dest))
 })

@@ -50,7 +50,7 @@ const errors=new Set([
 ])
 export const reason=err=>errors.has(err?.message)?err.message:'UNAVAILABLE'
 
-function invoke(file,args,cwd,payload,deadline,cli=false,publication=false){
+function invoke(file,args,cwd,payload,deadline,cli=false,publication=false,routingPreview=false){
   const timeout=Math.min(publication?180000:payload?.action==='preview'&&args[1]==='knowledge_publish'?30000:6000,deadline-Date.now())
   check(timeout>0,'TIMEOUT')
   const env={}
@@ -58,6 +58,7 @@ function invoke(file,args,cwd,payload,deadline,cli=false,publication=false){
     'TEMP','TMP','TMPDIR','CODEX_HOME','TURING_SYNC_HOME','TURING_KEEPER_HOME','TURING_DISTILL_HOME','TURING_TEMP_ROOT','TURING_CATALOG_HOME','DEV_ROOT','TOOLS_ROOT']){
     if(process.env[name])env[name]=process.env[name]
   }
+  if(routingPreview)env.TURING_TOOL_LOOKUP_ONLY='1'
   if(publication){
     Object.assign(env,{GIT_ALLOW_PROTOCOL:'ssh:https',GIT_TERMINAL_PROMPT:'0'})
     if(args[1]==='plugin_publish'&&process.env.SSH_AUTH_SOCK)env.SSH_AUTH_SOCK=process.env.SSH_AUTH_SOCK
@@ -180,10 +181,12 @@ const routes={
   catalog_preview:{plugin:'catalog',command:'preview',task:'catalog_preview'},
   install_preview:{plugin:'manager',command:'install_preview',task:'install_preview',extra:'install'},
   registry_sources:{plugin:'sync',command:'registry_sources',task:'search',requiresTask:'skill_find',permission:'skill_find'},
+  motion_pack:{plugin:'sync',command:'pack_resolve',task:'search',requiresTask:'skill_find',permission:'pack_resolve',extra:'packs'},
   routing_candidates:{plugin:'sync',command:'routing_candidates',task:'search',requiresTask:'skill_find',permission:'skill_find'},
   agent_resolve:{plugin:'sync',command:'agent_resolve',task:'skill_find',permission:'skill_find',extra:'packs'},
   skill_find:{plugin:'sync',command:'skill_find',task:'skill_find'},
   pack_resolve:{plugin:'sync',command:'pack_resolve',task:'pack_resolve',extra:'packs'},
+  keeper_status:{plugin:'keeper',command:'status',task:'search'},
   notes:{plugin:'keeper',command:'query',task:'search'},
   knowledge:{plugin:'keeper',command:'knowledge_query',task:'search'},
   knowledge_reference:{plugin:'distill',command:'search',task:'knowledge_preview'},
@@ -216,7 +219,7 @@ function revalidate(key,route,row,first){
   const ids=[row.id]
   if(route.knowledge)ids.push('turing-keeper')
   if(key==='tools')ids.push('turing-distill')
-  const scoped=route.task==='search'&&!['skills','solutions','routing_candidates','registry_sources'].includes(key)
+  const scoped=route.task==='search'&&!['skills','solutions','routing_candidates','motion_pack','registry_sources'].includes(key)
   const fresh=scoped?inspectPackages(ids):inventory()
   const before=scoped?first.rows.filter(r=>ids.includes(r.id)):first.rows
   check(fresh.market==='verified'&&fresh.rows.length===before.length,'STALE_AUTHORIZATION')
@@ -296,6 +299,17 @@ export function session(action,{root,projectId},budget=15000){
       try{return !!installed(first.rows,pluginId.slice(7),project,state,first.native)}
       catch{return false}
     },
+    animationPackage(paths=[]){
+      guard()
+      const row=installed(first.rows,'three-d',project,state,first.native)
+      check(project.grants.includes('packs'),'PROJECT_NOT_AUTHORIZED')
+      for(const name of paths){
+        check(typeof name==='string'&&name.length>0&&!path.isAbsolute(name)&&!name.split(/[/\\]/).some(k=>!k||k.startsWith('.')||k.includes(':')))
+        const file=fold(path.resolve(canonical,name))
+        check(under(canonical,file)&&!state.protectedRoots.some(r=>r!==canonical&&under(canonical,r)&&(under(r,file)||under(file,r))),'PROJECT_NOT_AUTHORIZED')
+      }
+      return {dir:path.dirname(row.file),version:row.version,hash:row.hash,epoch:scope.epoch,revision:state.revision}
+    },
     eligibility(key){
       try{target(key);return 'permitted'}
       catch(err){return reason(err)}
@@ -327,7 +341,7 @@ export function session(action,{root,projectId},budget=15000){
       guard()
       revalidate(key,route,row,first)
       guard()
-      const output=invoke(process.execPath,[row.file,route.command],path.dirname(row.file),data,deadline,false,route.publication&&(key==='plugin_publish'||data.action!=='preview'))
+      const output=invoke(process.execPath,[row.file,route.command],path.dirname(row.file),data,deadline,false,route.publication&&(key==='plugin_publish'||data.action!=='preview'),key==='tools_install_preview')
       try{guard()}catch(error){
         if(!route.publication||!output?.pushedThisCall||output.onlineSynced!==true)throw error
         output.warning='LOCAL_AUTHORIZATION_CHANGED'

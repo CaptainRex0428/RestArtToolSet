@@ -9,7 +9,9 @@ import {fold,text} from './installed.mjs'
 import {privateHome,installAccess,readRegistry,featurePackages,packSelection} from './project-policy.mjs'
 import {folder,stat,lock,digest,fields,ticket,check,authorizedBindings} from './tool-store.mjs'
 import {artifactUrl,builtins} from './tool-recipes.mjs'
-import {fetchAsset,materialize} from './portable.mjs'
+import {fetchAsset,materialize,treeHash} from './portable.mjs'
+import {crayonPin,stageCrayon} from './crayon-install.mjs'
+import {crayon} from './crayon-source.mjs'
 import {toolRoot,receipts,toolKey,relativeTool,owners,target,inspectTool,verifyTool,
   quarantine,restoreChanges,updateReceipts} from './installation-state.mjs'
 
@@ -37,15 +39,24 @@ function pack(input,grant,blockers,info=inventory(),includeTools=true){
   }
   checked(row.features&&Array.isArray(doc.skills)&&digest([...doc.skills].sort())===digest([...row.features.active].sort()),'INSTALL_SOURCE')
   // Even a full request with catalog bindings must not install tools for an empty package.
-  if(!includeTools||!row.features.active.length)return {row,deps:[],exe,home:fold(home)}
+  const project=readRegistry()?.projects.find(p=>p.linked&&p.projectId===input.projectId)
+  const animation=id==='turing-three-d'&&project?.grants.includes('packs')&&
+    approvedItems(project,id).includes('turing-animation-rigging')&&row.features.active.includes('turing-animation-rigging')
+  if(animation&&includeTools){
+    const selection=packSelection(project,id,row.features.active)
+    if(selection.items.length===1&&selection.items[0]==='turing-animation-rigging')includeTools=false
+  }
+  if(!includeTools&&!animation||!row.features.active.length)return {row,deps:[],exe,home:fold(home)}
   const deps=new Map()
   for(const k of doc.tools){
+    if(k===crayon.id?!animation:!includeTools)continue
     const record=builtins.get(k)
     checked(record,'INSTALL_SOURCE')
     deps.set(k,{record,required:k==='f3d'})
   }
-  if(input.mode!=='light'){
+  if(includeTools&&input.mode!=='light'){
     for(const extra of authorizedBindings(input.root,input.projectId,id)){
+      if(extra.record.id===crayon.id&&!animation)continue
       const old=deps.get(extra.record.id)
       deps.set(extra.record.id,{record:extra.record,required:!!old?.required||extra.required})
     }
@@ -76,30 +87,33 @@ function planTools(env,deps){
   for(const {record,required} of deps){
     const row={...describe(record,required),projectLinked:env.links.includes(toolKey(record)),owners:owners(store,toolKey(record)),state:'unchecked',action:'skip',detail:''}
     view.tools.push(row)
-    if(view.mode==='light'||view.mode==='standard'&&!required){
+    if(view.mode==='light'||view.mode==='standard'&&!required||record.id===crayon.id&&process.env.TURING_TOOL_LOOKUP_ONLY==='1'){
       row.detail='此模式不安装该工具。'
       continue
     }
-    if(!record.releases){
+    const pinned=record.id===crayon.id
+    if(pinned)checked(digest(record)===digest(builtins.get(crayon.id)),'INSTALL_SOURCE')
+    if(!pinned&&!record.releases){
       row.state=manual(env.base,record)?'detected':'manual'
       row.action='manual'
       row.detail=(row.state==='detected'?'检测到现有文件，版本尚未核实。':'')+(record.manual||'请按原作者说明核对版本、许可和安装方法。')
       continue
     }
-    const pin=record.releases.find(r=>r.platform===host.platform)
+    const pin=pinned?crayonPin:record.releases.find(r=>r.platform===host.platform)
     const issue=(state,detail)=>{
       Object.assign(row,{state,action:'skip',detail})
       const notices=required?view.blockers:view.warnings
       notices.push(record.name+' · '+detail)
     }
     if(!pin){issue('unsupported','没有适用的便携版本。请改选轻量模式或自行核对发行版。');continue}
-    Object.assign(row,{sha256:pin.sha256,download:artifactUrl(record,pin),bytes:pin.bytes,
+    Object.assign(row,{sha256:pin.sha256,download:pinned?crayon.source+'/tree/'+crayon.commit:artifactUrl(record,pin),bytes:pin.bytes,
       entry:pin.entry,destination:'$'+'{TOOLS_ROOT}/'+relativeTool(record.id,record.version).join('/')})
     if(!env.base){issue('unbound','请先在目录设置中核对 TOOLS_ROOT 和 DEV_ROOT，或改选轻量模式。');continue}
     const key=toolKey(record)
     try{
       const observed=inspectTool(env.base,record,pin,store.tools[key])
       Object.assign(row,observed)
+      if(pinned)Object.assign(row,{commit:crayon.commit,gitTree:crayon.tree,detail:observed.action==='download'?'仅获取已核对提交的普通文件。核对版本、文件数量和完整目录树，不运行上游脚本。':observed.detail})
       env.pending.push({record,pin,key,observed,required})
     }catch{issue('conflict','现有文件或版本与清单不一致。请核对工具目录，原文件将保留。')}
   }
@@ -214,7 +228,7 @@ function buildBundle(o,host,apply=false){
       env.members.push(member)
       part.pluginAction=row.status==='missing'?'install':'reuse'
       if(part.pluginAction==='install')part.warnings.push('Codex 安装的插件可能对本机其他项目可见。')
-      if(!full)part.warnings.push('仅处理承载所选技能的插件，跳过整包工具。')
+      if(!full)part.warnings.push(p.deps.length?'只处理所选技能和对应工具，跳过其余整包工具。':'仅处理承载所选技能的插件，跳过整包工具。')
       if(selected.length<assigned.length)part.warnings.push('待蒸馏的技能暂时无法调用。')
       if(approved.length<selected.length)part.warnings.push('安装不会授予技能调用权限。请在工程配置中核对授权。')
       planTools(member,p.deps)
@@ -263,7 +277,18 @@ async function prepare(env){
     }
     checked(toolRoot()===env.base,'INSTALL_STALE')
     let bytes
-    try{bytes=await env.host.fetch(record,pin)}catch{
+    try{
+      if(record.id===crayon.id){
+        const stage=join(env.base,'.restart-stage-'+randomUUID())
+        checked(!stat(stage),'INSTALL_BUSY')
+        item.stage=stage
+        await stageCrayon(stage)
+        item.tree=treeHash(stage,pin.entry)
+        continue
+      }
+      bytes=await env.host.fetch(record,pin)
+    }catch(error){
+      if(record.id===crayon.id)throw error
       if(item.required)throw Error('INSTALL_DOWNLOAD')
       const detail='可选工具下载失败。保留已有引用。'
       skipped.add(item.key)

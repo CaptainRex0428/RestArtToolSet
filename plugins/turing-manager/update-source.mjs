@@ -28,7 +28,7 @@ function describe(id,meta){
  valid(typeof description==='string'&&description.length<=2048)
  return {id,version:meta.version,description:description.replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,240)}
 }
-function gitPath(){
+export function gitPath(){
  for(const dir of (process.env.PATH||'').split(path.delimiter)){
   if(!path.isAbsolute(dir)||/^[/\\]{2}/.test(dir)||fold(path.resolve(dir))===fold(process.cwd()))continue
   try{

@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "CRAYON-001",
+  "version": 1,
+  "domain": "animation",
+  "object": "Retarget",
+  "skillId": "turing-animation-rigging",
+  "title": "Crayon Humans · 给已有骨架的角色套动作",
+  "goal": "让双足人形角色播放指定动作，定位关节错转、滑步与画面误判。",
+  "features": [
+    "骨骼识别与认骨 skeleton.md，核对关节层级和左右侧",
+    "动作重定向 retarget.md，校准参考姿势和根运动",
+    "足部接触 contact.md，分段测量支撑脚滑移与穿地",
+    "多视角验收 views.md，核对前视、侧视、背视和连续回放"
+  ],
+  "requirements": [
+    "已获授权的双足骨架、蒙皮、参考姿势和动作",
+    "已知时间轴、单位、接触面和复查工具"
+  ],
+  "tradeoffs": [
+    "需人工确认骨链与支撑阶段。静帧无法验证整段运动，简化关节公式不覆盖多骨扭转。"
+  ],
+  "origin": "RestArtToolSet 原创流程。参照 hyp3rclaw/crayon-humans v0.1.0，提交 ecaa46b1ecac1da9aa24472ba515ad17c90b91c9 的 docs/rig.md、docs/export.md 与 CREDITS.md。",
+  "license": "本方案不含第三方动作或模型。Crayon 代码、角色、各动作与用户素材分别按原许可使用。",
+  "verification": "contact.mjs 以合成数据复算滑移、抬脚和穿地，另需逐角色复导与目标端实播。",
+  "resources": [
+    "skeleton.md",
+    "retarget.md",
+    "contact.md",
+    "views.md",
+    "contact.mjs"
+  ]
+}

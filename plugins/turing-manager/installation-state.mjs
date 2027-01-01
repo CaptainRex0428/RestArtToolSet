@@ -7,6 +7,7 @@ import {fold} from './installed.mjs'
 import {check,fields,object,stat,digest,hex,folder,checkedFile,save,safePath} from './tool-store.mjs'
 import {builtins} from './tool-recipes.mjs'
 import {treeHash} from './portable.mjs'
+import {crayon,verifyCrayon,toolPath} from './crayon-source.mjs'
 
 const {join}=path
 const inside=(root,dir)=>{
@@ -21,7 +22,7 @@ export function toolRoot(){
   if(stat(cfg))folder(cfg)
   check(!stat(join(cfg,'root-move.lock')),'INSTALL_BUSY')
   const bindings=checkedFile(join(cfg,'bindings.json'))??{}
-  const dir=folder(process.env.TOOLS_ROOT||bindings.TOOLS_ROOT)
+  const dir=folder(toolPath(process.env.TOOLS_ROOT||bindings.TOOLS_ROOT))
   const dev=folder(process.env.DEV_ROOT||bindings.DEV_ROOT)
   const excluded=[os.tmpdir(),process.cwd(),process.env.OneDrive,process.env.OneDriveCommercial,
     process.env.OneDriveConsumer,process.env.ProgramFiles,process.env['ProgramFiles(x86)'],
@@ -56,7 +57,7 @@ export function receipts(){
   return data
 }
 export const owners=(data,key)=>Object.values(data.links).filter(ids=>ids.includes(key)).length
-export const relativeTool=(id,version)=>builtins.has(id)?[id,version]:['restart-tools',id,version]
+export const relativeTool=(id,version)=>id===crayon.id&&version===crayon.version?[id]:builtins.has(id)?[id,version]:['restart-tools',id,version]
 export function target(root,rec,create=false){
   const parts=relativeTool(rec.id,rec.version)
   let dir=folder(root)
@@ -75,6 +76,7 @@ export function inspectTool(base,record,pin,prior){
     check(!prior,'INSTALL_MISSING')
     return {state:'missing',action:'download',detail:'下载并核对文件摘要，验证入口后登记。'}
   }
+  if(record.id===crayon.id)verifyCrayon(dir)
   const tree=treeHash(dir,pin.entry)
   if(prior){
     check(prior.tree===tree,'INSTALL_CONFLICT')
@@ -82,11 +84,13 @@ export function inspectTool(base,record,pin,prior){
   }
   // For a pre-existing archive compare the complete unpacked file tree against
   // the verified release in staging, never run or replace the existing tool.
+  if(record.id===crayon.id)return {tree,state:'external',action:'reuse',detail:'固定版本与完整文件树一致。保留自有安装，只添加项目引用。'}
   if(pin.format==='zip')return {tree,state:'external',action:'compare',detail:'发现自有安装。下载已锁定版本比对内容，一致才复用，不覆盖。'}
   check(createHash('sha256').update(fs.readFileSync(join(dir,pin.entry))).digest('hex')===pin.sha256,'INSTALL_CONFLICT')
   return {tree,state:'external',action:'reuse',detail:'自有安装的入口文件摘要一致。仅添加引用。'}
 }
 export function verifyTool(base,rec){
+  if(rec.id===crayon.id)verifyCrayon(target(base,rec))
   check(treeHash(target(base,rec),rec.entry)===rec.tree,'INSTALL_CONFLICT')
 }
 // Moving managed leftovers out of the active slot is reversible. No archive or

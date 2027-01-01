@@ -134,7 +134,7 @@ const designEntries=new Map([
 ])
 const artEntries=new Map([
   ...['blender-skills','blender skills','blender 建模','三维建模','3d 建模'].map(s=>[s,'turing-three-d']),
-  ...['动画与绑定','动画和绑定','动画绑定','骨骼绑定','动画制作与绑定','animation and rigging','animation & rigging','animation rigging','rigging'].map(s=>[s,'turing-animation-rigging']),
+  ...['crayon humans','crayon-humans','角色动作匹配','视频动作提取','动画与绑定','动画和绑定','动画绑定','骨骼绑定','动画制作与绑定','animation and rigging','animation & rigging','animation rigging','rigging'].map(s=>[s,'turing-animation-rigging']),
   ...['材质与贴图','材质与纹理','材质和纹理','材质和贴图','材质贴图','纹理绘制','materials and textures','materials & textures','materials textures','texture painting'].map(s=>[s,'turing-materials-textures'])
 ])
 const developmentEntries=new Map([

@@ -1,3 +1,4 @@
+import {motionGoal,motionPlan,motionPack,resolveMotion} from './crayon-route.mjs'
 import {toolCandidates} from './tool-routing.mjs'
 import {agentRole,reviewRole,webReviewSkill} from './agent-projection.mjs'
 import {reason} from './access.mjs'
@@ -321,6 +322,11 @@ export function plan(query,items){
  }
  const paired=Object.values(methods).every(m=>m.named.test(normalized))&&!/双钻(?:石)?(?:戒|耳|项链|珠宝|价格|吊坠)|斯坦福大学的?申请/.test(normalized)
  const {parts:clauses,eligible,sharedReview}=goals(normalized,items)
+ const motion=motionGoal(normalized)
+ if(motion){
+  if(artPackOff||/(?:跳过|禁用|关闭|不做|不使用|排除|停用|不用)\s*(?:动画与绑定|turing-animation-rigging)/.test(normalized))return none
+  return motionPlan(motion,eligible,safety.test(normalized)||readOnlyRequest.test(normalized.replace(/(?:不要|不|别|禁止)(?:直接)?(?:改动|修改|编辑)(?:原件|原文件|源文件|原模型|源模型)/g,'')))
+ }
  const object=clauses.some(t=>modelDelivery.test(t))&&!clauses.some(t=>modeling.test(t))?
    clauses.find(t=>objectRequest.test(t)&&!modelAdvice.test(t)&&!otherObject.test(t)):undefined
  const modelBrief=clauses.some(t=>modelTarget(t,normalized,object)&&!artTarget(t,ids(t)))
@@ -489,9 +495,24 @@ export function route(access,scope,results){
   const indexed=access.call('routing_candidates',{root,projectId})
   const items=indexed.items.concat((indexed.reviewItems??[]).filter(webReviewSkill)).filter(row=>access.enabled(row.pluginId))
   const registered=indexed.sources.filter(row=>access.enabled(row.pluginId))
-  const routing=enrich(plan(query,items),scope,results,items)
+  const selected=plan(query,items)
+  if(motionGoal(query)&&selected.status==='none')return {status:'none',tasks:[],tools:[],mcp:[]}
+  const routing=enrich(selected,scope,results,items)
+  if(routing.status==='ready')for(const task of routing.tasks)if(task.hostRun){
+   motionPack(access,scope,task)
+   resolveMotion(task,root)
+  }
   routing.tools=items.some(x=>x.pluginId==='turing-catalog')?toolCandidates(access,scope,routing.tasks,items):[]
   routing.tools=routing.tools.filter(t=>t.registration!=='builtin'||registered.some(row=>row.pluginId==='turing-catalog'&&row.id===t.id&&row.version===t.version))
+  const motionTask=routing.tasks.find(t=>t.hostRun)
+  if(motionTask){
+   const run=motionTask.hostRun
+   const record=registered.find(r=>r.pluginId==='turing-catalog'&&r.id===run.toolId&&r.version===run.version)
+   routing.tools=routing.tools.filter(r=>r.id!==run.toolId)
+   if(record)routing.tools.unshift({id:record.id,name:'Crayon Humans',kind:'tool',version:record.version,
+    source:record.source,purpose:record.purpose,status:run.status,verification:run.status,registration:'builtin',
+    association:'skill',pluginId:motionTask.pluginId,skillId:motionTask.skillId,evidence:motionTask.evidence,missingDependencies:[]})
+  }
   routing.mcp=matchOperations(query,registered)
   applyTools(routing,items,query)
   for(const task of routing.tasks)task.mcp=routing.mcp.filter(op=>op.skillIds.includes(task.skillId)).map(op=>op.id)

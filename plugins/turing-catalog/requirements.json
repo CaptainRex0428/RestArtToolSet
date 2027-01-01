@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "plugin": "turing-catalog",
-  "version": "0.3.12",
+  "version": "0.3.13",
   "category": "基础能力",
   "requirements": [
     {

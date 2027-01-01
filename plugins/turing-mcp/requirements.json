@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "plugin": "turing-mcp",
-  "version": "0.8.8",
+  "version": "0.9.0",
   "category": "基础能力",
   "requirements": [
     {

@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.8.8')
+  assert.equal(rpc[0].result.serverInfo.version,'0.9.0')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -2138,4 +2138,117 @@ nativeTest('Exam and research hand off to project and governance only with live 
  assert.deepEqual(tasks('核对两次项目交接'),['project-method-handoff'])
  grant(projectId,['sync','mcp','keeper'])
  assert.deepEqual(tasks(query),[])
+})
+
+function verifiedCrayonHost(env,entries){
+  const source=path.join(repo,'plugins',pkg)
+  const {version}=JSON.parse(fs.readFileSync(path.join(source,'.codex-plugin/plugin.json'),'utf8'))
+  const cache=path.join(env.CODEX_HOME,'plugins/cache/restart-toolset',pkg,version)
+  assert.equal(path.dirname(entries[pkg]),cache)
+  const file=path.join(cache,'crayon-run.mjs')
+  assert.ok(fs.lstatSync(file).isFile())
+  assert.equal(path.relative(file,fs.realpathSync.native(file)),'')
+  assert.deepEqual(fs.readFileSync(file),fs.readFileSync(path.join(source,'crayon-run.mjs')))
+  return file
+}
+
+nativeTest('Crayon host rechecks minimal grants, native switches, project scope and action before reading the tool',t=>{
+  const id='turing-three-d',ids=['turing-sync',pkg,id]
+  const {root,scope,packages,link,grant,call,env,entries,user,configure}=fixture(t,ids)
+  packages.splice(0,packages.length,...ids)
+  link()
+  grant(projectId,['sync','mcp','packs'])
+  const query='让角色挥手',request={action:'preview',clips:['wave']}
+  const invoke=(args={})=>{
+    const p=spawnSync(process.execPath,[verifiedCrayonHost(env,entries)],{
+      cwd:root,encoding:'utf8',env,input:JSON.stringify({...scope,query,request,...args}),timeout:30000,windowsHide:true})
+    assert.equal(p.status,1,p.stdout+p.stderr)
+    return JSON.parse(p.stderr).error
+  }
+  const lookup=()=>call('search',{...scope,query})
+  const first=lookup()
+  assert.equal(first.routing?.tasks[0]?.hostRun?.status,'missing',JSON.stringify(first.routing??first.error))
+  assert.equal(invoke(),'CRAYON_MISSING')
+  assert.equal(invoke({query:'只帮角色搜一下挥手动作'}),'INVALID_INPUT')
+  assert.equal(invoke({query:'把视频里的动作套到我的角色上，导出 GLB'}),'INVALID_INPUT')
+  const index=path.join(root,'.restart/distill/index.json')
+  fs.mkdirSync(path.dirname(index),{recursive:true})
+  const skillId='turing-animation-rigging'
+  fs.writeFileSync(index,JSON.stringify({schema:1,projectId,capabilities:[{source:'pack',id:'fixture',pluginId:id,
+    skillId,master:'skills/'+skillId+'/SKILL.md',version:'0.5.0',fingerprint:'0'.repeat(64)}]}))
+  assert.equal(lookup().routing?.tasks[0]?.hostRun,undefined)
+  assert.equal(invoke(),'PACKAGE_NOT_ASSIGNED')
+  fs.writeFileSync(index,JSON.stringify({schema:1,projectId,capabilities:[]}))
+  assert.equal(invoke({request:{...request,action:'export'}}),'INVALID_INPUT')
+  assert.equal(invoke({request:{...request,output:'../other'}}),'INVALID_INPUT')
+  assert.equal(invoke({query:'不要用 Crayon Humans，让角色挥手'}),'PACKAGE_NOT_ASSIGNED')
+  user([id])
+  assert.equal(lookup().routing?.tasks[0]?.hostRun,undefined)
+  assert.equal(invoke(),'DISABLED')
+  user()
+  configure({action:'assign',projectId,packages:ids,items:['version:'+id+'@0.5.0']})
+  grant(projectId,['sync','mcp','packs'])
+  assert.equal(lookup().routing?.tasks[0]?.hostRun,undefined)
+  assert.equal(invoke(),'VERSION_MISMATCH')
+  configure({action:'assign',projectId,packages:ids,items:[]})
+  grant(projectId,['sync','mcp'])
+  assert.equal(lookup().routing?.tasks[0]?.hostRun,undefined)
+  assert.equal(invoke(),'PROJECT_NOT_AUTHORIZED')
+  assert.deepEqual(fs.readdirSync(env.TOOLS_ROOT),[])
+})
+
+nativeTest('Crayon ready host runs Chinese search in an isolated, explicitly pinned synthetic library',async t=>{
+  const ids=['turing-sync',pkg,'turing-three-d']
+  const {root,scope,packages,link,grant,call,env,entries,codex}=fixture(t,ids)
+  const dir=path.join(env.TOOLS_ROOT,'crayon-humans')
+  const file=(name,obj)=>{
+    const data=Buffer.from(typeof obj==='string'?obj:JSON.stringify(obj))
+    fs.writeFileSync(path.join(dir,name),data)
+    return data
+  }
+  fs.mkdirSync(path.join(dir,'site'),{recursive:true})
+  const meta=file('package.json',{name:'crayon-humans',version:'0.1.0'})
+  const app=file('site/app.js',"const HOME = Object.fromEntries(Object.entries({Gestures: 'rb-m-wave-01'})); const HIDDEN = new Set('none'.split(' '))")
+  const starter=file('site/clips.json',{clips:[{id:'rb-m-wave-01',name:'Wave',pack:'demo',dur:2}]})
+  const moves=file('site/moves.json',{clips:Array.from({length:2112},(_,i)=>({id:'sample-'+i,name:'sample',pack:'demo'}))})
+  const oid=(type,data)=>createHash('sha1').update(type+' '+data.length+'\0').update(data).digest()
+  const blob=(name,data)=>Buffer.concat([Buffer.from('100644 '+name+'\0'),oid('blob',data)])
+  const site=oid('tree',Buffer.concat([blob('app.js',app),blob('clips.json',starter),blob('moves.json',moves)]))
+  const tree=oid('tree',Buffer.concat([blob('package.json',meta),Buffer.from('40000 site\0'),site])).toString('hex')
+  const bytes=[meta,app,starter,moves].reduce((n,b)=>n+b.length,0)
+  const {verifyCrayon}=await import('../plugins/turing-mcp/crayon-source.mjs')
+  assert.throws(()=>verifyCrayon(dir),/CRAYON_UNVERIFIED/)
+  // The market and cache below are both disposable copies created by fixture().
+  for(const local of [path.dirname(entries[pkg]),path.join(codex,'.tmp/marketplaces/restart-toolset/plugins',pkg)]){
+    const f=path.join(local,'crayon-source.mjs')
+    fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/ commit:'.+[\r\n]+ files:.+/,
+      ' commit:"'+'e'.repeat(40)+'",tree:"'+tree+'",files:4,dirs:1,bytes:'+bytes+',maxFile:'+moves.length))
+  }
+  packages.splice(0,packages.length,...ids)
+  link()
+  grant(projectId,['sync','mcp','packs'])
+  const query='只帮角色搜一下挥手动作'
+  const result=call('search',{...scope,query})
+  const run=result.routing?.tasks[0]?.hostRun
+  assert.equal(run?.status,'ready',JSON.stringify(result.routing??result.error))
+  assert.equal(run.entry,'crayon-run.mjs')
+  assert.deepEqual(run.allowedActions,['search'])
+  const command=()=>{
+    const input=JSON.stringify({...scope,query,request:{action:'search',query:'挥手'}})
+    return spawnSync(process.execPath,[verifiedCrayonHost(env,entries)],{
+      cwd:root,encoding:'utf8',env,input,timeout:60000,windowsHide:true})
+  }
+  const before=fs.readdirSync(root)
+  const p=command()
+  assert.equal(p.status,0,p.stderr)
+  const out=JSON.parse(p.stdout)
+  assert.equal(out.status,'completed')
+  assert.equal(out.action,'search')
+  assert.equal(out.result.total,2113)
+  assert.deepEqual(out.result.items.map(i=>i.id),['rb-m-wave-01'])
+  assert.deepEqual(fs.readdirSync(root),before)
+  fs.appendFileSync(path.join(dir,'site/app.js'),' ')
+  const bad=command()
+  assert.equal(bad.status,1)
+  assert.equal(JSON.parse(bad.stderr).error,'CRAYON_UNVERIFIED')
 })

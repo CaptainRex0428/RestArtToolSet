@@ -1,8 +1,20 @@
-# Turing Manager 0.16.7
+# Turing Manager 0.17.0
 
 本版支持 Sync 0.11.x。升级 Sync 后若项目列表提示版本不兼容，请同步更新 Manager，并在新会话中重新打开。
 
 「Blender Skills · 技能资料」列出了作者、版本、许可和原始来源。3D 0.5.0 已附带这套资料。项目获准使用三维建模后即可按需读取。Blender 软件需要单独准备，查阅资料不会改变授权。
+
+## 安装角色动作工具
+
+1. 首次使用时，先在 Codex 安装并启用 3D、MCP、Sync、Manager，再新开任务。Manager 只负责本机管理，不分配给项目。
+2. 打开「工程配置」，关联项目，在「分配功能」选中 3D 的「动画与绑定」、MCP 和 Sync。若只分配单项，MCP 要有 `search` 和 `skill_find`，Sync 要有 `skill_find` 和 `pack_resolve`。保存后，在「本机授权」允许使用已分配的功能包与单项、MCP、Sync 和按项目安装工具与功能包。安装 3D 前预选过动画的项目，也要在装好后重新核对并保存授权。
+3. 核对本机 Git、TOOLS_ROOT、DEV_ROOT。展开「功能包与配套工具」，选完整模式，点「核对全部变更」。3D 只选「动画与绑定」时，该包只列出 Crayon Humans。确认后再安装。轻量、标准模式都跳过它。
+
+Manager 从[固定提交](https://github.com/hyp3rclaw/crayon-humans/tree/ecaa46b1ecac1da9aa24472ba515ad17c90b91c9)读取 0.1.0 的 737 个文件，合计 297,114,176 字节，下载和暂存另需磁盘空间。安装位置为工具目录下的 `crayon-humans`。安装时检查 Git 目录树、文件数量和版本，不运行上游脚本。清单中的 SHA-256 标识来源、提交和目录树这三项信息。核对文件内容以 Git 目录树为准。
+
+已装且一致时直接复用。目录不一致时保留现场，请核对来源和版本。撤销本次安装时，仅将本次新装且无其他引用的受管目录移入隔离区。自有安装保留。要单独检查本机状态，可在 Manager 插件目录运行 `node crayon-install.mjs verify`。这条命令不下载文件。
+
+## 打开 Manager
 
 在 Codex 里按需打开页面。
 

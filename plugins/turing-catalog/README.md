@@ -1,4 +1,4 @@
-# Turing Catalog 0.3.12
+# Turing Catalog 0.3.13
 
 搜索 `blender-skills`、三维建模或 [arjun988 的原仓库](https://github.com/arjun988/blender-skills)可查看 Blender Skills 1.3.0。它是 MIT 许可的技能资料。项目已收藏同一仓库时，优先显示原记录。仓库地址大小写不同、带 `.git` 或末尾斜线都能匹配。3D 0.5.0 随包提供这套资料，获准使用三维建模后无需另装技能。此处只列来源，Blender 软件需单独准备。
 

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-catalog",
-  "version": "0.3.12",
+  "version": "0.3.13",
   "skills": [
     {
       "skillId": "compatibility-review",
@@ -297,7 +297,7 @@
   "mcp": {
     "server": "turing_catalog",
     "entry": "./catalog.mjs",
-    "fingerprint": "7e3f19aec3d9cc09b6bad1f83aacd7fe9f04055af53651fe6b856a7858057080",
+    "fingerprint": "c0b2aa6e4a29e18929d99cc63b767f0b674f75acdac2ae5026c5b6554cc21f6a",
     "operations": [
       {
         "id": "catalog_apply",
@@ -346,6 +346,24 @@
       ],
       "license": "MIT",
       "fingerprint": "5a434ccb09a029cfab4ff1377f24c074a0f467130be5728c4b4bb850d0e39d20"
+    },
+    {
+      "id": "crayon-humans",
+      "name": "Crayon Humans",
+      "version": "0.1.0",
+      "kind": "tool",
+      "source": "https://github.com/hyp3rclaw/crayon-humans",
+      "purpose": "给人形角色选取和匹配动作，检查脚底滑动，预览或导出 GLB。",
+      "features": [
+        "动画与绑定",
+        "动作库",
+        "动作匹配",
+        "视频动作提取",
+        "角色动作",
+        "动作重定向"
+      ],
+      "license": "Apache-2.0 (code). Review each asset license separately.",
+      "fingerprint": "1d03a5ce0c24e882b841bef5a6ed14e134913ad52a612236d8b456506c758d92"
     },
     {
       "id": "f3d",

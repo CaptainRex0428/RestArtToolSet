@@ -1,8 +1,17 @@
-# Turing 3D 0.5.0
+# Turing 3D 0.6.0
 
 在 RestArtToolSet 市场安装 3D，打开 Manager 的「工程配置」选择项目。点 3D 标题计数旁的 **All** 可以全选或全部取消。只需要一两项时，展开列表逐项勾选。保存分配后，给这个项目授予功能包和 Sync 权限，允许 `sync_pack_resolve` 核对分配结果。技能会核对项目和目录，遇到项目暂停、版本冲突或权限缺失时会停下。
 
 从 0.4.0 升级后，原有 23 项技能的授权范围不变。要用新增的「动画与绑定」或「材质与贴图」，请在 Manager 为当前项目分配所需项并重新授权。
+
+## 给角色选动作
+
+试着说「让这个角色走两步，再挥手」。项目启用「动画与绑定」后，宿主会根据任务选择 Crayon Humans，先查动作、检查角色，再做预览。要交付 GLB，请明确说「导出」。动作片段要按顺序播放时，还需要安排过渡。只想核对滑步时，可以单独做骨骼重定向检查。
+
+1. 先在 Codex 安装并启用 3D、MCP、Sync、Manager，再新开任务。
+2. 在 Manager 的「工程配置」为项目分配 3D 的「动画与绑定」、MCP 和 Sync。按单项分配时，MCP 选择 `search` 和 `skill_find`，Sync 选择 `skill_find` 和 `pack_resolve`。保存后授权使用功能包、MCP 和 Sync。在 3D 安装前已预选动画的项目，装好后仍需重新核对授权。
+3. 准备好 Git、工具目录和开发目录，获得按项目安装工具与功能包的权限。展开「功能包与配套工具」，选择完整模式，点「核对全部变更」。3D 只勾选「动画与绑定」时，可单独安装 Crayon Humans。
+4. 先查[动作来源和素材许可](skills/turing-animation-rigging/references/crayon-origin.md)。准备好本机浏览器后，按[操作示例](skills/turing-animation-rigging/references/crayon.md)指定项目内的角色或动作。结果写入新目录，原件保留。视频和照片只用获准处理的本地素材。
 
 ## 用 Blender 制作模型
 

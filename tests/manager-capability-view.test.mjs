@@ -79,7 +79,12 @@ test('installed packages, pending slots, helpers, references and explicit tool b
  assert.deepEqual(solutions.map(n=>n.identifier).sort(),['EYE-003','HAIR-001','SKIN-001'])
  const engineSolutions=children(get('skill','turing-engine-development'),'技能参考').filter(n=>n.kind==='solution')
  assert.deepEqual(engineSolutions.map(n=>n.identifier),['UE-MATERIAL-LABEL-PORT-001'])
- assert.equal(g.nodes.filter(n=>n.kind==='solution').length,6)
+ const animationSolutions=children(get('skill','turing-animation-rigging'),'技能参考').filter(n=>n.kind==='solution')
+ assert.deepEqual(animationSolutions.map(n=>n.identifier),['CRAYON-001'])
+ const animationParents=g.edges.filter(e=>e.label==='技能参考'&&e.to===animationSolutions[0].id)
+ assert.deepEqual(animationParents.map(e=>e.from),[get('skill','turing-animation-rigging').id])
+ assert.deepEqual(g.nodes.filter(n=>n.kind==='solution').map(n=>n.identifier).sort(),
+  ['CRAYON-001','EYE-001','EYE-002','EYE-003','HAIR-001','SKIN-001','UE-MATERIAL-LABEL-PORT-001'])
  const owners={'turingta-route':'turingta-lead','turingta-material':'turingta-assets','turingta-payload':'turingta-render','turingta-transfer':'turingta-review'}
  for(const [skill,agent] of Object.entries(owners)){
   const roles=children(get('skill',skill),'技能参考').filter(n=>n.kind==='agent')
@@ -102,6 +107,7 @@ test('installed packages, pending slots, helpers, references and explicit tool b
  assert.equal(docs.knowledgeStatus,'unavailable')
  assert.ok(docs.nodes.some(n=>n.kind==='reference'))
  assert.ok(docs.nodes.some(n=>n.kind==='solution'&&n.identifier==='SKIN-001'))
+ assert.equal(docs.nodes.filter(n=>n.kind==='solution'&&n.identifier==='CRAYON-001').length,1)
  assert.ok(docs.nodes.some(n=>n.kind==='script'))
  const row=verified.find(r=>r.id==='turing-three-d')
  const file=join(path.dirname(row.file),'skill-index.json'),index=JSON.parse(fs.readFileSync(file))

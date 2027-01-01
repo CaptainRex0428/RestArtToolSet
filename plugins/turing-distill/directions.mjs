@@ -21,7 +21,7 @@ const policies=[
     'three-d:三维建模|image:图像处理','服装制版|服装设计|打版|服装打版|版型设计|布料仿真|裁片|虚拟试衣|Marvelous Designer|CLO3D|pattern making|garment simulation'],
   ['animation-rigging','动画与绑定','给模型绑定骨骼并制作能在目标软件中回放的动作',
     '骨骼绑定文件|角色动作片段','关节弯曲时蒙皮没有明显穿插|动作循环起止姿势衔接自然',
-    'three-d:网格检查报告|video:剪辑工程','动画绑定|骨骼动画|动画与绑定|绑定骨骼|animation and rigging|骨骼绑定|角色动画|蒙皮权重|动作重定向|rigging|skinning|motion retargeting'],
+    'three-d:网格检查报告|video:剪辑工程','动画绑定|骨骼动画|动画与绑定|绑定骨骼|animation and rigging|骨骼绑定|角色动画|蒙皮权重|动作重定向|rigging|skinning|motion retargeting|Crayon Humans|crayon-humans|人形动作|角色挥手|视频动作提取|角色动作匹配'],
   ['materials-textures','材质与贴图','为模型制作表面材质和配套纹理',
     '纹理贴图集|材质通道表','贴图重载后位置与模型吻合|各通道用途和色彩空间标注明确',
     'three-d:模型导出|unreal:UE着色器','材质与贴图|制作贴图|制作材质|materials and textures|材质贴图|材质制作|纹理绘制|UV展开|PBR贴图|texture painting|UV mapping'],

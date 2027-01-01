@@ -79,6 +79,47 @@ test('opt-in snapshot updates when only the page changed and retains the last ve
  assert.equal(read(),null)
 })
 
+test('reviewed Hub script digests permit download but never authorize different bytes',async t=>{
+ const {state,read,download}=fixture(t)
+ // A declaration may match the reviewed release while a bundle is stale or altered.
+ for(const pin of [
+  '8c8d4b4e9b0ca3f93b18643a356130fbaf96ab65bba272c6f1272ec181e74917',
+  'e68f714c2a4d42215f756b7b7af78d502aa67a5d364b9b062001d24b4c7705b5',
+  'ed9fd71181486566ca174fbaa0b2999f17c61b073072f829f6e7e56ad6bab928',
+  'd6835fd1fafcba1e0d311ece32db293c609d985cbb9182110e57f7ba01027811',
+  '8c3c753aae7f8c230739859230de5624fd2442fc6082424ae3a50b74e3700889'
+ ]){
+  Object.assign(state,bundle({'/_astro/workflow.js':'different bytes'}))
+  state.data.files.find(row=>row.path.endsWith('.js')).sha256=pin
+  state.data.version=sha(JSON.stringify(state.data.files))
+  const before=state.calls.length
+  assert.equal(await download(),'INVALID')
+  assert.equal(state.calls.length,before+2)
+  assert.equal(read(),null)
+ }
+})
+
+// Optional release check against an explicitly selected static build. No live
+// configuration or network. Parse and verify the bundle without executing it.
+if(process.env.TURING_TEST_HUB_DIST)test('reviewed Hub build opens with every asset verified offline',async t=>{
+ const dir=process.env.TURING_TEST_HUB_DIST
+ assert.ok(path.isAbsolute(dir)&&!/^[/\\]{2}/.test(dir))
+ const {state,options}=fixture(t)
+ const load=name=>fs.readFileSync(path.join(dir,'hub',name))
+ const index=load('index.json')
+ options.head=sha(index)
+ state.data=JSON.parse(load('offline-manifest.json'))
+ state.body=load('offline-bundle.bin')
+ assert.equal(await downloadSite(options,async()=>{}),'updated')
+ const site=cachedSite(options.profile,options.head)
+ assert.equal(site.version,state.data.version)
+ assert.equal(site.assets.size,state.data.files.length)
+ assert.deepEqual(site.assets.get('/hub/index.json').body,index)
+ for(const {path:name,sha256} of state.data.files)assert.equal(sha(site.assets.get(name).body),sha256)
+ assert.equal(await downloadSite(options,async()=>{}),'current')
+ assert.equal(state.calls.length,3)
+})
+
 test('hostile paths, inflated declarations, redirect HTML and changed targets never publish',async t=>{
  const {state,read,download,options}=fixture(t)
  for(const key of ['/_astro/../a.css','/hub/pages/%2F/index.html','/blog/%5C/index.html','/api',

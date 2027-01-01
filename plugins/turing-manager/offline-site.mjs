@@ -11,6 +11,12 @@ const hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)
 const decode=b=>new TextDecoder('utf8',{fatal:true}).decode(b)
 const max=64*1024*1024,metadata=256*1024
 const scripts=new Set([
+ // Reviewed workflow Hub entry points and their two imported chunks.
+ // Pin the complete script bytes, never filenames or a remote manifest.
+ 'e68f714c2a4d42215f756b7b7af78d502aa67a5d364b9b062001d24b4c7705b5',
+ 'ed9fd71181486566ca174fbaa0b2999f17c61b073072f829f6e7e56ad6bab928',
+ 'd6835fd1fafcba1e0d311ece32db293c609d985cbb9182110e57f7ba01027811',
+ '8c3c753aae7f8c230739859230de5624fd2442fc6082424ae3a50b74e3700889',
  '8c8d4b4e9b0ca3f93b18643a356130fbaf96ab65bba272c6f1272ec181e74917',
  'f4e2b859489122e9f5d7573f21496458b87f63fc9bafb264e9fa5d05a9383039',
  '59a4cfaf91202b14da8a3643aee57d711d9b5706385a1605f46b2d6d07d14036',

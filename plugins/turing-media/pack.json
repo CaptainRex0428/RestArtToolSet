@@ -1,19 +1,34 @@
 {
   "schema": 1,
   "id": "turing-media",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "index": "skill-index.json",
-  "skills": [],
+  "skills": [
+    "media-method-claim-review",
+    "media-method-evidence-grading",
+    "media-method-source-matrix",
+    "media-method-spoken-adaptation",
+    "video-method-transcript-evidence"
+  ],
   "slots": [
     {
       "id": "media",
       "skillId": "turing-media",
-      "status": "pending"
+      "status": "pending",
+      "methods": [
+        "media-method-source-matrix",
+        "media-method-claim-review",
+        "media-method-evidence-grading",
+        "media-method-spoken-adaptation"
+      ]
     },
     {
       "id": "video",
       "skillId": "turing-video",
-      "status": "pending"
+      "status": "pending",
+      "methods": [
+        "video-method-transcript-evidence"
+      ]
     },
     {
       "id": "audio",

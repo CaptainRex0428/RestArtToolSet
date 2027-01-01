@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-development",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "skills": [
     {
       "skillId": "turing-development",
       "entry": "SKILL.md",
       "description": "写代码、修复 bug、重构或代码审查时，追查根因、复用现有能力并验证最小完整改动。适用于开发规范与技术债审计（Ponytail 方法）。闲聊、概念问答和纯文案跳过。",
-      "fingerprint": "63a1d913a5d332c2661ad61c79389a49adcb9626f6fab15c9f2b61a8163f331b",
+      "fingerprint": "192bb948ada24efb6e6a4dce1fc23766fc38f52eee3dd1a8571375d037adc15c",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 1595,
-          "sha256": "418b4eeed9be4df647e0e7e8425cef67fcdf6228dfcaea3d08ac0f51805b7eb4",
+          "bytes": 1857,
+          "sha256": "e231e17de4eb2eba03aee87507b4071f2d66256e09c002447ae378303310006b",
           "links": [
             {
               "label": "复用与验证案例",
@@ -25,6 +25,14 @@
             {
               "label": "Ponytail 来源与许可",
               "path": "references/origin.md"
+            },
+            {
+              "label": "工程接入自检 · 工具登记、安装校验、根目录绑定和基线核对",
+              "path": "references/environment-evidence.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/environment-evidence-examples.md"
             }
           ]
         },
@@ -45,6 +53,28 @@
           "bytes": 1371,
           "sha256": "7dd4313b3ac9b313528bccca0e28d4fa094aeee01253955b288924df9e4b0c15",
           "links": []
+        },
+        {
+          "path": "references/environment-evidence.md",
+          "bytes": 1371,
+          "sha256": "74790dcab2824210647696ba7ed18be206b210d52b2d78034c80a5c2f2f7ee7d",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/environment-evidence-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/environment-evidence-examples.md",
+          "bytes": 1962,
+          "sha256": "5af921b456d42d10f8583f3d18f332274b7ae5f4a53a4aed4ec83de3c329e343",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/environment-evidence.md"
+            }
+          ]
         }
       ]
     },

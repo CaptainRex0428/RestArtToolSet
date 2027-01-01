@@ -1,16 +1,16 @@
 {
   "name": "turing-design",
-  "version": "0.2.0",
-  "description": "用斯坦福设计思维检验用户需求与原型，用双钻模型规划产品、流程和项目交付。",
+  "version": "0.3.0",
+  "description": "产品与流程设计。已收录 4 项技能，常规入口 0/4。请在 Manager 中按项目分配和授权。",
   "interface": {
     "displayName": "Turing Design",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#E8215C",
-    "shortDescription": "产品与流程设计 · 斯坦福设计思维和双钻模型",
+    "shortDescription": "产品与流程设计 · 已收录 4 项技能",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
-    "longDescription": "用斯坦福设计思维检验用户需求与原型，用双钻模型规划产品、流程和项目交付。 两项技能可以分别分配。视觉设计、写作、图像处理和演示文稿仍待蒸馏。",
+    "longDescription": "用斯坦福设计思维检验用户需求与原型，用双钻模型规划产品、流程和项目交付。制作封面或演示时，可以分别检查多比例裁切和演示时间轴。",
     "defaultPrompt": [
       "用斯坦福设计思维把这个产品想法做成可测试的 Demo。",
       "用双钻模型为这个项目制定计划，写明每次取舍的依据和试点条件。",

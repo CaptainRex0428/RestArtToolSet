@@ -14,3 +14,5 @@ description: 写代码、修复 bug、重构或代码审查时，追查根因、
 - 权衡方案、修错或接入硬件时看[复用与验证案例](references/examples.md)。
 - 评审、审计或处理技术债时看[代码评审与技术债](references/review.md)。
 - 核对改编范围时看[Ponytail 来源与许可](references/origin.md)。
+
+需要工程接入自检时，参照[工程接入自检 · 工具登记、安装校验、根目录绑定和基线核对](references/environment-evidence.md)。可用[可运行的 JavaScript 正反例](references/environment-evidence-examples.md)核对判据。

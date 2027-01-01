@@ -1,18 +1,153 @@
 {
   "schema": 1,
   "pluginId": "turing-gamer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "skills": [
+    {
+      "skillId": "game-programming-method-font-audit",
+      "entry": "SKILL.md",
+      "description": "Godot 中文字体。界面缺字、动态文本、后备字体和导出包方框。编辑器正常而导出包出现方框，或动态文案换字后缺字时，逐控件排查。",
+      "fingerprint": "f9359307072cf726e16ef813fd70ccfd4ad24c72b2123952169d678d2404f929",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1524,
+          "sha256": "66a22f49073d0df2a83d19696fe8812abc54fd485ca5c45c252f806ee2daad8a",
+          "links": [
+            {
+              "label": "Godot 中文字体 · 界面缺字、动态文本、后备字体和导出包方框",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1286,
+          "sha256": "2d78baec4a429272b42a4a199012ee352b5a2ef4cf8bd39c5ca53badc686d0d6",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2105,
+          "sha256": "6c23a5b4c67db11206bc4a548d2486167a9107a0343f0a59c1e15419531a7ae6",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "skillId": "game-programming-method-web-audio",
+      "entry": "SKILL.md",
+      "description": "Godot Web 音频。网页无声、动态音频资源和 Worklet MIME 排错。同一段音频在桌面能播、浏览器无声时，从用户动作到可闻输出分段取证。",
+      "fingerprint": "6879d34ed0c45a8bb7dddffb57cc729ab18418ba73e7298e87a828f5f9f565a3",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1502,
+          "sha256": "a0aad391e4dfccb87212afd58ea6a658efbb85eca2bb7c4ce1f8cb43c20ade26",
+          "links": [
+            {
+              "label": "Godot Web 音频 · 网页无声、动态音频资源和 Worklet MIME 排错",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1268,
+          "sha256": "9add47139843407944a0518a80e94f0833307504ee805ac457cf1d7b398c9d21",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2053,
+          "sha256": "6a6325472a934c6df58357c86a2ce5485abc805c45da8284ba3b59b27a66559d",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "skillId": "game-release-method-web-delivery",
+      "entry": "SKILL.md",
+      "description": "Web 游戏交付。Godot 网页导出、浏览器验收和 Three.js 合同依赖。需要决定是否导出网页版本、是否附带 Three.js 以及哪些运行记录可以验收时使用。",
+      "fingerprint": "c098fa98a60275be5db7103461e4c4167d7bfd187b3ccca3f0612ca7887c7310",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1554,
+          "sha256": "a1e9858baf925c0507791f53f9ba50b417aaa114a8c140de6be8e2380c3a870f",
+          "links": [
+            {
+              "label": "Web 游戏交付 · Godot 网页导出、浏览器验收和 Three.js 合同依赖",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1390,
+          "sha256": "53ae9844461fdf593fe161cf971a37a920e2440d10a00cc0e937b0dc7eb50f34",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2147,
+          "sha256": "209de821be320f17419df257a266ccb078e4a5e2d6de5ddacb562279fdafb266",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
     {
       "skillId": "turing-game-dev",
       "entry": "SKILL.md",
       "description": "用于玩法设计与原型验证。围绕 Godot 场景职责、输入和碰撞设计可复测的游戏循环与异常测试。",
-      "fingerprint": "6cb82d1dbb35e9b8bd08b13de67d205b13fd6651a8922163c011a832a53a27e6",
+      "fingerprint": "f72564d983c06d3d26f5042d6b565a4bccfb07ce941bbee7c99e1a95d6587ce2",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 753,
-          "sha256": "131ab1b4698463ef417854b35f1445d3fc079a3525e9e38de331ecf591f8dcc1",
+          "bytes": 988,
+          "sha256": "f81830d21e2b40abef74a9a437000213819fff7cca53d7687105dfb1ac187831",
           "links": [
             {
               "label": "玩法最小闭环和验收",
@@ -21,6 +156,14 @@
             {
               "label": "Godot 状态切换、输入与碰撞排错",
               "path": "references/state.md"
+            },
+            {
+              "label": "玩法单项改动 · 单因复验、保留需求和可玩恢复点",
+              "path": "references/gameplay-trial.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/gameplay-trial-examples.md"
             }
           ]
         },
@@ -35,6 +178,28 @@
           "bytes": 1171,
           "sha256": "3a7a55b9f00da80c2c98daea9f4417d0d7159a0f0b84ac817205d39c7960005c",
           "links": []
+        },
+        {
+          "path": "references/gameplay-trial.md",
+          "bytes": 1433,
+          "sha256": "105141d9454b0f6b203a6c82ba30154aa442f1416247ddf5e5ea034d65897b9f",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/gameplay-trial-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/gameplay-trial-examples.md",
+          "bytes": 2490,
+          "sha256": "7d5c05245694ee310460a56dbb87da6b6763306ecf25c0ab415e60fc2774a9aa",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/gameplay-trial.md"
+            }
+          ]
         }
       ]
     }

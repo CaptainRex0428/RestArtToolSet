@@ -1,8 +1,98 @@
 {
   "schema": 1,
   "pluginId": "turing-three-d",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "skills": [
+    {
+      "skillId": "animation-rigging-method-retarget-review",
+      "entry": "SKILL.md",
+      "description": "骨骼重定向。动画绑定、蒙皮、滑步和接触漂移。角色能摆出静态姿势，却在播放动作时滑步或变形时使用。",
+      "fingerprint": "6f0faf568ca627d32f455a6fb767a48028b6f9d632661f09eef0d34b572ca563",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1456,
+          "sha256": "9a96ee648d221d637e7c83a2ce77d1a0625b499ffeae76294023a2f2635c6a3f",
+          "links": [
+            {
+              "label": "骨骼重定向 · 动画绑定、蒙皮、滑步和接触漂移",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1206,
+          "sha256": "b9165c4674cb00bb32af7fe21e8f7edf80239afe3a1f5f11708eee6ce72187b4",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 1883,
+          "sha256": "77c56064170c3b838435d2fc314ab04590a8c7734d49f09599376f3de5ee23b3",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "skillId": "materials-textures-method-uv-coverage",
+      "entry": "SKILL.md",
+      "description": "UV 覆盖率。UV 三角形裁剪、重叠面积并集和跨格贴图利用率。需要判断贴图格子的实际利用率，尤其存在镜像重叠或跨格三角形时使用。",
+      "fingerprint": "ac72cbfd63ad1b57717f7a00e889631b593f4d029858f2f0c36928bb8b4f73e1",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1490,
+          "sha256": "5633829d802bf91d7ab3f52b6424571eab6d20006f1ca35e1709bc004e4811b1",
+          "links": [
+            {
+              "label": "UV 覆盖率 · UV 三角形裁剪、重叠面积并集和跨格贴图利用率",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1414,
+          "sha256": "5b2a5e383a12392b8632718eb7c8e777b5bdab208c088a263292c7e12623646b",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 3351,
+          "sha256": "2f2f5b8992a2858a67a183212db9df55cb71cc7a2a46483eb03d5cd4f735be58",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
     {
       "skillId": "three-d-blender-bridge",
       "entry": "SKILL.md",
@@ -228,12 +318,12 @@
       "skillId": "turing-garment",
       "entry": "SKILL.md",
       "description": "复核服装版型、缝合长度、松量和数字样衣试穿，定位 Marvelous Designer 一类流程中的扭转或穿插。",
-      "fingerprint": "f724a0b088c2df61a5ae54bd64b3f23c1878b0fcd7ffb74767109d347645044f",
+      "fingerprint": "f0ff5a494876c6b0242d2fcdf82376bb039fb71453208c898ed3c64c05a85418",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 846,
-          "sha256": "6d8e0f8264b9610fbbf880fc92044c1b82994c84d3ddd1914869e282b0148ad3",
+          "bytes": 1056,
+          "sha256": "33e9ce778b8673c0be8bb2889d68214fd5f875208ffb8659846e82a68336336b",
           "links": [
             {
               "label": "净样、松量和缝合长度",
@@ -242,6 +332,14 @@
             {
               "label": "虚拟试穿与布料故障定位",
               "path": "references/fit.md"
+            },
+            {
+              "label": "换袖走缝 · 袖山、毫米换算和原寸打样",
+              "path": "references/sleeve-check.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/sleeve-check-examples.md"
             }
           ]
         },
@@ -256,6 +354,28 @@
           "bytes": 974,
           "sha256": "e1fb622cd827a56cbdcf97db0f54efc4c175d8b87ffead98f11aa0bfab182f0c",
           "links": []
+        },
+        {
+          "path": "references/sleeve-check.md",
+          "bytes": 1162,
+          "sha256": "372eaa4571d04a84959c131ccb3641d585d06774ceb1de030b69a0d38f53b19c",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/sleeve-check-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/sleeve-check-examples.md",
+          "bytes": 2411,
+          "sha256": "7f59cb81dbc376137c0c9c66d665b5be6e88a0abda69c9a06918310ae44e5a79",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/sleeve-check.md"
+            }
+          ]
         }
       ]
     },

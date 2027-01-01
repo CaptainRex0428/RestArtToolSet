@@ -1,8 +1,143 @@
 {
   "schema": 1,
   "pluginId": "turing-operations",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "skills": [
+    {
+      "skillId": "governance-method-release-audit",
+      "entry": "SKILL.md",
+      "description": "交付版本审计。文件治理、归档恢复和当前版核对。检查同一成品是否存在唯一、可读、摘要匹配的当前版，并为有依据的历史版本生成反向恢复建议。",
+      "fingerprint": "5aa42aaf5cc8a9da99621cb6255494b2013585d1bd01cb6006b7da2cb45581fa",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1704,
+          "sha256": "5e2f70c0e4d808834fac14c93d9ab35864b36cd3ca2abf6ccaad555551d8925a",
+          "links": [
+            {
+              "label": "交付版本审计 · 文件治理、归档恢复和当前版核对",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1643,
+          "sha256": "9e408ca1c2ef32d4d08e7db9bd631fc1972e34440ea4e247f35b278bb3994fda",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2758,
+          "sha256": "2c3efba1b1a4095785bf94533621e37253202d16c1127e34499664f731def522",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "skillId": "operations-method-exceptions",
+      "entry": "SKILL.md",
+      "description": "流程例外。操作规程、异常恢复和复工条件。把常规步骤、权限要求和故障处理写成可检查的顺序表。出现例外时定位第一个停止点及复工所需证据。",
+      "fingerprint": "ba2d8a44c6b5afe05392b0750d2ddd0c7ae737f5b34885470690a9bd4d422e3d",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1824,
+          "sha256": "4dffb6b8437d7080849202f852c8f5a8e169bf25f1a81e8f2cf656ba22dc2f66",
+          "links": [
+            {
+              "label": "流程例外 · 操作规程、异常恢复和复工条件",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1667,
+          "sha256": "4b9be78589e9541d0132e28c4cd310efc32229dd7c814f6e65ebed278ff52761",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2335,
+          "sha256": "177a2b4fb096b9f3441e27758158534168ced1b299870ad44f779dd5ac7110fe",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "skillId": "project-method-handoff",
+      "entry": "SKILL.md",
+      "description": "项目交接。基线差异、交接清单和失效证据。对照上次基线和当前检查结果，找出改变、缺失、验证失效及新增项，形成接手人可复查的最小交接。",
+      "fingerprint": "0a62e8ed9458a2d29693d9fd2142f5cd9cf4acf5db0a436374548d987f57c2c0",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1788,
+          "sha256": "4c37a335c4dbbcbc3ddc70f1a80939233c0710703bf4176e3a8204ccba2e82fa",
+          "links": [
+            {
+              "label": "项目交接 · 基线差异、交接清单和失效证据",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1270,
+          "sha256": "da1c186e72afed92df72ded2e65071f72a558ccc0444819c9138fb4f5ea44b67",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2050,
+          "sha256": "395dd86c7476ac046f1bcae19b7dbf309873d4fbaaf1ddfb758ca1c80e0633cd",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
     {
       "skillId": "turing-operations",
       "entry": "SKILL.md",

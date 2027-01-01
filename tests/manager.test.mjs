@@ -850,30 +850,33 @@ function managedPackageFixture(t){
  const scope={projectId,root:project}
  return {...base,projectId,pluginId,project,extra,scope,sideId,state,call,save,grants,packages}
 }
-test('Media installs without tools while its pending slots stay out of the project graph',async t=>{
+test('Sales installs without tools while its pending slots stay out of the project graph',async t=>{
  const {projectId,scope,save,call,grants,codex}=managedPackageFixture(t)
- const pluginId='turing-media'
- const assigned=save({action:'assign',projectId,packages:['turing-sync',pluginId],items:['exclude:turing-video']})
+ const pluginId='turing-sales'
+ const assigned=save({action:'assign',projectId,packages:['turing-sync',pluginId],items:[]})
  assert.deepEqual(assigned.projects[0].grants,[])
  const state=save({action:'authorize',projectId,grants:grants.filter(x=>['sync','install'].includes(x))})
  const {post}=await fixture(t,{page:'projects'})
  const {packs}=await post('summary')
  const features=packs.filter(p=>p.feature)
  assert.equal(features.length,9)
- assert.equal(features.filter(p=>p.features.status==='pending').length,4)
+ assert.equal(features.filter(p=>p.features.status==='pending').length,2)
  assert.equal(features.flatMap(p=>p.features.pending).length,26)
- assert.equal(features.flatMap(p=>p.features.active).length,27)
- assert.deepEqual(features.find(p=>p.id==='turing-operations').features.active,['turing-operations'])
+ assert.equal(features.flatMap(p=>p.features.active).length,43)
+ assert.deepEqual(features.find(p=>p.id==='turing-operations').features.active,["turing-operations","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
  assert.deepEqual(features.find(p=>p.id==='turing-development').features.active,['turing-development','turing-engine-development'])
  const three=features.find(p=>p.id==='turing-three-d').features
- assert.equal(three.active.length,21)
+ assert.equal(three.active.length,23)
  assert.ok(!three.active.includes('turing-game-dev'))
- assert.deepEqual(features.find(p=>p.id==='turing-gamer').features.active,['turing-game-dev'])
+ assert.deepEqual(features.find(p=>p.id==='turing-gamer').features.active,['turing-game-dev',...['game-programming-method-font-audit','game-programming-method-web-audio','game-release-method-web-delivery']])
  const design=features.find(p=>p.id==='turing-design')
  assert.equal(design.status,'ready')
- assert.deepEqual(design.features.active,['design-stanford-thinking','design-double-diamond'])
- const media=features.find(p=>p.id===pluginId)
- assert.deepEqual(media.features.active,[])
+ assert.deepEqual(design.features.active,['design-stanford-thinking','design-double-diamond',
+   'image-method-cover-crops','presentation-method-demo-timeline'])
+ assert.deepEqual(features.find(p=>p.id==='turing-media').features.active,
+   ['media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])
+ const sales=features.find(p=>p.id===pluginId)
+ assert.deepEqual(sales.features.active,[])
  const scopeView={projectId,index:0,revision:state.revision}
  const preview=await post('packages',{...scopeView,op:'preview',kind:'install',input:{pluginId,mode:'full'}})
  assert.equal(preview.mode,'light')
@@ -887,10 +890,10 @@ test('Media installs without tools while its pending slots stay out of the proje
  assert(!graph.nodes.some(n=>n.kind==='skill'&&slots.includes(n.label)))
  assert.equal((await post('workspace',{op:'resolvePack',...scopeView,pluginId},false)).error,'ACCESS')
  const file=path.join(codex,'config.toml')
- fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('[plugins."turing-media@restart-toolset"]\nenabled = true',''))
+ fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('[plugins."turing-sales@restart-toolset"]\nenabled = true',''))
  const missing=(await post('summary')).packs.find(p=>p.id===pluginId)
  assert.equal(missing.status,'missing')
- assert.deepEqual(missing.features,media.features)
+ assert.deepEqual(missing.features,sales.features)
  const plan=call('manager','install_preview',{...scope,pluginId,mode:'standard'})
  assert.equal(plan.pluginAction,'install')
  assert.equal(plan.mode,'light')
@@ -914,7 +917,7 @@ test('Manager reads scoped real Distill and Sync metadata and rejects changed in
  const {packs}=await post('summary')
  assert.equal(packs.some(p=>p.id==='turing-manager'),false)
  const three=packs.find(p=>p.id===pluginId)
- assert.equal(three.features.active.length,21)
+ assert.equal(three.features.active.length,23)
  assert.deepEqual(three.features.pending,['turing-animation-rigging','turing-materials-textures'])
  assert.deepEqual([...three.skills].sort(),[...three.features.active,...three.features.pending].sort())
  assert.equal(packs.filter(p=>p.feature).length,list.filter(p=>!['turing-manager','turing-mcp','turing-sync','turing-keeper','turing-catalog','turing-distill','turing-export'].includes(p.name)).length)

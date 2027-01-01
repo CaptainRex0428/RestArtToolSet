@@ -15,9 +15,9 @@ const index=checkedIndex(dir)
 const items=index.skills.map(s=>({...s,pluginId,pluginVersion:index.version,agents:[]}))
 const assigned=(query,available=items)=>plan(query,available).tasks.map(t=>t.skillId)
 
-test('Design publishes two discoverable methods while the four creative slots remain independent',()=>{
+test('Design publishes four discoverable methods while the four creative slots remain independent',()=>{
  const pack=describeFeatures(dir,pluginId,index.version)
- assert.deepEqual(pack.active,[stanford,diamond])
+ assert.deepEqual(pack.active,[stanford,diamond,'image-method-cover-crops','presentation-method-demo-timeline'])
  assert.deepEqual(pack.pending,['turing-design','turing-writing','turing-image','turing-presentation'])
  for(const [term,id] of [['斯坦福设计思维',stanford],['双钻',diamond],['用户研究',stanford],['项目计划',diamond]]){
    const refs=matchRefs(index,term,()=>true)
@@ -33,7 +33,9 @@ test('The previous Design package remains readable, with no methods granted by a
  const version='0.1.0'
  const put=(file,data)=>fs.writeFileSync(path.join(tmp,file),JSON.stringify(data))
  fs.mkdirSync(path.join(tmp,'.codex-plugin'))
- put('pack.json',{...JSON.parse(fs.readFileSync(path.join(dir,'pack.json'),'utf8')),version,skills:[]})
+ const historical=JSON.parse(fs.readFileSync(path.join(dir,'pack.json'),'utf8'))
+ for(const slot of historical.slots)delete slot.methods
+ put('pack.json',{...historical,version,skills:[]})
  put('.codex-plugin/plugin.json',{name:pluginId,version})
  put('skill-index.json',{schema:1,pluginId,version,skills:[]})
  const old=describeFeatures(tmp,pluginId,version)
@@ -48,6 +50,7 @@ test('Design allocation respects explicit choices, prior approvals and exclusion
  const project={packages:[pluginId],items:[],approvedSkills:{[pluginId]:['turing-writing']}}
  assert.deepEqual(approvedItems(project,pluginId),['turing-writing'])
  project.approvedSkills[pluginId]=[stanford,diamond]
+ assert.deepEqual(approvedItems(project,pluginId),[stanford,diamond])
  project.items=['exclude:'+diamond]
  assert.deepEqual(approvedItems(project,pluginId),[stanford])
  assert.deepEqual(packSelection({packages:[],items:['skill:'+diamond]},pluginId).items,[diamond])

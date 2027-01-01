@@ -136,8 +136,9 @@ test('Design exports a single approved method with its references and omits the 
   const pluginId='turing-design',first='design-stanford-thinking',other='design-double-diamond'
   const {invoke,save,grant}=await fixture(t,[pluginId])
   const methods=()=>invoke('list').items.filter(s=>s.pluginId===pluginId).map(s=>s.skillId).sort()
-  assert.deepEqual(methods(),[other,first])
-  await save({action:'assign',projectId,packages:['turing-export',pluginId],items:['exclude:'+other]})
+  const workflows=['image-method-cover-crops','presentation-method-demo-timeline']
+  assert.deepEqual(methods(),[other,first,...workflows])
+  await save({action:'assign',projectId,packages:['turing-export',pluginId],items:[other,...workflows].map(k=>'exclude:'+k)})
   await grant()
   assert.deepEqual(methods(),[first])
   const input={...parameters,name:'design-lab',displayName:'原型验证',select:[pluginId+'/'+first]}

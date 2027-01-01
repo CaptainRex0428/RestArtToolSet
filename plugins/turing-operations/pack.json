@@ -1,26 +1,38 @@
 {
   "schema": 1,
   "id": "turing-operations",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "index": "skill-index.json",
   "skills": [
-    "turing-operations"
+    "turing-operations",
+    "governance-method-release-audit",
+    "operations-method-exceptions",
+    "project-method-handoff"
   ],
   "slots": [
     {
       "id": "operations",
       "skillId": "turing-operations",
-      "status": "active"
+      "status": "active",
+      "methods": [
+        "operations-method-exceptions"
+      ]
     },
     {
       "id": "project",
       "skillId": "turing-project",
-      "status": "pending"
+      "status": "pending",
+      "methods": [
+        "project-method-handoff"
+      ]
     },
     {
       "id": "governance",
       "skillId": "turing-governance",
-      "status": "pending"
+      "status": "pending",
+      "methods": [
+        "governance-method-release-audit"
+      ]
     }
   ],
   "tools": [],

@@ -24,7 +24,7 @@ test('TA export lists only standalone entries and preserves the scope of every r
   for(const skill of bound){
     assert.throws(()=>resolveSelection(choices,[id+'/'+skill]),/EXPORT_SELECTION_UNAVAILABLE/)
   }
-  assert.equal(choices.size,19)
+  assert.equal(choices.size,21)
   const keys=[...choices.keys()]
   for(const key of keys){
     const selected=resolveSelection(choices,[key])
@@ -37,7 +37,7 @@ test('TA export lists only standalone entries and preserves the scope of every r
     }
   }
   const all=resolveSelection(choices,keys)
-  assert.equal(all.skills.length,16)
+  assert.equal(all.skills.length,18)
   assert.equal(all.agents.length,3)
   const out=portable({...all,name:'ta-example'})
   assert.ok(archive(out.files).length>0)

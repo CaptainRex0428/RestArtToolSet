@@ -11,12 +11,14 @@
 | [Turing Distill 0.6.1](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
 | [Turing Catalog 0.3.6](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [Turing Export 0.1.3](plugins/turing-export/README.md) | 选择技能与智能体，生成可独立安装的分享包，保留本地更新方案 |
-| [3D 0.3.0](plugins/turing-three-d/README.md) | 三维建模、服装、Baker、角色着色、材质资产操作、研发经验与恢复 |
-| [Gamer 0.1.0](plugins/turing-gamer/README.md) | 玩法原型验证、Godot 输入与碰撞排错。旧版 3D 用户需单独安装并重新授权 |
-| [Development 0.3.0](plugins/turing-development/README.md) | 默认提供通用开发规范。按项目授权后可移植 UE 材质参数翻译 |
-| [Design 0.2.0](plugins/turing-design/README.md) | 斯坦福设计思维验证需求与原型，双钻模型支持流程、方案与项目计划 |
-| [Turing Operations 0.2.0](plugins/turing-operations/README.md) | 找出用户在哪一步流失，估算还能接几单，安排试验和复盘 |
-| [Media](plugins/turing-media/README.md)、[Education](plugins/turing-education/README.md)、[Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 这 4 个包均可安装、分配给项目，暂时没有可调用的技能。 |
+| [3D 0.4.0](plugins/turing-three-d/README.md) | 三维建模、换袖走缝、UV 覆盖率、骨骼重定向、Baker、角色着色、材质操作与恢复 |
+| [Gamer 0.2.0](plugins/turing-gamer/README.md) | 玩法原型与单项改动复验、Godot 输入与碰撞、中文字体、网页音频和交付。旧版 3D 用户需单独安装并重新授权 |
+| [Development 0.4.0](plugins/turing-development/README.md) | 通用开发规范提供工程接入自检。按项目授权后可移植 UE 材质参数翻译 |
+| [Design 0.3.0](plugins/turing-design/README.md) | 用斯坦福设计思维和双钻模型规划方案，检查封面裁切与演示时间轴 |
+| [Media 0.2.0](plugins/turing-media/README.md) | 用来源矩阵分配资料，逐条核对事实，校准字幕时间码和口播时长，复盘样本证据 |
+| [Education 0.2.0](plugins/turing-education/README.md) | 按学习成果安排课时、练习与考核 |
+| [Turing Operations 0.3.0](plugins/turing-operations/README.md) | 分析用户流失与接单能力，安排试验和复盘，核对交付版本、处理例外并交接项目 |
+| [Sales](plugins/turing-sales/README.md)、[Career](plugins/turing-career/README.md) | 两个包均可安装和分配，暂时没有可调用的技能。 |
 
 **[开发知识库网站](plugins/turing-sync/skills/turing-sync/references/develop.md)** · [本机模板](plugins/turing-sync/skills/turing-sync/references/kit.md) · [版本与增量更新](plugins/turing-sync/skills/turing-sync/references/index-contract.md) · [搜索与关系图](plugins/turing-sync/skills/turing-sync/references/interface.md) · [建库经验](plugins/turing-sync/skills/turing-sync/references/experience.md)。Sync 0.11.2 配合 Manager 0.15.0 使用。
 

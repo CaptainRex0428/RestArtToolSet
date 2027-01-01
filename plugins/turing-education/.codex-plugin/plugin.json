@@ -1,14 +1,20 @@
 {
   "name": "turing-education",
-  "version": "0.1.1",
-  "description": "教学、考试与研究。当前版本只提供目录，技能待蒸馏。",
+  "version": "0.2.0",
+  "description": "教学、考试与研究。已收录 1 项技能，常规入口 0/3。请在 Manager 中按项目分配和授权。",
   "interface": {
     "displayName": "Turing Education",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#00A99B",
-    "shortDescription": "教学、考试与研究 · 待蒸馏",
+    "shortDescription": "教学、考试与研究 · 已收录 1 项技能",
     "developerName": "RestArtToolSet",
-    "category": "Productivity"
-  }
+    "category": "Productivity",
+    "defaultPrompt": [
+      "按课程目标安排课时、练习和考核。",
+      "检查这份教学计划，哪些学习成果还缺少验收标准？",
+      "课时有限，怎样让每项练习都能检验一个学习成果？"
+    ]
+  },
+  "skills": "./skills/"
 }

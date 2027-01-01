@@ -651,7 +651,8 @@ nativeTest('Gamer and 3D can both be installed but only the assigned package exp
   assert.ok(find(three,'TuringTA').items.some(x=>x.skillId==='turing-unreal'))
   assert.ok(!call('pack_resolve',{...scope,pluginId:three}).items.includes(skill))
   assign(game)
-  assert.deepEqual(call('pack_resolve',{...scope,pluginId:game}).items,[skill])
+  assert.deepEqual(call('pack_resolve',{...scope,pluginId:game}).items,
+    [skill,'game-programming-method-font-audit','game-programming-method-web-audio','game-release-method-web-delivery'])
   const hits=find(game,skill)
   assert.ok(hits.items.some(x=>x.skillId===skill&&x.pluginId===game),JSON.stringify(hits))
   assert.ok(find(game,'玩法设计').items.some(x=>x.skillId===skill&&x.pluginId===game))
@@ -750,6 +751,21 @@ nativeTest('pending packages never pre-authorize a future skill on this or a sib
   const read=name=>JSON.parse(fs.readFileSync(path.join(source,name),'utf8'))
   const write=(name,v)=>fs.writeFileSync(path.join(source,name),JSON.stringify(v,null,2)+'\n')
   const meta=read('.codex-plugin/plugin.json'),pack=read('pack.json'),requirements=read('requirements.json')
+  // Recreate the release before independent Media methods were published.
+  const cache=path.join(codex,'plugins/cache/restart-toolset',pluginId)
+  const released=meta.version
+  assert.deepEqual(pack.skills,['media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])
+  delete meta.skills
+  for(const slot of pack.slots)delete slot.methods
+  pack.skills=[]
+  meta.version=pack.version=requirements.version='0.1.1'
+  fs.rmSync(path.join(source,'skills'),{recursive:true})
+  write('.codex-plugin/plugin.json',meta)
+  write('requirements.json',requirements)
+  write('pack.json',pack)
+  write('skill-index.json',buildIndex(source))
+  fs.rmSync(path.join(cache,released),{recursive:true})
+  fs.cpSync(source,path.join(cache,meta.version),{recursive:true})
   const assign=id=>configure({action:'assign',projectId:id,packages:[...packages,pluginId,'turing-three-d'],items:[]})
   const find=()=>call('skill_find',{...scope,pluginId,query:skill})
   const resolve=(s=scope)=>call('pack_resolve',{...s,pluginId})
@@ -793,7 +809,7 @@ nativeTest('pending packages never pre-authorize a future skill on this or a sib
   assert.deepEqual(ready.pending,pack.slots.filter(s=>s.status==='pending').map(s=>s.skillId))
   assert.deepEqual(find().items.map(s=>s.skillId),[skill])
   assert.equal(resolve({root:second,projectId:'other'}).status,'approval_required')
-  assert.equal(call('pack_resolve',{...scope,pluginId:'turing-three-d'}).skills.length,21)
+  assert.equal(call('pack_resolve',{...scope,pluginId:'turing-three-d'}).skills.length,23)
   grant(projectId,['mcp','sync'])
   assert.equal(resolve().error,'GRANT_REQUIRED')
   assert.deepEqual(find().items,[])
@@ -1761,11 +1777,12 @@ nativeTest('Design methods route separately after grant, including sibling exclu
  const allow=()=>grant(projectId,['sync','mcp','keeper','packs'])
  assert.deepEqual(lookup('双钻设计模型'),[])
  allow()
- assert.deepEqual(resolve().items,[stanford,diamond])
+ const methods=['image-method-cover-crops','presentation-method-demo-timeline']
+ assert.deepEqual(resolve().items,[stanford,diamond,...methods])
  assert.deepEqual(lookup('用双钻规划产品方案，同时用斯坦福设计思维验证原型'),[diamond,stanford])
  configure({action:'assign',projectId,packages,items:['exclude:'+diamond]})
  allow()
- assert.deepEqual(resolve().items,[stanford])
+ assert.deepEqual(resolve().items,[stanford,...methods])
  assert.deepEqual(lookup('双钻设计模型'),[])
  assert.deepEqual(lookup('做一个产品原型'),[stanford])
  grant(projectId,['sync','mcp','keeper'])

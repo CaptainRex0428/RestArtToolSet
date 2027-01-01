@@ -1,14 +1,14 @@
 {
   "name": "turing-three-d",
-  "version": "0.3.0",
-  "description": "按目标尺寸和资源预算规划三维资产，检查模型、贴图和 GLB。可按项目选用 21 项技能，涵盖 Blender、服装、SDF Normal Baker、角色渲染、材质写入、项目经验和恢复。",
+  "version": "0.4.0",
+  "description": "三维制作、材质检查、服装与引擎工作流。已收录 23 项技能，常规入口 3/5。请在 Manager 中按项目分配和授权。",
   "skills": "./skills/",
   "interface": {
     "displayName": "Turing 3D",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
-    "shortDescription": "三维制作、材质检查、服装与引擎工作流",
-    "longDescription": "按目标尺寸和资源预算规划三维资产，检查模型、贴图和 GLB。可按项目选用 21 项技能，涵盖 Blender、服装、SDF Normal Baker、角色渲染、材质写入、项目经验和恢复。",
+    "shortDescription": "三维制作、材质检查、服装与引擎工作流 · 已收录 23 项技能",
+    "longDescription": "按目标尺寸和资源预算规划三维资产，检查模型、贴图和 GLB。可按项目选用 23 项技能，涵盖 Blender、服装、UV 覆盖率、骨骼重定向、SDF Normal Baker、角色渲染、材质写入、项目经验和恢复。",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
     "brandColor": "#03BFD6",

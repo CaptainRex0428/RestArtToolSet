@@ -1,8 +1,8 @@
-# Turing 3D 0.3.0
+# Turing 3D 0.4.0
 
 在 RestArtToolSet 市场安装 3D，打开 Manager 的「工程配置」选择项目。点 3D 标题计数旁的 **All** 可以全选或全部取消。只需要一两项时，展开列表逐项勾选。保存分配后，给这个项目授予功能包和 Sync 权限，允许 `sync_pack_resolve` 核对分配结果。技能会核对项目和目录，遇到项目暂停、版本冲突或权限缺失时会停下。
 
-动画与绑定、材质与贴图这两个方向仍待蒸馏，已有的材质复核技能可以单独选用。玩法设计已迁入 Turing Gamer。需要继续用游戏原型或 Godot 排错时，请在市场单独安装 Gamer，在项目中分配「玩法设计」并重新授权。
+动画与绑定、材质与贴图已提供独立方法，原有材质复核技能仍可单独选用。玩法设计已迁入 Turing Gamer。需要继续用游戏原型或 Godot 排错时，请在市场单独安装 Gamer，在项目中分配「玩法设计」并重新授权。
 
 ## 技术美术与 SDF Normal Baker
 
@@ -66,3 +66,9 @@
 原有四个核心入口映射到 3D 包的独立权限。ta-rex 对应分工、项目历史与恢复，ue-material-agent 对应材质资产写入，ue-substrate 和 toon-development 对应引擎着色研发与原有渲染方法卡。Agent、手册、方案、脚本分开核验。升级整包不会默许新技能。引擎、项目自有的 unreal-editor HTTP 服务、NxUEAgent、UI 工具和渲染分支仍由目标项目提供。
 
 通过 turing_skill_find 查询历史时选 turing-three-d 并传 archive=true。按命中的 skillId、path、sha256 和 version 传 reference，沿用查询、包和项目。返回的 page 为资料，按 next 偏移分页，只可读取该技能归属的历史文本。获取资料不会执行代码。
+
+## 0.4.0 的使用场景
+
+- [UV 覆盖率](skills/materials-textures-method-uv-coverage/references/method.md)。遇到镜像重叠或跨格三角形时，逐格算出贴图实际占用的面积。
+- [骨骼重定向](skills/animation-rigging-method-retarget-review/references/method.md)。角色静止时正常、动起来却滑步？分别检查蒙皮与骨骼映射，再量目标端实播时的接触漂移。
+- [换袖走缝](skills/turing-garment/references/sleeve-check.md)。换袖或调整袖山后，按剪口分段核对袖山和袖窿，再量原寸打印的纸样。

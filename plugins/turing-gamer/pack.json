@@ -1,10 +1,13 @@
 {
   "schema": 1,
   "id": "turing-gamer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "index": "skill-index.json",
   "skills": [
-    "turing-game-dev"
+    "turing-game-dev",
+    "game-programming-method-font-audit",
+    "game-programming-method-web-audio",
+    "game-release-method-web-delivery"
   ],
   "slots": [
     {
@@ -30,7 +33,11 @@
     {
       "id": "game-programming",
       "skillId": "turing-game-programming",
-      "status": "pending"
+      "status": "pending",
+      "methods": [
+        "game-programming-method-font-audit",
+        "game-programming-method-web-audio"
+      ]
     },
     {
       "id": "game-ai",
@@ -45,7 +52,10 @@
     {
       "id": "game-release",
       "skillId": "turing-game-release",
-      "status": "pending"
+      "status": "pending",
+      "methods": [
+        "game-release-method-web-delivery"
+      ]
     }
   ],
   "tools": [],

@@ -33,7 +33,7 @@ function fixture(t,simulate=false){
   const req=read(join(dir,'requirements.json'))
   if(meta.skills)fs.rmSync(join(dir,'skills'),{recursive:true})
   delete meta.skills
-  pack.slots.forEach(s=>{s.status='pending'})
+  pack.slots.forEach(s=>{s.status='pending';delete s.methods})
   pack.skills=[]
   pack.tools=[]
   pack.version=meta.version=req.version='0.1.0'

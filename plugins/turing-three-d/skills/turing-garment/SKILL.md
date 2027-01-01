@@ -9,3 +9,5 @@ description: "复核服装版型、缝合长度、松量和数字样衣试穿，
 - 上身才出错，走[虚拟试穿与布料故障定位](references/fit.md)。
 
 报告要区分实测、推算和设计偏好。只用用户选定的尺寸数据，输出避免保留人物身份。
+
+需要换袖走缝时，参照[换袖走缝 · 袖山、毫米换算和原寸打样](references/sleeve-check.md)。可用[可运行的 JavaScript 正反例](references/sleeve-check-examples.md)核对判据。

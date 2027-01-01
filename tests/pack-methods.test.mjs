@@ -14,7 +14,7 @@ import {packageMenu} from '../plugins/turing-manager/market.mjs'
 
 const id='turing-design'
 const methods=Array.from({length:100},(_,i)=>'design-method-study-'+i)
-test('100 independent methods keep the two existing methods and the standard slot separate',async t=>{
+test('100 independent methods keep the existing methods and the standard slot separate',async t=>{
   const dir=fs.mkdtempSync(join(tmpdir(),'pack-methods-'))
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:4}))
   fs.cpSync(fileURLToPath(new URL('../plugins/turing-design/',import.meta.url)),dir,{recursive:true})
@@ -32,7 +32,8 @@ test('100 independent methods keep the two existing methods and the standard slo
   const slot=pack.slots.find(s=>s.id==='design')
   assert.equal(slot.status,'pending')
   assert.deepEqual(slot.methods,methods)
-  assert.deepEqual(pack.skills,[...before,...[...methods].sort()])
+  assert.deepEqual(pack.skills,[...before.filter(k=>!methodDirection(id,k)),
+    ...[...before.filter(k=>methodDirection(id,k)),...methods].sort()])
   assert.throws(()=>activateSkill(pack,meta,methods[5]),/SLOT_OCCUPIED/)
   assert.throws(()=>activateSkill(pack,meta,'web-method-wrong'),/INVALID_SLOT/)
   save('.codex-plugin/plugin.json',meta)

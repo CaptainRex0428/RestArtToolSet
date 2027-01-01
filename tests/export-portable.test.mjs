@@ -15,7 +15,8 @@ function agent(instructions){
 }
 
 test('portable copies the released pilots with local links, safety constraints and external requirements',()=>{
-  const released=['turing-three-d','turing-development','turing-gamer','turing-design','turing-operations'].flatMap(pluginId=>{
+  const released=['turing-three-d','turing-development','turing-gamer','turing-design',
+    'turing-media','turing-education','turing-operations'].flatMap(pluginId=>{
     const root=new URL('../plugins/'+pluginId+'/',import.meta.url)
     const read=file=>readFileSync(new URL(file,root),'utf8').replaceAll('\r\n','\n')
     return JSON.parse(read('skill-index.json')).skills.map(({skillId,files})=>({
@@ -29,8 +30,11 @@ test('portable copies the released pilots with local links, safety constraints a
     bound.delete(skill.skillId)
   }
   assert.equal(bound.size,0)
-  assert.equal(skills.filter(s=>s.pluginId==='turing-three-d').length,16)
-  for(const method of skills.filter(s=>s.pluginId==='turing-design')){
+  assert.equal(released.length,43)
+  assert.equal(skills.filter(s=>s.pluginId==='turing-three-d').length,18)
+  const frameworks=skills.filter(s=>s.pluginId==='turing-design'&&s.skillId.startsWith('design-'))
+  assert.deepEqual(frameworks.map(s=>s.skillId).sort(),['design-double-diamond','design-stanford-thinking'])
+  for(const method of frameworks){
     const out=portable({skills:[method],name})
     assert.equal(out.files.size,3)
     assert.ok([...out.files.keys()].every(p=>p.startsWith('skills/'+method.skillId+'/')))
@@ -40,7 +44,7 @@ test('portable copies the released pilots with local links, safety constraints a
     assert.match(body,/https:\/\/(?:dschool.stanford.edu|www.designcouncil.org.uk)\//)
   }
   const ops=skills.filter(s=>s.pluginId==='turing-operations')
-  assert.deepEqual(ops.map(s=>s.skillId),['turing-operations'])
+  assert.deepEqual(ops.map(s=>s.skillId).sort(),["governance-method-release-audit","operations-method-exceptions","project-method-handoff","turing-operations"])
   assert.ok(portable({skills:ops,name}).files.has('skills/turing-operations/SKILL.md'))
   const before=structuredClone(skills)
   const {files,requirements}=portable({skills,name})

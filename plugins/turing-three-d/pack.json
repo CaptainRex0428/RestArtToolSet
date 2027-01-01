@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "turing-three-d",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "index": "skill-index.json",
   "skills": [
     "turing-three-d",
@@ -24,7 +24,9 @@
     "turingta-author",
     "turingta-engine",
     "turingta-history",
-    "turingta-recovery"
+    "turingta-recovery",
+    "animation-rigging-method-retarget-review",
+    "materials-textures-method-uv-coverage"
   ],
   "extends": [],
   "tools": [
@@ -46,12 +48,18 @@
     {
       "id": "animation-rigging",
       "skillId": "turing-animation-rigging",
-      "status": "pending"
+      "status": "pending",
+      "methods": [
+        "animation-rigging-method-retarget-review"
+      ]
     },
     {
       "id": "materials-textures",
       "skillId": "turing-materials-textures",
-      "status": "pending"
+      "status": "pending",
+      "methods": [
+        "materials-textures-method-uv-coverage"
+      ]
     },
     {
       "id": "unreal",

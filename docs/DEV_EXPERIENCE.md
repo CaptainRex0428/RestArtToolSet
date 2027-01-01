@@ -547,3 +547,17 @@
 - Cause. The gateway returned `TIMEOUT` at different queries during concurrent runs. Each ordinary child call has at most six seconds, subject to the remaining request deadline.
 - Fix. Inspect the original error and rerun the same read-only test in isolation on the same snapshot with the same assertions.
 - Boundary. A timeout leaves authorization and routing unverified. Keep the deadline and never substitute an empty task list or replay writes.
+
+## Workflow methods in independently assigned feature packages
+
+- Symptom. The Manager graph reported a truncated view after a feature release and portable exports rejected the new entries.
+- Cause. Existing solution projections still named the previous package version. Export recognizes a fixed project authorization paragraph before converting it to a local instruction.
+- Fix. Recompute both solution projections with the package versions, keep the exact pilot authorization paragraph and put method combination rules in a separate paragraph. Pin executable example digests and exercise routing, assignment and export.
+- Boundary. Test only reviewed local fixtures. An index match grants no permission. Passing a numerical example does not verify an engine, an exported game, a print sample or a production configuration.
+
+## Marketplace card checks for newly populated packages
+
+- Symptom. The marketplace prompt test rejected a package with live methods and no starter prompts. One natural-language prompt produced an ambiguous task.
+- Cause. Previously empty packages had no prompt list. Generic wording matched overlapping evidence topics.
+- Fix. Tie prompts to the released methods, check every new prompt through the existing task planner, and update outdated feature counts in the card text.
+- Boundary. A starter prompt never substitutes for project authorization. Empty packages still omit prompts.

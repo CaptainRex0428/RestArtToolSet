@@ -1,6 +1,232 @@
 {
   "schema": 1,
   "pluginId": "turing-media",
-  "version": "0.1.1",
-  "skills": []
+  "version": "0.2.0",
+  "skills": [
+    {
+      "skillId": "media-method-claim-review",
+      "entry": "SKILL.md",
+      "description": "事实审查。成稿核查、事实核验和版本复审。独立核对成稿事实、证据、用途授权和实物版本。识别过期回执与尚未检查的成品，列出逐项解除条件。",
+      "fingerprint": "167f44e9f02fda83f67852be0aa45aa1675b76b73d0568a227365e41b72f69fd",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1898,
+          "sha256": "fd03107f5431bd7f4cf1a44408e130dbb8f216d5125050838a479b25f357cefd",
+          "links": [
+            {
+              "label": "事实审查 · 成稿核查、事实核验和版本复审",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1561,
+          "sha256": "9827f33758571c2d8fe27ba06a4b8c14384721959def5fd51f74892f761dfd4c",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 1865,
+          "sha256": "d8d074cf750831bfad613ed5bff8efe8dfbbc4987188e032b14baeac7ecd72c6",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "skillId": "media-method-evidence-grading",
+      "entry": "SKILL.md",
+      "description": "样本证据分级。运营复盘、方法复用和独立批次。评估平台运营观察能否复用，区分待核材料、实验假设、反例和特定范围内的重复结果。",
+      "fingerprint": "371ff5450c792929e00f9f749734425af9bbeab29943c7ff3fc0ae5abda5a479",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1799,
+          "sha256": "65622e62b75156829e6b98754f5a197d7921800aafdcf32523990da851bbe203",
+          "links": [
+            {
+              "label": "样本证据分级 · 运营复盘、方法复用和独立批次",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1458,
+          "sha256": "dea48d9b3614a6eb140d3bec2c6bf083a86a87f724fef47ca2f8ddf20462dbe2",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2030,
+          "sha256": "4a429e34f0eaf4f3fb9dda7c683dc0d41927060f8a4d565c9f4e27271406ace6",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "skillId": "media-method-source-matrix",
+      "entry": "SKILL.md",
+      "description": "来源矩阵。资料分配、渠道用途和素材授权。把已定位的资料分配给多个渠道和用途，区分能使用的条目、需要补证的条目和明确禁止的组合。",
+      "fingerprint": "1d92249eae94ab2b6643e9470dade1329c541976812746454becfacdafae767f",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1617,
+          "sha256": "7e8f97a3e43d8e8c42b2d42dbb1f4c130201bcbb46dc394ce934c11aeab39580",
+          "links": [
+            {
+              "label": "来源矩阵 · 资料分配、渠道用途和素材授权",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1440,
+          "sha256": "d75725ca1ac97bc2b5c167c9037b3ccad077c91cc5343610c4054bc761650d8b",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 1997,
+          "sha256": "10873990ce81eb904922a1b91478db3191f259e04198507cf2c3b66f20e9412c",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "skillId": "media-method-spoken-adaptation",
+      "entry": "SKILL.md",
+      "description": "口播时长。试读语速、停顿和渠道改稿。按实际试读语速、停顿和不同渠道的时长限制调整口播结构，保留关键事实及限定条件。",
+      "fingerprint": "b83ba541c53b74b9261d1385ebc94a11ddd00efccb7d5fa992c980bc7876cc18",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1765,
+          "sha256": "e17dba5d7a6b1d27709164c88c6a88c2dfff4d80bf57101c2c5fe7e319c31a01",
+          "links": [
+            {
+              "label": "口播时长 · 试读语速、停顿和渠道改稿",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1480,
+          "sha256": "ef7e34727de5f63b67e2b1265006f9e4aa2e6ac97aab4f3c9814b171995b9b98",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2257,
+          "sha256": "5730932bc694b304e8531149cea43e648e62e15799c3f1cec65b97afd8a1855d",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "skillId": "video-method-transcript-evidence",
+      "entry": "SKILL.md",
+      "description": "字幕时间码。视频转写、录音校对和逐字证据。为获准处理的视频建立可追溯逐段记录。优先选校准过的字幕，保留转写缺口和无语音时段，区分原话与概括。",
+      "fingerprint": "14258e2f3da1595a6a1c1cdee418e6cc5261e1e88caf559f2d11e2c2506fd0fd",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1839,
+          "sha256": "6c6b7f93651134c80a76fe3ff8e7748b59d89c7f681c37c4dcaa2a3cbc6cf83e",
+          "links": [
+            {
+              "label": "字幕时间码 · 视频转写、录音校对和逐字证据",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1344,
+          "sha256": "57cda0377b5aadc1f6dca6009ea8791bb29b27b5e3d2904dbd736b5b3597dc68",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 1800,
+          "sha256": "1620bbaa89b53cb95b1f2c04c6562a82a60838e3b2280f3c3e227e8394a5bca9",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

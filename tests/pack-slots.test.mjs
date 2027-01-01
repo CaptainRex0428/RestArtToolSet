@@ -56,7 +56,7 @@ function fixture(t,pluginId='turing-design',legacyVersion='0.1.0'){
   const req=read(join(dir,'requirements.json'))
   if(meta.skills)fs.rmSync(join(dir,'skills'),{recursive:true})
   delete meta.skills
-  pack.slots.forEach(s=>{s.status='pending'})
+  pack.slots.forEach(s=>{s.status='pending';delete s.methods})
   pack.skills=[]
   pack.tools=[]
   pack.version=meta.version=req.version=legacyVersion
@@ -216,6 +216,7 @@ test('Development 0.1.1 remains readable without inventing a released engine ski
   const doc=read(join(source,'plugins',id,'pack.json'))
   doc.version=version
   doc.slots=doc.slots.filter(s=>s.id!=='engine-development')
+  for(const slot of doc.slots)delete slot.methods
   doc.slots.find(s=>s.id==='development').status='pending'
   doc.skills=[]
   fs.mkdirSync(join(dir,'.codex-plugin'))
@@ -264,6 +265,6 @@ test('Operations 0.1.1 grants do not activate the new method on upgrade',t=>{
   install()
   assert.equal(resolve().status,'approval_required')
   grant()
-  assert.deepEqual(resolve().items,[id])
+  assert.deepEqual(resolve().items,["turing-operations","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
   assert.deepEqual(resolve().pending,['turing-project','turing-governance'])
 })

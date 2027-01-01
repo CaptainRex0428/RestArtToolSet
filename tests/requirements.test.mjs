@@ -94,11 +94,20 @@ test('installed packages and stable direction IDs share eight scenarios without 
       assert.equal(pack.index,'skill-index.json')
       const helpers=name==='turing-three-d'?['three-d-blender-bridge','three-d-model-review','three-d-material-review','three-d-export-check','toon-sdf-normal-baker','turingta-route','turingta-material','turingta-payload','turingta-lookdev','turingta-shadow','turingta-transfer','turingta-trace','turingta-ui','turingta-vfx','turingta-author','turingta-engine','turingta-history','turingta-recovery']:
         name==='turing-design'?['design-stanford-thinking','design-double-diamond']:[]
+      const methods={
+        'turing-three-d':['animation-rigging-method-retarget-review','materials-textures-method-uv-coverage'],
+        'turing-design':['image-method-cover-crops','presentation-method-demo-timeline'],
+        'turing-education':['education-method-outcome-planning'],
+        'turing-gamer':['game-programming-method-font-audit','game-programming-method-web-audio','game-release-method-web-delivery'],
+        'turing-media':['media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'],
+        'turing-operations':['governance-method-release-audit','operations-method-exceptions','project-method-handoff']
+      }[name]??[]
+      assert.deepEqual(pack.slots.flatMap(s=>s.methods??[]).sort(),methods)
       assert.deepEqual(pack.slots.map(s=>s.id),bundleDirections[name])
       assert.deepEqual([...pack.slots.map(s=>s.skillId),...helpers].sort(),[...skillIds(name)].sort())
-      assert.deepEqual([...pack.skills].sort(),[...pack.slots.filter(s=>s.status==='active').map(s=>s.skillId),...helpers].sort())
+      assert.deepEqual([...pack.skills].sort(),[...pack.slots.filter(s=>s.status==='active').map(s=>s.skillId),...helpers,...methods].sort())
       if(!pack.skills.length)assert.ok(!meta.skills&&!fs.existsSync(path.join(dir,'skills')))
-      if(name==='turing-gamer')assert.deepEqual(pack.skills,['turing-game-dev'])
+      if(name==='turing-gamer')assert.deepEqual(pack.skills,['turing-game-dev',...methods])
       assert.deepEqual(index.skills.map(s=>s.skillId).sort(),[...pack.skills].sort())
     }else checkers.add(hash(fs.readFileSync(path.join(dir,'requirements.mjs'))))
   }

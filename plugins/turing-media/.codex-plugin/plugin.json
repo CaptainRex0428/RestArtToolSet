@@ -1,14 +1,20 @@
 {
   "name": "turing-media",
-  "version": "0.1.1",
-  "description": "自媒体、视频与音频。当前版本只提供目录，技能待蒸馏。",
+  "version": "0.2.0",
+  "description": "自媒体、视频与音频。已收录 5 项技能，常规入口 0/3。请在 Manager 中按项目分配和授权。",
   "interface": {
     "displayName": "Turing Media",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#E83184",
-    "shortDescription": "自媒体、视频与音频 · 待蒸馏",
+    "shortDescription": "自媒体、视频与音频 · 已收录 5 项技能",
     "developerName": "RestArtToolSet",
-    "category": "Productivity"
-  }
+    "category": "Productivity",
+    "defaultPrompt": [
+      "把这些资料整理成来源矩阵，标出每个渠道能用的内容。",
+      "核对成稿事实，列出缺少依据的说法。",
+      "按这段试读的语速和停顿，估算口播时长。"
+    ]
+  },
+  "skills": "./skills/"
 }

@@ -1,6 +1,52 @@
 {
   "schema": 1,
   "pluginId": "turing-education",
-  "version": "0.1.1",
-  "skills": []
+  "version": "0.2.0",
+  "skills": [
+    {
+      "skillId": "education-method-outcome-planning",
+      "entry": "SKILL.md",
+      "description": "课程目标与课时安排。教学计划、学习成果、练习设计和考核标准。课程目标已经确定，需要分配课时、练习和考核时使用。检查学习者能否在给定时间内交出可评判的成果。",
+      "fingerprint": "5052936246b4a5b374dfe8f76b5dd0601bd54c93d42f3fa86408b02c876a7e3a",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1908,
+          "sha256": "e2eb612140d15445315f7aebf1e0a41b13bf2fbf66a62993eb9f628bacf7101c",
+          "links": [
+            {
+              "label": "课程目标与课时安排 · 教学计划、学习成果、练习设计和考核标准",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的 JavaScript 正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1575,
+          "sha256": "de38c51312434a7e45e277e39c5a4688ee216393e66f5c5d3cfb54325225fe2a",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2366,
+          "sha256": "e0bc2e4e6f28eae0e3cac30845d0f25f68a5fb6c256048679a0d1167a07e3e4b",
+          "links": [
+            {
+              "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

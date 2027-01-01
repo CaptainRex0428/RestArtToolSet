@@ -10,7 +10,7 @@
 
 在 Manager 的工程配置中按项目选择技能并授权。旧版预选不会自动启用新增方法。两项都无需配套软件。每个技能的示例与模板可独立使用，知识库文章供延伸阅读。
 
-| 技能或方向 | 技能 ID |
+| 技能或方向 | 标准入口 ID |
 | --- | --- |
 | 斯坦福设计思维 | `design-stanford-thinking` |
 | 双钻设计模型 | `design-double-diamond` |
@@ -19,4 +19,9 @@
 | 图像处理 | `turing-image` |
 | 演示文稿 | `turing-presentation` |
 
-`pack.json` 中的 `pending` 表示内容待蒸馏，暂时无法调用。更新后，只有标为 `active` 且项目已分配、已授权的技能才能通过 RestArtToolSet 调用。
+标准入口仍标为 pending 时，已收录的独立方法可以单独分配。请在 Manager 中按项目逐项授权。
+
+## 0.3.0 的使用场景
+
+- [封面裁切](skills/image-method-cover-crops/references/method.md)。为同一张图安排多种取景比例，缩小后再看主体是否完整、标题是否清楚。
+- [演示时间轴](skills/presentation-method-demo-timeline/references/method.md)。对照讲解逐帧检查演示，找出转场遮挡、结尾截断或画面与讲解不符的位置。

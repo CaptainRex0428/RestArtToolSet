@@ -1,11 +1,13 @@
 {
   "schema": 1,
   "id": "turing-design",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "index": "skill-index.json",
   "skills": [
     "design-stanford-thinking",
-    "design-double-diamond"
+    "design-double-diamond",
+    "image-method-cover-crops",
+    "presentation-method-demo-timeline"
   ],
   "slots": [
     {
@@ -21,12 +23,18 @@
     {
       "id": "image",
       "skillId": "turing-image",
-      "status": "pending"
+      "status": "pending",
+      "methods": [
+        "image-method-cover-crops"
+      ]
     },
     {
       "id": "presentation",
       "skillId": "turing-presentation",
-      "status": "pending"
+      "status": "pending",
+      "methods": [
+        "presentation-method-demo-timeline"
+      ]
     }
   ],
   "tools": [],

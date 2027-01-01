@@ -15,7 +15,7 @@ function agent(instructions){
 }
 
 test('portable copies the released pilots with local links, safety constraints and external requirements',()=>{
-  const released=['turing-three-d','turing-development','turing-gamer','turing-design'].flatMap(pluginId=>{
+  const released=['turing-three-d','turing-development','turing-gamer','turing-design','turing-operations'].flatMap(pluginId=>{
     const root=new URL('../plugins/'+pluginId+'/',import.meta.url)
     const read=file=>readFileSync(new URL(file,root),'utf8').replaceAll('\r\n','\n')
     return JSON.parse(read('skill-index.json')).skills.map(({skillId,files})=>({
@@ -39,6 +39,9 @@ test('portable copies the released pilots with local links, safety constraints a
     assert.doesNotMatch(body,/pack_resolve|projectId/)
     assert.match(body,/https:\/\/(?:dschool.stanford.edu|www.designcouncil.org.uk)\//)
   }
+  const ops=skills.filter(s=>s.pluginId==='turing-operations')
+  assert.deepEqual(ops.map(s=>s.skillId),['turing-operations'])
+  assert.ok(portable({skills:ops,name}).files.has('skills/turing-operations/SKILL.md'))
   const before=structuredClone(skills)
   const {files,requirements}=portable({skills,name})
   assert.deepEqual(skills,before)

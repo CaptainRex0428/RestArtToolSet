@@ -93,7 +93,7 @@ const policies=[
     'project:项目排期|operations:机构运营','文件治理|资产登记|权限审核|权限管理|访问控制|资产治理|档案管理|asset registry|access control|permission audit'],
   ['operations','机构运营','安排反复发生的业务流程和经营复盘',
     '业务流程手册|经营报表','岗位交接条件明确|指标口径和统计周期可核对',
-    'project:里程碑计划|sales:销售跟进','机构运营|业务流程|经营管理|经营分析|运营管理|business operations|business process|operating procedure'],
+    'project:里程碑计划|sales:销售跟进','机构运营|运营研究|运营工作流|经营复盘|留存率|同期群|业务流程|经营管理|经营分析|运营管理|business operations|business process|operating procedure'],
   ['sales','销售','判断客户需求并推进商机',
     '商机记录|客户跟进计划','客户需求有可查依据|商机阶段和下一步明确',
     'media:渠道复盘表|operations:经营报表','销售跟进|销售管理|销售转化|销售话术|商机管理|客户跟进|售前咨询|线索转化|CRM|lead qualification|sales pipeline|sales follow-up'],
@@ -107,7 +107,7 @@ const policies=[
 const split=value=>value.split('|')
 const builtins=policies.map(([id,name,scope,outputs,checks,handoffs,aliases])=>{
   const targets=split(handoffs).map(value=>value.split(':'))
-  const marketActive=['three-d','garment','unreal','gameplay','development','engine-development'].includes(id)
+  const marketActive=['three-d','garment','unreal','gameplay','development','engine-development','operations'].includes(id)
   return {id,name,scope,deliverables:split(outputs),acceptance:split(checks),
     exclusions:targets.map(([,reason])=>reason),redirects:targets.map(([to])=>to),
     keywords:split(aliases),status:marketActive?'active':'pending',marketActive}

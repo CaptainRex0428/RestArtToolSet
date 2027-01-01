@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {applyTools,enrich,plan,route} from '../plugins/turing-mcp/routing.mjs'
@@ -154,4 +155,20 @@ test('Compound TA labels stay intact and general development remains guidance on
  only.tools=[{association:'skill',pluginId,skillId,id:query,name:query,evidence:[query]}]
  applyTools(only,[guide],query)
  assert.deepEqual(only.tasks,[])
+})
+
+test('Operations distinguishes recurring business problems from design, sales and channel execution',()=>{
+ const id='turing-operations'
+ const items=[id,'turing-design'].flatMap(pluginId=>{
+  const index=JSON.parse(readFileSync(new URL('../plugins/'+pluginId+'/skill-index.json',import.meta.url)))
+  return index.skills.map(s=>({...s,pluginId,pluginVersion:index.version,agents:[]}))
+ })
+ for(const q of ['运营研究方法和工作流','我们针对于运营 有没有什么研究方法和工作流，帮我整理一下','资料打开率高，有效咨询少','计算7天留存率/同期群','本周交付排队，还能接几单','安装多复用少','帮我做竞品分析','现有客户复购率低','计算每单成本和产能','评估用户旅程','设计一次运营实验','用户访谈','产品试验','渠道分析','分析转化漏斗','经营复盘']){
+  assert.deepEqual(selected(q,items),[id],q)
+  assert.equal(plan(q,items).tasks[0].readOnly,true)
+ }
+ assert.deepEqual(selected('用双钻做产品计划',items),['design-double-diamond'])
+ assert.deepEqual(selected('用斯坦福设计思维设计用户访谈',items),['design-stanford-thinking'])
+ for(const q of ['帮我写公众号文案','请给客户发销售跟进话术','排项目里程碑','关闭运营技能','禁用运营，分析留存率','整理账号运营工作流','文件治理','平台运营分析','不用 turing-operations，分析留存率'])
+  assert.ok(!selected(q,items).includes(id),q)
 })

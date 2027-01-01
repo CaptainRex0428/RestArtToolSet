@@ -1,14 +1,16 @@
 {
   "schema": 1,
   "id": "turing-operations",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "index": "skill-index.json",
-  "skills": [],
+  "skills": [
+    "turing-operations"
+  ],
   "slots": [
     {
       "id": "operations",
       "skillId": "turing-operations",
-      "status": "pending"
+      "status": "active"
     },
     {
       "id": "project",

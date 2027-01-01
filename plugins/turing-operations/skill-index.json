@@ -1,6 +1,102 @@
 {
   "schema": 1,
   "pluginId": "turing-operations",
-  "version": "0.1.1",
-  "skills": []
+  "version": "0.2.0",
+  "skills": [
+    {
+      "skillId": "turing-operations",
+      "entry": "SKILL.md",
+      "description": "做运营诊断、市场与竞品研究、用户访谈设计、产品试验、内容渠道分析、转化漏斗与留存分析，核算服务流程的产能和成本，制定复盘计划。不代写发布稿、不跟进客户。",
+      "fingerprint": "63a7604642c79550d1918b17e7d2c3ab7d32143cd79492ab5798309c97b93145",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2426,
+          "sha256": "9ee9063a2912306b405d3b716a9f225e01fbac17bfe85393ce8bab07dfadadfc",
+          "links": [
+            {
+              "label": "市场、竞品与替代方案",
+              "path": "references/market.md"
+            },
+            {
+              "label": "访谈与用户旅程",
+              "path": "references/interviews.md"
+            },
+            {
+              "label": "产品运营与最小试做",
+              "path": "references/product.md"
+            },
+            {
+              "label": "内容与渠道诊断",
+              "path": "references/channels.md"
+            },
+            {
+              "label": "AARRR 与分步漏斗",
+              "path": "references/funnel.md"
+            },
+            {
+              "label": "留存、同期群与 RFM",
+              "path": "references/retention.md"
+            },
+            {
+              "label": "服务蓝图、产能与单位经济",
+              "path": "references/service.md"
+            },
+            {
+              "label": "PDSA、研究卡、实验卡和周表",
+              "path": "references/review.md"
+            }
+          ]
+        },
+        {
+          "path": "references/market.md",
+          "bytes": 1797,
+          "sha256": "fb24491c219a7930a860e8a200729184f834ff9555d77fba98a8293679c0583a",
+          "links": []
+        },
+        {
+          "path": "references/interviews.md",
+          "bytes": 1631,
+          "sha256": "d4851d4e4394aa206db2cdbb2d630874626e3d1ab1f8e6db6d65a62998fc1f27",
+          "links": []
+        },
+        {
+          "path": "references/product.md",
+          "bytes": 1595,
+          "sha256": "085850ba9630e0cce450f1835f6525fd49c5d9df98cf586e30d6695a11b5c0a5",
+          "links": []
+        },
+        {
+          "path": "references/channels.md",
+          "bytes": 1613,
+          "sha256": "c93cf3f4cdc92bbb7b85ef89d812cf74328f029307e9202be0724c5f14e1ab33",
+          "links": []
+        },
+        {
+          "path": "references/funnel.md",
+          "bytes": 2054,
+          "sha256": "1176c5b292cbe16620ab17adc5a0bd1de987d8ffcdf16d6e4710821e72a911e9",
+          "links": []
+        },
+        {
+          "path": "references/retention.md",
+          "bytes": 2150,
+          "sha256": "9cd882e5a1040bb77d6834ee73210e9cda3568272a392796ca7875daf9d6b864",
+          "links": []
+        },
+        {
+          "path": "references/service.md",
+          "bytes": 2256,
+          "sha256": "33b2c8a68fd192d6bbe4a32af86cb47a9ae289dc82b5f243b99cd9bd66224850",
+          "links": []
+        },
+        {
+          "path": "references/review.md",
+          "bytes": 2389,
+          "sha256": "ac62cb61336f127e157f75c5057141781e6936823d08f7d02221b358d6946f29",
+          "links": []
+        }
+      ]
+    }
+  ]
 }

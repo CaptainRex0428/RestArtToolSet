@@ -3,7 +3,9 @@ import {agentRole,reviewRole} from './agent-projection.mjs'
 import {reason} from './access.mjs'
 
 // Domain vocabulary supplies extra evidence. Membership always comes from the current authorized index.
+const operationsIntent=/机构运营|运营.{0,10}(?:研究方法|工作流)|运营(?:研究|方法|工作流|复盘|诊断|分析|试验|实验)|经营(?:分析|复盘)|业务流程|留存(?:率|分析)|同期群|转化漏斗|竞品(?:研究|分析)|市场研究|用户访谈|用户旅程|复购率|每单成本|内容渠道|业务产能|产品试验|渠道分析|服务蓝图|单位经济|\b(?:aarrr|rfm|pdsa)\b|交付(?:产能|排队|瓶颈)|还能接几单|\b(?:business operations|cohort analysis|retention rate|conversion funnel)\b/i
 const hints={
+ 'turing-operations':['机构运营',operationsIntent,'核对统计口径和业务约束，给出可验证的下一步'],
  'turing-export':['导出独立插件',/(?:技能|智能体|插件|skills?|agents?).{0,12}(?:打包|独立插件|分享包|zip)|(?:打包|分享|导出).{0,12}(?:技能|智能体|插件|skills?|agents?)/i,'核对可分享范围和依赖'],
  'turingta-author':['材质资产写入',/材质资产写入|编辑材质实例|新建材质函数|创建参数集合|ue-material-agent|修改材质参数/i,'核对目标、编译、保存与跨进程读回'],
  'turingta-engine':['引擎着色研发',/引擎着色研发|旧版着色路径|toon-development|ue-substrate|toonpayload|双编译器/i,'对照分支、编译器、着色路径和历史依据'],
@@ -159,9 +161,12 @@ export function plan(query,items){
  const none={status:'none',tasks:[]}
  if(!items.length||disabled.test(query))return none
  const normalized=query.normalize('NFKC').toLowerCase()
+ // Keep related observations together even when punctuation splits the goal.
+ const opsOff=/(?:关闭|停用|禁用|别用|跳过|不要用|不用|排除)\s*(?:机构运营|运营|turing-operations)/.test(normalized)
  const paired=Object.values(methods).every(m=>m.named.test(normalized))&&!/双钻(?:石)?(?:戒|耳|项链|珠宝|价格|吊坠)|斯坦福大学的?申请/.test(normalized)
  const {parts,eligible,sharedReview}=goals(normalized,items),overall=sharedReview?'review':intent(parts.join(' '))
  if(parts.length>10)return none
+ const observation=/(打开率|打开量|阅读量|下载量|访问量|安装量?).{0,12}(?:咨询|转化|复用|留存).{0,5}(?:少|低|差|下降|不足)/.exec(parts.join(' '))
  const tasks=new Map()
  for(const text of parts){
   const tokens=words(text),candidates=[],choice=designChoice(text,paired)
@@ -175,14 +180,17 @@ export function plan(query,items){
    const method=pluginId==='turing-design'&&Object.hasOwn(methods,skillId)?methods[skillId]:null
    if(method&&choice?.key!==skillId&&!names.has(skillId)&&!namedAgent)continue
    const [specialty,pattern,acceptance]=method?[method.name,null,method.acceptance]:Object.hasOwn(hints,skillId)?hints[skillId]:[skillId,null,'按技能要求提交可复核结果与限制']
-   const match=pattern?.exec(text)
+   const ops=pluginId==='turing-operations'&&skillId===pluginId
+   const match=pattern?.exec(text)??(ops&&observation&&text.includes(observation[1])?[observation[1]]:null)
+   // Generic description matches such as “流程” or “运营” cross specialist boundaries.
+   if(ops&&(opsOff||(!names.has(skillId)&&(!match||/(?:平台运营|社媒运营|账号运营|销售跟进|销售话术|项目里程碑)/.test(text)))))continue
    const topic=pluginId==='turing-design'&&!method&&!names.has(skillId)?topicScore(topics,action,skillId,description):null
    if(topic?.[0]===0&&!namedAgent)continue
    const [base,evidence]=namedAgent?[0,[]]:names.has(skillId)?[100,[skillId]]:method?[choice.weight,[choice.word]]:
     match?[80,[match[0]]]:topic??score(skillId,description,tokens,names,goal)
    const add=(weight,proof,agent)=>{
     const sensitive=safety.test(normalized)||['turing-manager','turing-sync','turing-mcp','turing-export'].includes(pluginId)
-    const readOnly=reviewRole(item)||sensitive||readOnlyRequest.test(normalized)||(topic?action!=='create':!/制作|创建|实现|生成|修复|修改|编写|开发|build|create|implement|fix/i.test(text))
+    const readOnly=ops||reviewRole(item)||sensitive||readOnlyRequest.test(normalized)||(topic?action!=='create':!/制作|创建|实现|生成|修复|修改|编写|开发|build|create|implement|fix/i.test(text))
     const task={pluginId,pluginVersion,skillId,fingerprint,specialty,acceptance:sensitive?'只提供操作计划、权限要求和风险，不执行变更':acceptance,
       evidence:proof,confidence:'high',readOnly,hostRole:agent?agentRole({pluginId,skillId,agentId:agent.agentId}):readOnly?'explorer':'worker'}
     if(agent)task.agent={agentId:agent.agentId,version:agent.version,sha256:agent.sha256}

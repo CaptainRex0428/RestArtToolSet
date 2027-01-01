@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.8.0')
+  assert.equal(rpc[0].result.serverInfo.version,'0.8.1')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -1806,4 +1806,26 @@ test('Development method across unbound and denied projects and specialist routi
  const tasks=JSON.parse(fs.readFileSync(path.join(repo,'plugins',id,'skill-index.json'),'utf8')).skills.map(x=>({...x,pluginId:id,agents:[]}))
  assert.equal(plan('turing-development',tasks).status,'none')
  assert.deepEqual(plan('turing-engine-development',tasks).tasks.map(x=>x.skillId),['turing-engine-development'])
+})
+
+test('Operations routes real requests only after explicit project approval',t=>{
+ const pluginId='turing-operations'
+ const {root,packages,init,call,grant,user}=fixture(t,[...all,pluginId,'turing-design'])
+ packages.push(pluginId,'turing-design')
+ init()
+ const lookup=query=>call('search',{root,query,limit:2}).routing.tasks
+ const prompts=JSON.parse(fs.readFileSync(path.join(repo,'plugins',pluginId,'.codex-plugin/plugin.json'),'utf8')).interface.defaultPrompt
+ assert.equal(prompts.length,3)
+ assert.deepEqual(lookup(prompts[0]),[])
+ grant(projectId,['sync','mcp','keeper','packs'])
+ for(const query of [...prompts,'我们针对于运营 有没有什么研究方法和工作流，帮我整理一下']){
+  const tasks=lookup(query)
+  assert.deepEqual(tasks.map(t=>t.skillId),[pluginId],query)
+  assert.equal(tasks[0].readOnly,true)
+ }
+ user([pluginId])
+ assert.deepEqual(lookup(prompts[0]),[])
+ user()
+ grant(projectId,['sync','mcp','keeper'])
+ assert.deepEqual(lookup(prompts[0]),[])
 })

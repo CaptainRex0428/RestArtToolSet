@@ -540,3 +540,10 @@
 - Cause. Source and output had one rejection path. A drive pattern matched the last letter of the resource scheme.
 - Fix. Recognize the exact scheme and restrict flagged evidence to explicitly scoped, private, templated workflow candidates with fresh approval.
 - Boundary. Structural coverage and excerpt checks cannot prove correctness or de-identification. Review the method and run independent fixture tests before use.
+
+## MCP search during parallel integration tests
+
+- Symptom. The Operations test read `routing.tasks` from a search reply without `routing`.
+- Cause. The gateway returned `TIMEOUT` at different queries during concurrent runs. Each ordinary child call has at most six seconds, subject to the remaining request deadline.
+- Fix. Inspect the original error and rerun the same read-only test in isolation on the same snapshot with the same assertions.
+- Boundary. A timeout leaves authorization and routing unverified. Keep the deadline and never substitute an empty task list or replay writes.

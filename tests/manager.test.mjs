@@ -860,9 +860,10 @@ test('Media installs without tools while its pending slots stay out of the proje
  const {packs}=await post('summary')
  const features=packs.filter(p=>p.feature)
  assert.equal(features.length,9)
- assert.equal(features.filter(p=>p.features.status==='pending').length,5)
- assert.equal(features.flatMap(p=>p.features.pending).length,27)
- assert.equal(features.flatMap(p=>p.features.active).length,26)
+ assert.equal(features.filter(p=>p.features.status==='pending').length,4)
+ assert.equal(features.flatMap(p=>p.features.pending).length,26)
+ assert.equal(features.flatMap(p=>p.features.active).length,27)
+ assert.deepEqual(features.find(p=>p.id==='turing-operations').features.active,['turing-operations'])
  assert.deepEqual(features.find(p=>p.id==='turing-development').features.active,['turing-development','turing-engine-development'])
  const three=features.find(p=>p.id==='turing-three-d').features
  assert.equal(three.active.length,21)

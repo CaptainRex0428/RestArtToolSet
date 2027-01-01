@@ -8,7 +8,7 @@
 | turing-development | 软件开发、Web 开发、AI Engineering、自动化、TuringEngineer 引擎开发 | 交付软件、引擎模块或基础设施 |
 | turing-media | 自媒体、视频、音频 | 处理视听内容和平台素材 |
 | turing-education | 教育、考研、研究 | 组织教学或研究资料 |
-| turing-operations | 运营、项目管理、治理 | 跟踪进度、流程或资产 |
+| turing-operations | 运营、项目管理、治理 | 分析留存、交付能力或业务流程 |
 | turing-sales | 销售 | 独立管理客户沟通与销售流程 |
 | turing-career | 求职 | 整理简历、职位和面试材料 |
 

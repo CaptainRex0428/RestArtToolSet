@@ -35,7 +35,7 @@ test('nine business packages expose only filled slots and keep Sales separate',(
   assert.ok(!skillIds('turing-operations').includes('turing-sales'))
 })
 
-function fixture(t){
+function fixture(t,pluginId='turing-design',legacyVersion='0.1.0'){
   const base=fs.mkdtempSync(join(os.tmpdir(),'pack-slot-'))
   t.after(()=>fs.rmSync(base,{recursive:true,force:true,maxRetries:4}))
   const make=name=>{const p=join(base,name);fs.mkdirSync(p,{recursive:true});return p}
@@ -59,7 +59,7 @@ function fixture(t){
   pack.slots.forEach(s=>{s.status='pending'})
   pack.skills=[]
   pack.tools=[]
-  pack.version=meta.version=req.version='0.1.0'
+  pack.version=meta.version=req.version=legacyVersion
   save(join(dir,'pack.json'),pack)
   save(join(dir,'.codex-plugin/plugin.json'),meta)
   save(join(dir,'requirements.json'),req)
@@ -254,4 +254,16 @@ test('standalone methods can precede the standard entry and each needs fresh pro
   assert.equal(slot.status,'active')
   assert.deepEqual(slot.methods,[first,other])
   assert.deepEqual(resolve().items,[skillId,first,other])
+})
+
+test('Operations 0.1.1 grants do not activate the new method on upgrade',t=>{
+  const id='turing-operations'
+  const {dir,grant,install,resolve}=fixture(t,id,'0.1.1')
+  assert.equal(resolve().status,'pending')
+  fs.cpSync(join(source,'plugins',id),dir,{recursive:true})
+  install()
+  assert.equal(resolve().status,'approval_required')
+  grant()
+  assert.deepEqual(resolve().items,[id])
+  assert.deepEqual(resolve().pending,['turing-project','turing-governance'])
 })

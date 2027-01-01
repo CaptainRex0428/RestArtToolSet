@@ -1,14 +1,20 @@
 {
   "name": "turing-operations",
-  "version": "0.1.1",
-  "description": "机构运营、项目管理与文件治理。当前版本只提供目录，技能待蒸馏。",
+  "version": "0.2.0",
+  "description": "分析用户流失原因，找出最耗时的环节，规划下一次运营试验。项目管理和文件治理暂未开放。",
   "interface": {
     "displayName": "Turing Operations",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#F57012",
-    "shortDescription": "机构运营、项目管理与文件治理 · 待蒸馏",
+    "shortDescription": "运营研究、流程改进与经营复盘",
     "developerName": "RestArtToolSet",
-    "category": "Productivity"
-  }
+    "category": "Productivity",
+    "defaultPrompt": [
+      "资料打开率高，有效咨询少，先查哪一步？",
+      "计算 7 天留存率，比较不同同期群。",
+      "本周交付排队，还能接几单？"
+    ]
+  },
+  "skills": "./skills/"
 }

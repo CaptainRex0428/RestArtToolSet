@@ -1,10 +1,11 @@
 {
   "schema": 1,
   "id": "turing-operations",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "index": "skill-index.json",
   "skills": [
     "turing-operations",
+    "governance-method-conflict-review",
     "governance-method-release-audit",
     "operations-method-exceptions",
     "project-method-handoff"
@@ -31,7 +32,8 @@
       "skillId": "turing-governance",
       "status": "pending",
       "methods": [
-        "governance-method-release-audit"
+        "governance-method-release-audit",
+        "governance-method-conflict-review"
       ]
     }
   ],

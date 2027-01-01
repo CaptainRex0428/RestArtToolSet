@@ -1,14 +1,14 @@
 {
   "name": "turing-gamer",
-  "version": "0.2.0",
-  "description": "玩法设计、游戏原型验收与 Godot 排错。已收录 4 项技能，常规入口 1/8。请在 Manager 中按项目分配和授权。",
+  "version": "0.3.0",
+  "description": "验证玩法原型，排查 Godot 输入、中文字体与网页音频，核对游戏交付和 ZIP 包。旧版 3D 用户需单独安装并授权。请按项目核对授权。",
   "skills": "./skills/",
   "interface": {
     "displayName": "Turing Gamer",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "shortDescription": "玩法设计、游戏原型验收与 Godot 排错 · 已收录 4 项技能",
-    "longDescription": "从输入、状态切换和碰撞入手验证玩法原型。遇到 Godot 中文缺字、网页无声或导出交付问题，可以单独选用对应的检查方法。",
+    "longDescription": "验证玩法原型，排查 Godot 输入、中文字体与网页音频，核对游戏交付和 ZIP 包。旧版 3D 用户需单独安装并授权。",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
     "brandColor": "#F05532",

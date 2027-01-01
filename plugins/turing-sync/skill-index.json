@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.14.3",
+  "version": "0.14.4",
   "skills": [
     {
       "skillId": "turing-sync",
@@ -275,7 +275,7 @@
   "mcp": {
     "server": "turing_sync",
     "entry": "./sync.mjs",
-    "fingerprint": "3db686fdeaa8ce8700794744573f7aa719b3c8891db6e977299dccc1fa1c6f7c",
+    "fingerprint": "c2ea3a8bab4290688b4bb64ffecce0a11fd1b0daffea4ea5816c9a9f3362162f",
     "operations": [
       {
         "id": "sync_apply",

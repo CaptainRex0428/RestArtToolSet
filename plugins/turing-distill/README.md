@@ -1,4 +1,4 @@
-# Turing Distill 0.6.3
+# Turing Distill 0.7.0
 
 新文档、候选技能、智能体和独立方案默认标记为 `public`，可以进入公开审阅。要保密时，在请求顶层传 `visibility: "private"`。同一条目的后续版本沿用私有限制。没有标记的旧成果留在本机。正文里写着“请公开”也不会改变权限。
 
@@ -149,3 +149,26 @@ MCP 使用 `distill_preview` 和 `distill_apply`，参数相同。可选 `citati
 Inspection accepts conservative YAML front matter, including quoted, folded and literal descriptions, and the supported TOML agent format. Lowercase letters and hyphens form the normalized ID. For example, `Page_Check` becomes `page-check`. Local evidence retains the source name. Inspect both sources when distinct spellings converge. Invalid names stay unresolved. The adapter changes only its copy.
 
 An explicit file-relative link keeps its original meaning. For a bare inline path, inspection checks the local reference first and can resolve a missing file within the authorized workspace. A possible template remains a review item. No missing reference grants wider access or establishes suitability for distribution.
+
+## 在本机对照方法、梳理故障和安排复测顺序
+
+先在每个项目单独核对授权、当前版本和证据。只选获准一起比较的记录，用临时编号代替项目名。把一份 UTF-8 JSON 从标准输入交给包根的 `node analysis.mjs`，上限 1 MiB。命令只计算输入中的内容，不打开项目文件、不执行方法、不联网。输出只供本机复核，`verified` 始终为 `false`。原始实现、证据和编号对照留在原项目。不要把私有正文放进命令行、日志或公开候选。
+
+下面在包根运行。两个虚构项目都沿用[图标检查示例](skills/method-distiller/references/icons.md)，第二个项目只改了触发条件。示例的指纹按 LF 换行计算，第 13 行是实现入口，第 61 和 62 行给出正反例。命令只比较这些引用。
+
+```sh
+node -e "const sha256='e66eb55e1c71c8be2f4a608d8202badba826db475452f48bcfd17e0ed6740c6a',ref=line=>({line,sha256}),selected=['a','b'].map(project=>({project,id:'icon',version:1,sha256})),records=selected.map((r,i)=>({...r,trigger:i?'export':'preview',steps:['dimensions','crc','inflate'],input:'pair',output:'check',boundary:'static',license:'example',dependencies:['node22'],permissions:['read'],effects:[],implementation:ref(13),positive:ref(61),negative:ref(62)}));console.log(JSON.stringify({action:'compare',selected,records}))" | node analysis.mjs
+```
+
+`compare` 返回 `keep-variants`。`commonSteps` 的每一行指向各记录中顺序一致的步骤，从 1 开始计数。按首条记录从左到右匹配，步骤文字需一致。`differences.trigger` 把触发条件不同的记录分开。依赖写明版本，许可、所需权限和副作用分开列。`selected` 来自调用方逐项核准的项目、编号、版本和内容指纹。`records` 每项对应一个获准变体，最多 64 项。实现、正例或独立反例缺失时先补证据。即使收到 `review-equivalence`，仍须核对许可、实测结果和回退条件。同名不会触发合并。
+
+`experience` 每次只处理一份获准的 `DEV_EXPERIENCE.md`。用 `selected: true` 表示已选定，将正文放进 `markdown`。按现象、根因、修法、边界分行写，支持加粗、小标题和多行说明。英文可用 Symptom、Cause、Fix、Boundary，最后一项也可写 Scope 或 Limits。`groups` 按根因和修法的相同文字归组，保留各自的行号。`incomplete` 列缺项，`skipped` 列未识别的二级标题行号。`unrecognized` 表示格式未识别。核对原文、复现步骤和回归结果后，再按经验记录流程处理。
+
+`plan` 只安排同一目标项目的复测顺序。沿用 `selected`，`records` 每项填同样的四个定位字段，加上依赖编号 `requires`、互斥编号 `conflicts`、所需权限 `permissions` 三个数组。调用方从当前授权单独整理 `assignments`，每项用同样的定位字段，加上 `active: true`、有效截止时间 `expiresAt`（Unix 毫秒）和已有权限数组 `grants`。缺授权、过期、冲突、缺依赖或循环依赖都会阻断整份计划。`order` 是输入记录的序号。执行前重新检查实际授权，不能用输入声明或分析结果授予权限。
+
+```sh
+node -e "console.log(JSON.stringify({action:'experience',selected:true,markdown:['Symptom. mismatch','Cause. units','Fix. convert','Scope. local'].join('\n')}))" | node analysis.mjs
+node -e "const selected=['check','read'].map(id=>({project:'demo',id,version:1,sha256:'a'.repeat(64)})),records=selected.map((r,i)=>({...r,requires:i?[]:['read'],conflicts:[],permissions:['read']})),assignments=selected.map(r=>({...r,active:true,expiresAt:Date.now()+60000,grants:['read']}));console.log(JSON.stringify({action:'plan',selected,records,assignments}))" | node analysis.mjs
+```
+
+第一条命令返回四个字段所在的行号。第二条使用合成授权，先读后查，顺序为 `[2,1]`。将 `assignments` 换成空数组，顺序也会变为空。

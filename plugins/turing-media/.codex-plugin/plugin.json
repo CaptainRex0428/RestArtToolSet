@@ -1,13 +1,13 @@
 {
   "name": "turing-media",
-  "version": "0.4.0",
-  "description": "按读者和渠道准备内容，规划视频分镜、剪辑、配音与混音。三个主入口和五项方法分别授权。",
+  "version": "0.5.0",
+  "description": "按渠道安排选题，规划视频分镜、剪辑、配音和混音。核对来源、事实、样本、字幕、口播时长和游戏音频循环。请按项目核对授权。",
   "interface": {
     "displayName": "Turing Media",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#E83184",
-    "shortDescription": "自媒体内容、视频制作与音频制作",
+    "shortDescription": "自媒体内容、视频制作、音频制作与游戏音频检查 · 已收录 9 项技能",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
     "defaultPrompt": [

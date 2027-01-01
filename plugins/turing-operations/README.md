@@ -1,4 +1,4 @@
-# Turing Operations 0.3.0 · 机构与管理
+# Turing Operations 0.4.0 · 机构与管理
 
 「资料打开率很高，为什么有效咨询这么少？」先核对两项指标统计的是不是同一批人，再看从打开资料到咨询之间缺了哪些记录。Turing Operations 会据此建议先试哪一项改动。
 
@@ -21,3 +21,7 @@
 - [交付版本审计](skills/governance-method-release-audit/references/method.md)。核对每件成品是否只有一个可读且摘要相符的当前版。历史记录有据可查时，列出恢复位置。
 - [流程例外](skills/operations-method-exceptions/references/method.md)。出现例外时，找出流程应在哪一步停下、由谁核对、还缺哪些复工证据。
 - [项目交接](skills/project-method-handoff/references/method.md)。对照两次检查结果，告诉接手人哪些内容有变化、哪些证据已失效、哪些项目需要重新定位。
+
+## 0.4.0 的检查方法
+
+- [多来源冲突复核](skills/governance-method-conflict-review/references/method.md)。合并多份稿件时，列出同名异文、同文异名和遗漏的段落，保留每处差异的来源。

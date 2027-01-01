@@ -25,3 +25,8 @@
 
 - [封面裁切](skills/image-method-cover-crops/references/method.md)。为同一张图安排多种取景比例，缩小后再看主体是否完整、标题是否清楚。
 - [演示时间轴](skills/presentation-method-demo-timeline/references/method.md)。对照讲解逐帧检查演示，找出转场遮挡、结尾截断或画面与讲解不符的位置。
+
+## 0.4.0 的检查方法
+
+- [精灵帧透明检查](skills/image-method-sprite-audit/references/method.md)。棋盘格可能已经画进了图片。逐帧核对 RGBA 透明通道，把边缘发白或锚点漂移的帧挑出来复看。
+- [空间视线与动线](skills/design-method-spatial-review/references/method.md)。沿参观路线逐站检查能否走通、能否看清展项，再用现场照片或截图核实可能的遮挡。

@@ -1,13 +1,13 @@
 {
   "name": "turing-development",
-  "version": "0.4.0",
-  "description": "开发、修错和审查代码时，默认参考通用开发规范。TuringEngineer 引擎开发仍需项目授权。",
+  "version": "0.5.0",
+  "description": "通用开发规范默认可用。仓库检查、网站验收、AI 分段计费审批和引擎开发需要项目授权。",
   "interface": {
     "displayName": "Turing Development",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#385EFF",
-    "shortDescription": "通用开发规范与 TuringEngineer 引擎开发 · 已收录 2/5",
+    "shortDescription": "通用开发规范、仓库检查、网站验收、计费审批与 TuringEngineer 引擎开发 · 已收录 5 项技能",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
     "defaultPrompt": [

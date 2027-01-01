@@ -1,6 +1,6 @@
 // Read-only projection. No manifests, commands, environment or role bodies leave this boundary.
 import {createHash} from 'node:crypto'
-import {agentRole} from './agent-projection.mjs'
+import {agentRole,webReviewSkill} from './agent-projection.mjs'
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex')
 const safe=v=>typeof v==='string'&&v.trim()&&v.length<=2048&&!/(?:(?:^|[^a-z])[a-z]:[\\/]|\\\\|(?:^|\s)\/(?:users|tmp|home|var|opt|private|root)\/|[\x00-\x1f]|(?:password|token|secret|api[_-]?key|授权码|令牌)\s*[:=]|\bbearer\s|-----BEGIN |(?:sk-|gh[pousr]_|github_pat_|AKIA|ASIA)[\w-]{8,})/i.test(v)
 function projectRows(items){
@@ -34,7 +34,7 @@ export function registry(access,{root,projectId,query,registry,limit=8}){
  const scope={root,projectId}
  if(access.eligibility('routing_candidates')==='permitted'){
   const indexed=access.call('routing_candidates',scope)
-  const items=indexed.items.filter(r=>access.enabled(r.pluginId))
+  const items=indexed.items.concat((indexed.reviewItems??[]).filter(webReviewSkill)).filter(r=>access.enabled(r.pluginId))
   projectRows(items).forEach(add)
   if((!kind||kind==='tool'||kind==='mcp')&&access.eligibility('tools')==='permitted'){
    const catalog=items.find(row=>row.pluginId==='turing-catalog')

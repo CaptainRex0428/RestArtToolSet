@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-distill",
-  "version": "0.6.3",
+  "version": "0.7.0",
   "skills": [
     {
       "skillId": "architecture-distiller",
@@ -43,7 +43,7 @@
       "skillId": "capability-builder",
       "entry": "SKILL.md",
       "description": "提取技能、生成技能候选、智能体草案，或蒸馏独立解决方案并分层索引。仅撰写文档时交给 knowledge-writer。适用于「生成技能候选」「成熟方案复用」「把工具搭建流程整理成技能」「生成代理草案」。",
-      "fingerprint": "1a071cccf7f54f79074d219d0e1b8b398b3db40bf97b5e61f0f43f880e9ae004",
+      "fingerprint": "7f37e50c442b5f204a66caf8c1e05abc01cf995ef0cde2bc3708b06dc527c5f2",
       "files": [
         {
           "path": "SKILL.md",
@@ -68,8 +68,8 @@
         },
         {
           "path": "references/build.md",
-          "bytes": 6454,
-          "sha256": "71e8c66d07cdf5496045649d8b86cb264c1b9cfdef118b0437be9e6b61a73527",
+          "bytes": 6692,
+          "sha256": "800fc68a2e62c496e5393f849ae807e45afcdcc9e8463b82a6628c23fb9803a6",
           "links": [
             {
               "label": "the candidate checklist",
@@ -93,7 +93,7 @@
       "skillId": "capability-dedup",
       "entry": "SKILL.md",
       "description": "逐项比较触发条件、用途、正文和间接依赖，判断能力是否重复。适用于「技能去重」「同名冲突」。",
-      "fingerprint": "c53533e16816046d7f302fa0c7594cd1d0e6e3acb381fe889c485fd2f5c5d1f4",
+      "fingerprint": "90a1ed9defde6b537fcf4ffa0aaf5cc5155726f8bcc3ebd0710dfa9b68ea9111",
       "files": [
         {
           "path": "SKILL.md",
@@ -108,8 +108,8 @@
         },
         {
           "path": "references/compare.md",
-          "bytes": 707,
-          "sha256": "413df9d4d3064fd22fa07a03d8ce8c2eab6e81fda2c6456c334cd30b2dabb890",
+          "bytes": 917,
+          "sha256": "6a46da366ef533df9967d78cd8b0e7ea1217f58bf2f06e2c6cf6281e3997ef8a",
           "links": [
             {
               "label": "the equivalence table",
@@ -165,7 +165,7 @@
       "skillId": "experience-distiller",
       "entry": "SKILL.md",
       "description": "从原始报错出发，记录或检索已经验证的修复办法。适用于「排错经验提炼」「按原报错查找」。",
-      "fingerprint": "b848025581ec3aec7eec91580ca8a43cd2ad127ccf3afb940f0c9ecb01f296c2",
+      "fingerprint": "bddc2adc697d6d762e599bfb5ce357842ce9348c9a5cd78bbe0e156aaf269f1d",
       "files": [
         {
           "path": "SKILL.md",
@@ -180,8 +180,8 @@
         },
         {
           "path": "references/incident.md",
-          "bytes": 1436,
-          "sha256": "5de081fb998733da5968618db004363ccfbeee2f1bbd4f80b2ca1ef37833500f",
+          "bytes": 1657,
+          "sha256": "fcf6e8377f2cd89644c7a601c1a498f3a6956fb4aa4cacb404d78bb961f92dd0",
           "links": [
             {
               "label": "the incident form",
@@ -293,7 +293,7 @@
       "skillId": "method-distiller",
       "entry": "SKILL.md",
       "description": "提炼可复用的方法，对照有源码依据的实现方案。适用于「提炼通用做法」「多种实现对照」。",
-      "fingerprint": "b1a9f9ec9a68df70e7796164938c0830ecd5c2f3e5778667d36b7ccb5d1f7b01",
+      "fingerprint": "da777ac03117a1fa9a49594eb54c01f72848a27de541a5bd89b7237bde3a7aae",
       "files": [
         {
           "path": "SKILL.md",
@@ -312,8 +312,8 @@
         },
         {
           "path": "references/method.md",
-          "bytes": 859,
-          "sha256": "1ade58535dc7f34e712145d98e22c905bd6e8ab040de1c4d394eafb356fcafc3",
+          "bytes": 1124,
+          "sha256": "84ac494c66b8523ef1f9b2076bfc7ef9651800b5223f7fbd021874992d26d49b",
           "links": [
             {
               "label": "the comparison protocol",
@@ -447,7 +447,7 @@
   "mcp": {
     "server": "turing_distill",
     "entry": "./distill.mjs",
-    "fingerprint": "e375de15665ea21c055a16e6477c77a62cee1165028a72d446609d6a31ed824d",
+    "fingerprint": "b80d6cf0aa0eb38bfacf05cba570f587cd3693edfdea1f30a550b02b5b34dc16",
     "operations": [
       {
         "id": "distill_apply",

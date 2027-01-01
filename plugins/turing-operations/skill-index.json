@@ -1,8 +1,53 @@
 {
   "schema": 1,
   "pluginId": "turing-operations",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "skills": [
+    {
+      "skillId": "governance-method-conflict-review",
+      "entry": "SKILL.md",
+      "description": "多来源冲突复核。找出同标题异文、同文异名和合并遗漏，保留各来源的差异。",
+      "fingerprint": "6c075a6106edbd9a277efc945dd57d5dd4dc5cb59d20956dbba7658da2c6b45b",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1603,
+          "sha256": "54655281e0adbc685375634a8c13a6d379375511902369bfb21275f24b3f0e29",
+          "links": [
+            {
+              "label": "多来源冲突复核",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1100,
+          "sha256": "8eaa6f654548b64c8f12a9b41e103a8dd22ebf52dd2e9f30e5323d237550798a",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2324,
+          "sha256": "fabc09267e5fb3af3a8a44fa41ca48804b5f829e407b41a4d83f1f8445001637",
+          "links": [
+            {
+              "label": "实际输入",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
     {
       "skillId": "governance-method-release-audit",
       "entry": "SKILL.md",

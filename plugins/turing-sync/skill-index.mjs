@@ -1,5 +1,5 @@
 import {serverIndex,toolMetadata} from './registry-metadata.mjs'
-import {agentRole,parseAgentTemplate,templateId} from './agent-projection.mjs'
+import {agentRole,parseAgentTemplate,templateId,currentKey,currentTemplate} from './agent-projection.mjs'
 import {checkedTerms} from './task-match.mjs'
 // Read-only package metadata. All relative links resolve inside one skill.
 // A document body requires an explicit solution ID inside a named, assigned pack.
@@ -49,7 +49,7 @@ function references(file,body){
   return refs
 }
 export const agentTemplate=(raw,name)=>parseAgentTemplate(raw,name,requireIndex)
-function indexTemplates(base,files){
+function indexTemplates(base,files,pluginId,skillId){
   const refs=path.join(base,'references'),root=path.join(refs,'agent-templates')
   if(!fs.lstatSync(refs,{throwIfNoEntry:false}))return
   requireIndex(fs.lstatSync(refs).isDirectory())
@@ -66,7 +66,7 @@ function indexTemplates(base,files){
       const file='references/agent-templates/'+name+'/'+filename
       requireIndex(!files.has(file))
       const raw=read(base,file),description=agentTemplate(raw,name)
-      const template={name,version:parseInt(filename.slice(1),10),description,current:filename===entries.at(-1)}
+      const template={name,version:parseInt(filename.slice(1),10),description,[currentKey({pluginId,skillId,agentId:name})]:filename===entries.at(-1)}
       files.set(file,{path:file,bytes:Buffer.byteLength(raw),sha256:hash(raw),links:[],template})
     }
   }
@@ -98,7 +98,7 @@ export function buildIndex(dir){
       for(const ref of links)visit(ref.path,depth+1)
     }
     visit(entry,0)
-    if(featurePackages.includes(plugin.name))indexTemplates(base,files)
+    if(featurePackages.includes(plugin.name))indexTemplates(base,files,plugin.name,skillId)
     const members=[...files.values()]
     return {skillId,entry,description,fingerprint:hash(JSON.stringify(members)),files:members}
   })
@@ -149,7 +149,7 @@ export function matchRefs(index,query,allow){
     }
     for(const file of skill.files){
       const template=file.template
-      if(!template?.current)continue
+      if(!currentTemplate(pack,skillId,template))continue
       const text=('agent template 智能体模板 '+template.name+' '+template.description).normalize('NFKC').toLowerCase()
       if(terms.some(t=>text.includes(t))&&terms.every(t=>text.includes(t)||context.includes(t))){
         emit(file,'智能体（使用前核对项目权限） '+template.name+' v'+template.version,terms.length+1)
@@ -267,7 +267,7 @@ export function resolveAgent(o){
   const auth=authorize()
   const index=checkedIndex(auth.dir)
   const skill=index.skills.find(s=>s.skillId===skillId)
-  const file=skill?.files.find(f=>f.template?.current&&f.template.name===agentId&&f.template.version===version)
+  const file=skill?.files.find(f=>currentTemplate(pluginId,skillId,f.template)&&f.template.name===agentId&&f.template.version===version)
   check(index.pluginId===pluginId&&index.version===pluginVersion&&file?.sha256===sha256,'STALE_AGENT')
   const content=read(path.join(auth.dir,'skills',skillId),file.path)
   const description=agentTemplate(content,agentId)

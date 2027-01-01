@@ -1,5 +1,5 @@
 import {toolCandidates} from './tool-routing.mjs'
-import {agentRole,reviewRole} from './agent-projection.mjs'
+import {agentRole,reviewRole,webReviewSkill} from './agent-projection.mjs'
 import {reason} from './access.mjs'
 
 // Domain vocabulary supplies extra evidence. Membership always comes from the current authorized index.
@@ -246,7 +246,7 @@ export function plan(query,items){
     match?[80,[match[0]]]:topic??score(skillId,description,tokens,names,goal)
    const add=(weight,proof,agent)=>{
     const sensitive=safety.test(normalized)||['turing-manager','turing-sync','turing-mcp','turing-export'].includes(pluginId)
-    const readOnly=productionEntry||ops||media||sales||reviewRole(item)||sensitive||readOnlyRequest.test(normalized)||(topic?action!=='create':!/制作|创建|实现|生成|修复|修改|编写|开发|build|create|implement|fix/i.test(text))
+    const readOnly=productionEntry||ops||media||sales||(agent?reviewRole({pluginId,skillId,agentId:agent.agentId}):webReviewSkill(item)||reviewRole(item))||sensitive||readOnlyRequest.test(normalized)||(topic?action!=='create':!/制作|创建|实现|生成|修复|修改|编写|开发|build|create|implement|fix/i.test(text))
     const task={pluginId,pluginVersion,skillId,fingerprint,specialty,acceptance:sensitive?'只提供操作计划、权限要求和风险，不执行变更':acceptance,
       evidence:proof,confidence:'high',readOnly,hostRole:agent?agentRole({pluginId,skillId,agentId:agent.agentId}):readOnly?'explorer':'worker'}
     if(agent)task.agent={agentId:agent.agentId,version:agent.version,sha256:agent.sha256}
@@ -309,7 +309,7 @@ export function route(access,scope,results){
  const {root,projectId,query}=scope
  try{
   const indexed=access.call('routing_candidates',{root,projectId})
-  const items=indexed.items.filter(row=>access.enabled(row.pluginId))
+  const items=indexed.items.concat((indexed.reviewItems??[]).filter(webReviewSkill)).filter(row=>access.enabled(row.pluginId))
   const registered=indexed.sources.filter(row=>access.enabled(row.pluginId))
   const routing=enrich(plan(query,items),scope,results,items)
   routing.tools=items.some(x=>x.pluginId==='turing-catalog')?toolCandidates(access,scope,routing.tasks,items):[]

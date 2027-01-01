@@ -1,8 +1,53 @@
 {
   "schema": 1,
   "pluginId": "turing-education",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "skills": [
+    {
+      "skillId": "education-method-learning-diagnosis",
+      "entry": "SKILL.md",
+      "description": "学习诊断。匿名比较学习目标、实际表现和自评，提出可反驳的假设与最小对照复测。",
+      "fingerprint": "53cea922f7c9d0d368b2c852aca97d615adb165958d99acfe0abf88f83ef3e08",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1602,
+          "sha256": "a9277c265f9ba26fef06af0be2d78ca2709f924f6108c0db4fa5312e00f3027c",
+          "links": [
+            {
+              "label": "学习诊断",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1093,
+          "sha256": "95b577dd7dad72d2d67fb1175f8cf4c7f4d8a6efe0dfa41e19e29c3ce1766896",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2342,
+          "sha256": "b4ab4170fcd69b29b3e1e84f1a61b75441eb055bc99023a905e0eb0688b00bf0",
+          "links": [
+            {
+              "label": "实际输入",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
     {
       "skillId": "education-method-outcome-planning",
       "entry": "SKILL.md",
@@ -42,6 +87,51 @@
           "links": [
             {
               "label": "操作步骤",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "skillId": "exam-method-question-boundaries",
+      "entry": "SKILL.md",
+      "description": "题目拆分。识别小题边界、共用题干、缺图和答案分点，分别判断来源与可答性。",
+      "fingerprint": "03787f583700ce4b5e66f0035517abab23cbc37f01322ab1e58d1ea44032c2f9",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1648,
+          "sha256": "9cb46475933417e4cd5c90375b4064ff790e63a10712651f2754a8a03a9b0a7c",
+          "links": [
+            {
+              "label": "题目拆分",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1177,
+          "sha256": "697ea365b401e218928f834ccc1397887257e9d0d2fa5a1f0f5f02b038d40403",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2490,
+          "sha256": "c79ed0a1212048a6c246eb49d2bb04c9d8423b10101e546049d797f4997cf682",
+          "links": [
+            {
+              "label": "实际输入",
               "path": "references/method.md"
             }
           ]

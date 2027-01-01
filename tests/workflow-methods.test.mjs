@@ -1,3 +1,4 @@
+import {currentTemplate} from '../plugins/turing-sync/agent-projection.mjs'
 import {plan} from '../plugins/turing-mcp/routing.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -71,7 +72,7 @@ test('Chinese compound requests retrieve both independently assigned methods',()
 test('dispatch uses the complete assigned feature catalog and honours exclusions',()=>{
   const catalog=[...checked.values()].flatMap(index=>index.skills.map(({skillId,description,fingerprint,files})=>({
     pluginId:index.pluginId,pluginVersion:index.version,skillId,description,fingerprint,
-    agents:files.filter(f=>f.template?.current).map(f=>({agentId:f.template.name,description:f.template.description,version:f.template.version,sha256:f.sha256}))
+    agents:files.filter(f=>currentTemplate(index.pluginId,skillId,f.template)).map(f=>({agentId:f.template.name,description:f.template.description,version:f.template.version,sha256:f.sha256}))
   })))
   const crops='image-method-cover-crops',spoken='media-method-spoken-adaptation'
   const selection=(query,items=catalog)=>plan(query,items).tasks.map(t=>t.skillId)

@@ -1,27 +1,39 @@
 {
   "schema": 1,
   "id": "turing-development",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "index": "skill-index.json",
   "skills": [
     "turing-development",
-    "turing-engine-development"
+    "turing-engine-development",
+    "ai-engineering-method-stage-approval",
+    "development-method-repository-check",
+    "web-method-acceptance"
   ],
   "slots": [
     {
       "id": "development",
       "skillId": "turing-development",
-      "status": "active"
+      "status": "active",
+      "methods": [
+        "development-method-repository-check"
+      ]
     },
     {
       "id": "web",
       "skillId": "turing-web",
-      "status": "pending"
+      "status": "pending",
+      "methods": [
+        "web-method-acceptance"
+      ]
     },
     {
       "id": "ai-engineering",
       "skillId": "turing-ai-engineering",
-      "status": "pending"
+      "status": "pending",
+      "methods": [
+        "ai-engineering-method-stage-approval"
+      ]
     },
     {
       "id": "automation",

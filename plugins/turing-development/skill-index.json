@@ -1,8 +1,98 @@
 {
   "schema": 1,
   "pluginId": "turing-development",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "skills": [
+    {
+      "skillId": "ai-engineering-method-stage-approval",
+      "entry": "SKILL.md",
+      "description": "AI 分段计费审批。核对每阶段的计费授权、费用上限、有效期、重复请求和免调用条件。",
+      "fingerprint": "7ecfba717fd45f104fa0f42ea3b0987ecae85e44a1369ea1ac831da67fbcbe0c",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1627,
+          "sha256": "43abda1c9a08f2ed50a0d6e7e3035260b64e819a1e4159156174194d5bb7dabb",
+          "links": [
+            {
+              "label": "AI 分段计费审批",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1099,
+          "sha256": "2b88e9cc6acef6cfe4d23120b4a53f3f22e1255795884b403433b6a2cedccccf",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2117,
+          "sha256": "a2c84a5d04a73b5abc23a2a8ccff01c33296ea71daab9cc629fde1522d7ee6a5",
+          "links": [
+            {
+              "label": "实际输入",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "skillId": "development-method-repository-check",
+      "entry": "SKILL.md",
+      "description": "仓库完整性检查。核对 Git 清单、未跟踪源码、缺失文件和悬空 import。",
+      "fingerprint": "b3fd6b50d47fc4e54a38c0c02fbc84cb90fe2575b8118b2496cbbca7398e84d3",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1781,
+          "sha256": "590d168da3cd1295ae659302c1701f2ea21d2e85173c94bf7f9915bae4307aba",
+          "links": [
+            {
+              "label": "仓库完整性检查",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 2169,
+          "sha256": "d22feafdb05e5900b8cae0e9e104cab21f1986374f6252eb43c9ac37e6ebffdf",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 6653,
+          "sha256": "ce2514153e5a1af47f37a11614a6b1624fae408c6c8cc413bad8cc7c1433a53a",
+          "links": [
+            {
+              "label": "实际输入",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
     {
       "skillId": "turing-development",
       "entry": "SKILL.md",
@@ -100,6 +190,63 @@
           "bytes": 6380,
           "sha256": "15028e7a23cb93346719e57cd0181d65578550406ec8e241191a1bd6f047cd8b",
           "links": []
+        }
+      ]
+    },
+    {
+      "skillId": "web-method-acceptance",
+      "entry": "SKILL.md",
+      "description": "网站本地验收。按需求生成页面路径和视口组合，分别核对布局、交互或性能。",
+      "fingerprint": "a5a78dd555dc392268c1345c060725ada89f50529a22841100f22e666f3c9023",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1567,
+          "sha256": "7fd70a4f4f8c225a9ab9b5c770a65a8d865e2fcd5948cb3fb211bb0221a97b30",
+          "links": [
+            {
+              "label": "网站本地验收",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1188,
+          "sha256": "8144632d7b049b399a1251455af0f06bae8848588a57eaa7a68acbe2decde433",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2402,
+          "sha256": "e3bd73c6c1b155ef014b3916b8af9ae649afb19ee53e7359c698d4200322e5f2",
+          "links": [
+            {
+              "label": "实际输入",
+              "path": "references/method.md"
+            }
+          ]
+        },
+        {
+          "path": "references/agent-templates/web-acceptance-reviewer/v1.toml.txt",
+          "bytes": 804,
+          "sha256": "11e700bd4bfac2d8d3caa5506befa955a84c11ff14e4532ce1d230f950af1607",
+          "links": [],
+          "template": {
+            "name": "web-acceptance-reviewer",
+            "version": 1,
+            "description": "网站本地验收。只读复核网页的视口、交互与性能证据，列出缺口和复测顺序。",
+            "readOnlyCurrent": true
+          }
         }
       ]
     }

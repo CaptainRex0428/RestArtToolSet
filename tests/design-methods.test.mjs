@@ -15,9 +15,9 @@ const index=checkedIndex(dir)
 const items=index.skills.map(s=>({...s,pluginId,pluginVersion:index.version,agents:[]}))
 const assigned=(query,available=items)=>plan(query,available).tasks.map(t=>t.skillId)
 
-test('Design publishes four discoverable methods while the four creative slots remain independent',()=>{
+test('Design publishes six discoverable methods while the four creative slots remain independent',()=>{
  const pack=describeFeatures(dir,pluginId,index.version)
- assert.deepEqual(pack.active,[stanford,diamond,'image-method-cover-crops','presentation-method-demo-timeline'])
+ assert.deepEqual(pack.active,[stanford,diamond,'design-method-spatial-review','image-method-cover-crops','image-method-sprite-audit','presentation-method-demo-timeline'])
  assert.deepEqual(pack.pending,['turing-design','turing-writing','turing-image','turing-presentation'])
  for(const [term,id] of [['斯坦福设计思维',stanford],['双钻',diamond],['用户研究',stanford],['项目计划',diamond]]){
    const refs=matchRefs(index,term,()=>true)

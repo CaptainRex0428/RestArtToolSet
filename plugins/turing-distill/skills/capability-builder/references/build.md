@@ -58,3 +58,5 @@ Example. A local operator opens a restricted edge table and counts links at or a
 ~~~
 
 Read review.workflow as structural coverage only. Confirm the source license, check for identifying details and compare steps, parameters, decision thresholds and fallback against the evidence. Test the independent implementation with fixtures in a separately authorized environment. Never infer execution from this receipt. Recheck with fresh approval after any source or scope change.
+
+组合多个方法时，先核对目标项目的逐项授权。按包根 README 的 plan 示例运行 node analysis.mjs。缺依赖、互斥或授权不符时停止。只把输出顺序用于安排复测，执行前还要重新核权。

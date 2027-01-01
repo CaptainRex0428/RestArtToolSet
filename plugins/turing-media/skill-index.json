@@ -1,8 +1,53 @@
 {
   "schema": 1,
   "pluginId": "turing-media",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "skills": [
+    {
+      "skillId": "audio-method-game-loops",
+      "entry": "SKILL.md",
+      "description": "游戏音频循环检查。按声道分析 PCM 首尾静音、循环接缝、削波、事件触发与回放证据。",
+      "fingerprint": "ea9b8ed6e6b39809182cfe3d48acf55a9ba3d271883e4575e041201cc0894c13",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1580,
+          "sha256": "1ee097a93f221f6015f7ecd2660df1f7b7f36821591fd5a586f2527bd56bbe1b",
+          "links": [
+            {
+              "label": "游戏音频循环检查",
+              "path": "references/method.md"
+            },
+            {
+              "label": "可运行的正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method.md",
+          "bytes": 1090,
+          "sha256": "cfffb7eff93f9005862f54081b4df57e8e885834fbc8cc0b18bdc478d086b641",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/method-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/method-examples.md",
+          "bytes": 2218,
+          "sha256": "5e532ced3b802c983b182f4c9650a48a8e1acbd191081b25f59eb40c00a3ac77",
+          "links": [
+            {
+              "label": "实际输入",
+              "path": "references/method.md"
+            }
+          ]
+        }
+      ]
+    },
     {
       "skillId": "media-method-claim-review",
       "entry": "SKILL.md",

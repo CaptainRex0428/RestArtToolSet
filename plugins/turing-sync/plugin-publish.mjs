@@ -10,6 +10,7 @@ import {recoveryRequest} from './private-settings.mjs'
 import {validateReview,readDistill} from './contribution-review.mjs'
 import {tempRoot,assertProposalHome} from './temp-root.mjs'
 import {versionOk,packageMeta} from './installed.mjs'
+import {currentTemplate} from './agent-projection.mjs'
 import {checkedIndex,buildIndex,agentTemplate} from './skill-index.mjs'
 import {toolMetadata} from './registry-metadata.mjs'
 import {activateSkill} from './pack-state.mjs'
@@ -161,7 +162,7 @@ function prepare({dir,meta,solutions},o,item){
     const prefix='skills/'+skillId+'/'
     const skill=checkedIndex(dir).skills.find(s=>s.skillId===skillId)
     const versions=skill.files.filter(f=>f.template?.name===item.id)
-    const prior=versions.find(f=>f.template.current)
+    const prior=versions.find(f=>currentTemplate(pluginId,skillId,f.template))
     check(!prior||prior.sha256===item.previous&&prior.template.version+1===item.sourceVersion,'TEMPLATE_CONFLICT')
     check(!versions.some(f=>f.sha256===item.sha256),'CONTENT_ALREADY_PRESENT')
     const name=prefix+'references/agent-templates/'+item.id+'/v'+item.sourceVersion+'.toml.txt'

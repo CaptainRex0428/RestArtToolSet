@@ -96,11 +96,12 @@ test('installed packages and stable direction IDs share eight scenarios without 
         name==='turing-design'?['design-stanford-thinking','design-double-diamond']:[]
       const methods={
         'turing-three-d':['animation-rigging-method-retarget-review','materials-textures-method-uv-coverage'],
-        'turing-design':['image-method-cover-crops','presentation-method-demo-timeline'],
-        'turing-education':['education-method-outcome-planning'],
+        'turing-design':['design-method-spatial-review','image-method-cover-crops','image-method-sprite-audit','presentation-method-demo-timeline'],
+        'turing-education':['education-method-learning-diagnosis','education-method-outcome-planning','exam-method-question-boundaries'],
+        'turing-development':['ai-engineering-method-stage-approval','development-method-repository-check','web-method-acceptance'],
         'turing-gamer':['game-programming-method-font-audit','game-programming-method-web-audio','game-release-method-web-delivery'],
-        'turing-media':['media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'],
-        'turing-operations':['governance-method-release-audit','operations-method-exceptions','project-method-handoff']
+        'turing-media':['audio-method-game-loops','media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'],
+        'turing-operations':['governance-method-conflict-review','governance-method-release-audit','operations-method-exceptions','project-method-handoff']
       }[name]??[]
       assert.deepEqual(pack.slots.flatMap(s=>s.methods??[]).sort(),methods)
       assert.deepEqual(pack.slots.map(s=>s.id),bundleDirections[name])

@@ -31,7 +31,7 @@ test('100 independent methods keep the existing methods and the standard slot se
   }
   const slot=pack.slots.find(s=>s.id==='design')
   assert.equal(slot.status,'pending')
-  assert.deepEqual(slot.methods,methods)
+  assert.deepEqual(slot.methods,['design-method-spatial-review',...methods])
   assert.deepEqual(pack.skills,[...before.filter(k=>!methodDirection(id,k)),
     ...[...before.filter(k=>methodDirection(id,k)),...methods].sort()])
   assert.throws(()=>activateSkill(pack,meta,methods[5]),/SLOT_OCCUPIED/)

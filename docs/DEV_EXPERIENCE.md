@@ -582,3 +582,10 @@
 - Cause. The test used the current marketplace as a historical fixture.
 - Fix. Check ready selections without grants for the current nine packages. Recreate the empty Career release in an isolated marketplace and verify preservation separately.
 - Boundary. Keep the original ticket cancellation, revision and authorization checks. No installer behavior changed.
+
+## Portable examples and the export scanner
+
+- Symptom. Exporting the repository check example raised LOCAL_PATH even though it used synthetic inputs. The web and ZIP examples had similar literals.
+- Cause. The scanner also examines fenced code. A literal null device path and adjacent escapes in path validation expressions resembled machine paths.
+- Fix. Use the platform null device (NUL for Git on Windows), express backslash as a single character escape, and build the synthetic drive prefix separately. Test each complete method with the unchanged archive validator and run its pinned examples.
+- Boundary. Exportability does not authorize file access. Inspect each release path independently of the Git listing and reject links, including an in-tree directory link to an external file. Keep parent traversal and link tests separate.

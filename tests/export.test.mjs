@@ -136,8 +136,8 @@ test('Design exports a single approved method with its references and omits the 
   const pluginId='turing-design',first='design-stanford-thinking',other='design-double-diamond'
   const {invoke,save,grant}=await fixture(t,[pluginId])
   const methods=()=>invoke('list').items.filter(s=>s.pluginId===pluginId).map(s=>s.skillId).sort()
-  const workflows=['image-method-cover-crops','presentation-method-demo-timeline']
-  assert.deepEqual(methods(),[other,first,...workflows])
+  const workflows=['design-method-spatial-review','image-method-cover-crops','image-method-sprite-audit','presentation-method-demo-timeline']
+  assert.deepEqual(methods(),[other,first,...workflows].sort())
   await save({action:'assign',projectId,packages:['turing-export',pluginId],items:[other,...workflows].map(k=>'exclude:'+k)})
   await grant()
   assert.deepEqual(methods(),[first])
@@ -230,4 +230,16 @@ test('reject nested project outputs, redirections, stale indexed bytes and secre
   for(const folder of [cache[pack],source[pack]])write(path.join(folder,'skill-index.json'),buildIndex(folder))
   assert.throws(()=>invoke('preview',input),/SENSITIVE_CONTENT/)
   assert.equal(fs.readdirSync(outside).length,0)
+})
+
+test('web acceptance exports the method without the read-only host role',async t=>{
+  const {invoke}=await fixture(t)
+  const key='turing-development/web-method-acceptance'
+  const entries=invoke('list').items.filter(item=>item.key===key||item.key.startsWith(key+'/'))
+  assert.deepEqual(entries.map(item=>item.key),[key])
+  const input={...parameters,name:'web-check',select:[key]}
+  const preview=invoke('preview',input)
+  const files=unpack(invoke('apply',apply(preview)).zip)
+  assert.ok([...files.keys()].some(p=>p.endsWith('/web-method-acceptance/references/method-examples.md')))
+  assert.doesNotMatch([...files].flat().join('\n'),/agent-templates|web-acceptance-reviewer/)
 })

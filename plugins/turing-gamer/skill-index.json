@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-gamer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "skills": [
     {
       "skillId": "game-programming-method-font-audit",
@@ -96,13 +96,13 @@
     {
       "skillId": "game-release-method-web-delivery",
       "entry": "SKILL.md",
-      "description": "Web 游戏交付。Godot 网页导出、浏览器验收和 Three.js 合同依赖。需要决定是否导出网页版本、是否附带 Three.js 以及哪些运行记录可以验收时使用。",
-      "fingerprint": "c098fa98a60275be5db7103461e4c4167d7bfd187b3ccca3f0612ca7887c7310",
+      "description": "Web 游戏交付。ZIP 包体积与路径、压缩上限和展开限额。Godot 网页导出、浏览器验收和 Three.js 合同依赖。需要决定是否导出网页版本、是否附带 Three.js 以及哪些运行记录可以验收时使用。",
+      "fingerprint": "713bb10db0def30e300d63b131bd77c38bfe92c364978871caa4d30c5e829e4e",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 1554,
-          "sha256": "a1e9858baf925c0507791f53f9ba50b417aaa114a8c140de6be8e2380c3a870f",
+          "bytes": 1746,
+          "sha256": "3ff66278461a8119f79387a385e92f964f7efdab6f433c923c5295abece81d35",
           "links": [
             {
               "label": "Web 游戏交付 · Godot 网页导出、浏览器验收和 Three.js 合同依赖",
@@ -111,6 +111,14 @@
             {
               "label": "可运行的 JavaScript 正反例",
               "path": "references/method-examples.md"
+            },
+            {
+              "label": "ZIP 包体积与路径",
+              "path": "references/archive.md"
+            },
+            {
+              "label": "可运行的正反例",
+              "path": "references/archive-examples.md"
             }
           ]
         },
@@ -133,6 +141,28 @@
             {
               "label": "操作步骤",
               "path": "references/method.md"
+            }
+          ]
+        },
+        {
+          "path": "references/archive.md",
+          "bytes": 1198,
+          "sha256": "cbbfc18731c695538eb448bd7edba8934d40fe08c141348c317ea66f11c8aa79",
+          "links": [
+            {
+              "label": "运行正反例",
+              "path": "references/archive-examples.md"
+            }
+          ]
+        },
+        {
+          "path": "references/archive-examples.md",
+          "bytes": 3007,
+          "sha256": "68589f95346ad347429d746010b6cba433387cc23d0c5004283aa9925773d399",
+          "links": [
+            {
+              "label": "实际输入",
+              "path": "references/archive.md"
             }
           ]
         }

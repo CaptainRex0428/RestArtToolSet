@@ -1,4 +1,4 @@
-# Turing Gamer 0.2.0
+# Turing Gamer 0.3.0
 
 在 RestArtToolSet 市场点 Turing Gamer 的「＋」。打开 Manager，在「工程配置」选择项目，展开 Gamer，勾选需要的技能并保存。核对本机的功能包与 Sync 授权后，新开任务。旧版 3D 的游戏开发技能保留编号 `turing-game-dev`，旧授权不会自动转到 Gamer。
 
@@ -23,3 +23,7 @@
 - [Godot Web 音频](skills/game-programming-method-web-audio/references/method.md)。桌面能播、网页无声时，从首次交互查到资源收录和模块响应，最后在目标浏览器实播。
 - [Web 游戏交付](skills/game-release-method-web-delivery/references/method.md)。先看合同是否需要网页版本，再按清单核对文件和浏览器运行记录。只在合同明确要求时检查 Three.js。
 - [玩法单项改动](skills/turing-game-dev/references/gameplay-trial.md)。一次只调一条玩法规则。重放相同输入，检查问题是否改善、原有玩法能否保留。
+
+## 0.3.0 的检查方法
+
+- [ZIP 包体积与路径](skills/game-release-method-web-delivery/references/archive.md)。对照 Web 游戏交付清单查缺件和重名路径，分别核对 ZIP 文件大小与展开后的总字节数。

@@ -69,7 +69,7 @@ test('installed packages, pending slots, helpers, references and explicit tool b
  const children=(n,label)=>g.edges.filter(e=>e.from===n.id&&e.label===label).map(e=>g.nodes.find(x=>x.id===e.to))
  assert.equal(get('plugin','turing-design').state,'disabled')
  assert.equal(get('direction','design').state,'pending')
- assert.deepEqual(children(get('direction','design'),'方向技能').map(n=>n.identifier).sort(),['design-double-diamond','design-stanford-thinking'])
+ assert.deepEqual(children(get('direction','design'),'方向技能').map(n=>n.identifier).sort(),['design-double-diamond','design-method-spatial-review','design-stanford-thinking'])
  assert.equal(children(get('direction','three-d'),'方向技能').length,6)
  assert.ok(children(get('direction','three-d'),'方向技能').includes(get('skill','toon-sdf-normal-baker')))
  const ta=children(get('direction','unreal'),'方向技能').map(skill=>skill.identifier)

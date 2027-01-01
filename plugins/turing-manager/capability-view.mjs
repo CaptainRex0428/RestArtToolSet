@@ -4,7 +4,7 @@ import path from 'node:path'
 import os from 'node:os'
 import {createHash} from 'node:crypto'
 import {reader} from './resources.mjs'
-import {parseAgentTemplate} from './agent-projection.mjs'
+import {parseAgentTemplate,currentTemplate} from './agent-projection.mjs'
 import {solutionIndex} from './solutions-index.mjs'
 import {bundleDirections,directionSkill,projectScope,projectEnabled,assigned,skillIds,designMethods,methodDirection} from './project-policy.mjs'
 import {fold,pluginId,versionOk} from './installed.mjs'
@@ -32,7 +32,7 @@ const slotNames={
 // Agent templates are separate index roots. Normalize CRLF exactly
 // like build-skill-index. Do not follow symlinks, accept absolute paths,
 // enumerate neighbouring files, run scripts, or return document bodies.
-function readSkill(io,dir,skill){
+function readSkill(io,dir,skill,pluginId){
  const {skillId,entry,files,fingerprint}=skill
  check(slug(skillId)&&entry==='SKILL.md'&&Array.isArray(files)&&files.length&&files.length<=128&&hash(JSON.stringify(files))===fingerprint)
  const byPath=new Map(files.map(f=>[f.path,f]))
@@ -47,7 +47,8 @@ function readSkill(io,dir,skill){
   const raw=io.read(join(dir,'skills',skillId,key),1048576).replace(/\r\n/g,'\n')
   check(raw&&!/[\x00\ufffd]/.test(raw)&&Buffer.byteLength(raw)===f.bytes&&hash(raw)===f.sha256&&Array.isArray(f.links)&&f.links.length<=96)
   if(f.template){
-   const {name,version,description,current}=f.template
+   const {name,version,description}=f.template
+   const current=currentTemplate(pluginId,skillId,f.template)
    check(depth===0&&Number.isInteger(version)&&version>0&&version<=999&&typeof current==='boolean'&&
     key==='references/agent-templates/'+name+'/v'+version+'.toml.txt'&&!f.links.length&&
     parseAgentTemplate(raw,name)===description)
@@ -164,7 +165,7 @@ export async function capabilityView({view,marketOnly,mirror,verified,projects,r
     const key=idFor('file:'+source+':skill:'+name)
     if(!nodes.has(key))continue
     try{
-     const {refs,mentions:links,agents}=readSkill(io,dir,skill)
+     const {refs,mentions:links,agents}=readSkill(io,dir,skill,id)
      Object.assign(nodes.get(key),{identifier:name,state})
      retain(key)
      skills.set(id+':'+name,key)

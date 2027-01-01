@@ -1,3 +1,4 @@
+import {currentTemplate,webReviewSkill} from './agent-projection.mjs'
 import {registeredSources} from './registry-sources.mjs'
 import fs from 'node:fs'
 // Internal companion for an unfiltered search. Only verified current metadata leaves the package.
@@ -30,7 +31,7 @@ export function routingCandidates(o){
     check(index.pluginId===row.id&&index.version===row.version,'SOURCE')
     const solutions=feature?solutionIndex(path.dirname(row.file))?.solutions??[]:[]
     for(const {skillId,description,files,fingerprint} of index.skills)if(base||allowed.includes(skillId)){
-      const agents=files.filter(x=>x.template?.current).map(({template,sha256})=>({
+      const agents=files.filter(x=>currentTemplate(row.id,skillId,x.template)).map(({template,sha256})=>({
         agentId:template.name,description:template.description,version:template.version,sha256}))
       const linked=solutions.filter(s=>s.skillId===skillId).map(({id,title,version,features,goal,fingerprint})=>({id,title,version,features,goal,fingerprint}))
       items.push({pluginId:row.id,pluginVersion:row.version,skillId,description,fingerprint,agents,solutions:linked})
@@ -38,6 +39,9 @@ export function routingCandidates(o){
   }
   check(projectScope(root,projectId,'sync',undefined,'skill_find').epoch===auth.epoch&&readRegistry().revision===state.revision,'STALE_AUTHORIZATION')
   const sources=registeredSources(o,items)
+  // Do not let an older planner offer a writable worker for this skill.
+  const reviewItems=items.filter(webReviewSkill)
+  if(reviewItems.length)return {projectId,items:items.filter(i=>!webReviewSkill(i)),reviewItems,sources}
   return {projectId,items,sources}
 }
 

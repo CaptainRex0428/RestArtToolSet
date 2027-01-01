@@ -6,7 +6,7 @@ import {reason,check} from './access.mjs'
 import {promptHook} from './prompt-hook.mjs'
 import {run,tools,routingReview} from './gateway.mjs'
 
-const name='turing-mcp',version='0.8.3'
+const name='turing-mcp',version='0.8.4'
 const instructions='用户指定定稿公开入库时，处理本机结果后自动交给 turing_knowledge_publish 预览。已有该目标与版本的明确批准时连续执行一次 apply 和同票据 verify。结果不明仅复验，不重发。即使没有 Hook，主会话接到项目任务后先用 turing_search，省略 sources。'+routingReview+
   'routing.guidance 只提示可参考的方法，不表示已执行或已授权。子任务对敏感操作仅做只读规划，主会话按已有明确授权连续完成提取和发布。先检索当前项目获授权的技能、智能体、内置方案、工具、经验和知识库资料。蒸馏、收录和知识预览会单独查询本机镜像，核对 hubLookup，跳过或过期不代表没有资料。Keeper 辅助决策、整理定稿。'+
   '用户明确要求该条入库后，才协调本机预览和 Sync 回执核对。私有内容不外传，公开另批。'+

@@ -93,7 +93,7 @@ test('MCP runs from a standalone cache without a development root, secrets, netw
  const entryFile=path.join(installed,spec.args[0])
  assert.ok(fs.statSync(entryFile).isFile())
  const rows=execFileSync(process.execPath,[entryFile,'mcp'],{input,encoding:'utf8',cwd:home,windowsHide:true}).trim().split('\n').map(x=>JSON.parse(x).result)
- assert.equal(rows[0].serverInfo.version,'0.16.5')
+ assert.equal(rows[0].serverInfo.version,'0.16.6')
  assert.ok(rows[1].tools.find(tool=>tool.name==='manager_open').inputSchema.properties.page.enum.includes('hub'))
  assert.equal(rows[1].tools.length,9)
  assert.deepEqual(rows[1].tools.slice(-2).map(t=>t.name),['manager_install_preview','manager_install_apply'])
@@ -862,9 +862,9 @@ test('Career installs without tools while pending directions stay out of the pro
  assert.equal(features.length,9)
  assert.equal(features.filter(p=>p.features.status==='pending').length,0)
  assert.equal(features.flatMap(p=>p.features.pending).length,20)
- assert.equal(features.flatMap(p=>p.features.active).length,49)
- assert.deepEqual(features.find(p=>p.id==='turing-operations').features.active,["turing-operations","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
- assert.deepEqual(features.find(p=>p.id==='turing-development').features.active,['turing-development','turing-engine-development'])
+ assert.equal(features.flatMap(p=>p.features.active).length,58)
+ assert.deepEqual(features.find(p=>p.id==='turing-operations').features.active,["turing-operations","governance-method-conflict-review","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
+ assert.deepEqual(features.find(p=>p.id==='turing-development').features.active,['turing-development','turing-engine-development','ai-engineering-method-stage-approval','development-method-repository-check','web-method-acceptance'])
  const three=features.find(p=>p.id==='turing-three-d').features
  assert.equal(three.active.length,23)
  assert.ok(!three.active.includes('turing-game-dev'))
@@ -872,9 +872,9 @@ test('Career installs without tools while pending directions stay out of the pro
  const design=features.find(p=>p.id==='turing-design')
  assert.equal(design.status,'ready')
  assert.deepEqual(design.features.active,['design-stanford-thinking','design-double-diamond',
-   'image-method-cover-crops','presentation-method-demo-timeline'])
+   'design-method-spatial-review','image-method-cover-crops','image-method-sprite-audit','presentation-method-demo-timeline'])
  assert.deepEqual(features.find(p=>p.id==='turing-media').features.active,
-   ['turing-media','turing-video','turing-audio','media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])
+   ['turing-media','turing-video','turing-audio','audio-method-game-loops','media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])
  const career=features.find(p=>p.id===pluginId)
  assert.deepEqual(features.find(p=>p.id==='turing-sales').features.active,['turing-sales'])
  assert.deepEqual(career.features.active,[pluginId])

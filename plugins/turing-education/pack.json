@@ -1,11 +1,13 @@
 {
   "schema": 1,
   "id": "turing-education",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "index": "skill-index.json",
   "skills": [
     "turing-education",
-    "education-method-outcome-planning"
+    "education-method-learning-diagnosis",
+    "education-method-outcome-planning",
+    "exam-method-question-boundaries"
   ],
   "slots": [
     {
@@ -13,13 +15,17 @@
       "skillId": "turing-education",
       "status": "active",
       "methods": [
-        "education-method-outcome-planning"
+        "education-method-outcome-planning",
+        "education-method-learning-diagnosis"
       ]
     },
     {
       "id": "exam",
       "skillId": "turing-exam",
-      "status": "pending"
+      "status": "pending",
+      "methods": [
+        "exam-method-question-boundaries"
+      ]
     },
     {
       "id": "research",

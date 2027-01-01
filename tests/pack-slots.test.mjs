@@ -61,6 +61,13 @@ function fixture(t,pluginId='turing-design',legacyVersion='0.1.0'){
       slot.status='pending'
       pack.skills=pack.skills.filter(k=>k!==slot.skillId)
     }
+    const added=['audio-method-game-loops','education-method-learning-diagnosis','exam-method-question-boundaries']
+    for(const name of pack.skills.filter(k=>added.includes(k)))fs.rmSync(join(dir,'skills',name),{recursive:true})
+    pack.skills=pack.skills.filter(k=>!added.includes(k))
+    for(const slot of pack.slots)if(slot.methods){
+      slot.methods=slot.methods.filter(k=>!added.includes(k))
+      if(!slot.methods.length)delete slot.methods
+    }
   }else{
     if(meta.skills)fs.rmSync(join(dir,'skills'),{recursive:true})
     delete meta.skills
@@ -274,7 +281,7 @@ test('Operations 0.1.1 grants do not activate the new method on upgrade',t=>{
   install()
   assert.equal(resolve().status,'approval_required')
   grant()
-  assert.deepEqual(resolve().items,["turing-operations","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
+  assert.deepEqual(resolve().items,["turing-operations","governance-method-conflict-review","governance-method-release-audit","operations-method-exceptions","project-method-handoff"])
   assert.deepEqual(resolve().pending,['turing-project','turing-governance'])
 })
 

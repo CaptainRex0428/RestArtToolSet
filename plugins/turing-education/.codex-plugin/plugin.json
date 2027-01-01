@@ -1,13 +1,13 @@
 {
   "name": "turing-education",
-  "version": "0.3.0",
-  "description": "准备教案、课堂练习和教学评估。课程目标与课时安排可单独授权。考试和研究入口暂未开放。",
+  "version": "0.4.0",
+  "description": "按学习目标安排课时、教案、练习和评估。用匿名作品设计复测，拆分题目并标记缺图。请按项目核对授权。",
   "interface": {
     "displayName": "Turing Education",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#00A99B",
-    "shortDescription": "教学设计、课堂练习与教学评估",
+    "shortDescription": "教学设计、学习诊断与题目拆分 · 已收录 4 项技能",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
     "defaultPrompt": [

@@ -30,9 +30,9 @@ test('portable copies the released pilots with local links, safety constraints a
     bound.delete(skill.skillId)
   }
   assert.equal(bound.size,0)
-  assert.equal(released.length,49)
+  assert.equal(released.length,58)
   assert.equal(skills.filter(s=>s.pluginId==='turing-three-d').length,18)
-  const frameworks=skills.filter(s=>s.pluginId==='turing-design'&&s.skillId.startsWith('design-'))
+  const frameworks=skills.filter(s=>s.pluginId==='turing-design'&&['design-stanford-thinking','design-double-diamond'].includes(s.skillId))
   assert.deepEqual(frameworks.map(s=>s.skillId).sort(),['design-double-diamond','design-stanford-thinking'])
   for(const method of frameworks){
     const out=portable({skills:[method],name})
@@ -44,7 +44,7 @@ test('portable copies the released pilots with local links, safety constraints a
     assert.match(body,/https:\/\/(?:dschool.stanford.edu|www.designcouncil.org.uk)\//)
   }
   const ops=skills.filter(s=>s.pluginId==='turing-operations')
-  assert.deepEqual(ops.map(s=>s.skillId).sort(),["governance-method-release-audit","operations-method-exceptions","project-method-handoff","turing-operations"])
+  assert.deepEqual(ops.map(s=>s.skillId).sort(),["governance-method-conflict-review","governance-method-release-audit","operations-method-exceptions","project-method-handoff","turing-operations"])
   assert.ok(portable({skills:ops,name}).files.has('skills/turing-operations/SKILL.md'))
   for(const id of ['turing-media','turing-sales','turing-education','turing-career','turing-video','turing-audio']){
     const selected=skills.filter(s=>s.skillId===id)

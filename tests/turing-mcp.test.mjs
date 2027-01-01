@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.8.3')
+  assert.equal(rpc[0].result.serverInfo.version,'0.8.4')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -754,7 +754,7 @@ nativeTest('pending packages never pre-authorize a future skill on this or a sib
   // Recreate the release before independent Media methods were published.
   const cache=path.join(codex,'plugins/cache/restart-toolset',pluginId)
   const released=meta.version
-  assert.deepEqual(pack.skills,['turing-media','turing-video','turing-audio','media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])
+  assert.deepEqual(pack.skills,['turing-media','turing-video','turing-audio','audio-method-game-loops','media-method-claim-review','media-method-evidence-grading','media-method-source-matrix','media-method-spoken-adaptation','video-method-transcript-evidence'])
   delete meta.skills
   for(const slot of pack.slots){delete slot.methods;slot.status='pending'}
   pack.skills=[]
@@ -1777,7 +1777,7 @@ nativeTest('Design methods route separately after grant, including sibling exclu
  const allow=()=>grant(projectId,['sync','mcp','keeper','packs'])
  assert.deepEqual(lookup('双钻设计模型'),[])
  allow()
- const methods=['image-method-cover-crops','presentation-method-demo-timeline']
+ const methods=['design-method-spatial-review','image-method-cover-crops','image-method-sprite-audit','presentation-method-demo-timeline']
  assert.deepEqual(resolve().items,[stanford,diamond,...methods])
  assert.deepEqual(lookup('用双钻规划产品方案，同时用斯坦福设计思维验证原型'),[diamond,stanford])
  configure({action:'assign',projectId,packages,items:['exclude:'+diamond]})

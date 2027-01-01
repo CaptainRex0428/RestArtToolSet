@@ -1,13 +1,13 @@
 {
   "name": "turing-operations",
-  "version": "0.3.0",
-  "description": "运营研究、流程改进与经营复盘。已收录 4 项技能，常规入口 1/3。请在 Manager 中按项目分配和授权。",
+  "version": "0.4.0",
+  "description": "分析用户流失与接单能力，安排试验和复盘，核对多来源差异、交付版本、流程例外和项目交接。请按项目核对授权。",
   "interface": {
     "displayName": "Turing Operations",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/composer.png",
     "brandColor": "#F57012",
-    "shortDescription": "运营研究、流程改进与经营复盘 · 已收录 4 项技能",
+    "shortDescription": "运营研究、流程改进与经营复盘 · 已收录 5 项技能",
     "developerName": "RestArtToolSet",
     "category": "Productivity",
     "defaultPrompt": [

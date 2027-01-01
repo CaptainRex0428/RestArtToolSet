@@ -29,3 +29,32 @@ Only for an explicit contribution request, look up the exact id, version and sha
 例如检查图标时，取 method-distiller 的双尺寸 PNG 纯函数，写清两份 Buffer 如何配对、尺寸与上限为何这样定、互换图片或改坏 CRC 时怎么恢复。不要把原图、项目路径或文件读取壳直接放进候选。实现传纯文本，不加围栏。
 
 旧输入可省略 solution。review.missing 列出缺项。needs-review 只说明字段齐全，verified 始终为 false。未知写明未实测，不用占位话术冒充证据。独立复测后保留命令、版本、观察值和失败样例，再按原审批流程交接。
+
+## Private workflow extraction
+
+When the owner authorizes a private workflow, set TURING_DISTILL_PRIVATE_PROJECT only for the individual preview and apply processes to the exact authorized projectId. Keep action=candidate, candidate.kind=skill and visibility=private explicit. Never enable this through persistent settings. Retain the inspection findings. Keep institutional names, contacts, policies, paths and credentials in their original local sources. Leave an institution-only decision there without creating a candidate. For a mixed workflow separate the reusable transformation, bind the evidence with paths and citations, and write a fresh method with explicit inputs. Do not copy source passages, submit an original-value mapping, or publish this candidate.
+
+Example. A local operator opens a restricted edge table and counts links at or above a threshold. Omit the operator, location and access procedure. Preserve the inclusive comparison and unit requirement. Pass the following fields alongside approved root, projectId, paths and citations.
+
+~~~json
+{
+  "action":"candidate","id":"edge-threshold","visibility":"private",
+  "template":[{"alias":"PROJECT_01","role":"Edge lengths","replace":"Provide a list of lengths in metres","verify":"Reject non-finite or negative values"}],
+  "candidate":{
+    "kind":"skill","description":"Count edges meeting a minimum distance",
+    "body":"Validate units and lengths. Count qualifying edges, retaining ties.",
+    "solution":{
+      "parameters":"Input: PROJECT_01 lengths in metres\nOutput: qualifying edge count\nParameter: minimum length in metres",
+      "steps":"1. Check PROJECT_01 and threshold units\n2. Reject invalid values before filtering\n3. Count lengths at or above the threshold",
+      "implementation":"function count(xs,min){ if(!Array.isArray(xs)||![...xs,min].every(x=>Number.isFinite(x)&&x>=0)) throw Error('invalid length'); return xs.filter(x=>x>=min).length }",
+      "test":"Positive: count([1,2,3],2) => returns two\nNegative: count([-1],2) => throws invalid length",
+      "result":"Illustrative cases only, execution pending",
+      "troubleshooting":"Failure: invalid length or inconsistent units\nFallback: stop and request corrected values in metres",
+      "boundary":"Use nonnegative distances in one common unit",
+      "source":"Local interface revision one, internal use only"
+    }
+  }
+}
+~~~
+
+Read review.workflow as structural coverage only. Confirm the source license, check for identifying details and compare steps, parameters, decision thresholds and fallback against the evidence. Test the independent implementation with fixtures in a separately authorized environment. Never infer execution from this receipt. Recheck with fresh approval after any source or scope change.

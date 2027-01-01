@@ -14,7 +14,7 @@ const invisible=/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/
 const normalized=s=>s.normalize('NFKC')
 const folded=s=>normalized(s).replaceAll('\\','/').toLowerCase()
 const reject=ok=>check(ok,'UNSAFE_TEMPLATE')
-const pathLike=/(?:[a-z]:[\\/]|\\\\|file:\/|(?:^|[\s("'=:\x60])(?:~?\/[^\s/]+\/|\.\.[\\/])|%(?:2f|5c|3a)|\$\{?(?:HOME|USERPROFILE)\b)/i
+const pathLike=/(?:\\\\|file:\/|(?:^|[\s("'=:\x60])(?:~?\/[^\s/]+\/|\.\.[\\/])|%(?:2f|5c|3a)|\$\{?(?:HOME|USERPROFILE)\b)/i
 const credential=/(?:password|passwd|secret|api[-_]?key|authorization|cookie|token|密码|密钥|令牌)["'\s]*(?:=|:|：)|(?:AKIA|ASIA)[A-Z0-9]{16}|eyJ[\w-]{8,}\.[\w-]+\.[\w-]+|\/\/[^\s/]+:[^\s/]+@/i
 const internal=/(?:^|\n)\s*#\s*include\b|(?:UCLASS|UFUNCTION|GENERATED_BODY|IMPLEMENT_MODULE)\s*\(|\b\w+::\w+\s*\([^)]*\)\s*(?:const\s*)?\{/i
 function strings(value,visit){
@@ -28,7 +28,7 @@ function tokens(value,visit){
   }
   reject(!/\b(?:PATH[- ]ROOT|ENGINE[- ]ADAPTER|PROJECT)[- ]\d+/i.test(value))
 }
-export function templatePolicy(ctx,input,scan){
+export function templatePolicy(ctx,input,scan,privateWorkflow=false){
   const declarations=input.template
   list(declarations,16)
   const aliases=new Set(),roles=new Set(),used=new Set()
@@ -37,10 +37,10 @@ export function templatePolicy(ctx,input,scan){
   const restricted=[ctx.root,...(reusable?scan.report.files.map(f=>f.path):[]),input.designRef?.designId,input.designRef?.contentId].filter(Boolean).map(folded)
   const project=folded(ctx.projectId)
   const sourceLines=new Set()
-  if(engine)for(const file of scan.files.values()){
+  if(engine&&!privateWorkflow)for(const file of scan.files.values()){
     if(!/(?:^|\/)(?:Private|Internal)\/|\.(?:cpp|h|hpp|inl)$/i.test(file.path))continue
     for(const line of file.raw.split('\n')){
-      const key=line.replace(/\s/g,'')
+      const key=normalized(line).replace(/\s/g,'')
       if(key.length>=16&&/[;{}]|::|#include/.test(key))sourceLines.add(key)
     }
   }
@@ -92,3 +92,59 @@ export function instructions(template){
   return '\n\n## 替换与验证\n\n'+template.map(d=>'- '+d.alias+' · '+d.role+'\n  - 替换方式　'+d.replace+'\n  - 验证方法　'+d.verify).join('\n')+'\n'
 }
 export const sourceName=i=>'SOURCE_'+String(i+1).padStart(2,'0')
+
+// Only structural checks. Never execute a supplied implementation or test.
+export function workflowReview(input,scan,flagged){
+  const requireField=(ok,key)=>check(ok,'INCOMPLETE_WORKFLOW_'+key.toUpperCase())
+  const {solution:s}=input.candidate
+  requireField(Array.isArray(input.template)&&input.template.length,'template')
+  const meaningful=(text,min=4)=>typeof text==='string'&&
+    !/^(?:待补充|待定|同上|略|todo|tbd|placeholder|none|example|test)[.。\s]*$/i.test(text.trim())&&
+    new Set(text.toLowerCase().match(/[\p{L}\p{N}]/gu)).size>=Math.min(min,4)&&
+    text.replace(/[^\p{L}\p{N}]/gu,'').length>=min
+  for(const key of ['parameters','steps','implementation','test','result','troubleshooting','boundary','source'])
+    requireField(meaningful(s?.[key],key==='implementation'?16:6),key)
+  const parts=(key,labels)=>labels.map(label=>{
+    const line=s[key].match(new RegExp('^[ \\t]*(?:'+label+')[ \\t]*[:：][ \\t]*(.+)$','im'))?.[1]
+    requireField(meaningful(line),key)
+    return folded(line).trim()
+  })
+  const parameters=parts('parameters',['输入|inputs?','输出|outputs?','参数|parameters?'])
+  requireField(new Set(parameters).size===3,'parameters')
+  const steps=s.steps.trim().split(/\r?\n/).map(line=>line.trim()).filter(Boolean)
+  requireField(steps.length>=2&&steps.every((line,i)=>{
+    const match=line.match(/^(\d+)[.)、]\s*(.+)$/)
+    return Number(match?.[1])===i+1&&meaningful(match[2])
+  }),'steps')
+  const tests=parts('test',['正例|positive','反例|negative']).map(line=>line.split(/→|=>/))
+  requireField(tests.every(pair=>pair.length===2&&pair.every(text=>meaningful(text,2)))&&
+    tests[0].every((text,i)=>text.trim()!==tests[1][i].trim()),'test')
+  const [fault,recovery]=parts('troubleshooting',['故障|failure','回退|fallback'])
+  requireField(fault!==recovery,'troubleshooting')
+  for(const item of input.template){
+    requireField(typeof item?.alias==='string'&&s.parameters.includes(item.alias)&&
+      (s.steps.includes(item.alias)||s.implementation.includes(item.alias)),'alias')
+  }
+  return {status:'structure-only',scope:'private',localOnly:['sources','institutional-decisions'],
+    preserve:['input-contract','ordered-steps','implementation','acceptance','recovery'],execution:'not-run',flagged,sourceCount:scan.files.size,
+    interfaces:input.template.length,steps:steps.length,positive:true,negative:true,fallback:true}
+}
+
+// Index only bounded candidate text. Compare the full source closure once,
+// including whitespace changes and excerpts embedded in a longer paragraph.
+export function rejectCopies(input,scan){
+  const compact=text=>folded(text).replace(/\s/g,'')
+  const output=[]
+  strings([input.id,input.candidate,input.template],text=>output.push(compact(text)))
+  const joined=output.join('')
+  const windows=new Set()
+  for(let i=0;i+24<=joined.length;i++)windows.add(joined.slice(i,i+24))
+  for(const file of scan.files.values()){
+    const raw=folded(file.raw)
+    const text=compact(raw)
+    for(let i=0;i+24<=text.length;i++)reject(!windows.has(text.slice(i,i+24)))
+    for(const match of raw.matchAll(/(?:password|passwd|secret|api[-_ ]?key|authorization|cookie|token|密码|密钥|令牌)["'\s]*[:=]\s*["']?([^\s"',;]+)/gu)){
+      if(match[1].length>=4&&!/^(?:true|false|null|undefined)$/.test(match[1]))reject(!joined.includes(match[1]))
+    }
+  }
+}

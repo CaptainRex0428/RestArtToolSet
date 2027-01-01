@@ -6,7 +6,7 @@ import {projectScope,withinProject,readRegistry} from './project-policy.mjs'
 import {assertLocalDirectory} from './temp-root.mjs'
 import {fold} from './installed.mjs'
 
-export const version='0.5.0',base='.restart/distill/',manifest=base+'index.json'
+export const version='0.6.0',base='.restart/distill/',manifest=base+'index.json'
 export const check=(ok,code='INVALID_INPUT')=>{if(!ok)throw Error(code)}
 export const hash=value=>createHash('sha256').update(value).digest('hex')
 export const slug=s=>typeof s==='string'&&/^[a-z][a-z0-9-]{0,62}$/.test(s)
@@ -17,7 +17,7 @@ export const keys=(obj,names)=>check(obj&&typeof obj==='object'&&!Array.isArray(
 export const list=(arr,max=64)=>check(Array.isArray(arr)&&arr.length>0&&arr.length<=max)
 // The final letters of "task-" or "mask-" are not a standalone key prefix.
 // Keep delimiters, explicit credential families and long opaque runs protected.
-export const sensitive=/(?:password|passwd|api[-_ ]?key|authorization|secret|token|cookie|密码|密钥|令牌)\s*[:=：]|\bbearer\s+\S+|-----BEGIN |(?:(?<![a-z])sk-|sk-(?=proj-|svcacct-|\w{20})|gh[pousr]_|github_pat_)[\w-]{8,}|[\w.+-]+@[\w.-]+\.\w+|\b1[3-9]\d{9}\b|[a-z]:[\\/]|(?:^|[\s("'=])\/(?:home|users|mnt|private|root|var|etc|tmp)\//i
+export const sensitive=/(?:password|passwd|api[-_ ]?key|authorization|secret|token|cookie|密码|密钥|令牌)\s*[:=：]|\bbearer\s+\S+|-----BEGIN |(?:(?<![a-z])sk-|sk-(?=proj-|svcacct-|\w{20})|gh[pousr]_|github_pat_)[\w-]{8,}|[\w.+-]+@[\w.-]+\.\w+|\b1[3-9]\d{9}\b|(?!(?<=\bre)s:\/\/)[a-z]:[\\/]|(?:^|[\s("'=])\/(?:home|users|mnt|private|root|var|etc|tmp)\//i
 export function clean(text,max=1000,multi=false){
   check(typeof text==='string'&&text.trim()&&text.length<=max&&!sensitive.test(text)&&
     !(multi?/[\x00-\x08\x0b-\x1f\x7f]/:/[\x00-\x1f\x7f\u2028\u2029]/).test(text.replace(/\r\n/g,'\n')),'UNSAFE_TEXT')

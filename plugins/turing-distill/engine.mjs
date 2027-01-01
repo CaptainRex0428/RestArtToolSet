@@ -1,4 +1,4 @@
-import {templatePolicy} from './template.mjs'
+import {templatePolicy,workflowReview,rejectCopies} from './template.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {spawnSync} from 'node:child_process'
@@ -76,7 +76,7 @@ function plan(input,ctx,expiresAt){
   const undo=journal(ctx)
   if(undo)check(undo.index===beforeIndex,'STALE_INDEX')
   const writes=[]
-  let validateOutput
+  let validateOutput,workflow
   function put(file,after,expected=null){
     // No active evidence may be rewritten through a manual update, a
     // regenerated group, or a redundant output chosen as an input.
@@ -117,8 +117,12 @@ function plan(input,ctx,expiresAt){
     check(!problems(ctx,index,action==='update'?id:'').length,'STALE_INDEX')
     if(input.paths!==undefined){
       inspected=inspect(ctx,input.paths)
-      check(inspected.selected.length>0&&!inspected.report.issues.some(i=>i.reason==='sensitive'),'UNSAFE_SOURCE')
-      if(input.template!==undefined)validateOutput=templatePolicy(ctx,input,inspected)
+      const privateWorkflow=action==='candidate'&&input.candidate?.kind==='skill'&&input.visibility==='private'&&
+        process.env.TURING_DISTILL_PRIVATE_PROJECT===ctx.projectId
+      const flagged=inspected.report.issues.some(i=>i.reason==='sensitive')
+      check(inspected.selected.length>0&&(!flagged||privateWorkflow),'UNSAFE_SOURCE')
+      if(privateWorkflow)workflow=workflowReview(input,inspected,flagged)
+      if(input.template!==undefined)validateOutput=templatePolicy(ctx,input,inspected,!!workflow)
       else extraction=classify(ctx,inspected,projectDirections(ctx,index))
     }
     if(action==='direction'){
@@ -129,9 +133,11 @@ function plan(input,ctx,expiresAt){
       const planner={solution:independentPlan,record:recordPlan,candidate:candidatePlan,extract:extractionPlan}[action]
       check(input.visibility===undefined||['public','private'].includes(input.visibility),'INVALID_VISIBILITY')
       const previous=index.records.filter(r=>r.id===id)
+      if(workflow)check(previous.every(row=>row.visibility==='private'),'NAME_CONFLICT')
       const restricted=action==='extract'||input.visibility==='private'||previous.some(r=>r.visibility!=='public')
       const visibility=restricted?'private':'public'
       let saved=planner(input,index,inspected,put,extraction?.report)
+      if(workflow)rejectCopies(input,inspected)
       if(action!=='extract'){
         const latest=index.records.findLast(r=>r.id===id)
         if(saved)latest.visibility=visibility
@@ -146,7 +152,7 @@ function plan(input,ctx,expiresAt){
         if(policy.effective)group=arrangement(ctx,inspected,extraction.report,id,put,index)
         catalog=prepareCatalog(ctx,extraction)
       }
-      if(!saved&&!writes.length&&!catalog)return {status:'unchanged',visibility,...(action==='candidate'?{review:candidateReview(input.candidate)}:{}),structure:policy,classification:extraction?.report,group}
+      if(!saved&&!writes.length&&!catalog)return {status:'unchanged',visibility,...(action==='candidate'?{review:{...candidateReview(input.candidate),...(workflow?{workflow}:{})}}:{}),structure:policy,classification:extraction?.report,group}
     }else{
       check(action==='update'||input.pack||inspected,'INVALID_SOURCE')
       if(inspected)check(inspected.selected.every(s=>extraction.report.files.some(r=>s.path===r.path&&r.category==='project')),'UNSAFE_ENTRY')
@@ -159,7 +165,7 @@ function plan(input,ctx,expiresAt){
   }
   const sources=inspected?.report.files.map(({path,sha256})=>({path,sha256}))??[]
   const fingerprinted=hash(JSON.stringify([version,ctx.root,ctx.epoch,store(ctx),encode(raw),expiresAt,input,sources,writes,
-    policy.stamp,extraction?.report,group,catalog?.summary,assessment]))
+    policy.stamp,extraction?.report,group,catalog?.summary,assessment,...(workflow?[workflow]:[])]))
   const binding=index.capabilities.find(row=>row.id===id&&row.source==='pack')
   const record=action!=='rollback'&&index.records.findLast(row=>row.id===id)
   const preview={...(record?{index:{visibility:record.visibility??'unmarked',locator:locator(record),type:record.type,sha256:record.sha256,version:record.version}}:{}),
@@ -168,7 +174,7 @@ function plan(input,ctx,expiresAt){
       version:binding.version,fingerprint:binding.fingerprint,packageFingerprint:binding.packageFingerprint}}:{}),
     changes:writes.filter(w=>w.path!==vault).map(w=>({path:w.path,before:encode(w.before),after:encode(w.after),content:w.path===manifest?undefined:w.after})),
     ...(validateOutput?{template:input.template,sourceCount:sources.length}:{sources,issues:inspected?.report.issues??[],designRef}),structure:policy,classification:extraction?.report,group,catalog:catalog?.summary,
-    ...(action==='candidate'?{review:candidateReview(input.candidate)}:{}),assessment,...(action==='direction'?{marketActive:false,scope:'project'}:{})}
+    ...(action==='candidate'?{review:{...candidateReview(input.candidate),...(workflow?{workflow}:{})}}:{}),assessment,...(action==='direction'?{marketActive:false,scope:'project'}:{})}
   return {preview,writes,catalog,policy,sources}
 }
 function commit(ctx,input,plan,dir){

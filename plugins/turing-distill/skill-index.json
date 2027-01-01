@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-distill",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "skills": [
     {
       "skillId": "architecture-distiller",
@@ -43,7 +43,7 @@
       "skillId": "capability-builder",
       "entry": "SKILL.md",
       "description": "提取技能、生成技能候选、智能体草案，或蒸馏独立解决方案并分层索引。仅撰写文档时交给 knowledge-writer。适用于「生成技能候选」「成熟方案复用」「把工具搭建流程整理成技能」「生成代理草案」。",
-      "fingerprint": "ca25d15eca876602d4f0c9c0ceb6847b180121f807d23e5e775e10c361acbec5",
+      "fingerprint": "1a071cccf7f54f79074d219d0e1b8b398b3db40bf97b5e61f0f43f880e9ae004",
       "files": [
         {
           "path": "SKILL.md",
@@ -68,8 +68,8 @@
         },
         {
           "path": "references/build.md",
-          "bytes": 3679,
-          "sha256": "13d94fd6f805f95ef34ea0af04aad34ec0a9341085fdcc2ab60a5d39f3007368",
+          "bytes": 6454,
+          "sha256": "71e8c66d07cdf5496045649d8b86cb264c1b9cfdef118b0437be9e6b61a73527",
           "links": [
             {
               "label": "the candidate checklist",
@@ -447,7 +447,7 @@
   "mcp": {
     "server": "turing_distill",
     "entry": "./distill.mjs",
-    "fingerprint": "40fd3e368296840ad83ac43a16cda7835a0e38b53c3d216a450cb7bfa0f5a3d2",
+    "fingerprint": "4d5ffe417eadbaf9043bb87165689330cb162892c8df5ecfb7cc028469cdd2fb",
     "operations": [
       {
         "id": "distill_apply",

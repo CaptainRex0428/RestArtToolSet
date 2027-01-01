@@ -8,7 +8,7 @@
 | [Turing Keeper 0.5.4](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
 | [Turing Sync 0.14.0](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
 | [Turing MCP 0.8.0](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
-| [Turing Distill 0.5.0](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
+| [Turing Distill 0.6.0](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
 | [Turing Catalog 0.3.5](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
 | [Turing Export 0.1.3](plugins/turing-export/README.md) | 选择技能与智能体，生成可独立安装的分享包，保留本地更新方案 |
 | [3D 0.3.0](plugins/turing-three-d/README.md) | 三维建模、服装、Baker、角色着色、材质资产操作、研发经验与恢复 |

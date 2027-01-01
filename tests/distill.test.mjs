@@ -316,7 +316,7 @@ test('installed standalone CLI and MCP enforce the same scope and replay checks'
   const invoke=(name,args)=>({method:'tools/call',params:{name:'distill_'+name,arguments:args}})
   const batch=[{method:'initialize'},{method:'tools/list'},invoke('apply',approval),invoke('apply',approval),invoke('status',{...scope,projectId:'other'})]
   const replies=launch('mcp',batch.map((request,id)=>JSON.stringify({jsonrpc:'2.0',id,...request})).join('\n')+'\n')
-  assert.equal(replies[0].result.serverInfo.version,'0.5.0')
+  assert.equal(replies[0].result.serverInfo.version,'0.6.0')
   assert.equal(replies[1].result.tools.length,5)
   assert.match(replies[0].result.instructions,/turing_search.*entryId.*sync_git_refresh/)
   const pre=replies[1].result.tools.find(t=>t.name==='distill_preview')
@@ -743,7 +743,7 @@ test('installed Catalog and Sync route registered external tools by source, batc
 test('Catalog extraction uses the same scope, original evidence, one approval and no manual second adaptation',async t=>{
   const {scope,call,put,get,apply,authorize}=await setup(t,['turing-distill','turing-catalog'],['distill','catalog'])
   const {catalog}=await import('../plugins/turing-catalog/library.mjs')
-  install('turing-distill','0.5.0',src)
+  install('turing-distill','0.6.0',src)
   const files=['tools/local.py','docs/notes.md']
   put(files[0],'# local tool\nprint("not launched")')
   const args={...scope,action:'extract',id:'automatic',paths:files}
@@ -832,7 +832,7 @@ test('project-only directions require two actual claims and live independent rev
   put('skills/survey/SKILL.md',skill('survey').replace('Resolve survey without changing scope.','大地测量 坐标基准 水准闭合差 高程平差'))
   const inspected=call('inspect',{paths:['skills/survey/SKILL.md']})
   assert.ok(inspected.classification.files[0].direction.matches.some(x=>x.id==='geodesy'))
-  install('turing-distill','0.5.0',src)
+  install('turing-distill','0.6.0',src)
   const proposal=catalog('preview',{...scope,action:'collect',record})
   assert.equal(proposal.projectDirections,'checked')
   assert.ok(proposal.directions[0].classification.matches.some(x=>x.id==='geodesy'))
@@ -1240,4 +1240,77 @@ test('an old private item stays private through a revision, rollback and a renam
   assert.equal(call('search',{query:'visible',history:true}).items[0].current,false)
   const duplicate=apply({...candidate,id:'new-choice'})
   assert.equal(call('search',{select:{id:'new-choice',version:1,sha256:duplicate.index.sha256},purpose:'contribution'}).visibility,'private')
+})
+
+test('private workflow binds the project, evidence, structure and non-public candidate',async t=>{
+  const {put,preview,apply,call,get}=await setup(t)
+  await structure()
+  const key='TURING_DISTILL_PRIVATE_PROJECT',old=process.env[key]
+  t.after(()=>{if(old===undefined)delete process.env[key];else process.env[key]=old})
+  delete process.env[key]
+  const source='token=fixtureOnly\nInternal process details must remain on site'
+  put('docs/private.md',source)
+  const solution={parameters:'输入：PROJECT_01 有向边表\n输出：有效边的数量\n参数：最小有效长度',
+    steps:'1. 从 PROJECT_01 读取有向边\n2. 过滤长度不足的边',
+    implementation:'function count(edges,min){return edges.filter(e=>e.length>=min).length}',
+    test:'正例：长度三阈值二 → 返回一条边\n反例：长度一阈值二 → 返回零条边',
+    troubleshooting:'故障：长度字段缺失\n回退：停止并请求完整输入',
+    result:'尚未运行示例验证',boundary:'仅适用于同单位的边表',source:'本地接口第一版，需确认复用权'}
+  const args={...candidate,paths:['docs/private.md'],visibility:'private',candidate:{...candidate.candidate,solution},
+    template:[{alias:'PROJECT_01',role:'Edge table',replace:'Provide a directed graph',verify:'Check all lengths'}]}
+  assert.throws(()=>preview(args),/UNSAFE_SOURCE/)
+  process.env[key]='other'
+  assert.throws(()=>preview(args),/UNSAFE_SOURCE/)
+  process.env[key]=projectId
+  for(const change of [{visibility:'public'},{visibility:undefined},{candidate:{...args.candidate,kind:'agent'}},
+    {action:'extract',template:undefined,candidate:undefined,visibility:undefined}]){
+    const fields={...args,...change}
+    for(const k in fields)if(fields[k]===undefined)delete fields[k]
+    assert.throws(()=>preview(fields),/UNSAFE_SOURCE/)
+  }
+  for(const template of [undefined,[null]])assert.throws(()=>preview({...args,template}),/INCOMPLETE_WORKFLOW/)
+  for(const change of [{steps:'1. only one step'},{test:'Positive: only one case'},{source:'TODO'},
+    {troubleshooting:'No repair given'},{parameters:'输入：相同内容\n输出：相同内容\n参数：相同内容'}])
+    assert.throws(()=>preview({...args,candidate:{...args.candidate,solution:{...solution,...change}}}),/INCOMPLETE_WORKFLOW_[A-Z]+/)
+  for(const body of ['Copied Internal process details must remain on site','Value fixtureOnly','token=other','docs/private.md'])
+    assert.throws(()=>preview({...args,candidate:{...args.candidate,body}}),/UNSAFE/)
+  const guide=fs.readFileSync(path.join(src,'skills/capability-builder/references/build.md'),'utf8')
+  const example=JSON.parse(guide.split('## Private workflow extraction')[1].split('~~~json')[1].split('~~~')[0])
+  assert.equal(preview({...example,paths:args.paths}).review.workflow.steps,3)
+  apply({...candidate,id:'prior-public'})
+  assert.throws(()=>preview({...args,id:'prior-public'}),/NAME_CONFLICT/)
+  const p=preview(args)
+  assert.equal(p.review.workflow.steps,2)
+  assert.equal(p.review.verified,false)
+  assert.equal(p.storage,'private')
+  assert.equal(p.changes.length,1)
+  assert.doesNotMatch(JSON.stringify(p),/fixtureOnly|private\.md|Internal process/)
+  assert.ok(!p.group&&!p.catalog&&!p.classification)
+  put('docs/private.md',source+' changed')
+  assert.throws(()=>apply(args,p),/STALE_PREVIEW/)
+  put('docs/private.md',source)
+  delete process.env[key]
+  assert.throws(()=>apply(args,p),/UNSAFE_SOURCE/)
+  process.env[key]=projectId
+  const receipt=apply(args,p)
+  assert.equal(receipt.index.visibility,'private')
+  assert.deepEqual(receipt.review,p.review)
+  assert.equal(get(args.paths[0]),source)
+  assert.equal(call('search',{purpose:'publication_check',contentSha256:hash(p.changes[0].content.normalize('NFKC').replace(/\s+/gu,''))}).blocked,true)
+})
+
+test('resource URI is distinct from drive roots and secrets in source and template',async t=>{
+  const {put,call,preview}=await setup(t)
+  const path='docs/asset.md'
+  const inspect=value=>{
+    put(path,value)
+    return call('inspect',{paths:[path]}).issues.some(i=>i.reason==='sensitive')
+  }
+  for(const value of ['S://share','res:/folder','C:\\dir','res://a token=value','res://a D:/real','otherres://bad'])
+    assert.equal(inspect(value),true)
+  assert.equal(inspect('res://maps/road.tscn'),false)
+  const args={...candidate,paths:[path],candidate:{...candidate.candidate,body:'PROJECT_01 uses res://scene/entry.tscn'},
+    template:[{alias:'PROJECT_01',role:'Scene',replace:'Choose scene',verify:'Check scene'}]}
+  assert.equal(preview(args).status,'preview')
+  assert.throws(()=>preview({...args,candidate:{...args.candidate,body:'PROJECT_01 uses S://share'}}),/UNSAFE/)
 })

@@ -533,3 +533,10 @@
 - Cause. The Manager allowlist ended at 0.13.x.
 - Fix. Admit the 0.14 minor series and test both the previous series and the current package.
 - Boundary. Keep prereleases and unknown future versions outside the allowlist.
+
+## Distill private evidence and resource URIs
+
+- Symptom. Local methods were blocked by a flagged dependency or a resource URI.
+- Cause. Source and output had one rejection path. A drive pattern matched the last letter of the resource scheme.
+- Fix. Recognize the exact scheme and restrict flagged evidence to explicitly scoped, private, templated workflow candidates with fresh approval.
+- Boundary. Structural coverage and excerpt checks cannot prove correctness or de-identification. Review the method and run independent fixture tests before use.

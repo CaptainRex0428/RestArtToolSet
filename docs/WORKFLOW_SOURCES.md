@@ -29,8 +29,8 @@
 日常维护只用 Node，以下命令均可离线运行。
 
 1. 在对应业务包的 `workflows/` 编写正文，并在 `build-workflow-index.mjs` 的 `mapping` 登记工作流 ID、已启用技能和中英文检索词。同步调整正文版本。Hub 收录时在紧凑 JSON 前单独放一行 `[hub:workflow]`。实际上传需要单独授权。
-2. 运行 `node build-workflow-index.mjs --write` 生成九个包的索引，随后用 `node build-workflow-index.mjs` 检查。索引绑定包版本和正文 SHA-256，计算前将 CRLF 统一为 LF。
-3. 运行 `node build-skill-index.mjs` 检查跨包登记。执行 `node --test tests/workflow-data.test.mjs` 复查上游统计、索引完整性及 Hub 对九条正文的识别。
+2. 运行 `node build-workflow-index.mjs --write` 生成九个包的索引，同时把这九份流程和 MCP 示例写入 Manager 与 Sync 的模板面板。模板只包含公开原件和检索字段，不含第三方目录、本机草稿或运行授权。随后用 `node build-workflow-index.mjs` 检查。索引绑定包版本和正文 SHA-256，计算前将 CRLF 统一为 LF。
+3. 运行 `node build-skill-index.mjs` 核对跨包登记和两处模板投影。复查来源包、Manager、Sync 的版本与正文摘要。模板或面板有变动时，用本仓库导出的 `templateRows()` 与个人站独立仓库逐项比较来源、版本、正文和摘要，显式同步并重建。核对离线清单和脚本内容后才可追加受信脚本的 SHA-256，沿用旧摘要无法验证新构建。执行 `node --test tests/workflow-data.test.mjs` 复查上游统计、索引完整性及 Hub 对九条正文的识别。
 
 只有维护者明确要求刷新上游时才运行 `pwsh -File scripts/refresh-n8n-workflows.ps1`。需要 PowerShell 7.4 或以上及 GitHub 公网读取权限。脚本在内存中读取两个固定压缩包，检查 Git 树是否完整，再逐项核对大小和 Git blob 标识。脚本通过标准输入把原始 JSON 交给提取器。提取器只写入 Development 的 `workflows/upstream.json`。
 

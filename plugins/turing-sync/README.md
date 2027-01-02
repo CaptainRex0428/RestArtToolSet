@@ -1,4 +1,8 @@
-# Turing Sync 0.16.0
+# Turing Sync 0.17.0
+
+双击打开模板页，点「工作流模板」即可查看随包提供的 10 份流程，无需导入索引。选「编辑副本」，修改后点「保存」。浏览器将副本保存在本地，换浏览器前请从「更多 → 导出与分享」备份。
+
+要在另一个工作室接着改，先点「复制 JSON」。到目标工作室点「新建 → 粘贴 JSON」，粘贴内容后点「创建副本」。核对步骤，再点「保存」。也可以从「更多」打开「粘贴 JSON」。
 
 [从零搭建知识库](skills/turing-sync/references/setup.md) · [接入已有仓库或网站](skills/turing-sync/references/providers.md) · [预览首条定稿和核对回执](skills/turing-sync/references/publish.md) · [查询、迁机与排障](skills/turing-sync/references/troubleshoot.md)
 

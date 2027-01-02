@@ -4,6 +4,7 @@ import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {buildIndex} from './plugins/turing-sync/skill-index.mjs'
+import {inspectWorkflow} from './plugins/turing-mcp/workflow-delivery.mjs'
 import {readWorkflowIndex} from './plugins/turing-mcp/workflow-index.mjs'
 
 const root=fileURLToPath(new URL('.',import.meta.url))
@@ -56,6 +57,45 @@ export function verifyWorkflows(dir,projection,write=false){
  return readWorkflowIndex(dir,{pluginId,version,skills})
 }
 
+// Only reviewed native definitions and the indexed MCP example are portable.
+// No user store, host permissions or third-party reference catalog is projected.
+export function templateRows(){
+ const dirs={design:'设计', 'three-d':'三维',gamer:'游戏',development:'开发',media:'媒体',
+  education:'教育',operations:'运营',sales:'销售',career:'职业发展'}
+ const mcp=path.join(root,'plugins/turing-mcp')
+ const pack=buildIndex(mcp),skillId='turing-mcp',file='references/workflow-example.json'
+ const ref=pack.skills.find(s=>s.skillId===skillId).files.find(f=>f.path===file)
+ const {flow,index}=inspectWorkflow(read(path.join(mcp,'skills',skillId,file)))
+ check(ref&&index.sha256===ref.sha256)
+ const rows=[{pluginId:skillId,pluginVersion:pack.version,skillId,direction:'通用',keywords:['RSS','订阅','分支','复核','示例'],sha256:ref.sha256,flow}]
+ for(const pluginId of Object.keys(mapping)){
+  const dir=path.join(root,'plugins',pluginId),projection=buildIndex(dir)
+  const direction=dirs[pluginId.slice(7)]
+  check(direction)
+  for(const {body,skillId,keywords,sha256} of verifyWorkflows(dir,projection).workflows){
+   check(sha256&&digest(read(path.join(dir,'workflows',body.id+'.json')))===sha256)
+   rows.push({pluginId,pluginVersion:projection.version,skillId,direction,keywords,sha256,flow:body})
+  }
+ }
+ check(new Set(rows.map(r=>r.flow.id)).size===rows.length)
+ return rows
+}
+export function projectTemplates(write=false){
+ const rows=templateRows()
+ const data=JSON.stringify(rows)
+ check(!/[<>]/.test(data)&&data.length<500000)
+ const block='// BEGIN HUB WORKFLOW TEMPLATES\nconst workflowTemplates='+data+'\n// END HUB WORKFLOW TEMPLATES'
+ const pattern=/\/\/ BEGIN HUB WORKFLOW TEMPLATES[\s\S]*?\/\/ END HUB WORKFLOW TEMPLATES/g
+ for(const rel of ['turing-manager/hub.js','turing-sync/template/index.html']){
+  const file=path.join(root,'plugins',rel),src=read(file)
+  check(src.match(pattern)?.length===1)
+  const next=src.replace(pattern,()=>block)
+  if(write&&src!==next)fs.writeFileSync(file,next)
+  check(read(file)===next)
+ }
+ return rows.length
+}
+
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  check(process.argv.slice(2).every(arg=>arg==='--write'))
  for(const name of Object.keys(mapping)){
@@ -63,4 +103,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   const doc=verifyWorkflows(dir,buildIndex(dir),process.argv.includes('--write'))
   console.log(name,doc.workflows.length,'workflows',doc.upstream?.items.length??0,'references')
  }
+ console.log(projectTemplates(process.argv.includes('--write')),'public workflow templates')
 }

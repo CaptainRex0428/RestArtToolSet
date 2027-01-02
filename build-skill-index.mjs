@@ -1,4 +1,4 @@
-import {mapping,verifyWorkflows} from './build-workflow-index.mjs'
+import {mapping,verifyWorkflows,projectTemplates} from './build-workflow-index.mjs'
 import {buildIndex,checkedIndex} from './plugins/turing-sync/skill-index.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -61,3 +61,4 @@ for(const {name,source} of market.plugins){
 
 if(Object.keys(mapping).some(id=>!seen.has(id)))throw Error('Missing workflow package')
 if(hosts.some(id=>!seen.has(id)))throw Error('Missing base package')
+console.log(projectTemplates(),'public workflow templates')

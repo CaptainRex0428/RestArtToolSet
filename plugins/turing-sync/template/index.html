@@ -321,10 +321,39 @@ body:has(.wf-transfer[open]){overflow:hidden}
  .hub-flow .wf-shell>.wf-bar{gap:3px;padding:6px}
  .hub-flow .wf-shell>.wf-bar button{font-size:12px;padding:5px}
 }
+/* Public workflow templates are independent of project grants and library entries. */
+.hub-flow .wf-shell .wf-templates{color:var(--flow-ink);border-color:#ffa94766}
+.hub-flow .wf-template-credit{font-size:13px;color:var(--wf-muted);overflow-wrap:anywhere}
+.hub-flow .wf-gallery{width:min(900px,calc(100vw - 24px));max-height:calc(100dvh - 32px)}
+.hub-flow .wf-gallery .wf-transfer-heading{z-index:2}
+.hub-flow .wf-gallery .wf-transfer-line{margin:0}
+.hub-flow .wf-gallery .wf-summary,.hub-flow .wf-template-message{font-size:13px;color:var(--wf-muted);margin:8px 0 12px}
+.hub-flow .wf-template-message:not(:empty){position:sticky;top:60px;z-index:1;color:var(--flow-ink);padding:8px 10px;background:#24242f;border-radius:8px}
+.hub-flow .wf-template-message:empty{display:none}
+.hub-flow .wf-template-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:12px}
+.hub-flow .wf-template-card{display:flex;flex-direction:column;gap:14px;border-radius:14px;background:#20202b;border:1px solid var(--wf-line);padding:16px;min-width:0}
+.hub-flow .wf-template-card:has(.wf-template-view:hover){border-color:var(--flow-ink)}
+.hub-flow .wf-shell .wf-template-view{display:flex;flex:1;align-items:stretch;justify-content:flex-start;flex-direction:column;gap:7px;text-align:left;border:0;padding:0;background:none;min-width:0;overflow-wrap:anywhere}
+.hub-flow .wf-template-view strong{color:#fff;font-size:17px;line-height:1.4;font-weight:600}
+.hub-flow .wf-template-view small,.hub-flow .wf-template-label{font-size:12px;color:var(--wf-muted)}
+.hub-flow .wf-template-label{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.hub-flow .wf-template-label b{color:var(--flow-ink);font-size:13px}
+.hub-flow .wf-template-output{color:#d6d6e1;margin-bottom:auto;padding:0 0 6px;font-weight:400}
+.hub-flow .wf-template-actions{display:flex;gap:6px;flex-wrap:wrap}
+.hub-flow .wf-shell .wf-template-actions button{font-size:13px;padding:6px 9px;flex:1 1 auto}
+.hub-flow .wf-bench .wf-copytext{display:block;width:100%;box-sizing:border-box;background:#101016;color:#fff;margin:12px 0;height:180px}
+@media(max-width:480px){
+ .hub-flow .wf-template-card{padding:12px}
+ .hub-flow .wf-shell .wf-template-actions button{padding:7px 5px}
+ .hub-flow .wf-gallery .wf-transfer-line{display:grid;grid-template-columns:1fr}
+ .hub-flow .wf-gallery .wf-search{box-sizing:border-box}
+}
 /* END HUB WORKFLOW */
 header.row,header .row{flex-wrap:wrap}
 header a[href="#studio"]{color:var(--gold)}
 #studioBody{margin-top:16px}
+#templatesLink{display:inline-block;border:1px solid #ffad4770;color:var(--gold);background:var(--glow);border-radius:8px;padding:7px 12px;font-weight:600}
+#notice a[href="#templates"]{display:block;margin:14px auto 4px;color:var(--gold)}
 </style>
 </head>
 <body>
@@ -344,6 +373,7 @@ header a[href="#studio"]{color:var(--gold)}
  <header class="row">
   <div class="row origin"><svg aria-hidden="true"><use href="#book"/></svg><span id="origin">本机浏览</span></div>
   <div class="row">
+   <a href="#templates" id="templatesLink">工作流模板</a>
    <a href="#studio">工作流工作室</a>
    <input id="file" type="file" accept=".json,application/json" hidden>
    <button class="row" id="open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v5h16v-5M12 3v13m-5-5 5 5 5-5"/></svg>打开本地索引</button>
@@ -371,7 +401,7 @@ header a[href="#studio"]{color:var(--gold)}
    <div id="items"></div>
    <div id="notice">
     <svg viewBox="0 0 120 92" aria-hidden="true"><path fill="#38271a" d="m13 52 47-22 47 22-47 23Z"/><path fill="#231d18" d="m13 40 47-22 47 22-47 23Z"/><path fill="#16161c" d="m13 28 47-22 47 22-47 23Z"/><path d="M60 18v20M50 28h20M3 28h3m108 0h3M60 81v6"/></svg>
-    <h2 id="message">正在准备知识库</h2><p id="hint" class="muted"></p><button id="pick" hidden>选择 JSON 文件</button>
+    <h2 id="message">正在准备知识库</h2><p id="hint" class="muted"></p><a href="#templates">浏览工作流模板，无需索引</a><button id="pick" hidden>选择 JSON 文件</button>
    </div>
    <footer class="row" id="pager" hidden><button id="back">上一页</button><span id="page"></span><button id="next">下一页</button></footer>
   </section>
@@ -1119,9 +1149,21 @@ function record(row){
  a.append(info,meta,icon('chevron'))
  return a
 }
+let renderedHash=location.hash
 function render(){
- const key=location.hash.slice(1),modes={studio:'demo',new:'new',library:'library'}
+ const key=location.hash.slice(1),modes={studio:'demo',new:'new',library:'library',templates:'templates'}
+ if(key.startsWith('templates/'))modes[key]=key
  const studio=Object.hasOwn(modes,key)
+ if(renderedHash!==location.hash){
+  const current=!$('studio').hidden?$('studioBody'):!$('detail').hidden?$('content'):null
+  if(current?.querySelector('.hub-flow')?.canLeave?.()===false){
+   history.replaceState(null,'',renderedHash||'#')
+   return
+  }
+  if(!studio)delete $('studioBody').dataset.key
+  renderedHash=location.hash
+ }
+ $('templatesLink').hidden=studio
  $('studio').hidden=!studio
  if(studio){
   $('browse').hidden=$('detail').hidden=true
@@ -1241,12 +1283,15 @@ function promptPanel(body){
  return panel
 }
 // BEGIN HUB WORKFLOW PANEL
+// BEGIN HUB WORKFLOW TEMPLATES
+const workflowTemplates=[{"pluginId":"turing-mcp","pluginVersion":"0.11.1","skillId":"turing-mcp","direction":"通用","keywords":["RSS","订阅","分支","复核","示例"],"sha256":"c86e6295e6b392621c2cd1a6ad48b2b334f7b894bb59fe302e2ff9160c366f67","flow":{"schema":2,"id":"wf-review-inbox","title":"整理订阅条目并复核","version":"1.0.0","status":"checked","trigger":"收到一批待整理的订阅条目","input":"只在本机提供标题和链接","output":"按站点分组的待审摘要或缺项说明","source":"Turing MCP 本机示例","dependencies":["整理分支需要已授权的 turing-automation"],"steps":[{"id":"check","name":"条目是否齐全","detail":"逐条检查标题和链接。","after":[],"failure":"无法判断时暂停。","kind":"decision","ref":"","when":""},{"id":"group","name":"合并重复条目","detail":"去掉跟踪参数，按站点分组，保留内容有变化的版本。","after":["check"],"failure":"检查缺项和无效链接。","kind":"solution","ref":"wf-rss-review","when":"check:yes"},{"id":"missing","name":"列出缺项","detail":"记录需要补齐的字段，保留原始条目。","after":["check"],"failure":"没有原始条目时请提供方补充。","kind":"step","ref":"","when":"check:no"},{"id":"review","name":"复核结果","detail":"核对重复数和分组，或确认缺项说明。","after":["group","missing"],"failure":"复核未通过时停止交付。","kind":"review","ref":"","when":""},{"id":"result","name":"交付本机结果","detail":"返回复核后的摘要或缺项说明，不对外发送。","after":["review"],"failure":"缺少结果时返回复核步骤。","kind":"output","ref":"","when":""}]}},{"pluginId":"turing-design","pluginVersion":"0.5.1","skillId":"turing-image","direction":"设计","keywords":["ComfyUI","批量出图","出图","图片","生成","图像","image","batch","seed"],"sha256":"515d715f5c5ad4baa5b1476769b7fc681bad9f095a89565d0238a9ba52f1867b","flow":{"schema":1,"id":"wf-comfyui-batch","title":"ComfyUI 批量出图前的对照检查","version":"1.0.0","status":"checked","trigger":"同一批商品图需要复用一套流程","input":"获准使用的样图、尺寸表、模型清单、节点版本和种子","output":"样图对照表、可复用参数和待修清单","source":"RestArtToolSet turing-image","dependencies":["已授权的 ComfyUI 环境","可核对来源的模型和输入图"],"steps":[{"id":"step1","name":"核对节点","detail":"从输出节点反查采样器、模型和输入图。按尺寸分组，每组选一张有细纹的样图。","after":[],"failure":"节点缺失或模型来源不明，暂停该组并记录缺项。"},{"id":"step2","name":"锁定对照","detail":"每组固定种子、采样步数和画幅，保留原流程作基准。只有明确获准出图后才跑样图。","after":["step1"],"failure":"同一输入无法复现时先比对模型散列和节点版本。"},{"id":"step3","name":"比较样图","detail":"每轮只改一项参数。把原图和样图等比例并排，核对轮廓、纹理和边缘。","after":["step2"],"failure":"边缘若被截断，改用同一画幅的留白方案再比较。"},{"id":"step4","name":"划定批次","detail":"给通过检查的尺寸组记下种子和参数，把其他组单列。批量运行需另行授权。","after":["step3"],"failure":"样图未通过的组不进入批量任务。"}]}},{"pluginId":"turing-three-d","pluginVersion":"0.6.1","skillId":"three-d-export-check","direction":"三维","keywords":["GLB","glTF","Blender","3D","模型","导出","材质","export","roundtrip"],"sha256":"dd4835a6016eefa693b1a11a51d17352fcc69de1b45f919e145efad3d319d96f","flow":{"schema":1,"id":"wf-glb-roundtrip","title":"GLB 导出后复查比例和材质","version":"1.0.0","status":"checked","trigger":"模型要交给其他软件查看或使用","input":"源场景、获准导出的对象、单位、目标查看器和交付要求","output":"重新导入后的对照表及通过或返修结论","source":"RestArtToolSet three-d-export-check","dependencies":["Blender","目标查看器"],"steps":[{"id":"step1","name":"记录基准","detail":"记下对象清单、包围盒尺寸、朝向、材质槽和关键帧。用一个已知尺寸的物体作参照。","after":[],"failure":"单位不明时先确定目标单位，暂不改源模型。"},{"id":"step2","name":"隔离导出","detail":"获准后只导出名单中的对象到新文件，在空场景中重新导入。","after":["step1"],"failure":"发现额外相机、灯光或测试物体，检查选择范围后重导。"},{"id":"step3","name":"分开定位差异","detail":"先对齐坐标和尺寸，再逐个核对贴图、透明度和动作首尾帧。","after":["step2"],"failure":"尺寸不符先核对单位和变换。仅材质异常时核对贴图路径和色彩空间。"},{"id":"step4","name":"核对目标端","detail":"在目标查看器复查相同视角，记录版本与截图对应的对象。","after":["step3"],"failure":"只在目标端出错时标记兼容性问题，保留复现样本。"}]}},{"pluginId":"turing-gamer","pluginVersion":"0.3.1","skillId":"turing-game-dev","direction":"游戏","keywords":["游戏","试玩","玩法","回归","存档","game","gameplay","demo","restart"],"sha256":"139aef528ebe27efe7feee38adbcf0c0afb4ed662a4ccd560e3f5e44e91e2b7c","flow":{"schema":1,"id":"wf-game-loop","title":"验证试玩版的胜负和重开流程","version":"1.0.0","status":"checked","trigger":"新增关卡或修改胜负条件后","input":"可试玩版本、操作说明、胜负条件和预期保存规则","output":"按输入顺序记录的复现步骤与回归结果","source":"RestArtToolSet turing-game-dev","dependencies":["隔离测试存档","可控的测试场景"],"steps":[{"id":"step1","name":"准备起点","detail":"在独立测试存档中记录初始位置、生命值、分数和随机种子。","after":[],"failure":"无法隔离存档时只写测试计划，避免影响玩家进度。"},{"id":"step2","name":"验证胜负分支","detail":"从同一起点分别走通获胜和失败路线。让两个判定在同一帧发生，核对优先顺序。","after":["step1"],"failure":"若重复结算，记录该帧输入和事件触发次数。"},{"id":"step3","name":"核对重开","detail":"从两种结局各重开一次，分别检查该清空的临时状态和该保留的解锁进度。","after":["step2"],"failure":"状态残留时对照初始记录，缩小到首次异常的步骤。"},{"id":"step4","name":"回归最短路径","detail":"用最少操作复现原问题，在修复版重走相同路径，再走另一条结局路线。","after":["step3"],"failure":"复现不稳定时保留种子和时间步长，标为待复核。"}]}},{"pluginId":"turing-development","pluginVersion":"0.7.0","skillId":"turing-automation","direction":"开发","keywords":["RSS","订阅","订阅源","摘要","去重","整理","feed","newsletter","review","deduplicate"],"sha256":"69d757af999cb5050673b1b2699496af939a96ca33e7e4b9a2ffcef14eccab69","flow":{"schema":1,"id":"wf-rss-review","title":"整理 RSS 条目并按来源去重","version":"1.0.0","status":"verified","trigger":"用户明确要求整理已提供的订阅条目","input":"1 至 100 条记录，标题 title 和网址 url 必填，摘要 summary 和日期 published 可选","output":"各主机名下的待审记录、重复数量、保留数量和本次结果标识","source":"RestArtToolSet 本机处理器，参考 Zie619 n8n-workflows 1122，94007c1 与 c4885ee","dependencies":["Turing MCP 的本机 RSS 处理器"],"steps":[{"id":"step1","name":"核对输入","detail":"检查标题、网址和可选字段。只接受 HTTP 或 HTTPS 链接，不访问链接。","after":[],"failure":"遇到账密、敏感查询参数或字段格式错误时退回整批。"},{"id":"step2","name":"统一网址","detail":"删除页内锚点、utm 系列跟踪参数、fbclid 和 gclid，按参数名排序。","after":["step1"],"failure":"不能解析的网址不参与去重，修正后重新提交整批。"},{"id":"step3","name":"识别不同修订","detail":"分别计算网址标识和内容版本。网址与标题、摘要、日期都相同才合并，同一网址的内容有变化就保留两个版本。","after":["step2"],"failure":"相同标题指向不同网址时分别保留，交给人工判断。"},{"id":"step4","name":"分组待审","detail":"按主机名分组，每条取摘要前 200 个字符，缺少摘要时取标题。返回计数和结果标识，不写库、不发布。","after":["step3"],"failure":"如需跨批去重，另行核对历史记录。本次只比较当前批次。"}]}},{"pluginId":"turing-media","pluginVersion":"0.5.1","skillId":"turing-media","direction":"媒体","keywords":["内容","选题","口播","引用","来源","事实核查","media","fact","check","evidence"],"sha256":"aad32e405bd313b7a3cdaa1a8767d968db5ba9e1d8470d29b99edffe1e951090","flow":{"schema":1,"id":"wf-media-evidence","title":"发布前核对稿件中的事实和引文","version":"1.0.0","status":"checked","trigger":"稿件将交给审核人","input":"待审稿、可访问的原始出处和预期受众","output":"逐条主张的出处、适用范围和修改意见","source":"RestArtToolSet turing-media","dependencies":["原始资料","稿件版本号"],"steps":[{"id":"step1","name":"拆出主张","detail":"按句标出数字、时间、因果判断和直接引语，每行只写一条可核实的说法。","after":[],"failure":"同一句混合观点和事实时拆开处理。"},{"id":"step2","name":"追到原文","detail":"给每条主张记下作者、日期、页码或时间码，核对前后文和统计口径。","after":["step1"],"failure":"只有转述时标记待查，不把多次转载当作独立证据。"},{"id":"step3","name":"判断能否保留","detail":"有直接证据就保留限定条件。证据相互冲突时，列出样本与时间范围的差别。","after":["step2"],"failure":"无法核实的关键结论先撤下，不用模糊措辞掩盖缺口。"},{"id":"step4","name":"复读最终稿","detail":"对照修改前后的数字、引语和主体，标明仍待审核的段落。","after":["step3"],"failure":"修改引入新事实时回到出处核查，不自动发布。"}]}},{"pluginId":"turing-education","pluginVersion":"0.5.1","skillId":"turing-research","direction":"教育","keywords":["论文","研究","文献","筛选","综述","research","paper","literature","review"],"sha256":"83e9c6e5e20cf6e1c6e3201ceeab12111119916b367d058a130417a90ac92b6b","flow":{"schema":1,"id":"wf-research-screen","title":"按研究问题筛选文献并保留反例","version":"1.0.0","status":"checked","trigger":"需要回答一个可检验的研究问题","input":"研究问题、检索结果、纳入条件和排除条件","output":"带排除理由的文献表、证据摘要与尚未回答的问题","source":"RestArtToolSet turing-research","dependencies":["题录及可合法阅读的全文"],"steps":[{"id":"step1","name":"固定条件","detail":"先写清研究对象、对照、结局指标、年份和语言范围。用一篇已知相关文献检查检索词。","after":[],"failure":"已知样本未命中时修订搜索词，保留两次检索的差别。"},{"id":"step2","name":"合并重复记录","detail":"优先按 DOI 合并，再核对标题、作者和年份。把预印本与正式发表版本关联。","after":["step1"],"failure":"同题但样本不同的研究分开保留。"},{"id":"step3","name":"分轮筛选","detail":"先读题名和摘要，再按全文复核。记录排除理由并另列与预期相反的研究。","after":["step2"],"failure":"全文不可得时标记待获取，不把摘要推断当作全文结论。"},{"id":"step4","name":"整理证据","detail":"并排记录方法、样本、指标、结果及局限，指出现有资料不能回答的部分。","after":["step3"],"failure":"指标不可比时分别陈述，不合并为单一数字。"}]}},{"pluginId":"turing-operations","pluginVersion":"0.5.1","skillId":"turing-operations","direction":"运营","keywords":["运营","漏斗","转化","异常","转化率","funnel","conversion","operations"],"sha256":"2b66438a662b048b6266bb0c5e4da251caf6cfff601b1b39b7660b592ee954de","flow":{"schema":1,"id":"wf-operations-drop","title":"定位转化率变化发生在哪一步","version":"1.0.0","status":"checked","trigger":"两个可比周期的转化率出现差异","input":"各阶段人数、统计周期、去重规则和渠道分组","output":"变化最大的环节、可能解释及下一次验证方法","source":"RestArtToolSet turing-operations","dependencies":["只读汇总表","指标口径说明"],"steps":[{"id":"step1","name":"统一口径","detail":"核对两个周期的时区、去重键、归因窗口和事件版本。把人数和次数分开。","after":[],"failure":"发现埋点改名或漏报，先核对数据，暂停业务判断。"},{"id":"step2","name":"逐步比较","detail":"用下一步人数除以上一步人数，列出各步人数和两期转化率的百分点差。","after":["step1"],"failure":"分母为零时标记无法计算。人数反常增加时核对跨期进入的人群。"},{"id":"step3","name":"按渠道复查","detail":"对变化最大的一步按渠道拆分，再固定各渠道的占比，重算两期结果。","after":["step2"],"failure":"若重算后差异消失，先检查渠道组合变化，暂不归因于页面。"},{"id":"step4","name":"设计复核","detail":"选一个可改变的因素，写明预期、观察周期和停止条件，等待审核。","after":["step3"],"failure":"同期还有其他改动时只报告相关性，不直接调整投放。"}]}},{"pluginId":"turing-sales","pluginVersion":"0.2.1","skillId":"turing-sales","direction":"销售","keywords":["销售","咨询","客户","跟进","需求","sales","lead","followup"],"sha256":"a7f3cfc4451aab95a89e06b333055c6e5f1b5fc6dba2f65240b1e15928fa8bb1","flow":{"schema":1,"id":"wf-sales-followup","title":"把咨询记录整理成下一次跟进计划","version":"1.0.0","status":"checked","trigger":"咨询结束，需要安排下一步","input":"经授权的咨询摘要、已确认的需求和联系许可","output":"待核实问题、下一次联系条件和不再联系标记","source":"RestArtToolSet turing-sales","dependencies":["当前产品资料","有效的联系许可记录"],"steps":[{"id":"step1","name":"提取需求","detail":"把客户明确说出的目标、时间和限制单独列出，与销售人员的推测分开。","after":[],"failure":"没有原话依据时改写成待确认的问题。"},{"id":"step2","name":"核实适配性","detail":"逐条对照当前产品条件，区分能满足、需要核实和无法满足的需求。","after":["step1"],"failure":"价格或交付周期未确认时不作承诺。"},{"id":"step3","name":"判断是否可联系","detail":"核对同意联系的渠道和时间。客户已拒绝时结束跟进，未明确时先核实许可。","after":["step2"],"failure":"许可缺失或互相矛盾时不发送消息。"},{"id":"step4","name":"交给负责人","detail":"为允许跟进的记录准备一个具体问题和下一步动作，保留停止联系的条件。","after":["step3"],"failure":"未获发送授权时只保留草稿，不联系客户。"}]}},{"pluginId":"turing-career","pluginVersion":"0.2.1","skillId":"turing-career","direction":"职业发展","keywords":["简历","求职","岗位","招聘","作品集","resume","job","career","portfolio"],"sha256":"cfbdcc331d465db9cb78451bc183378c920451de62bf90dc5b63770be78ea329","flow":{"schema":1,"id":"wf-career-evidence","title":"按岗位要求挑选简历项目证据","version":"1.0.0","status":"checked","trigger":"准备针对一个具体岗位调整简历","input":"岗位说明、本人项目经历及可公开成果","output":"岗位要求与项目经历的对照表、待补项和简历草稿","source":"RestArtToolSet turing-career","dependencies":["可公开的作品说明","本人职责记录"],"steps":[{"id":"step1","name":"拆分岗位条件","detail":"把岗位要求分成必备和加分两组，逐项标出招聘方希望看到的交付物。","after":[],"failure":"条件含糊时保留原文，避免擅自增加门槛。"},{"id":"step2","name":"选择证据","detail":"每项要求优先匹配本人负责且能展示结果的项目，写明任务、动作与结果。","after":["step1"],"failure":"只有团队成果时，单列本人实际负责的部分。"},{"id":"step3","name":"复查可公开范围","detail":"核对作品许可和可披露的数据范围。隐藏内部编号，保留方法和可核验的贡献。","after":["step2"],"failure":"不能公开的成果从对外版本移除，不补造数字。"},{"id":"step4","name":"模拟面试追问","detail":"为最重要的两条经历各准备一个取舍问题，并用原始记录核对回答。","after":["step3"],"failure":"答不清的结论退回待补项，不自动投递。"}]}}]
+// END HUB WORKFLOW TEMPLATES
 function workflowReader(flow,node,pending=()=>false){
  const root=node('section','','hub-flow')
  root.setAttribute('aria-label',flow.title)
  const states={reference:'参考方案',checked:'已检查结构',verified:'已验证运行'}
  const meta=node('div','','flow-meta')
- meta.append(node('b',states[flow.status]),node('span','v'+flow.version),node('span',flow.steps.length+' 步'))
+ meta.append(node('b',flow.status==='verified'&&workflowTemplates.some(t=>t.flow===flow)?'随包验证，未在本机运行':states[flow.status]),node('span','v'+flow.version),node('span',flow.steps.length+' 步'))
  const facts=node('dl')
  for(const [key,value] of [['触发条件',flow.trigger],['输入',flow.input],['输出',flow.output],
     ['所需资源',flow.dependencies.join('、')||'无'],['来源',flow.source]])facts.append(node('dt',key),node('dd',value))
@@ -1626,7 +1671,16 @@ function previewWorkflow(flow,answers=[]){
  }
  return {states,current,stopped,count,skipped,complete:!current&&!stopped}
 }
+function pastedWorkflow(text){
+ const flow=parseWorkflow(text)
+ if(!flow)return null
+ const item=workflowTemplates.find(t=>JSON.stringify(t.flow)===JSON.stringify(flow))
+ return item?{source:item.flow,item}:{source:{...flow,status:'reference'}}
+}
 function workflowStudio(node,scope='studio',mode='demo',host){
+ const id=mode.startsWith('templates/')?mode.slice(10):''
+ const template=workflowTemplates.find(row=>row.flow.id===id)
+ if(mode==='templates'||id)return workflowPanel((template||workflowTemplates[0]).flow,node,scope,host,template?'template':'templates')
  return workflowPanel(workflowTemplate(),node,scope,host,mode)
 }
 
@@ -1752,6 +1806,7 @@ function workflowPanel(original,node,scope,host,studio){
   return list
  }
  function choose(title){
+  bench.classList.toggle('wf-gallery',title==='工作流模板')
   const heading=box('wf-transfer-heading')
   heading.append(node('strong',title),tool('close','关闭',()=>bench.close()))
   bench.setAttribute('aria-label',title)
@@ -1771,12 +1826,109 @@ function workflowPanel(original,node,scope,host,studio){
   feedback('请先应用表单里的修改。')
   return true
  }
- const replaceOK=()=>confirmDiscard()&&(!changed||saved===pack()||confirm('当前改动还没保存。仍要切换流程吗？'))
+ const replaceOK=()=>!saving&&confirmDiscard()&&(!changed||saved===pack()||confirm('当前改动还没保存。仍要切换流程吗？'))
  // Only a trusted embedding page may supply a store. The public site has
  // no endpoint, discovery mechanism, or fallback from a failed private store.
  const libraryText=()=>host?.store?host.store.read():localStorage.getItem(libraryKey)
  const conflict='保存失败或版本冲突。请先导出当前草稿，再刷新页面重试。'
  let saving=false
+ root.canLeave=()=>!saving&&replaceOK()
+ function copyFlow(source,where){
+  if(pending())return
+  const raw=JSON.stringify(source)
+  const fallback=()=>{
+   if(!root.isConnected)return
+   choose('复制 JSON')
+   const area=node('textarea','','wf-copytext')
+   area.readOnly=true
+   area.value=raw
+   area.setAttribute('aria-label','工作流 JSON')
+   bench.append(node('p','浏览器无法直接复制。请复制已选中的文本。'),area,button('下载 JSON',()=>{
+    const link=node('a')
+    link.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}))
+    link.download=source.id+'.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+   }))
+   area.focus()
+   area.select()
+  }
+  const success=()=>{where.textContent='已复制「'+source.title+'」的 JSON。'}
+  try{navigator.clipboard.writeText(raw).then(success,fallback)}catch{fallback()}
+ }
+ function origin(source,item){
+  return {flow:source,category:item?.direction||'未分类',tags:item?.keywords.slice(0,12).filter(k=>k.length<=32)||[]}
+ }
+ let base=origin(original,workflowTemplates.find(t=>t.flow===original))
+ category=base.category
+ tags=base.tags
+ const atEntry=()=>!studio&&base.flow===original
+ function fork(source,item,name){
+  const target=item?origin(source,item):source===base.flow?base:origin(source)
+  const draft=structuredClone(source)
+  draft.id='wf-'+docId().slice(0,36)
+  draft.status='reference'
+  if(name)draft.title=name.slice(0,80)
+  openState({...target,flow:draft},null,false,target)
+ }
+ function showOriginal(target){
+  if(bench.open)bench.close()
+  base=target
+  editing=false
+  undo.length=redo.length=0
+  saved=''
+  const narrow=viewport.clientWidth<640
+  restore({...base,points:flowLayout(base.flow,narrow),vertical:narrow,manual:false,
+   selected:'',eligible:atEntry(),changed:false})
+  fit()
+  shell.scrollIntoView({block:'nearest'})
+ }
+ function viewTemplate(item){
+  if(replaceOK())showOriginal(origin(item.flow,item))
+ }
+ function gallery(){
+  choose('工作流模板')
+  const line=box('wf-transfer-line'),search=node('input','','wf-search'),filter=node('select')
+  const count=node('p','','wf-summary'),list=box('wf-template-grid'),message=box('wf-template-message')
+  count.setAttribute('role','status')
+  message.setAttribute('role','status')
+  search.type='search'
+  search.placeholder='搜索模板、步骤、关键词或能力 ID'
+  search.setAttribute('aria-label','搜索工作流模板')
+  filter.setAttribute('aria-label','模板方向')
+  filter.append(new Option('全部方向',''))
+  for(const d of new Set(workflowTemplates.map(row=>row.direction)))filter.append(new Option(d,d))
+  line.append(search,filter)
+  function drawTemplates(){
+   list.replaceChildren()
+   message.textContent=''
+   const query=search.value.trim().toLowerCase()
+   for(const row of workflowTemplates){
+    const {direction,flow:f,pluginId,pluginVersion,skillId,keywords}=row
+    if(filter.value&&filter.value!==direction)continue
+    const terms=[direction,pluginId,pluginVersion,'v'+f.version,skillId,...keywords,f.id,f.title,f.trigger,f.input,f.output,f.source,
+     ...f.steps.flatMap(s=>[s.name,s.detail,s.ref,workflowKinds[s.kind]])].join(' ').toLowerCase()
+    if(!query.split(/\s+/).every(word=>terms.includes(word)))continue
+    const card=box('wf-template-card'),open=button('',()=>viewTemplate(row),'wf-template-view')
+    open.setAttribute('aria-label','查看画布 · '+f.title)
+    const badge=box('wf-template-label')
+    badge.append(node('b',direction),node('span',f.steps.length+' 步 · v'+f.version))
+    open.append(badge,node('strong',f.title),node('span',f.output,'wf-template-output'),
+     node('small',pluginId+' '+pluginVersion+' · '+skillId),node('small',keywords.slice(0,4).join('　')))
+    const actions=box('wf-template-actions')
+    actions.append(button('查看画布',()=>viewTemplate(row)),button('复制 JSON',()=>copyFlow(f,message)),
+     button('编辑副本',()=>fork(f,row),'wf-primary'))
+    card.append(open,actions)
+    list.append(card)
+   }
+   const n=list.childElementCount
+   count.textContent=n?'显示 '+n+' / '+workflowTemplates.length+' 份模板 · 独立于知识库条目':'没有匹配的模板。请换个关键词或选择全部方向。'
+  }
+  search.oninput=filter.onchange=drawTemplates
+  bench.append(node('p','点模板看节点和连线。编辑时会创建独立副本，点「保存」后可在「我的流程」继续。模板不含运行权限。'),
+   line,count,message,list)
+  drawTemplates()
+ }
  function readLibrary(raw=libraryText()){
   if(raw===null)return []
   const rows=workflowArchive(raw)
@@ -1840,7 +1992,7 @@ function workflowPanel(original,node,scope,host,studio){
    say('已保存到「我的流程」。每份流程保留最近 20 次保存记录。')
   }catch{feedback(conflict)}
  }
- function openState(state,entry,latest=false){
+ function openState(state,entry,latest=false,source){
   if(!replaceOK())return
   const next=orderWorkflow(state.flow)
   if(!next){feedback('内容超出了工作流格式限制。');return}
@@ -1848,6 +2000,7 @@ function workflowPanel(original,node,scope,host,studio){
   undo.length=redo.length=0
   editing=true
   const narrow=state.vertical??(viewport.clientWidth<640)
+  base=source||{flow:next,category:state.category||'未分类',tags:state.tags||[]}
   saved=entry?.snapshots[0].text||''
   restore({flow:next,points:state.points||flowLayout(next,narrow),vertical:narrow,manual:!!state.points,
    selected:'',eligible:false,changed:true,category:state.category||'未分类',tags:state.tags||[],
@@ -1902,24 +2055,33 @@ function workflowPanel(original,node,scope,host,studio){
   })
   bench.append(button('返回我的流程',library))
  }
+ function pasteFlow(){
+  choose('粘贴 JSON')
+  const input=node('textarea','','wf-copytext')
+  input.setAttribute('aria-label','粘贴工作流 JSON')
+  input.spellcheck=false
+  input.autocomplete='off'
+  const importCopy=button('创建副本',()=>{
+   const parsed=pastedWorkflow(input.value)
+   if(!parsed){feedback('请粘贴「复制 JSON」得到的完整工作流。仅支持 Hub V1 和 V2，最多 32 步。');return}
+   fork(parsed.source,parsed.item)
+  },'wf-primary')
+  bench.append(node('p','请在下方粘贴工作流 JSON。创建副本不会运行流程或授予权限。点「保存」后，副本才会加入「我的流程」。'),input,importCopy)
+  input.focus()
+ }
  function newFlow(){
   choose('新建流程')
   const title=node('input','','wf-search')
   title.placeholder='流程名称（可稍后填写）'
   title.setAttribute('aria-label','新流程名称')
   title.maxLength=80
-  const make=(f,name)=>{
-   const draft=structuredClone(f)
-   draft.id='wf-'+docId().slice(0,36)
-   draft.title=title.value.trim()||name
-   openState({flow:draft})
-  }
+  const make=(f,name)=>fork(f,null,title.value.trim()||name)
   bench.append(title,buttonList([
    ['从空白开始',()=>make(workflowTemplate(true),'未命名流程'),'plus'],
-   ['复制原版',()=>make(original,original.title+' 副本'),'step'],
+   ['复制原版',()=>make(base.flow,base.flow.title+' 副本'),'step'],
    ['分支与审批示例',()=>make(workflowTemplate(),workflowTemplate().title),'branch'],
    ['RSS 去重示例',()=>make(rssWorkflow(),rssWorkflow().title),'solution'],
-   ['从文件导入',()=>file.click(),'input']
+   ['粘贴 JSON',pasteFlow,'input'],['从文件导入',()=>file.click(),'input']
   ]),node('p','每份新流程都有独立的保存记录，原版保持不变。','wf-help'))
  }
  function share(){
@@ -1984,16 +2146,16 @@ function workflowPanel(original,node,scope,host,studio){
  }
  function extras(){
   choose('更多选项')
-  const entries=[['导出与分享',share,'share'],['导入文件',()=>file.click(),'input'],
+  const entries=[['导出与分享',share,'share'],['粘贴 JSON',pasteFlow,'input'],['导入文件',()=>file.click(),'input'],
    ['另存副本',()=>storeVersion(true),'step'],['还原原版',()=>{bench.close();reset()},'redo']]
-  if(!studio)entries.push(['恢复旧版草稿',()=>{bench.close();restoreDraft()},'undo'])
+  if(atEntry())entries.push(['恢复旧版草稿',()=>{bench.close();restoreDraft()},'undo'])
   entries.push(['检查结构',checkStructure,'check'],['自动布局',()=>{
    if(!confirmDiscard())return
    bench.close()
    if(update(flow,null,selected,viewport.clientWidth<640))fit()
   },'fit'])
   bench.append(buttonList(entries),node('p','支持工作流草稿、Hub JSON、本机备份和部分 n8n 结构文件。','wf-help'))
-  if(!studio)bench.append(button('交给 n8n',()=>{bench.close();transferPanel()},'wf-handoff'))
+  if(atEntry()&&eligible)bench.append(button('交给 n8n',()=>{bench.close();transferPanel()},'wf-handoff'))
  }
 
  function showSteps(){
@@ -2578,7 +2740,7 @@ function workflowPanel(original,node,scope,host,studio){
   const state=readWorkflowFile(text)
   if(!state){feedback('请检查文件格式。可导入 Hub JSON、工作流草稿、本机备份和部分 n8n 流程。');return}
   if(state.n8n&&!confirm('只提取节点类型和连线，不保留原名称、参数或凭据，也不会运行流程。继续导入吗？'))return
-  openState(state)
+  openState(state,null,false,local?origin(original):null)
  }
  const file=node('input')
  file.type='file'
@@ -2601,13 +2763,7 @@ function workflowPanel(original,node,scope,host,studio){
   else say('当前浏览器里还没有这份流程的草稿。')
  }
  function reset(){
-  if(!confirm('还原为原版流程和布局？已保存的本机草稿会保留。'))return
-  undo.push(snapshot())
-  if(undo.length>60)undo.shift()
-  redo.length=0
-  const narrow=viewport.clientWidth<640
-  restore({flow:original,points:flowLayout(original,narrow),vertical:narrow,changed:false,manual:false,eligible:true,selected:''})
-  fit()
+  if(!saving&&confirm('还原「'+base.flow.title+'」并放弃未保存的改动？已保存的草稿会保留。'))showOriginal(base)
  }
 
  const transfer=node('dialog','','wf-transfer')
@@ -2638,7 +2794,7 @@ function workflowPanel(original,node,scope,host,studio){
    }
   }
   const panel=box('wf-transfer-part')
-  if(!eligible||dirty){
+  if(!atEntry()||!eligible||dirty){
    panel.append(node('strong','当前是草稿'),node('p','草稿和导入的文件只供参考。要交接原版，请先保存需要的修改，再还原原版。'))
   }else{
    const code=node('input','','wf-code')
@@ -2695,16 +2851,23 @@ function workflowPanel(original,node,scope,host,studio){
    {reference:'参考方案',checked:'已检查结构',verified:'已验证运行'}[flow.status]
   const name=node('strong',flow.title,'wf-title')
   name.title=flow.title
-  if(studio&&!changed)status.textContent='本机示例'
+  const item=workflowTemplates.find(row=>row.flow===flow)
+  if(item)status.textContent=item.direction+'模板 · v'+flow.version
+  else if(studio&&!changed)status.textContent='本机示例'
   info.replaceChildren(name,status,node('span',flow.steps.length+' 步 · '+total+' 条连线','wf-count'))
   tools.replaceChildren()
+  root.setAttribute('aria-label',flow.title)
+  if(!studio&&!atEntry())tools.append(button('返回原条目',()=>{if(replaceOK())showOriginal(origin(original))}))
+  if(item)tools.append(node('span',item.pluginId+' '+item.pluginVersion+' · '+item.skillId+' · '+item.keywords.slice(0,4).join(' / '),'wf-template-credit'))
   const large=tool(modal.open?'close':'expand',modal.open?'退出大图':'放大工作区',fullscreen)
   if(preview){
    top.append(info,large)
    say('本机预演只模拟步骤顺序，不会调用能力或发送资料。')
    return
   }
-  const edit=button(editing?'结束编辑':'编辑流程',()=>{
+  const copyMode=!editing&&!changed
+  const edit=button(editing?'结束编辑':copyMode?'编辑副本':'编辑流程',()=>{
+   if(copyMode){fork(flow,item);return}
    if(!confirmDiscard())return
    editing=!editing
    from=''
@@ -2720,7 +2883,10 @@ function workflowPanel(original,node,scope,host,studio){
   play.prepend(icon('play'))
   const create=button('新建',newFlow,'wf-new')
   create.prepend(icon('plus'))
-  top.append(info,button('我的流程',library,'wf-library'),create,play,edit)
+  top.append(info)
+  if(!editing)top.append(button('复制 JSON',()=>copyFlow(flow,notice),'wf-copy-json'),edit)
+  top.append(button('工作流模板',gallery,'wf-templates'),button('我的流程',library,'wf-library'),create,play)
+  if(editing)top.append(edit)
   if(editing)top.append(button('保存',()=>storeVersion(),'wf-primary wf-save'))
   const more=button('更多',extras,'wf-extensions')
   more.title='更多选项'
@@ -2759,6 +2925,7 @@ function workflowPanel(original,node,scope,host,studio){
   draw()
   inspector()
   const reader=workflowReader(flow,node,()=>dirty)
+  if(!editing)reader.querySelector('.flow-actions button')?.remove()
   const hint=node('details')
   hint.append(node('summary','编辑与导入说明'),
    node('p','选中步骤后，用 Alt + 方向键移动，用 Ctrl + Z 或 ⌘ + Z 撤销。点「保存」可保留最近 20 次快照。换浏览器或端口前，在「更多 → 导出与分享」中备份全部流程。'),
@@ -2768,10 +2935,12 @@ function workflowPanel(original,node,scope,host,studio){
   if(active&&!shell.contains(document.activeElement))shell.focus({preventScroll:true})
  }
  points=flowLayout(flow,vertical)
- editing=!!studio
+ editing=!!studio&&!studio.startsWith('template')
+ if(studio)eligible=false
  if(studio==='new')openState({flow:{...workflowTemplate(true),id:'wf-'+docId()}})
  else render()
  if(studio==='library')requestAnimationFrame(library)
+ if(studio==='templates')requestAnimationFrame(()=>{if(bench.isConnected)gallery()})
  return root
 }
 // END HUB WORKFLOW PANEL
@@ -2931,9 +3100,10 @@ async function load(file){
  status.textContent='正在读取并校验索引…'
  try{
   const all=await validateHubIndex(await readIndex(file))
+  if(!$('detail').hidden&&$('content').querySelector('.hub-flow')?.canLeave?.()===false){status.hidden=true;return}
   const next=library(all)
   desk=workbench(next.rows,all.catalog,r=>title(r.entry),link,reason=>{
-   if(reason==='resize'&&!$('studio').hidden){desk.draw();return}
+   if(reason==='resize'&&(!$('studio').hidden||!$('detail').hidden)){desk.draw();return}
    page=0;browse()
   })
   next.dimension=desk.dimension
@@ -2985,7 +3155,7 @@ window.addEventListener('keydown',e=>{
  }
 })
 if(source)$('source').href='https://github.com/'+source+'/tree/HEAD/hub'
-if(!online||['#studio','#new','#library'].includes(location.hash))render()
+if(!online||['#studio','#new','#library','#templates'].includes(location.hash)||location.hash.startsWith('#templates/'))render()
 if(online)load()
 </script>
 </body>

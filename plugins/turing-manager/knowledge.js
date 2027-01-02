@@ -295,6 +295,7 @@ function mountWorkflowRun(parent,post,configured){
  const area=document.createElement('div')
  area.className='panel knowledge runPanel'
  area.innerHTML='<div class="between"><h2>RestArt Workflow</h2><a class="accent" href="workflow.html#studio" target="_blank" rel="noopener noreferrer">打开工作流工作室 ↗</a></div>'+
+  '<div class="line"><a href="workflow.html#templates" target="_blank" rel="noopener noreferrer">工作流模板 ↗</a><small>无需知识库索引。查看连线、复制 JSON，或编辑一份副本。</small></div>'+
   '<p>可以直接画流程、保存版本和导入文件。想试本机调度，点「新建」，选「RSS 去重示例」，再点「核对项目能力」。</p>'+
   '<small>点「保存」后，流程和版本会留在本机。重启后点「我的流程」继续编辑。</small>'
  const optional=document.createElement('details')

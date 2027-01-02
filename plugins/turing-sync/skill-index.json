@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "pluginId": "turing-sync",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "skills": [
     {
       "skillId": "turing-sync",
       "entry": "SKILL.md",
       "description": "在用户要求搭建知识库、开发知识库网站、复用网页模板、检索建库经验、设计索引与关系图、接入已有网站、配置 GitHub、GitLab、自建 Git SSH、WebDAV、本机或挂载目录、SMB、SFTP 或兼容的 HTTPS API、核对项目授权、同步指定定稿或查回执时使用 Turing Sync。也支持检查运行环境、本机盘点、项目私有设置、恢复与贡献计划、功能包解析、资产引用、目录绑定、私有文件夹交换。普通问答、单纯讨论和任务结束不触发建库、保存或发布。",
-      "fingerprint": "62a7a6ba782a60aba2a54601fffc8260746436414daa7db5513ecdf31dca9117",
+      "fingerprint": "dd498bf027322e91aa7b4cb5aa4f3d114da28b940a7645238b8adcc070bd1411",
       "files": [
         {
           "path": "SKILL.md",
@@ -165,8 +165,8 @@
         },
         {
           "path": "references/workflows.md",
-          "bytes": 5515,
-          "sha256": "dad942a184efae9ce7d49e406b26f9b61de648ef0452f046740a91464fa57f22",
+          "bytes": 6395,
+          "sha256": "257201a6d6dace79b6cac7e0a220c94f5818e648922c7f3394e1fe59c8bdec7e",
           "links": [
             {
               "label": "本机示例",
@@ -310,7 +310,7 @@
   "mcp": {
     "server": "turing_sync",
     "entry": "./sync.mjs",
-    "fingerprint": "aebdd7f504d71b4c015e7721bcf05f8afb916ced6152f25601a8218cf28514e4",
+    "fingerprint": "38bf5cdfaa2d4d79e4ad15b2e264b2533db60f486ac199478846c9811f0b5e47",
     "operations": [
       {
         "id": "sync_apply",

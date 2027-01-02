@@ -2,7 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext,Script} from 'node:vm'
-import {webcrypto} from 'node:crypto'
+import {templateRows,projectTemplates} from '../build-workflow-index.mjs'
+import {webcrypto,createHash} from 'node:crypto'
 import {canonicalKnowledge,contentId} from '../plugins/turing-sync/knowledge-contract.mjs'
 
 const read=name=>readFileSync(new URL('../plugins/turing-sync/template/'+name,import.meta.url),'utf8').replaceAll('\r\n','\n')
@@ -191,7 +192,7 @@ test('workflow references validate a bounded DAG and share one renderer with Man
  }
 })
 
-const editor=runInNewContext(helpers+'\n'+templates+'\n;({flowLayout,orderWorkflow,readWorkflowFile,workflowText})')
+const editor=runInNewContext(helpers+'\n'+templates+'\n;({flowLayout,orderWorkflow,readWorkflowFile,workflowText,workflowTemplates,pastedWorkflow})')
 const readFlow=data=>editor.readWorkflowFile(JSON.stringify(data))
 const portable=value=>JSON.parse(JSON.stringify(value))
 const edge=(node,index=0)=>({node,index,type:'main'})
@@ -290,6 +291,47 @@ test('breakpoint changes only redraw the directory while the workflow editor sta
  ctx.desk.refresh()
  assert.deepEqual(states,['draw','browse'])
  assert.equal(ctx.page,0)
+ const manager=read('../../turing-manager/hub.js')
+ const redraw=manager.match(/desk=workbench\(db\.rows,[^\n]+link,reason=>\{[\s\S]+?\n  \}\)/)[0]
+ Object.assign(ctx,{db:{rows:[]},data:{},title:()=>{},directory:()=>states.push('directory'),page:2})
+ runInNewContext(redraw,ctx)
+ ctx.desk.refresh('resize')
+ assert.equal(ctx.page,2)
+ assert.equal(states.at(-1),'draw')
+ ctx.desk.refresh()
+ assert.equal(states.at(-1),'directory')
  assert.ok(script.includes("compact.onchange=()=>{choices.open=treeOpen=!compact.matches;refresh('resize')}"))
- assert.ok(script.includes("if(!online||['#studio','#new','#library'].includes(location.hash))render()\nif(online)load()"))
+ assert.ok(script.includes("if(!online||['#studio','#new','#library','#templates'].includes(location.hash)||location.hash.startsWith('#templates/'))render()\nif(online)load()"))
+})
+
+test('the gallery projects only the public native workflow files with their original digests',()=>{
+ const rows=templateRows()
+ assert.equal(projectTemplates(),10)
+ assert.deepEqual(portable(editor.workflowTemplates),rows)
+ assert.equal(new Set(rows.map(t=>t.pluginId)).size,10)
+ for(const row of rows){
+  assert.deepEqual(Object.keys(row),['pluginId','pluginVersion','skillId','direction','keywords','sha256','flow'])
+  const tail=row.pluginId==='turing-mcp'?'skills/turing-mcp/references/workflow-example.json':'workflows/'+row.flow.id+'.json'
+  const raw=read('../../'+row.pluginId+'/'+tail)
+  assert.equal(createHash('sha256').update(raw).digest('hex'),row.sha256)
+  assert.deepEqual(JSON.parse(raw),row.flow)
+  assert.deepEqual(portable(editor.pastedWorkflow(JSON.stringify(row.flow)).item),row)
+ }
+ assert.doesNotMatch(JSON.stringify(rows),/n8n-\d+-|upstream|snapshots|workflow\.library/)
+})
+test('manual paste accepts only portable V1/V2, preserves branch fields and rejects hidden or executable data',()=>{
+ const flow=templateRows()[0].flow
+ for(const schema of [1,2]){
+  const source={...flow,schema,status:'verified',id:'external',steps:flow.steps.map(({kind,when,ref,...rest})=>schema===1?rest:{...rest,kind,when,ref})}
+  const parsed=editor.pastedWorkflow(JSON.stringify(source))
+  assert.deepEqual(portable(parsed.source),{...source,status:'reference'})
+  assert.equal(parsed.item,undefined)
+  for(const extra of [{script:'run()'},{approval:true},{permissions:['admin']},{snapshots:[]},{steps:[]}]){
+   assert.equal(editor.pastedWorkflow(JSON.stringify({...source,...extra})),null)
+  }
+  assert.equal(editor.pastedWorkflow(JSON.stringify(source).replace('{','{"schema":1,')),null)
+ }
+ for(const raw of ['','{','<script>',JSON.stringify({body:flow,format:'hub-layout-2'}),JSON.stringify({nodes:[],connections:{}})])assert.equal(editor.pastedWorkflow(raw),null)
+ assert.doesNotMatch(templates,/clipboard\.read/)
+ assert.equal(templates.split("['粘贴 JSON',pasteFlow").length,3)
 })

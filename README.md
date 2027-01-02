@@ -1,12 +1,14 @@
 # RestArtToolSet
 
+在知识库点「工作流模板」，即使还没录入条目，也能查看随包提供的 10 份流程。选「复制 JSON」带走原文，或点「编辑副本」，改好后保存到「我的流程」。模板不占知识库条目。
+
 在 Codex 里管理插件、配置工程权限，按需同步项目记录。市场里的 7 个基础插件和 9 个业务功能包都可以单独安装。请先准备 Node.js 22.13.0 或更高正式版和 Git，无需安装 npm 依赖。
 
 | 插件 | 适合做什么 |
 | --- | --- |
-| [Turing Manager 0.20.0](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
+| [Turing Manager 0.21.0](plugins/turing-manager/README.md) | 离线阅读知识库，查看项目、插件与知识之间的关联，管理安装、目录和项目授权 |
 | [Turing Keeper 0.5.6](plugins/turing-keeper/README.md) | 辅助决策，整理结论和必要依据，按你的要求把定稿交给 Sync |
-| [Turing Sync 0.16.0](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
+| [Turing Sync 0.17.0](plugins/turing-sync/README.md) | 搭建知识库，管理本机目录，交换设置，按授权推送定稿并核对回执 |
 | [Turing MCP 0.11.1](plugins/turing-mcp/README.md) | 对比包内方案，查项目资料和知识库，预览通用能力变更并核对 Sync 回执 |
 | [Turing Distill 0.8.1](plugins/turing-distill/README.md) | 从获准的项目文件中提取独立方案、技能和知识文档，检查依赖并保留项目规则 |
 | [Turing Catalog 0.4.0](plugins/turing-catalog/README.md) | 整理软件的来源、许可、版本和用途，选择与功能包配套的工具 |
@@ -43,9 +45,9 @@
 
 要运行已经配置好的实例流程，先在 Hub 原版上点「交给 n8n」，复制交接码。打开 Manager 的「知识库 → 可选扩展 · n8n 工作流」，点「读取本机清单」，粘贴交接码或直接选原版。交接码只核对本机镜像中的原版，不能授权运行。另选已授权项目和实例流程，核对实例、ID、手动草稿版本及影响，确认一次后点「查询执行状态」。Manager 不会上传画布或代你创建流程。
 
-首次使用请按[实例配置说明](plugins/turing-mcp/skills/turing-mcp/references/n8n.md)准备私有清单和进程令牌。Manager 0.20.0 使用 Turing MCP 0.11.0 或同系列更新补丁。只填流程 ID 时可以查看草稿版本，手动运行需另行核准该版本。Hub 提供的 RSS 演示文件开启了手动执行和成功执行记录，方便查询回执。没有保存的历史可能查不到，结果不明时请先去 n8n 核对，不要重复提交。
+首次使用请按[实例配置说明](plugins/turing-mcp/skills/turing-mcp/references/n8n.md)准备私有清单和进程令牌。Manager 0.21.0 使用 Turing MCP 0.11.0 或同系列更新补丁。只填流程 ID 时可以查看草稿版本，手动运行需另行核准该版本。Hub 提供的 RSS 演示文件开启了手动执行和成功执行记录，方便查询回执。没有保存的历史可能查不到，结果不明时请先去 n8n 核对，不要重复提交。
 
-**[开发知识库网站](plugins/turing-sync/skills/turing-sync/references/develop.md)** · [本机模板](plugins/turing-sync/skills/turing-sync/references/kit.md) · [版本与增量更新](plugins/turing-sync/skills/turing-sync/references/index-contract.md) · [搜索与关系图](plugins/turing-sync/skills/turing-sync/references/interface.md) · [建库经验](plugins/turing-sync/skills/turing-sync/references/experience.md)。本版使用 Sync 0.16.0 和 Manager 0.20.0。
+**[开发知识库网站](plugins/turing-sync/skills/turing-sync/references/develop.md)** · [本机模板](plugins/turing-sync/skills/turing-sync/references/kit.md) · [版本与增量更新](plugins/turing-sync/skills/turing-sync/references/index-contract.md) · [搜索与关系图](plugins/turing-sync/skills/turing-sync/references/interface.md) · [建库经验](plugins/turing-sync/skills/turing-sync/references/experience.md)。本版使用 Sync 0.17.0 和 Manager 0.21.0。
 
 **[搭建知识库图解](plugins/turing-sync/skills/turing-sync/references/setup.md)** · 从空库开始、接入已有网站或核对第一条记录。安装 Sync 后，在 Codex 里说「帮我搭建知识库，先讲步骤，不要连接或写入」。
 
@@ -76,7 +78,7 @@ codex plugin add turing-manager@restart-toolset
 
 在 Manager 的「设置 → 启动会话」里可以选择自动归档、保留会话或永久删除。默认偏好是自动归档，仅针对新对话里单独发送的「打开管理器」。Manager 的六个钩子都要启用并受信任。升级后请检查 PostToolUse，Codex 可能要求重新确认。无法核验时保留会话。独立服务还需原服务先释放会话写入权。永久删除需要单独勾选并确认，详见 [启动会话说明](plugins/turing-manager/README.md#启动会话)。
 
-升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.20.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
+升级后新开任务，输入「管理我的插件」。页面左上角应显示 **Turing Manager 0.21.0** 或更新版本。若仍是旧版，重启 Codex 后再试。
 
 如果旧版没有「市场更新」，或者检查一直失败，可以用下面的命令更新市场。第二、三行只用于补装缺少的插件。操作后请新开任务。
 

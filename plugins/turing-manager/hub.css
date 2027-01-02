@@ -275,4 +275,30 @@ body:has(.wf-dialog[open]){overflow:hidden}
  .hub-flow .wf-notice{font-size:12px;min-height:0;padding:8px 12px;justify-content:center}
  .hub-flow .wf-inspect{padding:12px}
 }
+.hub-flow .wf-shell .wf-handoff{border-color:#ffae5560;color:var(--flow-ink)}
+.hub-flow .wf-transfer{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(540px,calc(100vw - 24px));height:fit-content;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;padding:0 22px 18px;background:#17171f;color:#f0f0f5;border:1px solid #ffffff32;border-radius:16px;box-shadow:0 18px 72px #0009;line-height:1.55;font-size:14px}
+.hub-flow .wf-transfer:not([open]){display:none}
+.hub-flow .wf-transfer::backdrop{background:#030306bf}
+body:has(.wf-transfer[open]){overflow:hidden}
+.hub-flow .wf-transfer-heading,.hub-flow .wf-transfer-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hub-flow .wf-transfer-heading{justify-content:space-between;position:sticky;top:0;padding:14px 0;font-size:19px;background:#17171f;z-index:1}
+.hub-flow .wf-transfer-part{border-top:1px solid var(--wf-line);padding:16px 0 10px}
+.hub-flow .wf-transfer-part strong{font-size:16px;font-weight:600}
+.hub-flow .wf-transfer-part p{font-size:14px;line-height:1.7;color:#c7c7d1;margin:8px 0}
+.hub-flow .wf-transfer-part .wf-hint{font-size:13px;color:var(--wf-muted)}
+.hub-flow .wf-transfer-part .wf-source{margin:0 0 8px;color:var(--flow-ink)}
+.hub-flow .wf-transfer-line{margin:12px 0}
+.hub-flow .wf-transfer .wf-code,.hub-flow .wf-copytext{padding:8px 10px;min-width:0;width:100%;font:13px/1.5 monospace;background:#101016;color:#e6e6ed;border:1px solid #ffffff33;border-radius:7px;cursor:text}
+.hub-flow .wf-transfer .wf-code{flex:1 1 140px;text-overflow:ellipsis}
+.hub-flow .wf-copytext{height:92px;margin-top:8px}
+.hub-flow .wf-transfer .wf-open{color:var(--flow-ink);padding:5px 0;text-decoration:none}
+.hub-flow .wf-transfer .wf-open:hover{text-decoration:underline}
+@container (max-width:415px){
+ .hub-flow .wf-shell .wf-edit,.hub-flow .wf-shell .wf-handoff{padding:6px 8px;font-size:13px}
+ .hub-flow .wf-shell .wf-edit .wf-icon{display:none}
+ .hub-flow .wf-transfer{padding:0 14px 14px}
+}
+@container (max-width:315px){
+ .hub-flow .wf-info{flex-direction:row;flex-basis:100%;justify-content:space-between}
+}
 /* END HUB WORKFLOW */

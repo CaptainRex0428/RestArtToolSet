@@ -322,6 +322,182 @@ function flowLayout(flow,vertical){
  })
 }
 
+// This fixed sample is independent of the editable graph. No draft data enters it.
+function rssReviewExample(){
+ return {
+   "name": "RSS 双来源样本 · 批内去重待审",
+   "nodes": [
+     {
+       "id": "1484ccbf-721f-4f10-81c7-52af24d3d450",
+       "name": "手动开始",
+       "type": "n8n-nodes-base.manualTrigger",
+       "typeVersion": 1,
+       "position": [
+         0,
+         220
+       ],
+       "parameters": {}
+     },
+     {
+       "id": "1484ccbf-721f-4f10-81c7-52af24d3d451",
+       "name": "来源 A · 样本 1",
+       "type": "n8n-nodes-base.set",
+       "typeVersion": 3.4,
+       "position": [
+         260,
+         0
+       ],
+       "parameters": {
+         "mode": "raw",
+         "jsonOutput": "{\n  \"title\": \"材质参数对照\",\n  \"url\": \"https://a.example.invalid/materials\",\n  \"summary\": \"核对粗糙度与反射的差异。\",\n  \"published\": \"2026-01-10\",\n  \"status\": \"pending-review\"\n}",
+         "options": {}
+       }
+     },
+     {
+       "id": "1484ccbf-721f-4f10-81c7-52af24d3d452",
+       "name": "来源 A · 重复样本",
+       "type": "n8n-nodes-base.set",
+       "typeVersion": 3.4,
+       "position": [
+         260,
+         220
+       ],
+       "parameters": {
+         "mode": "raw",
+         "jsonOutput": "{\n  \"title\": \"材质参数对照\",\n  \"url\": \"https://a.example.invalid/materials\",\n  \"summary\": \"核对粗糙度与反射的差异。\",\n  \"published\": \"2026-01-10\",\n  \"status\": \"pending-review\"\n}",
+         "options": {}
+       }
+     },
+     {
+       "id": "1484ccbf-721f-4f10-81c7-52af24d3d453",
+       "name": "来源 B · 样本 2",
+       "type": "n8n-nodes-base.set",
+       "typeVersion": 3.4,
+       "position": [
+         260,
+         440
+       ],
+       "parameters": {
+         "mode": "raw",
+         "jsonOutput": "{\n  \"title\": \"角色动作检查\",\n  \"url\": \"https://b.example.invalid/motion\",\n  \"summary\": \"检查脚步接触和重心移动。\",\n  \"published\": \"2026-01-11\",\n  \"status\": \"pending-review\"\n}",
+         "options": {}
+       }
+     },
+     {
+       "id": "1484ccbf-721f-4f10-81c7-52af24d3d454",
+       "name": "合并三条样本",
+       "type": "n8n-nodes-base.merge",
+       "typeVersion": 3.2,
+       "position": [
+         540,
+         220
+       ],
+       "parameters": {
+         "mode": "append",
+         "numberInputs": 3
+       }
+     },
+     {
+       "id": "1484ccbf-721f-4f10-81c7-52af24d3d455",
+       "name": "按全部字段去重 · 待审",
+       "type": "n8n-nodes-base.removeDuplicates",
+       "typeVersion": 2,
+       "position": [
+         840,
+         220
+       ],
+       "parameters": {
+         "operation": "removeDuplicateInputItems",
+         "compare": "allFields",
+         "options": {}
+       }
+     }
+   ],
+   "connections": {
+     "手动开始": {
+       "main": [
+         [
+           {
+             "node": "来源 A · 样本 1",
+             "type": "main",
+             "index": 0
+           },
+           {
+             "node": "来源 A · 重复样本",
+             "type": "main",
+             "index": 0
+           },
+           {
+             "node": "来源 B · 样本 2",
+             "type": "main",
+             "index": 0
+           }
+         ]
+       ]
+     },
+     "来源 A · 样本 1": {
+       "main": [
+         [
+           {
+             "node": "合并三条样本",
+             "type": "main",
+             "index": 0
+           }
+         ]
+       ]
+     },
+     "来源 A · 重复样本": {
+       "main": [
+         [
+           {
+             "node": "合并三条样本",
+             "type": "main",
+             "index": 1
+           }
+         ]
+       ]
+     },
+     "来源 B · 样本 2": {
+       "main": [
+         [
+           {
+             "node": "合并三条样本",
+             "type": "main",
+             "index": 2
+           }
+         ]
+       ]
+     },
+     "合并三条样本": {
+       "main": [
+         [
+           {
+             "node": "按全部字段去重 · 待审",
+             "type": "main",
+             "index": 0
+           }
+         ]
+       ]
+     }
+   },
+   "active": false,
+   "settings": {
+     "executionOrder": "v1",
+     "saveManualExecutions": true,
+     "saveDataSuccessExecution": "all",
+     "saveDataErrorExecution": "none",
+     "saveExecutionProgress": false
+   }
+ }
+}
+async function workflowHandoff(flow){
+ const data=[flow.schema,flow.id,flow.title,flow.status,flow.version,flow.trigger,flow.input,flow.output,
+  flow.source,flow.dependencies,flow.steps.map(s=>[s.id,s.name,s.detail,s.after,s.failure])]
+ const bytes=new TextEncoder().encode(JSON.stringify(data))
+ const hash=await globalThis.crypto.subtle.digest('SHA-256',bytes)
+ return 'hub-n8n:v1:'+flow.id+':'+flow.version+':'+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+}
+
 function workflowPanel(original,node,scope){
  const root=node('section','','hub-flow')
  if(!root.replaceChildren)return workflowReader(original,node)
@@ -379,7 +555,7 @@ function workflowPanel(original,node,scope){
  const say=s=>{notice.textContent=s}
  const undo=[],redo=[],cards=new Map()
  const pack=()=>JSON.stringify({format:'hub-layout-1',body:JSON.stringify(flow),points,vertical})
- let flow=original,points=[],vertical=false,selected='',from='',editing=false,changed=false,saved='',dirty=false
+ let eligible=true,flow=original,points=[],vertical=false,selected='',from='',editing=false,changed=false,saved='',dirty=false
  let z=1,x=0,y=0,drag=null,manual=false
  const idKey=(scope||location.pathname)+'|'+JSON.stringify(original)
  let hash=0
@@ -387,9 +563,9 @@ function workflowPanel(original,node,scope){
  const storage='hub.workflow.v1.'+original.id+'.'+hash.toString(36)+'.'+(scope||location.pathname)
  const current=()=>flow.steps.find(s=>s.id===selected)
  const confirmDiscard=()=>!dirty||confirm('这次填写的内容还没应用。要放弃这些改动吗？')
- const snapshot=()=>({flow,points,vertical,changed,manual,selected})
+ const snapshot=()=>({flow,points,vertical,changed,manual,selected,eligible})
  function restore(state){
-  ;({flow,points,vertical,changed,manual,selected}=state)
+  ;({flow,points,vertical,changed,manual,selected,eligible}=state)
   from=''
   render()
  }
@@ -410,7 +586,7 @@ function workflowPanel(original,node,scope){
   redo.length=0
   const byId=coords&&new Map(data.steps.map((s,i)=>[s.id,coords[i]]))
   restore({flow:next,points:byId?next.steps.map(s=>byId.get(s.id)):flowLayout(next,direction),
-    vertical:direction,changed:true,manual:true,selected:focus})
+    vertical:direction,changed:true,manual:true,selected:focus,eligible:eligible&&data===flow})
   return true
  }
  function transform(){
@@ -829,9 +1005,87 @@ function workflowPanel(original,node,scope){
   if(undo.length>60)undo.shift()
   redo.length=0
   const narrow=viewport.clientWidth<640
-  restore({flow:original,points:flowLayout(original,narrow),vertical:narrow,changed:false,manual:false,selected:''})
+  restore({flow:original,points:flowLayout(original,narrow),vertical:narrow,changed:false,manual:false,eligible:true,selected:''})
   fit()
  }
+
+ const transfer=node('dialog','','wf-transfer')
+ transfer.setAttribute('aria-label','交给 n8n')
+ shell.append(transfer)
+ transfer.onkeydown=e=>e.stopPropagation()
+ function transferPanel(){
+  const heading=box('wf-transfer-heading'),message=box('wf-feedback')
+  heading.append(node('strong','交给 n8n'),tool('close','关闭交接面板',()=>transfer.close()))
+  message.setAttribute('role','status')
+  transfer.replaceChildren(heading)
+  const intro=node('p',original.title+' · v'+original.version,'wf-source')
+  const fallback=node('textarea','','wf-copytext')
+  fallback.hidden=true
+  fallback.readOnly=true
+  fallback.setAttribute('aria-label','手动复制内容')
+  async function copyText(text,feedback){
+   fallback.hidden=true
+   try{
+    await navigator.clipboard.writeText(text)
+    message.textContent=feedback
+   }catch{
+    message.textContent='请手动复制下方选中的内容。'
+    fallback.value=text
+    fallback.hidden=false
+    fallback.select()
+    fallback.scrollIntoView({block:'nearest'})
+   }
+  }
+  const panel=box('wf-transfer-part')
+  if(!eligible||dirty){
+   panel.append(node('strong','当前是草稿'),node('p','草稿和导入的文件只供参考。要交接原版，请先保存需要的修改，再还原原版。'))
+  }else{
+   const code=node('input','','wf-code')
+   code.readOnly=true
+   code.setAttribute('aria-label','原版交接码')
+   code.onclick=()=>code.select()
+   const copy=button('复制交接码',()=>copyText(code.value,'已复制交接码，请粘贴到 Manager。'),'wf-primary')
+   copy.disabled=true
+   const line=box('wf-transfer-line')
+   line.append(code,copy)
+   panel.append(intro,node('strong','在 Manager 中核对流程'),line,
+    node('p','在 Manager 的「知识库 → n8n 工作流」粘贴交接码，选择本机已授权的流程，核对版本后再确认运行。交接码只用于核对原版，不能授权运行。'))
+   workflowHandoff(original).then(value=>{
+    code.value=value
+    copy.disabled=false
+   }).catch(()=>{
+    line.replaceChildren(node('p','当前浏览器无法计算交接码。请用支持 SHA-256 的浏览器打开 HTTPS 页面或本机预览。'))
+   })
+  }
+  transfer.append(panel)
+  const local=box('wf-transfer-part')
+  const open=node('a','打开本机 n8n ↗','wf-open')
+  open.href='http://localhost:5678/'
+  open.target='_blank'
+  open.rel='noopener noreferrer'
+  open.referrerPolicy='no-referrer'
+  const row=box('wf-transfer-line')
+  row.append(open)
+  if(eligible&&!dirty&&original.id==='wf-rss-editorial'){
+   const raw=JSON.stringify(rssReviewExample(),null,2)
+   const download=button('下载示例',()=>{
+    const link=node('a')
+    link.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}))
+    link.download='rss-review.n8n.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+   })
+   local.append(node('strong','在 n8n 中试用固定示例'),
+    node('p','示例用 6 个节点、7 条连线处理 3 条内置样本，去重后剩 2 条。它不联网、不读取 RSS，也不执行正文里的 4 个步骤。'),
+    node('p','复制后粘贴到 n8n 空白画布，或下载后从工作流菜单导入 JSON 文件。检查节点后手动执行。'),
+    node('p','为方便核对结果，这份演示文件开启了手动执行和成功执行记录。只复制节点时，请在 n8n 中核对保存设置。','wf-hint'))
+   row.prepend(button('复制示例',()=>copyText(raw,'已复制示例。请在空白 n8n 画布上粘贴。')),download)
+  }
+  local.append(row,node('p','请先启动本机 n8n。链接会在新标签页打开默认地址 localhost:5678，不传送画布内容。','wf-hint'))
+  transfer.append(local,message,fallback)
+  transfer.showModal()
+ }
+
  function bar(){
   shell.classList.toggle('wf-editing',editing)
   top.replaceChildren()
@@ -851,7 +1105,8 @@ function workflowPanel(original,node,scope){
    }
   },'wf-edit wf-primary')
   edit.prepend(icon(editing?'check':'edit'))
-  top.append(info,edit,tool(modal.open?'close':'expand',modal.open?'退出大图':'放大工作区',fullscreen))
+  const handoff=button('交给 n8n',transferPanel,'wf-handoff')
+  top.append(info,handoff,edit,tool(modal.open?'close':'expand',modal.open?'退出大图':'放大工作区',fullscreen))
   tools.replaceChildren()
   if(editing){
    const back=tool('undo','撤销',()=>history(undo,redo))

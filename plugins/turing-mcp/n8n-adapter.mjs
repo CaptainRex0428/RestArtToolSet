@@ -96,12 +96,12 @@ function record(dir,ticket){
  }
 }
 const keys=['action','workflowId','executionMode','triggerNodeName','inputs','versionId']
-const schemas={plan:['action'],search:['action','searchText'],details:['action','workflowId'],
+const schemas={plan:['action'],targets:['action'],search:['action','searchText'],details:['action','workflowId'],
  preview:keys,execute:[...keys,'ticket','confirm'],status:['action','ticket','executionId','workflowId']}
 
 // Only n8n-run supplies the local trust context. None of it comes from workflow files.
 export async function runInstance(input,{dir,authorize,getToken,now=Date.now}){
- check(fields(input,['projectId','root','query','request']))
+ check(fields(input,['projectId','root','query','request','selection']))
  const {query,request:r}=input
  check(typeof query==='string'&&query.trim()&&query.length<=4096&&object(r)&&typeof r.action==='string'&&
   Object.hasOwn(schemas,r.action)&&fields(r,schemas[r.action]))
@@ -109,17 +109,27 @@ export async function runInstance(input,{dir,authorize,getToken,now=Date.now}){
  const auth=digest(authorize())
  if(action==='plan')return {status:'offline',connected:false,executed:false}
  if(action==='search')check(label(r.searchText))
- else check(id(r.workflowId))
+ else if(action!=='targets')check(id(r.workflowId))
  if(action==='status')check(ticketId(r.ticket)&&id(r.executionId))
  if(action==='execute')check(ticketId(r.ticket)&&r.confirm===true,'N8N_CONFIRM_REQUIRED')
  const args=['execute','preview'].includes(action)?argumentsFor(r):undefined
- const profile=profileAt(dir,input)
+ let profile
+ try{profile=profileAt(dir,input)}catch{throw Error('N8N_PROFILE')}
  const allowed=profile.workflows.find(w=>w.id===r.workflowId)
- if(action!=='search')check(allowed,'N8N_NOT_ALLOWED')
+ if(!['search','targets'].includes(action))check(allowed,'N8N_NOT_ALLOWED')
  if(args)check(allowed[r.executionMode]===r.versionId,'N8N_VERSION_NOT_ALLOWED')
  const token=getToken()
  check(typeof token==='string'&&/^[a-zA-Z0-9._~+/-]{12,8192}={0,2}$/.test(token),'N8N_TOKEN_REQUIRED')
  check(!JSON.stringify(r).includes(token))
+ // The local Manager may list allowed IDs only after this project's full host checks.
+ // Pin the selected instance before the first HTTP request, including read-only inspection.
+ const selection=digest([profile,auth,digest(token)])
+ if(action==='targets'){
+  check(!JSON.stringify(profile).includes(token),'N8N_PROFILE')
+  return {status:'offline',selection,origin:new URL(profile.endpoint).origin,
+   workflows:profile.workflows.map(({id,manual})=>({id,manual:manual??null}))}
+ }
+ if(input.selection!==undefined)check(input.selection===selection,'STALE_AUTHORIZATION')
  const binding=digest([profile,auth,digest(token),r.workflowId])
  const payload=digest([args,r.versionId])
  const ticket=r.ticket??randomBytes(32).toString('hex')

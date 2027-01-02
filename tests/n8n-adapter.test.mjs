@@ -199,3 +199,17 @@ test('multi-trigger requires explicit trigger; form and webhook preserve only ap
   assert.deepEqual(state.calls.at(-1).arguments,{workflowId,executionMode:'manual',triggerNodeName:'Trigger',inputs})
  }
 })
+
+test('offline targets never connect or include production versions and a changed selection blocks before HTTP',async t=>{
+ const {run,state,context,profile,save}=await fixture(t)
+ const options=await run({action:'targets'})
+ assert.equal(state.requests.length,0)
+ assert.deepEqual(options.workflows,[{id:'allowed',manual:'draft'},{id:'hidden',manual:null}])
+ assert.doesNotMatch(JSON.stringify(options),/LOCAL_TEST_TOKEN_ONLY|private task|projectA|production|live/)
+ const request={action:'details',workflowId}
+ const input={projectId:profile.projectId,root:profile.root,query:'Manager n8n',selection:options.selection,request}
+ profile.endpoint='https://changed.example.invalid/mcp-server/http'
+ save()
+ await assert.rejects(runInstance(input,context),/STALE_AUTHORIZATION/)
+ assert.equal(state.requests.length,0)
+})

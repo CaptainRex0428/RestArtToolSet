@@ -142,3 +142,14 @@ summary{cursor:pointer;color:var(--accent-light)}
 .kOpen button:disabled{color:var(--text-secondary);background:var(--bg-border);cursor:not-allowed}
 .deleteConsent{display:flex;gap:10px;align-items:baseline;padding:10px 12px;border-radius:6px;cursor:pointer}
 .launchHooks ul{padding-left:24px;line-height:1.7}
+
+.runPanel{overflow-wrap:anywhere;min-width:0}
+.runPanel summary{cursor:pointer;color:var(--accent)}
+.runPanel fieldset{min-width:0;margin:0;padding:0;border:0}
+.runPanel .fields{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px}
+.runPanel .fields label,.runPanel select{min-width:0;max-width:100%}
+.runPanel #runAllowed,.runPanel #runReview{margin-top:18px;padding-top:14px;border-top:1px solid var(--bg-border-light)}
+.runPanel .warn{padding:10px;border-radius:8px}
+.runPanel code,.runPanel [role=status]{user-select:text}
+.runPanel #runReview code{margin-top:10px}
+.runPanel #runStatus{justify-self:start}

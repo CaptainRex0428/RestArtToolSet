@@ -11,6 +11,11 @@ const hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)
 const decode=b=>new TextDecoder('utf8',{fatal:true}).decode(b)
 const max=64*1024*1024,metadata=256*1024
 const scripts=new Set([
+ // Hub n8n handoff, audited static build.
+ '8e50f217551083152ec45a998384a281a1c0aaf96563c972575391800564cec1',
+ '8f4415a6dc99344df3148cafcccb280124edde2107c039668cca606575818b3b',
+ 'bd805762d2a50cec3b4a48c9241f2ede7fb6937c6cb1090a373a810a2fcff443',
+ '9bb08ae90f6cf082e243ea3f1b9242f7f8e0f5435c7abfa212b8273d8a3a75b6',
  // Hub canvas editor, audited static build.
  '296bc74facaf4849af90130052706c4e490be0f1cc0b3d06fa161e9eed9a8ac5',
  '987fe79160b9836c49a789774c2dff997b2c4a4597483cb51b6554c8b83c8eef',

@@ -161,4 +161,4 @@ function composeCatalog(items,digest,previous,approved){
   return validateCatalog({schema:1,indexSha256:digest,tags:[...tags.values()].sort(order),entries:entries.sort(order)},digest,rows)
 }
 // END HUB TAXONOMY
-export {latestRows,composeCatalog,buildCatalog,validateCatalog,normalizeTag}
+export {catalogPresentation,latestRows,composeCatalog,buildCatalog,validateCatalog,normalizeTag}

@@ -1,3 +1,4 @@
+import {runController,runErrors} from './n8n-panel.mjs'
 import {reconcileAgents} from './agent-projection.mjs'
 import {launchPlan,saveLaunch,readLaunchSettings} from './launch-settings.mjs'
 import {launchCapabilities} from './launch-policy.mjs'
@@ -27,7 +28,7 @@ const only=(v,keys)=>check(v&&typeof v==='object'&&!Array.isArray(v)&&Object.key
 const pages=['projects','matrix','plugins','settings','assets','roots','knowledge','hub','workbench','graph']
 const host='127.0.0.1'
 const idle=60*60*1000
-const safeErrors=[...knowledgeErrors,'TEMP_PICK','TEMP_UNAVAILABLE',...packErrors,'KNOWLEDGE_URL','KNOWLEDGE_MARKET','KNOWLEDGE_KEY','KNOWLEDGE_SAVE','KNOWLEDGE_READ','KNOWLEDGE_TEST','GIT','STORAGE','TLS','REMOTE','FOLDER_OPEN','PINNED','RECOVERY','NETWORK','MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
+const safeErrors=[...runErrors,...knowledgeErrors,'TEMP_PICK','TEMP_UNAVAILABLE',...packErrors,'KNOWLEDGE_URL','KNOWLEDGE_MARKET','KNOWLEDGE_KEY','KNOWLEDGE_SAVE','KNOWLEDGE_READ','KNOWLEDGE_TEST','GIT','STORAGE','TLS','REMOTE','FOLDER_OPEN','PINNED','RECOVERY','NETWORK','MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
 function launch(url){
  const [exe,args]=process.platform==='win32'?[path.join(process.env.SystemRoot||'C:\\Windows','explorer.exe'),[url]]:process.platform==='darwin'?['/usr/bin/open',[url]]:['/usr/bin/xdg-open',[url]]
  return new Promise(resolve=>{
@@ -104,6 +105,7 @@ async function readerSession(site){
 
 function controller(input,now,updater,openFolder,pickFolder,site){
  const knowledge=knowledgeManager(runtime,sync,site)
+ const runs=runController({load:knowledge.workflows,now})
  const moves=moveController({now})
  const folders=folderController(moves,openFolder)
  const temporary=tempController({read:sync,launch:openFolder,pick:pickFolder,now})
@@ -135,6 +137,7 @@ function controller(input,now,updater,openFolder,pickFolder,site){
  async function request(body){
   only(body,['op','data'])
   const {op,data={}}=body
+  if(op==='n8n')return runs.request(data)
   if(op==='updates'){
    only(data,['action'])
    check(data.action==='status'||data.action==='check')
@@ -157,6 +160,7 @@ function controller(input,now,updater,openFolder,pickFolder,site){
     sync:verified.some(r=>r.id==='turing-sync'&&r.status==='ready')?sync:null})
   }
   if(op==='knowledge'){
+   if(['status','mirror'].includes(data?.action))runs.cancel()
    if(data?.action==='status'){only(data,['action']);return knowledge.status()}
    if(data?.action==='page')return readPage(knowledge,data)
    if(data?.action==='browse'||data?.action==='online'){
@@ -201,7 +205,7 @@ function controller(input,now,updater,openFolder,pickFolder,site){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.18.2')]
+   const reports=[requirementsStatus('turing-manager','0.19.0')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -303,7 +307,7 @@ function controller(input,now,updater,openFolder,pickFolder,site){
   if(held.type==='launch')return saveLaunch(held.plan)
   ws.invalidate()
   if(held.type==='usage')return saveUsage(held.args,held.plan)
-  if(held.type==='knowledge')return knowledge.save(held.plan)
+  if(held.type==='knowledge'){runs.cancel();return knowledge.save(held.plan)}
   if(held.type==='updates'){
    const view=updateView(updater,held.args)
    check(JSON.stringify(view)===held.plan,'STALE')
@@ -316,7 +320,7 @@ function controller(input,now,updater,openFolder,pickFolder,site){
   await sync(held.type==='asset'?'asset_apply':'scope_apply',{...held.args,...held.approval,confirm:true})
   return {saved:true}
  }
- return {request,isUpdate:()=>review?.type==='updates',expire(){ws.invalidate();packages.expire();moves.expire();review=null}}
+ return {request,isUpdate:()=>review?.type==='updates',expire(){runs.expire();ws.invalidate();packages.expire();moves.expire();review=null}}
 }
 
 export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,openFolder=launch,pickFolder=nativePicker,now=Date.now,updaterFactory=createUpdater}={}){
@@ -398,7 +402,7 @@ export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,open
    if(body?.op==='updates'&&body.data?.action==='status')return json(await entryData.app.request(body))
    check(!busy,'BUSY')
    const updateOperation=body?.op==='updates'||body?.op==='confirm'&&entryData.app.isUpdate()
-   const changing=body?.op==='temp'&&body.data?.action!=='status'||body?.op==='packages'&&['confirm','preview'].includes(body.data?.op)||body?.op==='confirm'||body?.op==='knowledge'||body?.op==='preview'&&body.data?.type==='knowledge'||body?.op==='workspace'&&['apply','archive','contributionApply','autoStart','autoCommit'].includes(body.data?.op)||body?.op==='roots'&&['apply','resume','open'].includes(body.data?.action)
+   const changing=body?.op==='n8n'||body?.op==='temp'&&body.data?.action!=='status'||body?.op==='packages'&&['confirm','preview'].includes(body.data?.op)||body?.op==='confirm'||body?.op==='knowledge'||body?.op==='preview'&&body.data?.type==='knowledge'||body?.op==='workspace'&&['apply','archive','contributionApply','autoStart','autoCommit'].includes(body.data?.op)||body?.op==='roots'&&['apply','resume','open'].includes(body.data?.action)
    if(changing&&!updateOperation&&updater)check(!['install','update'].includes(updater.status().busy),'BUSY')
    busy=true
    usingPackages=changing&&!updateOperation

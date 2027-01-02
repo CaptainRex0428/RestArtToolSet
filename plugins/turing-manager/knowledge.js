@@ -63,6 +63,7 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
   if(saved.blocked){
    const help={UPGRADE:'请先将 Sync 更新到 0.9.0 或更高版本，再新开任务。',SYNC:'请先安装并启用 Sync 0.9.0 或更高版本。',MANAGED:'当前用户默认关闭了 Sync。请到「授权矩阵」核对插件开关。'}
    at('overview').innerHTML='<section class="panel"><h1>知识库</h1><p>'+help[saved.blocked]+'</p>'+btn('manageSync','查看插件管理')+'</section>'
+   mountWorkflowRun(at('overview'),post,false)
    return
   }
   const {configured,url,hasKey,provider,dedicated}=saved
@@ -94,6 +95,7 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
    (canOpenOnline(saved)?'<label class="line"><input type="checkbox" id="kSite" checked>同时下载离线网页</label><small>优先打开与线上同版的本机副本。缺少匹配的网页时，仍可用简版阅读。</small>':'')+
    '<div class="line">'+btn('mirror','刷新本机镜像','id="kMirror" disabled')+'</div><small>只读取已保存的目标。切换目标不会迁移原队列。</small>'+
    '<h3>当前填写的目标</h3><p id="kInit"></p><small>初始化会写入目标，需要单独确认。知识默认留在项目，是否入库由你决定。</small></aside></div></section>'
+  mountWorkflowRun(at('overview'),post,configured)
   setBranches([],configured&&saved.branchSupport&&git(provider)&&saved.branch!=='HEAD'?saved.branch:'',saved.defaultBranch)
   at('kBranch').onchange=()=>update(false)
   let original=configured
@@ -266,6 +268,8 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
   at('kMirror').disabled=true
   at('kResult').textContent='正在刷新本机镜像…'
   try{
+   at('runReview')?.closest('.runPanel')?.remove()
+   mountWorkflowRun(at('overview'),post,saved.configured)
    const row=await post('knowledge',{action:'mirror',revision:saved.revision,confirm:true,...includeSite?{includeSite:true}:{}})
    if(n===seq&&at('kResult')){
     const outcome={updated:'已保存同版网页。',current:'本机网页已是最新版本。',NETWORK:'未能下载离线网页，请检查站点是否提供离线包。',SCRIPT:'网页脚本已变化，请先更新 Manager。',MISMATCH:'网站与索引的版本不一致，请等站点发布完成后再刷新。',INVALID:'离线包校验或保存失败。'}
@@ -284,4 +288,147 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
    (v.before?'<p class="warn">原队列不会迁移。切回后，待发布内容需要重新审核。</p>':'')
  }
  return {render,draft,probe,describe,mirror,browse,online,convert,prepared:update,copyPublic:()=>copy('kPublic'),copyTarget:()=>copy('kTarget')}
+}
+
+// The dashboard never receives host credentials, raw instance records or the execution ticket.
+function mountWorkflowRun(parent,post,configured){
+ const area=document.createElement('section')
+ area.className='panel knowledge runPanel'
+ area.innerHTML='<div class="between"><h2>n8n 工作流</h2><button type="button" id="runList">读取本机清单</button></div>'+
+  '<small>交接码用于核对 Hub 原版。运行的是你另选的 n8n 实例流程，画布和草稿不会上传。</small>'+
+  '<details><summary>首次使用或找不到流程？</summary><ol>'+
+  '<li>先保存知识库地址，刷新本机镜像。到「授权矩阵」核对项目的 MCP、Sync、功能包权限，启用 Turing MCP 0.10.1 或同系列更新补丁、Sync 和 Development 的「流程自动化」。</li>'+
+  '<li>在 n8n 开启实例级 MCP，开放指定流程。通过安全渠道向启动 Manager 的进程注入 TURING_N8N_TOKEN，再重开 Manager。不要把令牌填进网页或配置文件。</li>'+
+  '<li>在本机维护 ~/.turing/toolset/n8n.json。下方仅供参考，请替换项目、真实根目录、实例和流程 ID，保留已有项目。</li></ol>'+
+  '<code>[{"projectId":"demo","root":"/path/to/project","endpoint":"http://127.0.0.1:5678/mcp-server/http","workflows":[{"id":"exampleFlow"}]}]</code>'+
+  '<p>只填 ID 可查版本。点击「查看草稿版本」后，核对实例里的实际步骤，再把对应项改成 {"id":"exampleFlow","manual":"核准的版本 ID"}，重新读取清单。仅支持手动运行，无额外输入。</p></details>'+
+  '<fieldset hidden><div class="fields"><label>Hub 原版<select id="runRef"></select></label><label>执行项目<select id="runProject"></select></label></div>'+
+  '<div class="fields"><label>或粘贴原版交接码<input id="runCode" maxlength="6200" autocomplete="off" spellcheck="false" placeholder="hub-n8n:v1:…"></label></div>'+
+  '<button type="button" id="runTargets">核对原版和项目权限</button>'+
+  '<div id="runAllowed" hidden><p id="runMatch"></p><div class="fields"><label>n8n 实例流程<select id="runWorkflow"></select></label></div>'+
+  '<div class="line"><button type="button" id="runDetails">查看草稿版本</button><button type="button" id="runPreview">连接并核对版本</button></div></div>'+
+  '<div id="runReview" hidden><h3>请核对本次运行</h3><code id="runScope"></code>'+
+  '<p class="warn">手动运行也可能写入数据、发消息或产生费用。请在实例中核对流程，运行期间不要修改版本。</p>'+
+  '<div class="line"><button type="button" id="runCancel">取消</button><button type="button" id="runExecute" class="accent">确认运行一次</button></div></div></fieldset>'+
+  '<div role="status" id="runMessage"></div><button type="button" id="runStatus" hidden>查询执行状态</button>'
+ parent.append(area)
+ const at=id=>area.querySelector('#run'+id)
+ const form=area.querySelector('fieldset')
+ const say=text=>{at('Message').textContent=text}
+ const issues={
+  N8N_INSTALL:'请更新并启用 Turing MCP 0.10.1 或同系列更新补丁，核对插件来源后重新打开 Manager。',
+  N8N_ACCESS:'项目未通过授权核对。请检查目录关联、自动化技能和项目权限。',
+  N8N_PROFILE:'未找到唯一有效的项目清单。请按首次使用说明核对 n8n.json。',
+  N8N_TOKEN_REQUIRED:'启动 Manager 的进程缺少有效令牌。请按首次使用说明重新配置。',
+  N8N_MIRROR:'请保存知识库地址，刷新本机镜像后重试。',
+  N8N_MATCH:'没有找到唯一匹配的原版。请刷新镜像并重新复制交接码。',
+  N8N_NOT_ALLOWED:'当前实例未开放该流程或禁止执行，请在 n8n 核对权限。',
+  N8N_STALE:'确认已失效。请重新读取清单，核对项目、原版和版本。',
+  N8N_VERSION_CHANGED:'草稿版本未获准或已变化。请查看当前版本，核准后再连接。',
+  N8N_TRIGGER_REQUIRED:'该流程需要指定触发器。请改选只有一个手动触发器的流程。',
+  N8N_TOOL_UNSUPPORTED:'实例不支持所需操作。请检查 n8n 的 MCP 版本和工具权限。',
+  N8N_CONNECTION:'连接或版本检查失败。请检查实例地址、令牌和开放的工作流。',
+  N8N_STATUS:'查不到执行状态。未保存的历史可能无法查询，请到 n8n 核对，不要重复运行。',
+  N8N_EXECUTION_UNCERTAIN:'无法确认是否已启动。请到 n8n 查看执行记录，不要重复运行。',
+  SESSION:'会话已过期。请重新打开 Manager。'
+ }
+ let busy=false,matched,preview,job,timer
+ function reset(){
+  clearTimeout(timer)
+  at('Review').hidden=true
+  preview=null
+ }
+ function clear(){
+  reset()
+  matched=null
+  at('Allowed').hidden=true
+ }
+ function on(action,label,fn){
+  at(action).onclick=async()=>{
+   if(busy)return
+   busy=true
+   form.disabled=at('List').disabled=at('Status').disabled=true
+   say(label)
+   try{await fn()}catch(e){
+    reset()
+    const uncertain=action==='Execute'
+    say(uncertain&&e.message==='SESSION'?issues.N8N_EXECUTION_UNCERTAIN:issues[e.message]||(uncertain?issues.N8N_EXECUTION_UNCERTAIN:'操作未完成。请核对本机配置并重新读取清单。'))
+   }finally{busy=false;form.disabled=at('List').disabled=at('Status').disabled=false}
+  }
+ }
+ function changed(){
+  const pending=preview
+  reset()
+  if(pending)post('n8n',{action:'cancel'}).catch(()=>{})
+  clear()
+  say('选择已变化，请重新核对。')
+ }
+ at('Code').oninput=()=>{at('Ref').value='';changed()}
+ at('Ref').onchange=()=>{at('Code').value='';changed()}
+ at('Project').onchange=changed
+ at('Workflow').onchange=()=>{
+  if(preview){changed();return}
+  const choice=matched?.workflows.find(w=>w.id===at('Workflow').value)
+  at('Preview').disabled=!choice?.manual
+  at('Details').disabled=!choice
+  say(choice?.manual?'允许手动运行的版本 · '+choice.manual:choice?'该流程只允许查看。请先核对草稿版本。':'请选定实例流程。')
+ }
+ if(!configured){at('List').disabled=true;say(issues.N8N_MIRROR)}
+ on('List','正在读取本机镜像和项目权限…',async()=>{
+  clear()
+  form.hidden=true
+  const {references,projects}=await post('n8n',{action:'list'})
+  at('Ref').replaceChildren(new Option('选择原版或粘贴交接码',''),...references.map(r=>new Option(r.title+' · '+r.version,r.code)))
+  at('Project').replaceChildren(new Option('选择已授权项目',''),...projects.map(p=>new Option(p.projectId+' · 目录 '+p.number,p.key)))
+  form.hidden=!references.length||!projects.length
+  say(!references.length?'镜像里没有工作流，请核对知识库和目录。':!projects.length?issues.N8N_ACCESS:'已读取本机清单，尚未连接 n8n。')
+ })
+ on('Targets','正在本机核对项目和允许的流程…',async()=>{
+  clear()
+  const code=at('Code').value.trim()||at('Ref').value,project=at('Project').value
+  if(!code||!project)return say('请选择 Hub 原版或粘贴交接码，再选择执行项目。')
+  matched=await post('n8n',{action:'targets',code,project})
+  at('Match').textContent='Hub 原版 · '+matched.title+' · '+matched.version+'　执行实例 · '+matched.origin
+  at('Workflow').replaceChildren(new Option('选择实际要运行的流程',''),...matched.workflows.map(w=>new Option(w.id+(w.manual?' · '+w.manual:' · 只读'),w.id)))
+  at('Allowed').hidden=false
+  at('Workflow').onchange()
+ })
+ const request=action=>post('n8n',{action,handle:matched.handle,workflowId:at('Workflow').value})
+ on('Details','正在连接选定的实例…',async()=>{
+  reset()
+  const result=await request('details')
+  say('当前草稿版本 · '+(result.versionId||'未知')+(result.authorized?'，与本机允许的版本一致。':'，尚未获准。请核对后更新本机清单。'))
+ })
+ on('Preview','正在联网检查权限和版本，不会启动流程…',async()=>{
+  reset()
+  const v=preview=await request('preview')
+  at('Scope').textContent=['Hub 原版　'+v.title+' · '+v.version,'执行项目　'+v.projectId+' · 目录 '+v.number,
+   '执行实例　'+v.origin,'实例流程 ID　'+v.workflowId,'草稿版本　'+v.versionId,'执行方式　手动 · 无额外输入',
+   '确认截止　'+new Date(v.expiresAt).toLocaleTimeString()].join('\n')
+  at('Review').hidden=false
+  timer=setTimeout(()=>{if(preview===v){reset();say(issues.N8N_STALE)}},Math.max(0,v.expiresAt-Date.now()))
+  say('已核对实例版本，尚未运行。')
+ })
+ on('Cancel','正在取消…',async()=>{
+  clear()
+  await post('n8n',{action:'cancel'})
+  say('已取消，未运行。需要时请重新核对。')
+ })
+ on('Execute','正在提交一次运行请求，请勿关闭页面或重复操作…',async()=>{
+  const approval=preview.approval,handle=matched.handle,target=preview.workflowId+' · '+preview.versionId
+  clear()
+  at('Status').hidden=true
+  const result=await post('n8n',{action:'execute',approval,handle,confirm:true})
+  if(result.status!=='started')return say('实例拒绝启动，请检查 n8n 执行记录。')
+  job={...result,target}
+  at('Status').textContent='查询执行状态'
+  at('Status').title=job.target+' · '+job.executionId
+  at('Status').hidden=false
+  say('实例流程 '+job.target+' 已启动，执行 ID 为 '+result.executionId+'。请查询状态确认结果。')
+ })
+ on('Status','正在查询执行记录…',async()=>{
+  const result=await post('n8n',{action:'status',handle:job.handle})
+  const labels={success:'成功',new:'排队中',running:'运行中',waiting:'等待中',canceled:'已取消',crashed:'意外中断',error:'失败'}
+  say('实例流程 '+job.target+' · 执行 '+result.executionId+' · '+(labels[result.status]||'状态未知，请在 n8n 中核对。'))
+ })
 }

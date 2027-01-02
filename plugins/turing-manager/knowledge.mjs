@@ -291,5 +291,13 @@ export function knowledgeManager(resolve=runtime,call=sync,host=null){
   check(after.view.provider===view.provider&&after.view.url===view.url,'STALE')
   return result
  }
- return {status,page,preview,save,probe,mirror,browse,online,graph}
+ async function workflows(){
+  const {view}=await current()
+  check(view.configured,'N8N_MIRROR')
+  const snapshot=readMirror(view.revision)
+  const {view:after}=await reviewed(view.revision)
+  check(view.url===after.url&&view.branch===after.branch,'N8N_STALE')
+  return {...snapshot,revision:view.revision}
+ }
+ return {status,page,preview,save,probe,mirror,browse,online,graph,workflows}
 }

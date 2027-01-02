@@ -1,6 +1,6 @@
 {
   "name": "turing-sync",
-  "version": "0.17.0",
+  "version": "0.17.1",
   "description": "开发知识库网站、生成公开索引、接入已有站点，核对项目索引，通过私有文件夹交换已批准的记录。用户确认目标、条目和版本并批准公开后，才向 GitHub、GitLab、自建 Git 或 WebDAV 知识库发布定稿，随后逐条核对回执。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

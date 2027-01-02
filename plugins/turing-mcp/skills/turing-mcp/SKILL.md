@@ -11,6 +11,8 @@ Keeper 辅助决策，整理结论和必要依据。默认不收录聊天、原�
 
 涉及蒸馏或工具收录并已指定公开入库时，按[从本地成果到远程回执](references/after-save.md)自动接续，只走一次发布入口。
 
+查项目流程时先核对常规检索中的 `results.experience.items[].workflow`。按[项目流程检索](references/workflows.md)读取当前来源。保留来源、版本和权限，不能据此自动运行或发布。
+
 ## Start with scope
 
 - `turing_capabilities {}` reports installation only. Missing tools need a separate installation from RestArtToolSet. A missing package never authorizes installation. Offer a plan only on an explicit install request. Installing does not authorize or enable a project.

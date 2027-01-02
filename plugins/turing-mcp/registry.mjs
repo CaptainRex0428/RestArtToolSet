@@ -1,4 +1,5 @@
 // Read-only projection. No manifests, commands, environment or role bodies leave this boundary.
+import {experiencePage} from './project-workflows.mjs'
 import {workflowRecords} from './workflow-search.mjs'
 import {createHash} from 'node:crypto'
 import {agentRole,webReviewSkill} from './agent-projection.mjs'
@@ -91,6 +92,24 @@ export function registry(access,{root,projectId,query,registry,limit=8}){
    for(const row of sources)if(access.enabled(row.pluginId))add(row)
   }
  }else partial=true
+ // This channel requires only project search access, never pack execution.
+ if((!kind||kind==='workflow')&&access.eligibility('experience')==='permitted'){
+  const version=access.experienceVersion?.()
+  if(version&&/^0\.(?:9|[1-9]\d+)\./.test(version)){
+   let cursor=0
+   do{
+    const page=experiencePage(access,scope,[],32,cursor)
+    for(const row of page.items){
+     const {recordRef,origin,title,version:flowVersion,id:flowId}=row.workflow
+     add({kind:'workflow',id:row.id,pluginId:'turing-distill',pluginVersion:version,version:row.version,
+      purpose:title,features:[row.type,row.visibility,origin,flowId,flowVersion,recordRef.sha256],
+      entry:'turing_search/experience/'+row.id,skillIds:[],scope:'project-candidate',fingerprint:row.sha256})
+    }
+    cursor=page.next
+    if(cursor>=512){partial=true;break}
+   }while(cursor!==null)
+  }
+ }
  if(access.eligibility('assets')==='permitted'&&access.count>1){
   partial=true
   omissions.push({source:'assets',reason:'ALL_ROOTS_REQUIRED'})

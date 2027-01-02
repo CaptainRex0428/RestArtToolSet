@@ -1,5 +1,6 @@
 // One read-only retrieval path for a trusted prompt hook and turing_search.
 // Only local companions receive bounded keywords, never the original event.
+import {clip,experienceItem} from './project-workflows.mjs'
 import {parseWorkflow} from './workflow-contract.mjs'
 import {workflowSearch} from './workflow-search.mjs'
 import {check,reason} from './access.mjs'
@@ -35,7 +36,6 @@ function termsFor(input,workflows){
 }
 
 export const taskSources=['notes','knowledge','hub','exchange','experience','skills','solutions','workflows','index','assets','tools','design']
-const clip=(value,n=144)=>String(value??'').replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,n)
 function excerpt(value,terms){
   const text=String(value??'')
   const normalized=text.toLowerCase()
@@ -85,8 +85,7 @@ function source(access,key,scope,terms,limit){
       extra.cache='local'
       break
     case 'experience':
-      items=items.map(x=>({id:clip(x.id),type:clip(x.type),version:x.version,sha256:clip(x.sha256),
-        snippet:clip(x.snippet,180),...(x.type==='direction'?{status:'project',marketActive:false}:{})}))
+      items=items.map(experienceItem)
       break
     case 'solutions':
       items=items.filter(x=>access.enabled(x.pluginId)).map(x=>({pluginId:x.pluginId,pluginVersion:x.pluginVersion,

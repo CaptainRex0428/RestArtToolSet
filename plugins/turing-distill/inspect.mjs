@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import {parseWorkflow} from './workflow-contract.mjs'
 import {posix as path} from 'node:path'
 import {check,hash,list,safePath,sensitive,slug,stat} from './scope.mjs'
 
@@ -76,6 +77,20 @@ export function entry(p,raw){
   const id=sourceId(trigger)
   return {kind,trigger:id,...(id&&id!==trigger?{originalTrigger:trigger}:{}),body,prefix,suffix,description}
 }
+function workflowProperty(raw,index){
+ // Only a bounded native workflow may use "source" for provenance here.
+ // No exception for arbitrary examples, configs or commands.
+ const marker='[hub:workflow]\n'
+ const start=raw.lastIndexOf(marker,index)
+ const text=raw.slice(start<0?0:start+marker.length).replace(/^\s*(?:\x60{3,}|~{3,})json\s*\n/i,'').trimStart()
+ const offset=index-(raw.length-text.length)
+ if(offset<0||offset>=5985||!text.startsWith('{'))return false
+ const body=text.slice(0,5986)
+ for(const end of body.matchAll(/}(?=\s*(?:\n|$))/g)){
+  if(end.index>=offset&&parseWorkflow(body.slice(0,end.index+1)))return true
+ }
+ return false
+}
 export function references(p,raw,kind){
   const out=[],flags=new Set()
   const folder=path.dirname(p)
@@ -119,6 +134,9 @@ export function references(p,raw,kind){
   for(const match of raw.matchAll(/!?\[[^\]\r\n]*\]\(\s*<?([^)\r\n>]+)>?\s*\)/g))add(match[1].replace(/\s+["'].*$/,'').trim(),'link')
   for(const match of raw.matchAll(/^(?:\s*)\[[^\]]+\]:\s*<?([^>\s]+)/gm))add(match[1],'link')
   for(const match of raw.matchAll(/(?:\b(?:require|import|from|source|include|extends)|@import)\s*[( ]?\s*['"]([^'"\n]+)['"]/g)){
+    // A quoted JSON property is not the shell 'source' command. Keep
+    // scanning the value for paths, links and dynamic expressions.
+    if(['skill','agent'].includes(kind)&&raw[match.index-1]==='"'&&/^source"\s*:\s*"$/.test(match[0])&&workflowProperty(raw,match.index))continue
     if(/^[./\\$]|^[a-z]:/i.test(match[1]))add(match[1],'import')
     else if(!match[1].startsWith('node:'))flags.add('external')
   }

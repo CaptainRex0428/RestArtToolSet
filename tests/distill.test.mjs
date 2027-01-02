@@ -316,7 +316,7 @@ test('installed standalone CLI and MCP enforce the same scope and replay checks'
   const invoke=(name,args)=>({method:'tools/call',params:{name:'distill_'+name,arguments:args}})
   const batch=[{method:'initialize'},{method:'tools/list'},invoke('apply',approval),invoke('apply',approval),invoke('status',{...scope,projectId:'other'})]
   const replies=launch('mcp',batch.map((request,id)=>JSON.stringify({jsonrpc:'2.0',id,...request})).join('\n')+'\n')
-  assert.equal(replies[0].result.serverInfo.version,'0.8.1')
+  assert.equal(replies[0].result.serverInfo.version,'0.9.0')
   assert.equal(replies[1].result.tools.length,5)
   assert.match(replies[0].result.instructions,/turing_search.*entryId.*sync_git_refresh/)
   const pre=replies[1].result.tools.find(t=>t.name==='distill_preview')
@@ -743,7 +743,7 @@ test('installed Catalog and Sync route registered external tools by source, batc
 test('Catalog extraction uses the same scope, original evidence, one approval and no manual second adaptation',async t=>{
   const {scope,call,put,get,apply,authorize}=await setup(t,['turing-distill','turing-catalog'],['distill','catalog'])
   const {catalog}=await import('../plugins/turing-catalog/library.mjs')
-  install('turing-distill','0.8.1',src)
+  install('turing-distill','0.9.0',src)
   const files=['tools/local.py','docs/notes.md']
   put(files[0],'# local tool\nprint("not launched")')
   const args={...scope,action:'extract',id:'automatic',paths:files}
@@ -832,7 +832,7 @@ test('project-only directions require two actual claims and live independent rev
   put('skills/survey/SKILL.md',skill('survey').replace('Resolve survey without changing scope.','大地测量 坐标基准 水准闭合差 高程平差'))
   const inspected=call('inspect',{paths:['skills/survey/SKILL.md']})
   assert.ok(inspected.classification.files[0].direction.matches.some(x=>x.id==='geodesy'))
-  install('turing-distill','0.8.1',src)
+  install('turing-distill','0.9.0',src)
   const proposal=catalog('preview',{...scope,action:'collect',record})
   assert.equal(proposal.projectDirections,'checked')
   assert.ok(proposal.directions[0].classification.matches.some(x=>x.id==='geodesy'))
@@ -1366,4 +1366,230 @@ test('structured workflow documents keep evidence local and feed a typed knowled
   assert.throws(()=>versioned('knowledge_preview',{knowledgeRequested:true,body:'[hub:workflow]\n{}'},state,projectId),/INVALID_WORKFLOW/)
   put('docs/notes.md','changed')
   assert.throws(()=>call('search',{select,purpose:'knowledge'}),/STALE_EVIDENCE/)
+})
+
+function workflowStudy(implementation,id='handling-notes'){
+  return {...study,id,record:{...study.record,title:'图集交付',document:{...study.record.document,implementation}}}
+}
+const lineFlow='## 处理流程\n输入：图集文件\n输出：待审清单\n1. 读取图集\n2. 合并条目\n3. 复核输出\n## 参考资料\n1. 说明甲\n2. 说明乙'
+const manualRef=row=>({id:row.id,version:row.version,sha256:row.sha256})
+const workflowSkill=(body,id='sheet-review')=>({...candidate,id,candidate:{kind:'skill',description:'复核图集',body}})
+const markContent=text=>hash(text.normalize('NFKC').replace(/\s+/gu,''))
+
+test('auto-flow: a document and a skill save atomically to their own project, page and import without a second approval',async t=>{
+  const {preview,call,apply,file,temp}=await setup(t)
+  const {inspectWorkflow}=await import('../plugins/turing-mcp/workflow-delivery.mjs')
+  const doc=workflowStudy(lineFlow),draft=preview(doc)
+  assert.equal(draft.workflow.origin,'derived')
+  assert.equal(draft.workflow.status,'reference')
+  assert.equal(draft.workflow.execution,'not-run')
+  assert.equal(draft.workflow.stepCount,3)
+  assert.equal(draft.workflow.recordRef.sha256,hash(draft.workflow.body))
+  assert.equal(fs.existsSync(path.join(temp,'undo')),false)
+  assert.equal(call('search',{workflowOnly:true}).total,0)
+  const {flow}=inspectWorkflow(draft.workflow.json)
+  assert.equal(flow.input,'图集文件')
+  assert.equal(flow.output,'待审清单')
+  assert.deepEqual(flow.steps.map(x=>x.detail),['读取图集','合并条目','复核输出'])
+  assert.deepEqual(flow.steps.map(x=>x.after),[[],['step-1'],['step-2']])
+  assert.ok(flow.steps.every(x=>x.ref===''&&x.when===''&&x.kind==='step'))
+  assert.doesNotMatch(draft.workflow.body,/说明甲|复测步骤|轮廓光|docs\/notes|gallery|证据/)
+  assert.deepEqual(apply(doc,draft).workflow,draft.workflow)
+  assert.equal(preview(doc).status,'unchanged')
+  const skill=workflowSkill('## Procedure\n1) Check pages\n2) Export report')
+  const receipt=apply(skill)
+  assert.equal(receipt.workflow.stepCount,2)
+  assert.equal(fs.existsSync(file('.restart')),false)
+  const gallery=call('search',{workflowOnly:true,limit:1})
+  assert.equal(gallery.total,2)
+  assert.equal(gallery.next,1)
+  const page=call('search',{workflowOnly:true,offset:gallery.next,limit:1})
+  assert.equal(page.next,null)
+  assert.equal(page.items[0].id,doc.id)
+  assert.equal(page.items[0].workflow.json,undefined)
+  assert.equal(page.items[0].workflow.sha256,draft.workflow.sha256)
+  assert.equal(call('search',{query:'工作流'}).total,2)
+  assert.equal(call('search',{query:'复核图集',workflowOnly:true}).total,1)
+  assert.equal(call('search',{query:draft.workflow.id}).total,1)
+  assert.equal(call('status').edges.filter(e=>e.label==='整理自').length,2)
+  const row=gallery.items[0],select=manualRef(row)
+  const details=call('search',{purpose:'workflow',select})
+  assert.deepEqual(details.workflow,row.workflow)
+  assert.equal(details.body,receipt.workflow.body)
+  assert.deepEqual(JSON.parse(details.json),inspectWorkflow(details.body).flow)
+  assert.equal(call('search',{purpose:'contribution',select}).content.includes('[hub:workflow]'),false)
+  assert.throws(()=>call('search',{purpose:'knowledge',select}),/INVALID_PURPOSE/)
+  const selected=call('search',{purpose:'knowledge',select:row.workflow.recordRef})
+  assert.equal(selected.type,'method')
+  assert.equal(selected.content,details.body)
+  assert.equal(selected.visibility,'public')
+  assert.equal(selected.reference,'distill:'+selected.id+'@1#'+hash(details.body))
+  assert.throws(()=>call('search',{purpose:'knowledge',select:{...row.workflow.recordRef,sha256:select.sha256}}),/STALE_RECORD/)
+  assert.throws(()=>preview(workflowStudy(lineFlow,selected.id)),/NAME_CONFLICT/)
+  const {versioned}=await import('../plugins/turing-keeper/knowledge.mjs')
+  const ticket=versioned('knowledge_preview',{knowledgeRequested:true,body:selected.content,source:selected.reference},{projectId,revision:0},projectId)
+  assert.equal(ticket.record.section,'工作流库')
+  assert.equal(ticket.metadata.format,'工作流')
+  assert.equal(ticket.handoff.onlineSynced,false)
+  assert.equal(call('search',{purpose:'knowledge',select:manualRef(page.items[0])}).content.includes('[hub:workflow]'),false)
+})
+
+test('auto-flow: explicit native decisions, references, branches and joins are preserved without inferring execution',async t=>{
+  const {preview,call,apply}=await setup(t)
+  const flow=JSON.parse(fs.readFileSync(new URL('../plugins/turing-mcp/skills/turing-mcp/references/workflow-example.json',import.meta.url),'utf8'))
+  const fields={action:'record',paths:candidate.paths,record:{document:{workflow:flow}}}
+  const draft=preview(fields),receipt=apply(draft.input,draft)
+  assert.equal(receipt.workflow.origin,'explicit')
+  assert.deepEqual(JSON.parse(receipt.workflow.json),flow)
+  assert.equal(receipt.workflow.execution,'not-run')
+  const tagged=workflowSkill('使用下方原生流程\n[hub:workflow]\n'+JSON.stringify(flow))
+  assert.deepEqual(JSON.parse(preview(tagged).workflow.json),flow)
+  assert.throws(()=>preview(workflowSkill(tagged.candidate.body+'\n{"source":"../unrelated.sh"}')),/UNSAFE_REFERENCE/)
+  assert.throws(()=>preview(workflowSkill(tagged.candidate.body+'\nsource "./other.sh"')),/UNSAFE_REFERENCE/)
+  assert.deepEqual(JSON.parse(preview(workflowSkill(tagged.candidate.body+'\n## 测试\n测试结果')).workflow.json),flow)
+  const embedded=workflowStudy('[hub:workflow]\n'+JSON.stringify(flow))
+  assert.deepEqual(JSON.parse(preview(embedded).workflow.json),flow)
+  const duplicate=workflowStudy('[hub:workflow]\n'+JSON.stringify(flow).replace('"schema":2','"schema":2,"schema":2'))
+  assert.equal(preview(duplicate).workflowReview.reason,'invalid-or-unsafe-workflow')
+  assert.equal(call('search',{workflowOnly:true}).total,1)
+})
+
+test('auto-flow: an ordinary article, citations, code and unproven branches cannot create linear steps',async t=>{
+  const {preview,apply,call,put}=await setup(t)
+  put('docs/notes.md','## 操作步骤\n1. 私有证据\n2. 不是交付物')
+  const noFlow=[
+   '# 介绍\n## 第一步的由来\n## 第二步的由来\n## 参考资料\n1. 来源一\n2. 来源二',
+   '## 引用\n> ## 操作步骤\n> 1. 甲\n> 2. 乙',
+   '~~~md\n## 操作步骤\n1. 甲\n2. 乙\n~~~',
+   '<!--\n## 操作步骤\n1. 甲\n2. 乙\n-->',
+   '## 参考资料\n1. 参考书目\n2. 附录',
+   '## 操作步骤\n1. 读取\n3. 忽略一项',
+   '## 操作步骤\n1. 读取\n1. 重复编号',
+   '## 操作步骤\n1. 如果通过则执行\n2. 否则转人工',
+   '## Procedure\n1. Read entries\n2. Run in parallel',
+   '## 流程\n1. 读取\n2. 清理\n## 工作流\n1. 复核\n2. 提交',
+   '## 操作步骤\n1. 读取\n    1. 缩进\n2. 提交',
+   '## 操作步骤\n1. 读取\n2. TBD',
+   '## 处理流程\n1. 读取\n2. 转到 www.example.org',
+   '## 操作步骤\n'+Array.from({length:33},(_,i)=>(i+1)+'. 读取').join('\n')
+  ]
+  for(const [i,value] of noFlow.entries()){
+    const result=preview(workflowStudy(value))
+    assert.equal(result.workflow,undefined,String(i))
+    if(i>=5)assert.equal(result.workflowReview.status,'needs-review',String(i))
+  }
+  assert.equal(preview(study).workflow,undefined)
+  apply(workflowStudy(noFlow[0]))
+  assert.equal(call('search',{workflowOnly:true}).total,0)
+})
+
+test('auto-flow: source revisions, stale approvals, explicit exclusions and undo never revive a hidden older flow',async t=>{
+  const {preview,apply,call,put}=await setup(t)
+  const a=workflowStudy(lineFlow),b=workflowStudy(lineFlow.replace('合并条目','清理重复条目'))
+  const first=apply(a).workflow
+  const select=manualRef(call('search',{workflowOnly:true}).items[0])
+  assert.throws(()=>apply({...b,excludeWorkflow:true},preview(b)),/STALE_PREVIEW/)
+  const second=apply(b).workflow
+  assert.equal(second.id,first.id)
+  assert.equal(second.recordRef.id,first.recordRef.id)
+  assert.notEqual(second.sha256,first.sha256)
+  assert.equal(second.recordRef.version,2)
+  assert.throws(()=>call('search',{purpose:'workflow',select}),/STALE_RECORD/)
+  assert.throws(()=>call('search',{purpose:'knowledge',select:first.recordRef}),/STALE_RECORD/)
+  assert.equal(call('search',{workflowOnly:true,history:true}).total,2)
+  const excluded={...b,excludeWorkflow:true}
+  assert.equal(preview(excluded).workflowReview.status,'excluded')
+  apply(excluded)
+  assert.equal(call('search',{workflowOnly:true}).total,0)
+  assert.equal(preview(b).status,'unchanged')
+  assert.throws(()=>call('search',{purpose:'knowledge',select:second.recordRef}),/STALE_RECORD/)
+  apply({action:'rollback',id:a.id})
+  assert.equal(call('search',{workflowOnly:true}).items[0].workflow.sha256,second.sha256)
+  const replaced=workflowStudy('无顺序的说明文字')
+  apply(replaced)
+  assert.equal(call('search',{workflowOnly:true}).total,0)
+  apply({action:'rollback',id:a.id})
+  const fresh=manualRef(call('search',{workflowOnly:true}).items[0])
+  put('docs/notes.md','changed\noriginal evidence replaced')
+  assert.throws(()=>call('search',{purpose:'workflow',select:fresh}),/STALE_EVIDENCE/)
+  assert.throws(()=>call('search',{purpose:'knowledge',select:second.recordRef}),/STALE_EVIDENCE/)
+})
+
+test('auto-flow: private skill projections block raw publication, remain private after revision and respect live grants',async t=>{
+  const {apply,call,authorize}=await setup(t)
+  const task=workflowSkill('## 操作步骤\n1. 读取数据\n2. 校验格式')
+  const result=apply({...task,visibility:'private'})
+  assert.equal(result.index.visibility,'private')
+  const flow=result.workflow
+  for(const text of [flow.json,flow.body])assert.equal(call('search',{purpose:'publication_check',contentSha256:markContent(text)}).blocked,true)
+  assert.equal(call('search',{purpose:'knowledge',select:flow.recordRef}).visibility,'private')
+  const changed=apply({...workflowSkill('## 操作步骤\n1. 读取数据\n2. 复核格式'),visibility:'public'})
+  assert.equal(call('search',{purpose:'knowledge',select:changed.workflow.recordRef}).visibility,'private')
+  const select=manualRef(call('search',{workflowOnly:true}).items[0])
+  await authorize([])
+  assert.throws(()=>call('search',{workflowOnly:true}))
+  assert.throws(()=>call('search',{purpose:'workflow',select}))
+})
+
+test('auto-flow: a standalone solution, an attached recipe and an agent retain their own provenance',async t=>{
+  const {preview,apply,call}=await setup(t)
+  const solution=eye()
+  solution.solution.steps='1. Normalize coordinates\n2. Compare highlights'
+  const draft=preview(solution)
+  assert.equal(draft.workflow.stepCount,2)
+  apply(solution,draft)
+  const attached=workflowSkill('复核入口')
+  attached.candidate.solution={steps:'1. 阅读输入\n2. 输出表格'}
+  assert.equal(apply(attached).workflow.stepCount,2)
+  const agent=workflowSkill('## 操作步骤\n1. 采集\n2. 复核','agent-review')
+  agent.candidate.kind='agent'
+  assert.equal(apply(agent).workflow.stepCount,2)
+  assert.deepEqual(call('search',{workflowOnly:true}).items.map(row=>row.type),['agent','skill','solution'])
+})
+
+test('auto-flow: Chinese methods and skills have equivalent topology, distinct references and input boundaries',async t=>{
+  const {preview,apply,call}=await setup(t)
+  const {inspectWorkflow}=await import('../plugins/turing-mcp/workflow-delivery.mjs')
+  const doc=workflowStudy(lineFlow+'\n输出：不可用的资料说明')
+  const skill=workflowSkill('**操作步骤**\n一、读取图集\n二、合并条目\n三、复核输出\n## 测试\n输出：测试数据')
+  const refs=[]
+  for(const source of [doc,skill]){
+    const draft=preview(source)
+    assert.equal(call('search',{workflowOnly:true}).total,refs.length)
+    const saved=apply(source,draft)
+    assert.deepEqual(saved.workflow,draft.workflow)
+    const matches=call('search',{workflowOnly:true})
+    assert.equal(matches.total,refs.length+1)
+    const row=matches.items.find(item=>item.id===source.id)
+    assert.equal(row.snippet,row.workflow.title)
+    assert.equal(row.workflow.execution,'not-run')
+    const selected=call('search',{purpose:'workflow',select:manualRef(row)})
+    const {flow}=inspectWorkflow(selected.json)
+    assert.equal(flow.title,source===doc?'图集交付':'复核图集')
+    assert.deepEqual(flow.steps.map(s=>s.detail),['读取图集','合并条目','复核输出'])
+    assert.deepEqual(flow.steps.map(s=>s.after),[[],['step-1'],['step-2']])
+    assert.equal(flow.output,source===doc?'待审清单':'交付标准待核对')
+    refs.push(row.workflow)
+  }
+  assert.match(refs[0].patternSha256,/^[a-f0-9]{64}$/)
+  assert.equal(refs[0].patternSha256,refs[1].patternSha256)
+  assert.notEqual(refs[0].recordRef.id,refs[1].recordRef.id)
+  assert.notEqual(refs[0].sha256,refs[1].sha256)
+  for(const body of ['步骤 1：读取图集\n步骤 2：合并条目\n步骤 3：复核输出','1. 读取图集\n2. 合并条目\n3. 复核输出']){
+    assert.equal(preview(workflowSkill(body)).workflow.patternSha256,refs[0].patternSha256)
+  }
+  assert.equal(preview(workflowStudy('1. 背景\n2. 原理\n3. 延伸阅读')).workflow,undefined)
+  assert.equal(preview(workflowStudy('1. 如何设置规则\n2. 原理介绍')).workflow,undefined)
+  assert.equal(preview(workflowStudy('1. 按规则清理\n2. 核对验收准则\n3. 正则匹配')).workflow.stepCount,3)
+  for(const text of ['未通过则退回','异步加载','任选其一','满足要求则发送','返回第一步','跳过检查','并发处理']){
+    assert.equal(preview(workflowStudy('## 处理流程\n1. 读取\n2. '+text)).workflowReview.reason,'branch-or-condition')
+  }
+  assert.throws(()=>preview(workflowStudy('## 处理流程\n1. 读取\n2. 转到 https://example.org')),/UNSAFE_TEXT/)
+  for(const text of ['source "./other.sh"','{"source":"../other.sh"}']){
+    assert.throws(()=>preview(workflowSkill(text)),/UNSAFE_REFERENCE/)
+  }
+  const state=JSON.parse(privateText('state.json'))
+  state.records[0].workflow.sha256='b'.repeat(64)
+  write(privatePath('state.json'),state)
+  assert.throws(()=>call('search',{workflowOnly:true}),/STALE_WORKFLOW/)
 })

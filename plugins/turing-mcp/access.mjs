@@ -40,7 +40,7 @@ function codex(blocked){
 }
 
 const errors=new Set([
-  'WORKFLOW_INDEX_INVALID','WORKFLOW_UNAVAILABLE','WORKFLOW_STALE','WORKFLOW_REFERENCE_ONLY',
+  'WORKFLOW_INDEX_INVALID','WORKFLOW_UNAVAILABLE','WORKFLOW_STALE','WORKFLOW_REFERENCE_ONLY','STALE_RECORD','STALE_EVIDENCE',
   'GIT_SITE_CONTENT','GIT_HUB_MISSING','GIT_SITE_READ_ONLY','STALE_AGENT','PRIVATE_SOURCE','PUBLICATION_CONFLICT','PUBLICATION_UNCERTAIN','HUB_NOT_CONFIGURED','HUB_CONFLICT','KNOWLEDGE_NOT_AUTHORIZED','INDEX_EMPTY','SOLUTION_INDEX_INVALID','SOLUTION_INDEX_MISSING',
   'INSTALL_BLOCKED','INSTALL_BUSY','INSTALL_ROOT','INSTALL_INPUT','INSTALL_SOURCE','CATALOG_INPUT','CATALOG_NOT_FOUND','CATALOG_REVIEW','CATALOG_DUPLICATE','CATALOG_MANUAL',
   'INVALID_INPUT','SOURCE','CODEX_CLI_REQUIRED','CODEX_STATE_UNKNOWN','PROJECT_NOT_AUTHORIZED','PACK_UNAVAILABLE','PACK_CONFLICT','PACK_STALE','PACK_INVALID','PACK_VERSION_MISMATCH','STALE_DESIGN',
@@ -323,6 +323,9 @@ export function session(action,{root,projectId},budget=15000){
         check(under(canonical,file)&&!state.protectedRoots.some(r=>r!==canonical&&under(canonical,r)&&(under(r,file)||under(file,r))),'PROJECT_NOT_AUTHORIZED')
       }
       return {dir:path.dirname(row.file),version:row.version,hash:row.hash,epoch:scope.epoch,revision:state.revision}
+    },
+    experienceVersion(){
+      return target('experience').version
     },
     eligibility(key){
       try{target(key);if(key==='workflows')target('motion_pack');return 'permitted'}

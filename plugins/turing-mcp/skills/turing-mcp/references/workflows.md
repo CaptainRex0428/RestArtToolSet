@@ -1,5 +1,15 @@
 # 工作流检索与本机处理
 
+## 项目流程
+
+先看常规检索的 `results.experience.items[].workflow`。只列当前目录的项目流程时，用 `turing_search` 传明确的 `root`、`projectId`、`sources:["experience"]`、`workflowOnly:true` 和 `query:"*"`。可换成主题词。沿 `results.experience.next` 传 `offset`，直到返回空值。
+
+要看完整画布，保留目录、项目、来源和查询词，去掉分页参数、`workflowOnly`，传入源记录的 `select:{id,version,sha256}`。读 `items[0].json`，保留 `reference`。原文流程标为 `explicit`，自动整理的步骤标为 `derived`。即使 `patternSha256` 相同也要分别保留来源，不能合并权限。源记录变更后重新检索，不沿用旧版本。
+
+项目候选在登记表中的范围为 `project-candidate`。查阅不触发执行。源文与流程分别审批。只有用户明确指定流程入库时才使用 `workflow.recordRef` 走知识条目流程。私有记录不外传。
+
+## 随包流程
+
 整理新流程、把现有做法改成模板或移交给其他项目时，先按[通用工作流交付规范](workflow-delivery.md)生成和校验正文。可用[订阅条目复核示例](workflow-example.json)验证导入、分支与汇合。
 
 1. 先用日常主题检索，保留目标和限制。例如「每天把 RSS 文章去重后生成待审摘要」。查 `results.workflows`，同时核对技能、内置方案与知识库镜像。若有 `omissions` 或来源跳过，说明缺失范围。没有权限时不换入口。

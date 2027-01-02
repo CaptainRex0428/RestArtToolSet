@@ -1,4 +1,6 @@
-# Turing MCP 0.11.1
+# Turing MCP 0.11.2
+
+在项目中启用 Distill 和 MCP 的检索权限后，直接问「这个项目有哪些工作流」。可以查看文章或技能里整理出的步骤与连线，也可以从 Manager 的工作流工作室打开「项目流程」。这些记录与随包模板分开，查看和编辑副本都不会授予执行权限。详见[项目流程检索](skills/turing-mcp/references/workflows.md)。
 
 在 RestArtToolSet 里找到 Turing MCP，点击「＋」。安装后新开一个 Codex 任务，试着问「用 Turing MCP 看看本机装了哪些插件」。单独安装时可以检查本机安装状态。要查设计和笔记，请再安装 Keeper。要查询本机资源索引、检查资产或提议修改通用技能，请再安装 Sync。
 

@@ -27,7 +27,7 @@ function authorization({root,projectId}){
 }
 try{
  check(process.argv.length===2)
- preflight('turing-mcp','0.11.1','search')
+ preflight('turing-mcp','0.11.2','search')
  const chunks=[]
  let size=0
  for await(const chunk of process.stdin){

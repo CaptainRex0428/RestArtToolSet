@@ -45,6 +45,14 @@
 
 用户已经批准这份定稿和目标时，沿用原项目、profile 和 input，带上 previewId、expiresAt 和 confirm=true，自动调用一次 action=apply，不重复询问。回执与指定版本匹配且 onlineSynced=true 才报告入库。Git 目标以推送成功为准。结果不明时只用 verify 核对，避免重发。只有沿用旧版本机草稿流程时才使用 turing_knowledge_preview。
 
+## 从经验文档整理流程
+
+先查项目流程和知识库，保留文档里的背景、选择依据和验证结果。动作有先后顺序时，在 `implementation` 中加一个「## 操作步骤」小节。每行写一个编号和动作。把已知的输入、输出、触发条件和失败处理写在同一节。不要从参考资料或代码示例补步骤。
+
+预览时核对 `workflow` 里的步骤，确认与原文一致后再保存。看到 `workflowReview.status` 为 `needs-review`，先核对缺项。有条件或并发时，按下方格式另写结构化流程，保留真实分支。用户明确要求不整理流程时才传 `excludeWorkflow:true`。旧记录需要重新预览并保存才会补索引。
+
+只有用户指定流程本身入库时才选 `workflow.recordRef`。要发布经验文档时选文档自己的编号、版本与哈希。文档和流程分别核对授权与交付结果。
+
 ## 整理工作流文档
 
 当用户要看步骤、分支与异常处理时，先查 `results.workflows` 和 `results.hub`。用唯一来源 `workflows`、命中的 `pluginId` 与 `workflowId` 查详情，知识库用单独的 `hub` 查询。原始 n8n 导出文件只作证据。按业务目标重新组织输入、依赖和失败处理，不执行、不照搬节点配置。

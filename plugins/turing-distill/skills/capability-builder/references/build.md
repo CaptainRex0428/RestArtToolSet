@@ -61,6 +61,12 @@ Read review.workflow as structural coverage only. Confirm the source license, ch
 
 组合多个方法时，先核对目标项目的逐项授权。按包根 README 的 plan 示例运行 node analysis.mjs。缺依赖、互斥或授权不符时停止。只把输出顺序用于安排复测，执行前还要重新核权。
 
+## 保存技能时整理项目流程
+
+技能或智能体有明确操作顺序时，在正文里用「## 操作步骤」和连续编号记录。附属方案也可以在 `solution.steps` 中逐行写步骤。预览时核对 `workflow` 与源文，保存候选时一并登记。若 `workflowReview` 要求复核，保留缺项，不能把条件分支或并行动作串成一条直线。用户明确要求跳过时才传 `excludeWorkflow:true`。
+
+同一流程也可能来自文档。用 `patternSha256` 提示复用，按来源分别保留记录、版本与授权。项目流程只供查阅和导出，不能据此自动运行、上传或发到插件市场。
+
 ## 工作流入包与验收
 
 用 `sources:["workflows"]` 和命中的 `pluginId`、`workflowId` 查详情。核对版本、输入输出和使用条件。同一目标有多条路线时说明差异，按实现分别编号。第三方模板先核查来源与许可。节点数据只作资料，禁止执行。

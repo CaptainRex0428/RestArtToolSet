@@ -4,45 +4,9 @@ import {solutionPlan,readSolution} from './solution.mjs'
 import {locator} from './index.mjs'
 import {references} from './inspect.mjs'
 
-// BEGIN HUB WORKFLOW CONTRACT
-function parseWorkflow(text) {
-  if(typeof text!=='string'||text.length>5985||/\\|:\/\/|www\.|[<>\u202a-\u202e\u2066-\u2069]/i.test(text))return null
-  let flow
-  try{flow=JSON.parse(text)}catch{return null}
-  const exact=(obj,keys)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&
-    Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k))
-  const plain=s=>typeof s==='string'&&s.length>0&&s.trim()===s&&!/[\x00-\x1f\x7f]/.test(s)
-  const id=s=>plain(s)&&/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(s)
-  const unique=a=>Array.isArray(a)&&a.every(plain)&&new Set(a).size===a.length
-  const fields=['title','version','status','trigger','input','output','source']
-  if(!exact(flow,['schema','id',...fields,'dependencies','steps'])||![1,2].includes(flow.schema)||
-    !id(flow.id)||!fields.every(k=>plain(flow[k]))||!/^\d+\.\d+\.\d+$/.test(flow.version)||
-    !['reference','checked','verified'].includes(flow.status)||!unique(flow.dependencies)||
-    !Array.isArray(flow.steps)||!flow.steps.length||flow.steps.length>32)return null
-  // Escapes are outside the portable body grammar. Count keys before JSON.parse hides duplicates.
-  if((text.match(/"[^"]*"\s*:?/g)||[]).filter(s=>s.endsWith(':')).length!==11+(flow.schema===2?8:5)*flow.steps.length)return null
-  const seen=new Set(),decisions=new Set()
-  const kinds=['agent','skill','solution','tool','mcp','knowledge']
-  const keys=['id','name','detail','after','failure']
-  if(flow.schema===2)keys.push('kind','ref','when')
-  for(const step of flow.steps){
-    if(!exact(step,keys)||!id(step.id)||seen.has(step.id)||
-      ![step.name,step.detail,step.failure].every(plain)||!unique(step.after)||!step.after.every(k=>seen.has(k)))return null
-    if(flow.schema===2){
-      if(![...kinds,'step','decision','parallel','review','approval','output'].includes(step.kind)||
-         step.ref!==''&&(!kinds.includes(step.kind)||!plain(step.ref)||!/^[A-Za-z][A-Za-z0-9._:-]{0,127}$/.test(step.ref)))return null
-      if(step.when!==''){
-        if(!plain(step.when)||!/^([A-Za-z][A-Za-z0-9_-]{0,63}):(yes|no)$/.test(step.when))return null
-        const source=step.when.split(':')[0]
-        if(!step.after.includes(source)||!decisions.has(source))return null
-      }
-      if(step.kind==='decision')decisions.add(step.id)
-    }
-    seen.add(step.id)
-  }
-  return flow
-}
-// END HUB WORKFLOW CONTRACT
+import {parseWorkflow} from './workflow-contract.mjs'
+import {readProjection,projectionId} from './workflow-projection.mjs'
+
 const labels={method:'方法',architecture:'架构',standard:'规范',experience:'故障经验'}
 const md=(name,value)=>'## '+name+'\n\n'+clean(value,5000,true)+'\n\n'
 function reference(file,path,line){
@@ -261,49 +225,71 @@ export function extractionPlan(input,index,scan,put,report){
   return true
 }
 const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]+/gu,'')
-export function search(ctx,index,{query,terms,history=false,offset=0,limit=12}){
+export function search(ctx,index,{query,terms,history=false,offset=0,limit=12,workflowOnly=false}){
+  check(typeof workflowOnly==='boolean')
   if(terms!==undefined)list(terms,8)
   if(query!==undefined)clean(query,240)
   check(typeof history==='boolean'&&Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(limit)&&limit>=1&&limit<=32)
-  const needles=[...new Set((terms??[query]).map(t=>normalize(clean(t,terms?100:240))))]
+  const needles=workflowOnly&&!terms&&!query?[]:[...new Set((terms??[query]).map(t=>normalize(clean(t,terms?100:240))))]
   check(needles.every(Boolean))
   const matches=[],latest=new Set()
   for(const row of [...index.records].reverse()){
     if(!history&&row.type!=='standard'&&latest.has(row.id))continue
     const current=!latest.has(row.id)
     latest.add(row.id)
+    if(workflowOnly&&!row.workflow?.sha256)continue
     const raw=outputRead(ctx,row.path)
     check(hash(raw)===row.sha256,'STALE_RECORD')
     const content=row.type==='solution'?raw:raw.split('\n## 证据\n\n')[0]
     const manifest=row.type==='solution'?readSolution(ctx,row):null
-    const body=normalize([locator(row),row.id,row.type,content,manifest?.skillId].join(' '))
+    const projection=row.workflow?.sha256?readProjection(ctx,row,raw):null
+    const summary=projection?.workflow
+    const body=normalize([locator(row),row.id,row.type,content,manifest?.skillId,
+      summary?'工作流 workflow '+summary.id+' '+summary.title:''].join(' '))
     const hits=needles.filter(k=>body.includes(k))
-    if(!hits.length)continue
-    const snippet=content.split('\n').find(line=>hits.some(k=>normalize(line).includes(k)))?.slice(0,240)??row.id
+    if(needles.length&&!hits.length)continue
+    const snippet=workflowOnly?summary.title:content.split('\n').find(line=>hits.some(k=>normalize(line).includes(k)))?.slice(0,240)??row.id
     if(row.type==='direction'){
       try{if(row.provenance.some(ref=>hash(ctx.read(ref.path))!==ref.sha256))continue}
       catch{continue}
     }
-    matches.push({current,visibility:row.visibility??'unmarked',id:row.id,type:row.type,locator:locator(row),reference:referenceId(row),version:row.version,snippet,sha256:row.sha256,score:hits.length,
+    matches.push({...(summary?{workflow:summary}:{}),current,visibility:row.visibility??'unmarked',id:row.id,type:row.type,locator:locator(row),reference:referenceId(row),version:row.version,snippet,sha256:row.sha256,score:hits.length,
       ...(row.type==='direction'?{status:'project',marketActive:false}:{})})
   }
-  matches.sort((a,b)=>b.score-a.score)
+  matches.sort((a,b)=>b.score-a.score||Number(!!b.workflow)-Number(!!a.workflow))
   return {projectId:ctx.projectId,total:matches.length,items:matches.slice(offset,offset+limit),next:offset+limit<matches.length?offset+limit:null}
 }
 const referenceId=row=>'distill:'+row.id+'@'+row.version+'#'+row.sha256
 export function selectedRecord(ctx,index,{select,purpose},verifyDesign){
   keys(select,['id','version','sha256'])
   check(slug(select.id)&&Number.isSafeInteger(select.version)&&digest(select.sha256),'INVALID_SELECTION')
-  const row=index.records.findLast(r=>r.id===select.id)
-  check(row&&row.version===select.version&&row.sha256===select.sha256,'STALE_RECORD')
+  // Derived work has its own exact reference. Ordinary references keep their
+  // original bytes and may never silently select an attachment for publication.
+  const derived=purpose==='knowledge'&&select.id.startsWith('wf-ref-')?
+    index.records.findLast(r=>r.workflow?.sha256&&projectionId(ctx,r)===select.id):undefined
+  if(derived)check(!index.records.some(r=>r.id===select.id),'NAME_CONFLICT')
+  const row=index.records.findLast(r=>r.id===(derived?.id??select.id))
+  check(row&&row.version===select.version&&(derived?row===derived:row.sha256===select.sha256),'STALE_RECORD')
   const {id,type,version,sha256}=row
   check(!['extraction','direction'].includes(type),'INVALID_PURPOSE')
   const candidate=['skill','agent'].includes(type)
-  check(purpose===(type==='solution'?'solution':candidate?'contribution':'knowledge'),'INVALID_PURPOSE')
+  check(derived||purpose==='workflow'||purpose===(type==='solution'?'solution':candidate?'contribution':'knowledge'),'INVALID_PURPOSE')
   const raw=outputRead(ctx,row.path)
   check(hash(raw)===sha256,'STALE_RECORD')
   verifyDesign(ctx,row.designRef)
   for(const ref of row.provenance)check(hash(ctx.read(ref.path))===ref.sha256,'STALE_EVIDENCE')
+  if(derived||purpose==='workflow'){
+    check(row.workflow?.sha256,'NO_WORKFLOW')
+    if(type==='solution')readSolution(ctx,row)
+    const {workflow,json,body}=readProjection(ctx,row,raw)
+    const visibility=eligible(ctx,index,row,[raw,body,json])
+    if(derived){
+      const ref=workflow.recordRef
+      check(ref.id===select.id&&ref.version===select.version&&ref.sha256===select.sha256,'STALE_RECORD')
+      return {projectId:ctx.projectId,current:true,visibility,...ref,type:'method',reference:referenceId(ref),content:body}
+    }
+    return {projectId:ctx.projectId,current:true,visibility,id,type,version,sha256,reference:referenceId(row),locator:locator(row),workflow,json,body}
+  }
   if(type==='solution')return {projectId:ctx.projectId,current:true,visibility:eligible(ctx,index,row,[raw]),id,type,version,sha256,reference:referenceId(row),
     locator:locator(row),manifest:readSolution(ctx,row),content:clean(raw,131072,true)}
   let content=raw
@@ -330,6 +316,10 @@ export function publicationCheck(ctx,index,contentSha256){
     const raw=outputRead(ctx,row.path)
     check(hash(raw)===row.sha256,'STALE_RECORD')
     const body=raw.split('\n## 证据\n\n')[0]
+    // A private projection remains protected even when supplied without the
+    // record reference or pasted as plain, unmarked JSON.
+    const draft=readProjection(ctx,row,raw)
+    if(draft.workflow&&(matches(draft.body)||matches(draft.json)))return true
     return [raw,body,body.replace(/^来源 `.+`$/gm,'来源已在本机复核'),
       body.replace(/^---\n[\s\S]*?\n---\n/,'')].some(matches)
   })

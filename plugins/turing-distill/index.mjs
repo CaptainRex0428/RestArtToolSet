@@ -72,6 +72,10 @@ export function loadIndex(ctx){
   for(const row of value.records){
     valid(slug(row.id)&&!ids.has(row.id)&&kinds.includes(row.type)&&digest(row.sha256)&&!files.has(row.path)&&
       Number.isSafeInteger(row.version)&&row.version>0&&bounded(row.provenance)&&row.provenance.every(ref))
+    if(row.workflow!==undefined){
+      const w=row.workflow
+      valid(w?.schema===1&&Object.keys(w).length===2&&(digest(w.sha256)||w.excluded===true))
+    }
     if(row.visibility!==undefined)valid(['public','private'].includes(row.visibility))
     if(row.document!==undefined)valid(row.type==='method'&&row.document===true)
     if(state.schema===2)valid(row.locator===locator(row))
@@ -142,6 +146,10 @@ export function status(ctx,index){
   for(const row of index.records){
     const head=node(row.path,['skill','agent'].includes(row.type)?row.type:'data',row.id+' v'+row.version,
       latest.get(row.id)===row?{head:true}:{})
+    if(row.workflow?.sha256){
+      const flow=node('workflow:'+row.path,'data','工作流 '+row.id+' v'+row.version)
+      link(flow,head,'整理自')
+    }
     evidence(head,row,row.type==='experience'?'经验来源':'提炼自')
     const method=row.document?'knowledge-writer':['skill','agent','solution'].includes(row.type)?'capability-builder':['extraction','direction','solution'].includes(row.type)?'project-inspector':row.type+'-distiller'
     if(latest.get(row.id)===row&&index.groups.some(g=>g.id===row.id))link(head,node('group:'+row.id,'asset','分类入口'),'引用')

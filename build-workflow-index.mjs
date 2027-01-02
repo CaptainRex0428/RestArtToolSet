@@ -80,7 +80,15 @@ export function templateRows(){
  check(new Set(rows.map(r=>r.flow.id)).size===rows.length)
  return rows
 }
+// Distill is independently installed. Share the authoring contract, never
+// execute code from the marketplace or import another package at runtime.
 export function projectTemplates(write=false){
+ for(const name of ['workflow-contract.mjs','workflow-delivery.mjs']){
+  const file=path.join(root,'plugins/turing-distill',name)
+  const src=read(path.join(root,'plugins/turing-mcp',name))
+  if(write&&(!fs.existsSync(file)||read(file)!==src))fs.writeFileSync(file,src)
+  check(read(file)===src)
+ }
  const rows=templateRows()
  const data=JSON.stringify(rows)
  check(!/[<>]/.test(data)&&data.length<500000)

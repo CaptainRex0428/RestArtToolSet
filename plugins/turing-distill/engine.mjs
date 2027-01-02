@@ -1,3 +1,4 @@
+import {indexProjection,projectionId} from './workflow-projection.mjs'
 import {templatePolicy,workflowReview,rejectCopies} from './template.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -28,8 +29,8 @@ function ordered(value,depth=0){
 }
 const fixed=['root','projectId']
 const fields={
-  direction:['paths','direction'],solution:['visibility','template','paths','citations','designRef','solution'],
-  record:['visibility','template','record','paths','citations','designRef'],candidate:['visibility','template','candidate','paths','citations','designRef'],
+  direction:['paths','direction'],solution:['excludeWorkflow','visibility','template','paths','citations','designRef','solution'],
+  record:['excludeWorkflow','visibility','template','record','paths','citations','designRef'],candidate:['excludeWorkflow','visibility','template','candidate','paths','citations','designRef'],
   adapt:['paths','pack','overlay','designRef'],update:['body','overlay','designRef'],extract:['paths','citations','designRef'],rollback:[]
 }
 function verifyDesign(ctx,designRef){
@@ -76,7 +77,7 @@ function plan(input,ctx,expiresAt){
   const undo=journal(ctx)
   if(undo)check(undo.index===beforeIndex,'STALE_INDEX')
   const writes=[]
-  let validateOutput,workflow
+  let validateOutput,workflow,projection={}
   function put(file,after,expected=null){
     // No active evidence may be rewritten through a manual update, a
     // regenerated group, or a redundant output chosen as an input.
@@ -132,6 +133,8 @@ function plan(input,ctx,expiresAt){
       check(inspected&&!index.capabilities.some(c=>c.id===id),'INVALID_SOURCE')
       const planner={solution:independentPlan,record:recordPlan,candidate:candidatePlan,extract:extractionPlan}[action]
       check(input.visibility===undefined||['public','private'].includes(input.visibility),'INVALID_VISIBILITY')
+      check(input.excludeWorkflow===undefined||typeof input.excludeWorkflow==='boolean')
+      check(!index.records.some(r=>r.workflow?.sha256&&projectionId(ctx,r)===id),'NAME_CONFLICT')
       const previous=index.records.filter(r=>r.id===id)
       if(workflow)check(previous.every(row=>row.visibility==='private'),'NAME_CONFLICT')
       const restricted=action==='extract'||input.visibility==='private'||previous.some(r=>r.visibility!=='public')
@@ -141,6 +144,11 @@ function plan(input,ctx,expiresAt){
       if(action!=='extract'){
         const latest=index.records.findLast(r=>r.id===id)
         if(saved)latest.visibility=visibility
+        const rawOutput=writes.find(w=>w.path===latest.path)?.after??outputRead(ctx,latest.path)
+        const excluded=input.excludeWorkflow??previous.at(-1)?.workflow?.excluded
+        const result=indexProjection(ctx,index,latest,rawOutput,excluded)
+        projection=result.detail
+        if(result.changed)saved=true
         if(restricted)for(const row of previous){
           if(row.visibility!=='private'){row.visibility='private';saved=true}
         }
@@ -152,7 +160,7 @@ function plan(input,ctx,expiresAt){
         if(policy.effective)group=arrangement(ctx,inspected,extraction.report,id,put,index)
         catalog=prepareCatalog(ctx,extraction)
       }
-      if(!saved&&!writes.length&&!catalog)return {status:'unchanged',visibility,...(action==='candidate'?{review:{...candidateReview(input.candidate),...(workflow?{workflow}:{})}}:{}),structure:policy,classification:extraction?.report,group}
+      if(!saved&&!writes.length&&!catalog)return {status:'unchanged',visibility,...projection,...(action==='candidate'?{review:{...candidateReview(input.candidate),...(workflow?{workflow}:{})}}:{}),structure:policy,classification:extraction?.report,group}
     }else{
       check(action==='update'||input.pack||inspected,'INVALID_SOURCE')
       if(inspected)check(inspected.selected.every(s=>extraction.report.files.some(r=>s.path===r.path&&r.category==='project')),'UNSAFE_ENTRY')
@@ -168,7 +176,7 @@ function plan(input,ctx,expiresAt){
     policy.stamp,extraction?.report,group,catalog?.summary,assessment,...(workflow?[workflow]:[])]))
   const binding=index.capabilities.find(row=>row.id===id&&row.source==='pack')
   const record=action!=='rollback'&&index.records.findLast(row=>row.id===id)
-  const preview={...(record?{index:{visibility:record.visibility??'unmarked',locator:locator(record),type:record.type,sha256:record.sha256,version:record.version}}:{}),
+  const preview={...projection,...(record?{index:{visibility:record.visibility??'unmarked',locator:locator(record),type:record.type,sha256:record.sha256,version:record.version}}:{}),
     ...(action==='solution'?{review:{status:'needs-review',execution:'not-run',verified:false}}:{}),status:'preview',projectId:ctx.projectId,id,action,target:'project',storage:writes.every(w=>localFile(w.path))?'private':'project',expiresAt,previewId:fingerprinted,
     ...(binding&&action!=='rollback'?{pack:{pluginId:binding.pluginId,skillId:binding.skillId,
       version:binding.version,fingerprint:binding.fingerprint,packageFingerprint:binding.packageFingerprint}}:{}),
@@ -211,6 +219,8 @@ function commit(ctx,input,plan,dir){
     if(catalog)receipt=applyCatalog(ctx,catalog)
     fs.renameSync(rollbackFile,last)
     return {status:input.action==='rollback'?'rolled-back':'applied',target:'project',id:input.id,
+      ...(plan.preview.workflow?{workflow:plan.preview.workflow}:{}),
+      ...(plan.preview.workflowReview?{workflowReview:plan.preview.workflowReview}:{}),
       ...(plan.preview.index?{index:plan.preview.index}:{}),...(plan.preview.review?{review:plan.preview.review}:{}),group:plan.preview.group,classification:plan.preview.classification,structure:policy,catalog:receipt,
       projectId:ctx.projectId,revision:value.revision,paths:writes.filter(w=>w.path!==vault).map(w=>w.path)}
   }catch(error){
@@ -227,7 +237,7 @@ export function run(op,input){
   check(['status','inspect','search','preview','apply'].includes(op)&&input&&typeof input==='object'&&!Array.isArray(input))
   const ctx=context(input,op)
   if(op!=='preview'&&op!=='apply'){
-    keys(input,[...fixed,...({status:['directions','direction'],inspect:input.groupId!==undefined?['groupId']:['paths'],search:input.purpose==='publication_check'?['purpose','contentSha256']:input.select!==undefined?['select','purpose']:['query','terms','history','offset','limit']})[op]])
+    keys(input,[...fixed,...({status:['directions','direction'],inspect:input.groupId!==undefined?['groupId']:['paths'],search:input.purpose==='publication_check'?['purpose','contentSha256']:input.select!==undefined?['select','purpose']:['query','terms','history','offset','limit','workflowOnly']})[op]])
     if(input.directions!==undefined)check(typeof input.directions==='boolean')
     const group=input.groupId!==undefined?resolveGroup(ctx,loadIndex(ctx).value,input.groupId):null
     const scan=op==='inspect'?inspect(ctx,group?[group.path]:input.paths):null

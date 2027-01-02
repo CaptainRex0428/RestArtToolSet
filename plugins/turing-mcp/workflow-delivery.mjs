@@ -20,11 +20,15 @@ function guide(flow){
  const lines=[flow.title+' · '+flow.version,'触发条件　'+flow.trigger,'输入　'+flow.input,'输出　'+flow.output,
   '来源　'+flow.source,'依赖　'+(flow.dependencies.join('、')||'无')]
  for(const [i,s] of flow.steps.entries()){
-  const when=s.when?.split(':')
-  const condition=when?'，当 '+when[0]+' 选择“'+(when[1]==='yes'?'是':'否')+'”时进入':''
-  const start=s.after.length?(s.after.length===1?'接在 ':'汇合 ')+s.after.join('、')+' 之后':'从这里开始'
+  const when=s.when?s.when.split(':'):null
+  const condition=when?(s.after.length>1?'。当 ':'，当 ')+when[0]+' 选择“'+(when[1]==='yes'?'是':'否')+'”时进入':''
+  const start=s.after.length>1?'汇合 '+s.after.join('、')+'。等待各前置步骤完成或跳过。如果全部跳过，本步也跳过':
+   s.after.length?'接在 '+s.after[0]+' 之后':'从这里开始'
+  const gate=s.kind==='approval'?'审批':s.kind==='review'?'复核':''
   const role=(s.kind??'step')+(s.ref?' · '+s.ref:'')
-  lines.push('',(i+1)+'. '+s.name+' ['+s.id+' · '+role+']',start+condition+'。',s.detail,'失败时　'+s.failure)
+  lines.push('',(i+1)+'. '+s.name+' ['+s.id+' · '+role+']',start+condition+'。',s.detail)
+  if(gate)lines.push(gate+'通过后才能继续。拒绝后，依赖本步的步骤不会执行。')
+  lines.push('失败时　'+s.failure)
  }
  return lines.join('\n')
 }

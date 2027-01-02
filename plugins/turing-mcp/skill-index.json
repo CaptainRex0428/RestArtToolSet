@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "pluginId": "turing-mcp",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "skills": [
     {
       "skillId": "turing-mcp",
       "entry": "SKILL.md",
       "description": "在已授权项目中，开始任务前用 Turing MCP 检索技能、智能体、内置方案、工具、经验和知识库资料。协调 Keeper 整理指定决策的定稿，按明确请求预览入库、核对 Sync 逐条回执。也可检查资产重复、预览蒸馏、工具收录、能力变更和项目安装。按单条授权自动发布知识、技能和独立方案。需要分享独立插件 ZIP 时配合 Turing Export 选取和打包。",
-      "fingerprint": "33c33c99f2547c61bb5dda93190e1a9980addd04e18bf4d4003595d3c3c73ff7",
+      "fingerprint": "c252c1b24d65510cfe0fa6ebdd532fd045fc420ff6ece460b2a5e214ec3f159a",
       "files": [
         {
           "path": "SKILL.md",
@@ -50,8 +50,8 @@
         },
         {
           "path": "references/workflow-delivery.md",
-          "bytes": 4043,
-          "sha256": "220554df4699ad046d1175109ea44ca139abc515b96b321aae9b72510cff6579",
+          "bytes": 4211,
+          "sha256": "e98a124d13cf792ff654ac5389c292344852f7b8f247d1be33d6a2c950081604",
           "links": [
             {
               "label": "订阅条目复核示例",
@@ -100,7 +100,7 @@
   "mcp": {
     "server": "turing_mcp",
     "entry": "./mcp.mjs",
-    "fingerprint": "2b69b7dd2e8e826842cbdf41f15b49687866ae652fa976342d12594c3a998587",
+    "fingerprint": "6c41788670c736563da35df228fafcd80ad5bdf32e3f9b561154119df02c7304",
     "operations": [
       {
         "id": "turing_agent_resolve",

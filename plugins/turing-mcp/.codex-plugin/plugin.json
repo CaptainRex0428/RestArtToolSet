@@ -1,6 +1,6 @@
 {
   "name": "turing-mcp",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "为已授权项目检索技能、智能体、工作流、内置方案、工具、经验和知识库文档，按你的要求调出 Keeper 定稿，核对 Sync 回执。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

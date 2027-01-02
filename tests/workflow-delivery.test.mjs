@@ -94,3 +94,35 @@ test('the shipped example runs both branches and stops on rejection using the of
  assert.equal(rejected.result.steps[3].reason,'REJECTED')
  assert.equal(rejected.result.steps[4].status,'blocked')
 })
+
+test('guides only describe explicit choices and distinguish joins from approval gates',()=>{
+ const {guide}=buildWorkflow(meta,steps)
+ const rows=guide.split('\n\n').slice(1)
+ assert.equal(rows.length,5)
+ assert.equal(rows[0].split('\n')[1],'从这里开始。')
+ assert.equal(rows[1].split('\n')[1],'接在 check 之后，当 check 选择“是”时进入。')
+ assert.equal(rows[2].split('\n')[1],'接在 check 之后，当 check 选择“否”时进入。')
+ assert.match(rows[3],/汇合 group、missing。等待各前置步骤完成或跳过。如果全部跳过，本步也跳过。/)
+ assert.match(rows[3],/复核通过后才能继续。拒绝后，依赖本步的步骤不会执行。/)
+ assert.equal(rows[4].split('\n')[1],'接在 review 之后。')
+ assert.equal(guide.match(/选择“/g)?.length,2)
+ const plain=steps.map(step=>({...step,kind:'step',ref:'',when:''}))
+ for(const schema of [1,2]){
+  const table=schema===1?plain.map(({kind,ref,when,...s})=>s):plain
+  const text=buildWorkflow({...meta,schema},table).guide
+  assert.doesNotMatch(text,/选择“|当  |审批通过后|复核通过后/)
+  assert.match(text,/从这里开始。/)
+  assert.match(text,/接在 check 之后。/)
+  assert.match(text,/接在 review 之后。/)
+ }
+ const gate=steps.map(step=>step.kind==='review'?{...step,kind:'approval'}:step)
+ assert.match(buildWorkflow(meta,gate).guide,/审批通过后才能继续。拒绝后，依赖本步的步骤不会执行。/)
+})
+
+test('a conditional join keeps its actual source separate from the skip rule',()=>{
+ const rows=structuredClone(steps)
+ rows[3].after.push('check')
+ rows[3].when='check:yes'
+ const text=buildWorkflow(meta,rows).guide
+ assert.match(text,/本步也跳过。当 check 选择“是”时进入。/)
+})

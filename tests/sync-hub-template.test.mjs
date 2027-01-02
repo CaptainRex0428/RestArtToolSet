@@ -23,7 +23,13 @@ test('Hub template embeds the complete validator and model without external rend
  assert.equal(script.match(validator)[0],read('validate.mjs').match(validator)[0])
  assert.ok(Buffer.byteLength(html)<=4*1024*1024)
  assert.doesNotThrow(()=>new Script(script))
- assert.doesNotMatch(html,/innerHTML|outerHTML|insertAdjacentHTML|document\.write|<script\s+src|<link\s+rel="stylesheet"|localStorage|sessionStorage|sendBeacon/)
+ assert.doesNotMatch(html,/innerHTML|outerHTML|insertAdjacentHTML|document\.write|<script\s+src|<link\s+rel="stylesheet"|sessionStorage|sendBeacon/)
+ // Only the two explicit draft actions may touch browser storage.
+ const panel=script.match(/\/\/ BEGIN HUB WORKFLOW PANEL[\s\S]+?\/\/ END HUB WORKFLOW PANEL/)[0]
+ assert.match(panel,/const storage='hub\.workflow\.v1\.'\+original\.id/)
+ assert.match(panel,/function saveDraft\(\)\{[^]*?localStorage\.setItem\(storage,pack\(\)\)/)
+ assert.match(panel,/function restoreDraft\(\)\{[^]*?localStorage\.getItem\(storage\)/)
+ assert.equal(html.match(/localStorage/g).length,3)
  assert.match(html,/connect-src 'self'/)
  assert.match(script,/fetch\('\.\/index\.json'.*credentials:'omit'.*redirect:'error'.*mode:'same-origin'/)
  assert.equal(script.match(/\bfetch\(/g).length,1)
@@ -151,6 +157,12 @@ test('workflow references validate a bounded DAG and share one renderer with Man
  for(const key of ['CONTRACT','PANEL']){
   const block=manager.match(new RegExp('// BEGIN HUB WORKFLOW '+key+'[\\s\\S]+?// END HUB WORKFLOW '+key))[0]
   assert.ok(script.includes(block))
+  if(key==='PANEL'){
+   assert.ok(script.includes("presentation(e.body,row.projectId+'|'+row.id)"))
+   assert.ok(manager.includes("presentation(r.body,r.projectId+'|'+r.id)"))
+   for(const s of [script,manager])assert.ok(s.includes('workflowPanel(parseWorkflow(format.body),node,scope)'))
+   assert.doesNotMatch(block,/fetch\(|XMLHttpRequest|WebSocket|location\.hash|location\.href/)
+  }
   if(key==='CONTRACT')assert.ok(read('validate.mjs').includes(block))
  }
  const first={id:'pick',name:'读取',detail:'接收条目',after:[],failure:'检查源'}
@@ -175,4 +187,91 @@ test('workflow references validate a bounded DAG and share one renderer with Man
  for(const body of ['{',JSON.stringify(flow).replace('"id":"rss"','"id":"x","id":"rss"')]){
   assert.equal(presentation(marker+body).text,marker+body)
  }
+})
+
+const editor=runInNewContext(helpers+'\n'+templates+'\n;({flowLayout,orderWorkflow,readWorkflowFile,workflowText})')
+const readFlow=data=>editor.readWorkflowFile(JSON.stringify(data))
+const portable=value=>JSON.parse(JSON.stringify(value))
+const edge=(node,index=0)=>({node,index,type:'main'})
+const ports=(...links)=>({main:[links]})
+const sample=()=>({
+ name:'private flow',credentials:{secret:'private text'},
+ nodes:['manualTrigger','set','set','merge','removeDuplicates'].map((type,i)=>({
+  type:'n8n-nodes-base.'+type,name:'private'+i,parameters:{value:'private expression'},credentials:{id:'private key'}
+ })),
+ connections:{private0:ports(edge('private1'),edge('private2')),private1:ports(edge('private3',1)),
+  private2:ports(edge('private3')),private3:ports(edge('private4'))}
+})
+
+test('workflow import retains only bounded manual DAG topology and ordered merge ports',()=>{
+ const source=sample()
+ const {flow,n8n}=readFlow(source)
+ assert.equal(n8n,true)
+ assert.equal(readFlow(flow).n8n,undefined)
+ assert.equal(readFlow({...source,schema:1}),null)
+ assert.equal(flow.status,'reference')
+ assert.doesNotMatch(JSON.stringify(flow),/private|credentials|parameters/)
+ assert.deepEqual(portable(flow.steps.map(s=>s.after)),[[],['step1'],['step1'],['step3','step2'],['step4']])
+ const invalid=(edit)=>{
+  const obj=sample()
+  edit(obj.nodes,obj.connections)
+  assert.equal(readFlow(obj),null)
+ }
+ invalid(n=>n[0].type='n8n-nodes-base.httpRequest')
+ invalid(n=>n[1].type='n8n-nodes-base.if')
+ invalid(n=>n[1].type=n[0].type)
+ invalid(n=>n[1].name=n[0].name)
+ invalid(n=>n[1].disabled=true)
+ invalid(n=>n[1].continueOnFail=true)
+ invalid(n=>n[1].onError='continueErrorOutput')
+ invalid((n,c)=>delete c.private0)
+ invalid((n,c)=>delete c.private2)
+ invalid((n,c)=>c.private1.main[0][0].index=0)
+ invalid((n,c)=>c.private1.main[0][0].index=2)
+ invalid((n,c)=>c.private1.main[0].push(edge('private3',2)))
+ invalid((n,c)=>c.private1.main[0].push(edge('private4')))
+ invalid((n,c)=>c.private0.main.push([]))
+ invalid((n,c)=>c.private0.error=[])
+ invalid((n,c)=>c.private4=ports(edge('missing')))
+ invalid((n,c)=>c.private4=ports(edge('private3',2)))
+ invalid((n,c)=>c.private4=ports(edge('private0')))
+ const chain={nodes:[],connections:{}}
+ for(let i=0;i<=32;i++){
+  chain.nodes.push({...source.nodes[i?1:0],name:'N'+i})
+  if(i)chain.connections['N'+(i-1)]=ports(edge('N'+i))
+  if(i===31)assert.equal(readFlow(chain).flow.steps.length,32)
+ }
+ assert.equal(readFlow(chain),null)
+})
+
+test('editing preserves the original and portable drafts, rejects cycles and downgrades untrusted badges',()=>{
+ const {flow}=readFlow(sample())
+ flow.status='verified'
+ const original=JSON.stringify(flow)
+ const data=structuredClone(flow)
+ data.steps.reverse()
+ const ordered=editor.orderWorkflow(data)
+ assert.equal(ordered.status,'reference')
+ assert.equal(ordered.steps[0].id,'step1')
+ ordered.steps[0].after.push('step5')
+ assert.equal(editor.orderWorkflow(ordered),null)
+ const points=editor.flowLayout(flow,false)
+ assert.equal(points[1][0],points[2][0])
+ assert.notEqual(points[1][1],points[2][1])
+ assert.ok(points[3][0]>points[1][0])
+ assert.deepEqual(portable(editor.flowLayout(flow,true)[0]),[0,0])
+ const file={format:'hub-layout-1',body:original,points,vertical:false}
+ const restored=readFlow(file)
+ assert.equal(restored.flow.status,'reference')
+ assert.deepEqual(portable(restored.points),portable(points))
+ assert.equal(JSON.stringify(flow),original)
+ assert.equal(editor.readWorkflowFile(editor.workflowText(flow)).flow.status,'reference')
+ for(const invalid of [{body:'{}'},{vertical:1},{points:[]},{points:points.map(()=>[20001,0])},
+  {points:points.map(()=>['1',0])},{body:original.replace('"schema":','"schema":1,"schema":')}]){
+  assert.equal(readFlow({...file,...invalid}),null)
+ }
+ assert.equal(editor.readWorkflowFile(' '.repeat(1048576)+original),null)
+ const css=readFileSync(new URL('../plugins/turing-manager/hub.css',import.meta.url),'utf8').replaceAll('\r\n','\n')
+ const styles=css.match(/\/\* BEGIN HUB WORKFLOW \*\/[\s\S]+?\/\* END HUB WORKFLOW \*\//)[0]
+ assert.ok(html.includes(styles)&&styles.includes('.wf-viewport'))
 })

@@ -11,6 +11,11 @@ const hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)
 const decode=b=>new TextDecoder('utf8',{fatal:true}).decode(b)
 const max=64*1024*1024,metadata=256*1024
 const scripts=new Set([
+ // Hub canvas editor, audited static build.
+ '296bc74facaf4849af90130052706c4e490be0f1cc0b3d06fa161e9eed9a8ac5',
+ '987fe79160b9836c49a789774c2dff997b2c4a4597483cb51b6554c8b83c8eef',
+ 'ea2e2b2b2dad27f9f76d3e7c67ee49b2723f2ef8490f20c3243bc1c9b8ac9169',
+ '9b9b962aefb5780dcbeddced6e7deac8bd0781d7e01ef8938ef0ac64ba7ff508',
  // Reviewed workflow Hub entry points and their two imported chunks.
  // Pin the complete script bytes, never filenames or a remote manifest.
  'e68f714c2a4d42215f756b7b7af78d502aa67a5d364b9b062001d24b4c7705b5',

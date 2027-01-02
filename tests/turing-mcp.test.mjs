@@ -97,7 +97,7 @@ test('standalone MCP installs without companions, reports missing packages and e
     {method:'tools/call',params:{name:'turing_apply',arguments:{}}},
     {method:'tools/call',params:{name:'turing_search',arguments:{...scope,sources:['notes'],query:'x'}}}]
   const rpc=call('mcp',batch.map((req,id)=>JSON.stringify({jsonrpc:'2.0',id,...req})).join('\n')+'\n')
-  assert.equal(rpc[0].result.serverInfo.version,'0.10.1')
+  assert.equal(rpc[0].result.serverInfo.version,'0.11.0')
   for(const op of ['distill','catalog','knowledge']){
     const schema=rpc[1].result.tools.find(t=>t.name==='turing_'+op+'_preview').inputSchema
     assert.equal(schema.properties.topic.maxLength,80)
@@ -2251,4 +2251,59 @@ nativeTest('Crayon ready host runs Chinese search in an isolated, explicitly pin
   const bad=command()
   assert.equal(bad.status,1)
   assert.equal(JSON.parse(bad.stderr).error,'CRAYON_UNVERIFIED')
+})
+
+nativeTest('native workflow host rechecks the installed package and grant on every resume, offline',t=>{
+ const pluginId='turing-development'
+ const {scope,packages,env,entries,init,grant,user,call}=fixture(t,[...all,pluginId])
+ packages.push(pluginId)
+ init()
+ const allow=()=>grant(projectId,['sync','mcp','keeper','packs'])
+ const step={id:'dedup',name:'Deduplicate',detail:'Group articles',failure:'Stop',after:[],kind:'solution',ref:'wf-rss-review',when:''}
+ const flow={schema:2,id:'local',title:'Local',version:'1.0.0',status:'checked',trigger:'Manual',input:'RSS',output:'Groups',source:'Test',dependencies:[],steps:[step]}
+ const query='执行 RSS 去重'
+ const items=Array(2).fill({title:'News',url:'https://example.org/story'})
+ const host=(request,extra={})=>{
+  const runner=path.join(path.dirname(entries[pkg]),'workflow-run.mjs')
+  assert.ok(path.isAbsolute(runner)&&fs.lstatSync(runner).isFile())
+  const out=spawnSync(process.execPath,[runner],{
+   env,cwd:scope.root,input:JSON.stringify({...scope,query,request,...extra}),encoding:'utf8',windowsHide:true})
+  assert.equal(out.error,undefined)
+  return JSON.parse(out.status===0?out.stdout:out.stderr)
+ }
+ const run={flow,action:'run',items}
+ assert.equal(host(run).error,'GRANT_REQUIRED')
+ allow()
+ const plan=host({flow,action:'plan'})
+ assert.equal(plan.status,'planned',JSON.stringify(plan))
+ assert.equal(plan.result.executed,false)
+ assert.ok(plan.result.actions.some(a=>a.kind==='skill'&&a.ref==='turing-automation'))
+ const done=host(run)
+ assert.equal(done.status,'completed',JSON.stringify(done))
+ assert.equal(done.result.steps[0].result.duplicateCount,1)
+ assert.equal(done.network||done.writes,false)
+ const example=JSON.parse(fs.readFileSync(path.join(path.dirname(entries[pkg]),'skills/turing-mcp/references/workflow-example.json'),'utf8'))
+ const guarded={...run,flow:example}
+ const paused=host(guarded)
+ assert.equal(paused.status,'waiting')
+ assert.equal(paused.result.executed,false)
+ const resumed={...guarded,answers:{check:'yes'},resume:paused.result.resume}
+ const review=host(resumed)
+ assert.equal(review.status,'waiting',JSON.stringify(review))
+ assert.equal(review.result.steps[2].status,'skipped')
+ assert.equal(review.result.steps[3].reason,'REVIEW_REQUIRED')
+ const finished=host({...resumed,answers:{check:'yes',review:'approve'},resume:review.result.resume})
+ assert.equal(finished.status,'completed',JSON.stringify(finished))
+ assert.equal(finished.result.steps[1].result.reviewCount,1)
+ assert.equal(host({...resumed,items:items.slice(1)}).error,'WORKFLOW_STALE')
+ const row=call('search',{...scope,query:'wf-rss-review',sources:['workflows']}).results.workflows.items[0]
+ assert.equal(row.workflowId,step.ref)
+ const direct=host({pluginId,workflowId:row.workflowId,fingerprint:row.fingerprint,action:'run',items})
+ assert.equal(direct.result.resultId,done.result.steps[0].result.resultId)
+ assert.equal(host(run,{projectId:'different'}).error,'PROJECT_NOT_AUTHORIZED')
+ user([pluginId])
+ assert.equal(host(run).status,'blocked')
+ user()
+ grant()
+ assert.equal(host(run).error,'GRANT_REQUIRED')
 })

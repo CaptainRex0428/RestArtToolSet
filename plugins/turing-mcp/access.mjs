@@ -297,6 +297,9 @@ export function session(action,{root,projectId},budget=15000){
       try{return automaticProject(root).projectId===projectId?'eligible':'PROJECT_ID_REQUIRED'}catch(err){return reason(err)}
     },
     count:project.roots.length,index:project.roots.indexOf(canonical),
+    // Internal continuity marker only. Never accept it as an authorization.
+    workflowRevision:()=>createHash('sha256').update(JSON.stringify([state.revision,scope.epoch,originalConfig,
+      first.rows.map(row=>[row.id,row.hash,row.status,row.version])])).digest('hex'),
     enabled(pluginId){
       if(typeof pluginId!=='string'||!pluginId.startsWith('turing-'))return false
       try{return !!installed(first.rows,pluginId.slice(7),project,state,first.native)}

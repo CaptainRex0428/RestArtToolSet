@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "pluginId": "turing-distill",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "skills": [
     {
       "skillId": "architecture-distiller",
@@ -241,7 +241,7 @@
       "skillId": "knowledge-writer",
       "entry": "SKILL.md",
       "description": "编写知识文档、撰写经验文档、项目复盘、技术手册、实现说明和故障复盘。按项目类型组织材料、引用证据、区分实测与待验证。只做可执行技能候选时用 capability-builder。",
-      "fingerprint": "4aeafc09190207e042f8b3df9589ae7451105b6d0bff348e684fdcafa01afa81",
+      "fingerprint": "d18dbc0c77555ed39859ea706e0ce20ead850b4085a71a349a479bbbbb335584",
       "files": [
         {
           "path": "SKILL.md",
@@ -274,8 +274,8 @@
         },
         {
           "path": "references/document.md",
-          "bytes": 7441,
-          "sha256": "6714db6f94e4240d3bbeddc3eca719533d01841021323c28393ac4830f335080",
+          "bytes": 8271,
+          "sha256": "cd07227e6635bf0a1bcb714eccc9f1b0e1b93159a7c913478a74dcc45b264de8",
           "links": [
             {
               "label": "角色渲染 · Shader 公式、参数与代码示例",
@@ -455,7 +455,7 @@
   "mcp": {
     "server": "turing_distill",
     "entry": "./distill.mjs",
-    "fingerprint": "2de15d29194183faa5dfb7d8607c04ceca5d6b897cd940e31ae7e101b4256636",
+    "fingerprint": "d1b4f2476d2332cd1470fba478c155b104ea04221589a1dd7e4ab6c964761224",
     "operations": [
       {
         "id": "distill_apply",

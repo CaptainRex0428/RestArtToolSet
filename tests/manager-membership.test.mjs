@@ -41,7 +41,7 @@ test('project membership accepts the shipped Sync and known versions only',async
   const {state}=await create(version).run({op:'status'})
   assert.deepEqual(state.projects,[])
  }
- for(const version of ['0.5.2','0.16.0','0.12.0-rc'])await assert.rejects(create(version).run({op:'status'}),/COMPAT/)
+ for(const version of ['0.5.2','0.17.0','0.12.0-rc'])await assert.rejects(create(version).run({op:'status'}),/COMPAT/)
 })
 
 test('Codex hook state is independent from plugin flags and unsafe TOML still conflicts',()=>{

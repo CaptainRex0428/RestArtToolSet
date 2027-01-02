@@ -11,7 +11,7 @@ import {automaticProject,mappedProject,session,overview,check,reason} from './ac
 export const routingReview='主会话逐项核权并核对目标和输入输出。routing.status=ambiguous 时只读比较 candidates，不派发。能判定时保留约束，用明确编号重查。'+
   '仅宿主允许且 routing.status=ready 时按 tasks 的 hostRole 自动分派，无需再次确认。核对 combination.order，sequential 依次验收，independent 仅无依赖和冲突时并行。等待并核验结果，合并互补项，暂停采用冲突项。子任务禁止递归。'
 
-export const searchReview=routingReview+'只有建模任务返回 hostLoad 时，才按该字段指定的索引自动选读随包方法。可复用可信且启用的同版原生入口。禁用、冲突或未授权时停止，另核对软件环境。不安装软件，不执行检索结果。核对 results.workflows，按唯一来源 workflows、pluginId 和 workflowId 查步骤。仅在项目允许、任务明确且 hostRun.status=ready 时按 entry 处理。crayon-run.mjs 用于动画，workflow-run.mjs 只做本机计划或 RSS 整理。n8n-run.mjs 默认离线规划，访问实例须明确授权，执行另需确认。检索主题超过 200 字时保留目标与全部限制再缩写。将当前项目、未截断的原始任务和获准的 request 以 JSON 交给标准输入。需要文件时先核对路径。未执行前不报告已生成。'
+export const searchReview=routingReview+'只有建模任务返回 hostLoad 时，才按该字段指定的索引自动选读随包方法。可复用可信且启用的同版原生入口。禁用、冲突或未授权时停止，另核对软件环境。不安装软件，不执行检索结果。核对 results.workflows，按唯一来源 workflows、pluginId 和 workflowId 查步骤。仅在项目允许、任务明确且 hostRun.status=ready 时按 entry 处理。crayon-run.mjs 用于动画，workflow-run.mjs 在本机规划和分派，仅核准的处理器可自动执行。n8n-run.mjs 默认离线规划，访问实例须明确授权，执行另需确认。检索主题超过 200 字时保留目标与全部限制再缩写。将当前项目、未截断的原始任务和获准的 request 以 JSON 交给标准输入。需要文件时先核对路径。未执行前不报告已生成。'
 
 const scope={
   root:{type:'string',description:'已授权的本机项目目录，请填写准确的绝对路径。'},

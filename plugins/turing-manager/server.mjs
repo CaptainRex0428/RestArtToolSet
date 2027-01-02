@@ -1,3 +1,5 @@
+import {workflowStore} from './workflow-store.mjs'
+import {workflowController,workflowErrors} from './workflow-dispatch.mjs'
 import {runController,runErrors} from './n8n-panel.mjs'
 import {reconcileAgents} from './agent-projection.mjs'
 import {launchPlan,saveLaunch,readLaunchSettings} from './launch-settings.mjs'
@@ -28,7 +30,7 @@ const only=(v,keys)=>check(v&&typeof v==='object'&&!Array.isArray(v)&&Object.key
 const pages=['projects','matrix','plugins','settings','assets','roots','knowledge','hub','workbench','graph']
 const host='127.0.0.1'
 const idle=60*60*1000
-const safeErrors=[...runErrors,...knowledgeErrors,'TEMP_PICK','TEMP_UNAVAILABLE',...packErrors,'KNOWLEDGE_URL','KNOWLEDGE_MARKET','KNOWLEDGE_KEY','KNOWLEDGE_SAVE','KNOWLEDGE_READ','KNOWLEDGE_TEST','GIT','STORAGE','TLS','REMOTE','FOLDER_OPEN','PINNED','RECOVERY','NETWORK','MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
+const safeErrors=['FLOW_STORAGE','FLOW_CONFLICT',...workflowErrors,...runErrors,...knowledgeErrors,'TEMP_PICK','TEMP_UNAVAILABLE',...packErrors,'KNOWLEDGE_URL','KNOWLEDGE_MARKET','KNOWLEDGE_KEY','KNOWLEDGE_SAVE','KNOWLEDGE_READ','KNOWLEDGE_TEST','GIT','STORAGE','TLS','REMOTE','FOLDER_OPEN','PINNED','RECOVERY','NETWORK','MOVE_BUSY','MOVE_INVALID','MOVE_UNSAFE','MOVE_OVERRIDE','MOVE_OVERLAP','MOVE_STALE','MOVE_BLOCKED','MOVE_CANCELLED','MOVE_RECOVERY','MOVE_NO_SPACE','MOVE_CONFIRM','MOVE_LOCKED',...workspaceErrors,'ACCESS','INPUT','SOURCE','FAILED','TIMEOUT','COMPAT','SYNC','STALE','BUSY','CLI','AUTO_STOP','AUTO_BASE','AUTO_SCOPE','AUTO_ACTIVE']
 function launch(url){
  const [exe,args]=process.platform==='win32'?[path.join(process.env.SystemRoot||'C:\\Windows','explorer.exe'),[url]]:process.platform==='darwin'?['/usr/bin/open',[url]]:['/usr/bin/xdg-open',[url]]
  return new Promise(resolve=>{
@@ -105,6 +107,7 @@ async function readerSession(site){
 
 function controller(input,now,updater,openFolder,pickFolder,site){
  const knowledge=knowledgeManager(runtime,sync,site)
+ const workflows=workflowController({now})
  const runs=runController({load:knowledge.workflows,now})
  const moves=moveController({now})
  const folders=folderController(moves,openFolder)
@@ -137,6 +140,8 @@ function controller(input,now,updater,openFolder,pickFolder,site){
  async function request(body){
   only(body,['op','data'])
   const {op,data={}}=body
+  if(op==='workflowStore')return workflowStore(data)
+  if(op==='workflow')return workflows.request(data)
   if(op==='n8n')return runs.request(data)
   if(op==='updates'){
    only(data,['action'])
@@ -205,7 +210,7 @@ function controller(input,now,updater,openFolder,pickFolder,site){
   if(op==='requirements'){
    only(data,[])
    const rows=inventory().rows
-   const reports=[requirementsStatus('turing-manager','0.19.0')]
+   const reports=[requirementsStatus('turing-manager','0.20.0')]
    for(const row of rows){
     if(row.status!=='ready'||row.id==='turing-manager')continue
     const doc=JSON.parse(text(path.join(path.dirname(row.file),'requirements.json'),65536))
@@ -320,12 +325,13 @@ function controller(input,now,updater,openFolder,pickFolder,site){
   await sync(held.type==='asset'?'asset_apply':'scope_apply',{...held.args,...held.approval,confirm:true})
   return {saved:true}
  }
- return {request,isUpdate:()=>review?.type==='updates',expire(){runs.expire();ws.invalidate();packages.expire();moves.expire();review=null}}
+ return {request,isUpdate:()=>review?.type==='updates',expire(){workflows.expire();runs.expire();ws.invalidate();packages.expire();moves.expire();review=null}}
 }
 
 export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,openFolder=launch,pickFolder=nativePicker,now=Date.now,updaterFactory=createUpdater}={}){
   reconcileAgents()
- const assets=new Map(['index.html','app.js','knowledge.js','packages.js','workspace.js','moves.js','app.css','workspace.css','workbench.js','workbench.css','graph.js','graph.css',...hubFiles].map(n=>[n,readFileSync(new URL(n,import.meta.url))]))
+ const assets=new Map(['index.html','app.js','knowledge.js','packages.js','workspace.js','moves.js','app.css','workspace.css','workbench.js','workbench.css','graph.js','graph.css','workflow.js',...hubFiles].map(n=>[n,readFileSync(new URL(n,import.meta.url))]))
+ assets.set('workflow.html',assets.get('hub.html').toString().replace('<script src="hub.js"','<script src="workflow.js" defer></script><script src="hub.js"'))
  const pagesById=new Map(),invites=new Map(),site=offlineHost(now)
  let server,origin,timer,busy=false,opening,updater,usingPackages=false
  function prune(){
@@ -364,23 +370,25 @@ export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,open
   if(!entryData||!req.headers.cookie?.split(/;\s*/).includes('tm_'+id+'='+entryData.key))return reject(403)
   if(req.method==='GET'){
    if(entryData.hubOnly&&!hubFiles.includes(file))return reject(403)
-   if(hubFiles.includes(file)&&![undefined,'none','same-origin'].includes(req.headers['sec-fetch-site']))return reject(403)
+   if((hubFiles.includes(file)||file.startsWith('workflow.'))&&![undefined,'none','same-origin'].includes(req.headers['sec-fetch-site']))return reject(403)
    const content=assets.get(file||'index.html')
    if(!content||file==='index.html')return reject(404)
    if(!file)entryData.loaded=true
-   const type=!file||file==='hub.html'?'text/html':file.endsWith('.js')?'text/javascript':'text/css'
+   const type=!file||file.endsWith('.html')?'text/html':file.endsWith('.js')?'text/javascript':'text/css'
    return res.writeHead(200,{'Content-Type':type+'; charset=utf-8'}).end(content)
   }
   if(req.method!=='POST'||file!=='api'||req.headers.origin!==origin||req.headers['content-type']!=='application/json'||req.headers['x-manager']!=='1'||req.headers['sec-fetch-site']!=='same-origin')return reject(403)
   try{
+   const large=!entryData.hubOnly&&req.headers['x-workflow-store']==='1'
    const chunks=[]
    let size=0
    for await(const chunk of req){
-    if((size+=chunk.length)>1048576)return reject(413)
+    if((size+=chunk.length)>(large?6400000:1048576))return reject(413)
     chunks.push(chunk)
    }
    const body=JSON.parse(Buffer.concat(chunks).toString('utf8'))
    check(pagesById.get(id)===entryData&&entryData.until>now(),'STALE')
+   if(large&&body?.op!=='workflowStore')return reject(403)
    if(entryData.hubOnly&&(body?.op!=='knowledge'||body?.data?.action!=='page'))return reject(403)
    if(body?.op==='pageReady'){
     only(body,['op','data'])
@@ -402,7 +410,7 @@ export function dashboard({onReady=null,pruneEvery=30000,openBrowser=launch,open
    if(body?.op==='updates'&&body.data?.action==='status')return json(await entryData.app.request(body))
    check(!busy,'BUSY')
    const updateOperation=body?.op==='updates'||body?.op==='confirm'&&entryData.app.isUpdate()
-   const changing=body?.op==='n8n'||body?.op==='temp'&&body.data?.action!=='status'||body?.op==='packages'&&['confirm','preview'].includes(body.data?.op)||body?.op==='confirm'||body?.op==='knowledge'||body?.op==='preview'&&body.data?.type==='knowledge'||body?.op==='workspace'&&['apply','archive','contributionApply','autoStart','autoCommit'].includes(body.data?.op)||body?.op==='roots'&&['apply','resume','open'].includes(body.data?.action)
+   const changing=body?.op==='workflow'||body?.op==='n8n'||body?.op==='temp'&&body.data?.action!=='status'||body?.op==='packages'&&['confirm','preview'].includes(body.data?.op)||body?.op==='confirm'||body?.op==='knowledge'||body?.op==='preview'&&body.data?.type==='knowledge'||body?.op==='workspace'&&['apply','archive','contributionApply','autoStart','autoCommit'].includes(body.data?.op)||body?.op==='roots'&&['apply','resume','open'].includes(body.data?.action)
    if(changing&&!updateOperation&&updater)check(!['install','update'].includes(updater.status().busy),'BUSY')
    busy=true
    usingPackages=changing&&!updateOperation

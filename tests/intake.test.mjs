@@ -99,5 +99,12 @@ test('standalone projections do not depend on sibling installations',()=>{
 test('Distill, Keeper and Hub use the same portable workflow contract',()=>{
   const text=name=>readFileSync(new URL('../plugins/turing-'+name,import.meta.url),'utf8').replaceAll('\r\n','\n')
   const contract=text('sync/hub-taxonomy.mjs').match(/\/\/ BEGIN HUB WORKFLOW CONTRACT[\s\S]+?\/\/ END HUB WORKFLOW CONTRACT/)[0]
-  for(const name of ['keeper/intake.mjs','sync/intake.mjs','distill/records.mjs'])assert.ok(text(name).includes(contract),name)
+  for(const name of ['keeper/intake.mjs','sync/intake.mjs','distill/records.mjs','mcp/workflow-contract.mjs','manager/hub-taxonomy.mjs'])assert.ok(text(name).includes(contract),name)
+})
+
+test('the portable v2 example stays private and rejects invalid branch references at intake',()=>{
+ const flow=JSON.parse(readFileSync(new URL('../plugins/turing-mcp/skills/turing-mcp/references/workflow-example.json',import.meta.url),'utf8'))
+ const body='[hub:workflow]\n'+JSON.stringify(flow)
+ assert.equal(preview({body}).record.section,'工作流库')
+ assert.throws(()=>preview({body:body.replace('check:yes','missing:yes')}))
 })

@@ -24,10 +24,12 @@ test('Hub template embeds the complete validator and model without external rend
  assert.ok(Buffer.byteLength(html)<=4*1024*1024)
  assert.doesNotThrow(()=>new Script(script))
  assert.doesNotMatch(html,/innerHTML|outerHTML|insertAdjacentHTML|document\.write|<script\s+src|<link\s+rel="stylesheet"|sessionStorage|sendBeacon/)
- // Only the two explicit draft actions may touch browser storage.
+ // Only the legacy draft reader and local workflow library may touch browser storage.
  const panel=script.match(/\/\/ BEGIN HUB WORKFLOW PANEL[\s\S]+?\/\/ END HUB WORKFLOW PANEL/)[0]
  assert.match(panel,/const storage='hub\.workflow\.v1\.'\+original\.id/)
- assert.match(panel,/function saveDraft\(\)\{[^]*?localStorage\.setItem\(storage,pack\(\)\)/)
+ assert.match(panel,/function writeLibrary\(rows,expected\)\{[^]*?localStorage\.setItem\(libraryKey,text\)/)
+ assert.match(panel,/const libraryText=\(\)=>host\?\.store\?host\.store\.read\(\):localStorage\.getItem\(libraryKey\)/)
+ assert.ok(panel.includes("'hub.workflow.library.v2'"))
  assert.match(panel,/function restoreDraft\(\)\{[^]*?localStorage\.getItem\(storage\)/)
  assert.equal(html.match(/localStorage/g).length,3)
  assert.match(html,/connect-src 'self'/)
@@ -274,4 +276,20 @@ test('editing preserves the original and portable drafts, rejects cycles and dow
  const css=readFileSync(new URL('../plugins/turing-manager/hub.css',import.meta.url),'utf8').replaceAll('\r\n','\n')
  const styles=css.match(/\/\* BEGIN HUB WORKFLOW \*\/[\s\S]+?\/\* END HUB WORKFLOW \*\//)[0]
  assert.ok(html.includes(styles)&&styles.includes('.wf-viewport'))
+})
+
+test('breakpoint changes only redraw the directory while the workflow editor stays mounted',()=>{
+ const refresh=script.match(/desk=workbench\(next\.rows,[^\n]+link,reason=>\{[\s\S]+?\n  \}\)/)[0]
+ const states=[]
+ const ctx={desk:null,page:3,workbench:(_rows,_catalog,_label,_link,cb)=>({draw(){states.push('draw')},refresh:cb}),
+  next:{rows:[]},all:{},link:()=>{},browse:()=>states.push('browse'),$:()=>({hidden:false})}
+ runInNewContext(refresh,ctx)
+ ctx.desk.refresh('resize')
+ assert.deepEqual(states,['draw'])
+ assert.equal(ctx.page,3)
+ ctx.desk.refresh()
+ assert.deepEqual(states,['draw','browse'])
+ assert.equal(ctx.page,0)
+ assert.ok(script.includes("compact.onchange=()=>{choices.open=treeOpen=!compact.matches;refresh('resize')}"))
+ assert.ok(script.includes("if(!online||['#studio','#new','#library'].includes(location.hash))render()\nif(online)load()"))
 })

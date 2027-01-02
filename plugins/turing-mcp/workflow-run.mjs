@@ -3,6 +3,7 @@ import {preflight} from './requirements.mjs'
 import {session,check,reason} from './access.mjs'
 import {workflowDetail} from './workflow-search.mjs'
 import {localResult,validateInput} from './workflow-local.mjs'
+import {nativeWorkflow,verifyPack} from './workflow-native.mjs'
 
 function invoke(input){
  validateInput(input)
@@ -14,23 +15,29 @@ function invoke(input){
   if(access.eligibility('keeper_status')==='permitted')check(!access.call('keeper_status',scope).paused,'PAUSED')
  }
  checkPause()
- const row=workflowDetail(access,{...scope,pluginId,workflowId})
- const verify=()=>{
-  const pack=access.call('motion_pack',{...scope,pluginId})
-  check(pack.status==='ready'&&pack.items.includes(row.skillId)&&pack.installedVersion===row.pluginVersion&&
-    Array.isArray(pack.conflicts)&&!pack.conflicts.length,'PACK_CONFLICT')
-  return JSON.stringify(pack.overlays)
+ let report
+ if(request.flow)report=nativeWorkflow(access,input)
+ else{
+  const row=workflowDetail(access,{...scope,pluginId,workflowId})
+  check(row.fingerprint===request.fingerprint,'WORKFLOW_STALE')
+  const rules=verifyPack(access,scope,row)
+  if(row.mode==='native'||row.mode==='plan'&&request.action==='run'){
+   const {action,answers,items,resume}=request
+   report=nativeWorkflow(access,{...input,request:{flow:row.body,action,answers,items,resume}})
+  }else{
+   check(request.answers===undefined&&request.resume===undefined)
+   const result=localResult(row,request,query)
+   report={status:result.executed?'completed':'planned',result}
+  }
+  check(verifyPack(access,scope,row)===rules,'PACK_STALE')
  }
- const rules=verify()
- const result=localResult(row,request,query)
- check(verify()===rules,'PACK_STALE')
  checkPause()
  access.finish()
- return {projectId,status:'completed',network:false,writes:false,result}
+ return {projectId,network:false,writes:false,...report}
 }
 try{
  check(process.argv.length===2)
- preflight('turing-mcp','0.10.1','search')
+ preflight('turing-mcp','0.11.0','search')
  const chunks=[]
  let size=0
  for await(const chunk of process.stdin){

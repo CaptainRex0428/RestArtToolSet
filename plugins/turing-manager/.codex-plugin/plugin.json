@@ -1,6 +1,6 @@
 {
   "name": "turing-manager",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "打开 RestArtToolSet 本机面板，核对项目关联、授权、插件安装和私有设置。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

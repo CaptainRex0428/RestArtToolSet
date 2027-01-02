@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto'
 import {agentRole,webReviewSkill} from './agent-projection.mjs'
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex')
 const safe=v=>typeof v==='string'&&v.trim()&&v.length<=2048&&!/(?:(?:^|[^a-z])[a-z]:[\\/]|\\\\|(?:^|\s)\/(?:users|tmp|home|var|opt|private|root)\/|[\x00-\x1f]|(?:password|token|secret|api[_-]?key|授权码|令牌)\s*[:=]|\bbearer\s|-----BEGIN |(?:sk-|gh[pousr]_|github_pat_|AKIA|ASIA)[\w-]{8,})/i.test(v)
-function projectRows(items){
+export function projectRows(items){
  const rows=[]
  for(const item of items){
   const {pluginId,pluginVersion,skillId,description,fingerprint,agents,solutions}=item

@@ -249,7 +249,82 @@ body:has(.wf-transfer[open]){overflow:hidden}
 @container (max-width:315px){
  .hub-flow .wf-info{flex-direction:row;flex-basis:100%;justify-content:space-between}
 }
+
+.hub-flow .wf-shell [hidden]{display:none!important}
+.hub-flow .wf-info{gap:10px}
+.hub-flow .wf-title{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:240px;color:#f7f7fb;font-size:16px}
+.hub-flow .wf-shell .wf-play{color:#ffb65e;background:#ffa73310;border-color:#ffae5555}
+.hub-flow .wf-tools{background:#13131a}
+.hub-flow .wf-tools .wf-add{color:var(--flow-ink)}
+.hub-flow .wf-node[data-kind=decision] .wf-icon,.hub-flow .wf-node[data-kind=approval] .wf-icon{color:#ffc076}
+.hub-flow .wf-node[data-kind=parallel] .wf-icon,.hub-flow .wf-node[data-kind=review] .wf-icon{color:#bfc9de}
+.hub-flow .wf-node[data-kind=output] .wf-icon,.hub-flow .wf-node[data-kind=solution] .wf-icon{color:#a6dec7}
+.hub-flow .wf-node[data-kind=agent] .wf-icon,.hub-flow .wf-node[data-kind=skill] .wf-icon{color:#ebc9b2}
+.hub-flow .wf-node[data-state=skipped] .wf-face{background:#15151b;border-style:dashed;border-color:#44444e}
+.hub-flow .wf-node[data-state=skipped] .wf-face :is(strong,small,svg){color:#a1a1af}
+.hub-flow .wf-node[data-state=done] .wf-face{border-color:#85c8ab}
+.hub-flow .wf-node[data-state=done] small{color:#aae7cc}
+.hub-flow .wf-node[data-state=rejected] .wf-face{border-color:#ff9a88}
+.hub-flow .wf-route{stroke:#101016;stroke-width:7;paint-order:stroke;fill:#ffd397;font:600 14px system-ui;text-anchor:middle;pointer-events:none}
+.hub-flow .wf-shell select,.hub-flow .wf-shell .wf-search{border:1px solid #ffffff33;color:inherit;background:#101016;padding:8px 10px;border-radius:7px;min-width:0;font:inherit;line-height:1.5}
+.hub-flow .wf-shell select{cursor:pointer}
+.hub-flow .wf-shell .wf-search{flex:1 1 160px;width:100%;cursor:text}
+.hub-flow .wf-shell .wf-search::placeholder{color:#aaaab8}
+.hub-flow .wf-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 20px}
+.hub-flow .wf-options button{justify-content:flex-start;gap:12px;text-align:left;padding:12px;overflow-wrap:anywhere}
+.hub-flow .wf-options button:hover{background:#ffa7330c}
+.hub-flow .wf-options .wf-icon{color:var(--flow-ink);flex-shrink:0}
+.hub-flow .wf-library-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--wf-line)}
+.hub-flow .wf-library-item button:first-child{padding:0;font-size:15px;border:0;background:none;color:var(--flow-ink);justify-content:flex-start;text-align:left}
+.hub-flow .wf-library-item small{color:var(--wf-muted);grid-column:1/-1}
+.hub-flow .wf-bench p,.hub-flow p.wf-help{font-size:14px;line-height:1.6;color:#c7c7d3;margin:8px 0 16px}
+.hub-flow .wf-run:not(:empty){display:flex;gap:12px 24px;align-items:center;flex-wrap:wrap;clear:both;padding:18px 20px;background:var(--wf-panel);border-top:1px solid var(--wf-line)}
+.hub-flow .wf-summary{display:grid;gap:5px;min-width:0}
+.hub-flow .wf-summary:nth-child(2){flex:1 1 226px}
+.hub-flow .wf-summary progress{width:160px;height:7px;accent-color:var(--flow-ink)}
+.hub-flow .wf-summary :is(span,small){color:#c8c8d3;font-size:13px}
+.hub-flow .wf-dispatch:not(:empty){clear:both;padding:16px}
+.hub-flow .wf-run .wf-transfer-line{margin:0}
+.hub-flow .wf-bench .wf-feedback{margin-top:12px}
+@container (max-width:1110px){
+ .hub-flow .wf-info{flex-basis:100%;flex-direction:row;align-items:center}
+ .hub-flow .wf-info .wf-title{margin-right:auto;max-width:min(52%,440px)}
+}
+@container (max-width:639px){
+ .hub-flow .wf-shell>.wf-bar{gap:5px}
+ .hub-flow .wf-shell>.wf-bar button{font-size:13px;padding:6px 8px}
+ .hub-flow .wf-shell>.wf-bar button.wf-tool{min-width:32px;padding:6px}
+ .hub-flow .wf-info{flex-wrap:wrap;gap:4px 8px}
+ .hub-flow .wf-info .wf-title{font-size:14px;max-width:100%;flex-basis:100%}
+ .hub-flow .wf-info .wf-status{font-size:12px}
+ .hub-flow .wf-run:not(:empty){padding:14px}
+ .hub-flow .wf-run .wf-summary{flex-basis:100%}
+ .hub-flow .wf-shell .wf-form :is(input,textarea,select),.hub-flow .wf-shell .wf-search{font-size:16px}
+}
+.hub-flow .wf-muted-wire{stroke:#73737d;stroke-dasharray:4 6}
+.hub-flow .wf-traversed{stroke:#85c8ab}
+.hub-flow .wf-tools .wf-tool[title="查找步骤"]{margin-left:auto}
+.hub-flow .wf-shell:not(.wf-editing)>.wf-tools:has(>.wf-tool:only-child){padding:0}
+.hub-flow .wf-tools:not(:has(.wf-add)):not(:has(.wf-dispatch-btn)){border-top:0}
+@container (max-width:639px){
+ .hub-flow .wf-shell .wf-info{flex-wrap:nowrap}
+ .hub-flow .wf-shell .wf-info .wf-title{flex:1;min-width:0}
+ .hub-flow .wf-count,.hub-flow .wf-shell>.wf-bar :is(.wf-play,.wf-new,.wf-edit) .wf-icon{display:none}
+ .hub-flow .wf-shell>.wf-bar button{padding:6px;font-size:13px}
+ .hub-flow .wf-shell>.wf-bar.wf-tools>button:not(.wf-add):not(.wf-tool):not(.wf-dispatch-btn):nth-child(n+5){display:none}
+ .hub-flow .wf-shell>.wf-bar .wf-add{gap:3px}
+ .hub-flow .wf-shell>.wf-bar .wf-add .wf-icon{width:15px}
+ .hub-flow .wf-shell .wf-viewport{height:478px}
+ .hub-flow .wf-shell .wf-run .wf-transfer-line{margin:0}
+}
+@container (max-width:345px){
+ .hub-flow .wf-shell>.wf-bar{gap:3px;padding:6px}
+ .hub-flow .wf-shell>.wf-bar button{font-size:12px;padding:5px}
+}
 /* END HUB WORKFLOW */
+header.row,header .row{flex-wrap:wrap}
+header a[href="#studio"]{color:var(--gold)}
+#studioBody{margin-top:16px}
 </style>
 </head>
 <body>
@@ -269,6 +344,7 @@ body:has(.wf-transfer[open]){overflow:hidden}
  <header class="row">
   <div class="row origin"><svg aria-hidden="true"><use href="#book"/></svg><span id="origin">本机浏览</span></div>
   <div class="row">
+   <a href="#studio">工作流工作室</a>
    <input id="file" type="file" accept=".json,application/json" hidden>
    <button class="row" id="open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v5h16v-5M12 3v13m-5-5 5 5 5-5"/></svg>打开本地索引</button>
    <button class="row" id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3v6h-6M3 21v-6h6M4 9a8.5 8.5 0 0 1 15-3l2 3M3 15l2 3a8.5 8.5 0 0 0 15-3"/></svg><span>刷新</span></button>
@@ -276,6 +352,7 @@ body:has(.wf-transfer[open]){overflow:hidden}
  </header>
  <article>
   <p id="state" role="status" hidden></p>
+  <section id="studio" hidden><a href="#">← 返回目录</a><div id="studioBody"></div></section>
   <section id="browse">
    <div class="row intro">
     <div><h1 id="heading">知识库</h1><p id="stats" class="muted">浏览项目知识、经验与能力</p></div>
@@ -331,16 +408,29 @@ function parseWorkflow(text) {
   const id=s=>plain(s)&&/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(s)
   const unique=a=>Array.isArray(a)&&a.every(plain)&&new Set(a).size===a.length
   const fields=['title','version','status','trigger','input','output','source']
-  if(!exact(flow,['schema','id',...fields,'dependencies','steps'])||flow.schema!==1||
+  if(!exact(flow,['schema','id',...fields,'dependencies','steps'])||![1,2].includes(flow.schema)||
     !id(flow.id)||!fields.every(k=>plain(flow[k]))||!/^\d+\.\d+\.\d+$/.test(flow.version)||
     !['reference','checked','verified'].includes(flow.status)||!unique(flow.dependencies)||
     !Array.isArray(flow.steps)||!flow.steps.length||flow.steps.length>32)return null
   // Escapes are outside the portable body grammar. Count keys before JSON.parse hides duplicates.
-  if((text.match(/"[^"]*"\s*:?/g)||[]).filter(s=>s.endsWith(':')).length!==11+5*flow.steps.length)return null
-  const seen=new Set()
+  if((text.match(/"[^"]*"\s*:?/g)||[]).filter(s=>s.endsWith(':')).length!==11+(flow.schema===2?8:5)*flow.steps.length)return null
+  const seen=new Set(),decisions=new Set()
+  const kinds=['agent','skill','solution','tool','mcp','knowledge']
+  const keys=['id','name','detail','after','failure']
+  if(flow.schema===2)keys.push('kind','ref','when')
   for(const step of flow.steps){
-    if(!exact(step,['id','name','detail','after','failure'])||!id(step.id)||seen.has(step.id)||
+    if(!exact(step,keys)||!id(step.id)||seen.has(step.id)||
       ![step.name,step.detail,step.failure].every(plain)||!unique(step.after)||!step.after.every(k=>seen.has(k)))return null
+    if(flow.schema===2){
+      if(![...kinds,'step','decision','parallel','review','approval','output'].includes(step.kind)||
+         step.ref!==''&&(!kinds.includes(step.kind)||!plain(step.ref)||!/^[A-Za-z][A-Za-z0-9._:-]{0,127}$/.test(step.ref)))return null
+      if(step.when!==''){
+        if(!plain(step.when)||!/^([A-Za-z][A-Za-z0-9_-]{0,63}):(yes|no)$/.test(step.when))return null
+        const source=step.when.split(':')[0]
+        if(!step.after.includes(source)||!decisions.has(source))return null
+      }
+      if(step.kind==='decision')decisions.add(step.id)
+    }
     seen.add(step.id)
   }
   return flow
@@ -635,16 +725,29 @@ function parseWorkflow(text) {
   const id=s=>plain(s)&&/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(s)
   const unique=a=>Array.isArray(a)&&a.every(plain)&&new Set(a).size===a.length
   const fields=['title','version','status','trigger','input','output','source']
-  if(!exact(flow,['schema','id',...fields,'dependencies','steps'])||flow.schema!==1||
+  if(!exact(flow,['schema','id',...fields,'dependencies','steps'])||![1,2].includes(flow.schema)||
     !id(flow.id)||!fields.every(k=>plain(flow[k]))||!/^\d+\.\d+\.\d+$/.test(flow.version)||
     !['reference','checked','verified'].includes(flow.status)||!unique(flow.dependencies)||
     !Array.isArray(flow.steps)||!flow.steps.length||flow.steps.length>32)return null
   // Escapes are outside the portable body grammar. Count keys before JSON.parse hides duplicates.
-  if((text.match(/"[^"]*"\s*:?/g)||[]).filter(s=>s.endsWith(':')).length!==11+5*flow.steps.length)return null
-  const seen=new Set()
+  if((text.match(/"[^"]*"\s*:?/g)||[]).filter(s=>s.endsWith(':')).length!==11+(flow.schema===2?8:5)*flow.steps.length)return null
+  const seen=new Set(),decisions=new Set()
+  const kinds=['agent','skill','solution','tool','mcp','knowledge']
+  const keys=['id','name','detail','after','failure']
+  if(flow.schema===2)keys.push('kind','ref','when')
   for(const step of flow.steps){
-    if(!exact(step,['id','name','detail','after','failure'])||!id(step.id)||seen.has(step.id)||
+    if(!exact(step,keys)||!id(step.id)||seen.has(step.id)||
       ![step.name,step.detail,step.failure].every(plain)||!unique(step.after)||!step.after.every(k=>seen.has(k)))return null
+    if(flow.schema===2){
+      if(![...kinds,'step','decision','parallel','review','approval','output'].includes(step.kind)||
+         step.ref!==''&&(!kinds.includes(step.kind)||!plain(step.ref)||!/^[A-Za-z][A-Za-z0-9._:-]{0,127}$/.test(step.ref)))return null
+      if(step.when!==''){
+        if(!plain(step.when)||!/^([A-Za-z][A-Za-z0-9_-]{0,63}):(yes|no)$/.test(step.when))return null
+        const source=step.when.split(':')[0]
+        if(!step.after.includes(source)||!decisions.has(source))return null
+      }
+      if(step.kind==='decision')decisions.add(step.id)
+    }
     seen.add(step.id)
   }
   return flow
@@ -810,7 +913,7 @@ function workbench(rows,catalog,label,href,refresh){
  let treeOpen=!compact.matches
  const choices=$('choices')
  choices.open=!compact.matches
- compact.onchange=()=>{choices.open=treeOpen=!compact.matches;refresh()}
+ compact.onchange=()=>{choices.open=treeOpen=!compact.matches;refresh('resize')}
  const select=path=>{branch=path;if(compact.matches)treeOpen=false;refresh()}
  for(const t of catalog.tags){
   if(!groups.has(t.group))groups.set(t.group,[])
@@ -1017,6 +1120,18 @@ function record(row){
  return a
 }
 function render(){
+ const key=location.hash.slice(1),modes={studio:'demo',new:'new',library:'library'}
+ const studio=Object.hasOwn(modes,key)
+ $('studio').hidden=!studio
+ if(studio){
+  $('browse').hidden=$('detail').hidden=true
+  const container=$('studioBody')
+  if(container.dataset.key!==key){
+   container.dataset.key=key
+   container.replaceChildren(workflowStudio(node,'studio',modes[key]))
+  }
+  return
+ }
  const id=loaded?location.hash.slice(1):''
  const row=id.startsWith('entry=')?db.byId.get(id.slice(6)):null
  if(id&&!$('browse').hidden)position=window.scrollY
@@ -1142,7 +1257,8 @@ function workflowReader(flow,node,pending=()=>false){
   const label=String(i+1).padStart(2,'0')+' '+step.name
   positions.set(step.id,{depth,label})
   const card=node('div','','flow-card')
-  const parents=step.after.map(k=>positions.get(k).label)
+  const parents=step.after.map(k=>positions.get(k).label+(step.when?.startsWith(k+':')?(step.when.endsWith(':yes')?'（是）':'（否）'):''))
+  if(step.kind)card.append(node('div',workflowKinds[step.kind]+(step.ref?' · '+step.ref:''),'flow-error'))
   card.append(node('small',parents.length?'前置步骤 · '+parents.join('、'):'起点'),
     node('strong',label),node('p',step.detail),node('div','异常处理 · '+step.failure,'flow-error'))
   ;(levels[depth]??=[]).push(card)
@@ -1150,7 +1266,7 @@ function workflowReader(flow,node,pending=()=>false){
  for(const [i,cards] of levels.entries()){
   const row=node('div','','flow-row')
   row.append(...cards)
-  root.append(node('div',(i?'↓　':'')+'第 '+(i+1)+' 层'+(cards.length>1?'　可并行':''),'flow-level'),row)
+  root.append(node('div',(i?'↓　':'')+'第 '+(i+1)+' 层'+(flow.schema===1&&cards.length>1?'　可并行':''),'flow-level'),row)
  }
  const raw=workflowText(flow)
  const details=node('details'),pre=node('pre',raw)
@@ -1248,11 +1364,13 @@ function readWorkflowFile(text){
  if(typeof text!=='string'||text.length>1048576)return null
  try{
   const obj=JSON.parse(text)
-  if(obj?.format==='hub-layout-1'){
+  if(obj?.format==='hub-layout-1'||obj?.format==='hub-layout-2'){
    const flow=parseWorkflow(obj.body),points=obj.points
    if(!flow||typeof obj.vertical!=='boolean'||!Array.isArray(points)||points.length!==flow.steps.length||
       !points.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=20000)))return null
-   return {flow:{...flow,status:'reference'},points,vertical:obj.vertical}
+   if(obj.format==='hub-layout-2'&&!workflowLabels(obj.category,obj.tags))return null
+   return {flow:{...flow,status:'reference'},points,vertical:obj.vertical,
+    ...(obj.format==='hub-layout-2'?{category:obj.category,tags:obj.tags}:{})}
   }
   const hub=parseWorkflow(text)
   if(hub)return {flow:{...hub,status:'reference'}}
@@ -1445,13 +1563,101 @@ function rssReviewExample(){
 }
 async function workflowHandoff(flow){
  const data=[flow.schema,flow.id,flow.title,flow.status,flow.version,flow.trigger,flow.input,flow.output,
-  flow.source,flow.dependencies,flow.steps.map(s=>[s.id,s.name,s.detail,s.after,s.failure])]
+  flow.source,flow.dependencies,flow.steps.map(s=>[s.id,s.name,s.detail,s.after,s.failure,...(flow.schema===2?[s.kind,s.ref,s.when]:[])])]
  const bytes=new TextEncoder().encode(JSON.stringify(data))
  const hash=await globalThis.crypto.subtle.digest('SHA-256',bytes)
- return 'hub-n8n:v1:'+flow.id+':'+flow.version+':'+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+ return (flow.schema===2?'restart-workflow:v2:':'hub-n8n:v1:')+flow.id+':'+flow.version+':'+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
 }
 
-function workflowPanel(original,node,scope){
+const workflowKinds={
+ step:'普通步骤',agent:'智能体',skill:'技能',solution:'方案',tool:'工具',mcp:'MCP',knowledge:'知识条目',
+ decision:'条件判断',parallel:'并行',review:'复核',approval:'审批',output:'输出'
+}
+function workflowLabels(category,tags){
+ const label=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=32&&!/[\x00-\x1f<>\u202a-\u202e\u2066-\u2069]/.test(v)
+ return label(category)&&Array.isArray(tags)&&tags.length<=12&&tags.every(label)&&new Set(tags).size===tags.length
+}
+function workflowV2(flow){
+ if(flow.schema===2)return flow
+ return {...flow,schema:2,steps:flow.steps.map(s=>({...s,kind:'step',ref:'',when:''}))}
+}
+function workflowTemplate(blank=false){
+ const step=(id,kind,name,detail,after=[],when='')=>({id,name,detail,after,failure:'暂停预演，核对本步内容。',kind,ref:'',when})
+ return {schema:2,id:blank?'new-workflow':'editorial-check',version:'1.0.0',status:'reference',
+  title:blank?'未命名流程':'稿件送审前检查',trigger:'手动开始',source:'RestArt Workflow',dependencies:[],
+  input:blank?'待填写':'一份待审稿件',output:blank?'待填写':'待交接的稿件清单',
+  steps:blank?[step('start','step','开始','填写这一步要做的事。')]:[
+   step('check','decision','需要授权吗？','判断稿件中的素材是否需要额外授权。'),
+   step('approve','approval','确认使用授权','请核对素材的授权范围。这里只模拟放行或拒绝。',['check'],'check:yes'),
+   step('fill','step','注明素材来源','记录素材来源及使用依据。',['check'],'check:no'),
+   step('fork','parallel','并行核对','收到上一环节的结果后，同时检查事实和配图。',['approve','fill']),
+   step('facts','review','核对事实','对照原始资料，核对数字和引文。',['fork']),
+   step('images','review','检查配图','核对图片与文字是否对应。',['fork']),
+   step('result','output','送审清单','两项检查完成后，列出稿件、配图和来源。预演不会发送稿件。',['facts','images'])
+  ]}
+}
+// A preview records manual choices only. No connector or capability is executed.
+function previewWorkflow(flow,answers=[]){
+ const states=new Map(),choices=new Map()
+ let current=null,stopped=false,count=0,skipped=0
+ for(const step of flow.steps){
+  let status='pending'
+  if(!current&&!stopped){
+   const [source,branch]=(step.when||'').split(':')
+   if(source&&choices.get(source)!==branch||step.after.length&&step.after.every(k=>states.get(k)==='skipped')){
+    status='skipped'
+    skipped++
+   }else{
+    const decision=step.kind==='decision',gate=step.kind==='approval'||step.kind==='review',answer=answers[count]
+    if(gate&&answer==='reject'){
+     stopped=true
+     status='rejected'
+    }else if((decision?['yes','no']:gate?['approve']:['next']).includes(answer)){
+     if(decision)choices.set(step.id,answer)
+     status='done'
+     count++
+    }else{
+     current=step
+     status=decision?'choice':gate?'waiting':'current'
+    }
+   }
+  }
+  states.set(step.id,status)
+ }
+ return {states,current,stopped,count,skipped,complete:!current&&!stopped}
+}
+function workflowStudio(node,scope='studio',mode='demo',host){
+ return workflowPanel(workflowTemplate(),node,scope,host,mode)
+}
+
+function workflowArchive(text){
+ try{
+  if(typeof text!=='string'||text.length>1600000)return null
+  const data=JSON.parse(text)
+  const rows=data?.rows
+  if(data?.format!=='restart-workspace-1'||!Array.isArray(rows)||rows.length>100||
+   new Set(rows.map(r=>r.id)).size!==rows.length)return null
+  const id=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(v)
+  for(const row of rows){
+   if(!id(row.id)||!Array.isArray(row.snapshots)||!row.snapshots.length||row.snapshots.length>20)return null
+   for(const s of row.snapshots){
+    if(!id(s.rev)||!Number.isSafeInteger(s.time)||s.time<0||s.time>8640000000000000||
+     typeof s.text!=='string'||s.text.length>24000||!readWorkflowFile(s.text)?.category)return null
+   }
+  }
+  return rows
+ }catch{return null}
+}
+function rssWorkflow(){
+ const flow=workflowTemplate(true)
+ flow.title='RSS 样本去重'
+ flow.input='两份来源的三条内置样本'
+ flow.output='两条待审样本'
+ Object.assign(flow.steps[0],{kind:'solution',ref:'wf-rss-review',name:'按字段去重',detail:'核对项目能力后，可在 Manager 中单独试用固定样本。预演不会请求 RSS。'})
+ return flow
+}
+
+function workflowPanel(original,node,scope,host,studio){
  const root=node('section','','hub-flow')
  if(!root.replaceChildren)return workflowReader(original,node)
  root.setAttribute('aria-label',original.title)
@@ -1468,6 +1674,17 @@ function workflowPanel(original,node,scope){
   return el
  }
  const icons={
+  play:'M6 4l13 8-13 8z',more:'M4 12h1m6 0h1m6 0h1',share:'M4 14v6h16v-6M12 15V3M7 8l5-5 5 5',
+  decision:'M12 2 22 12 12 22 2 12z M10 10a2 2 0 1 1 3 2l-1 1m0 3h.1',
+  parallel:'M3 6h18m-5-5 5 5-5 5M3 18h18m-5-5 5 5-5 5',
+  agent:'M4 7h16v13H4zM12 7V3m-2 0h4M8 12h1m6 0h1M9 16h6',
+  skill:'M14 2 4 14h7l-1 8 10-12h-7z',
+  solution:'M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5',
+  tool:'M15 4a5 5 0 0 0-6 7L3 17l4 4 6-6a5 5 0 0 0 7-6l-3 3-5-5z',
+  mcp:'M3 4h6v6H3zM15 14h6v6h-6zM9 7h6v7M3 15v5h6',
+  knowledge:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14',
+  review:'M17 10a7 7 0 1 0 0 .1M15 15l6 6M7 10l2 2 4-4',
+  approval:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6',
   input:'M13 2 4 14h7l-1 8 10-13h-8z',
   output:'M4 4h16v16H4z M8 12l3 3 5-6',
   branch:'M4 12h4c5 0 3-7 8-7h4m-4-3 4 3-4 3M7 12c6 0 4 7 9 7h4m-4-3 4 3-4 3',
@@ -1507,7 +1724,7 @@ function workflowPanel(original,node,scope){
  notice.setAttribute('role','status')
  const say=s=>{notice.textContent=s}
  const undo=[],redo=[],cards=new Map()
- const pack=()=>JSON.stringify({format:'hub-layout-1',body:JSON.stringify(flow),points,vertical})
+ const pack=()=>JSON.stringify({format:'hub-layout-2',body:JSON.stringify({...flow,status:'reference'}),points,vertical,category,tags})
  let eligible=true,flow=original,points=[],vertical=false,selected='',from='',editing=false,changed=false,saved='',dirty=false
  let z=1,x=0,y=0,drag=null,manual=false
  const idKey=(scope||location.pathname)+'|'+JSON.stringify(original)
@@ -1516,9 +1733,379 @@ function workflowPanel(original,node,scope){
  const storage='hub.workflow.v1.'+original.id+'.'+hash.toString(36)+'.'+(scope||location.pathname)
  const current=()=>flow.steps.find(s=>s.id===selected)
  const confirmDiscard=()=>!dirty||confirm('这次填写的内容还没应用。要放弃这些改动吗？')
- const snapshot=()=>({flow,points,vertical,changed,manual,selected,eligible})
+
+ const libraryKey='hub.workflow.library.v2'
+ const bench=node('dialog','','wf-transfer wf-bench')
+ const runner=box('wf-run'),dispatch=box('wf-dispatch')
+ let category='未分类',tags=[],record='',revision='',preview=null,answers=[],paused=false
+ const meta=()=>({category,tags,record,revision})
+ const docId=()=>globalThis.crypto?.randomUUID?.()||'wf-'+Date.now()+'-'+Math.random().toString(36).slice(2)
+ const types=Object.keys(workflowKinds)
+ const supportsRef=k=>['agent','skill','solution','tool','mcp','knowledge'].includes(k)
+ const buttonList=(entries,cls='wf-options')=>{
+  const list=box(cls)
+  for(const [title,fn,iconName] of entries){
+   const b=button(title,fn)
+   if(iconName)b.prepend(icon(iconName))
+   list.append(b)
+  }
+  return list
+ }
+ function choose(title){
+  const heading=box('wf-transfer-heading')
+  heading.append(node('strong',title),tool('close','关闭',()=>bench.close()))
+  bench.setAttribute('aria-label',title)
+  bench.replaceChildren(heading)
+  if(!bench.open)bench.showModal()
+  bench.scrollTop=0
+ }
+ const feedback=text=>{
+  if(!bench.open){say(text);return}
+  let target=bench.querySelector('.wf-feedback')
+  if(!target){target=box('wf-feedback');target.setAttribute('role','status');bench.append(target)}
+  target.textContent=text
+  target.scrollIntoView({block:'nearest'})
+ }
+ const pending=()=>{
+  if(!dirty)return false
+  feedback('请先应用表单里的修改。')
+  return true
+ }
+ const replaceOK=()=>confirmDiscard()&&(!changed||saved===pack()||confirm('当前改动还没保存。仍要切换流程吗？'))
+ // Only a trusted embedding page may supply a store. The public site has
+ // no endpoint, discovery mechanism, or fallback from a failed private store.
+ const libraryText=()=>host?.store?host.store.read():localStorage.getItem(libraryKey)
+ const conflict='保存失败或版本冲突。请先导出当前草稿，再刷新页面重试。'
+ let saving=false
+ function readLibrary(raw=libraryText()){
+  if(raw===null)return []
+  const rows=workflowArchive(raw)
+  if(!rows)throw Error()
+  return rows
+ }
+ async function writeLibrary(rows,expected){
+  if(saving)return false
+  const text=JSON.stringify({format:'restart-workspace-1',rows})
+  if(!workflowArchive(text)){
+   feedback('已达到本机流程库的容量上限。请先导出草稿或备份全部流程。')
+   return false
+  }
+  try{
+   saving=true
+   shell.inert=bench.inert=true
+   if(host?.store){
+    await host.store.write(text,expected)
+    if(host.store.read()!==text)throw Error()
+   }else{
+    if(libraryText()!==expected)throw Error()
+    localStorage.setItem(libraryKey,text)
+   }
+   return true
+  }finally{
+   saving=false
+   shell.inert=bench.inert=false
+  }
+ }
+ async function restoreBackup(text){
+  const archive=workflowArchive(text)
+  if(!archive?.length){feedback('备份文件为空或已损坏。原有流程没有变化。');return}
+  try{
+   const expected=libraryText(),rows=readLibrary(expected)
+   if(!confirm('将新增 '+archive.length+' 份本机流程并保留各自的历史记录。继续导入吗？'))return
+   const incoming=archive.map(row=>({id:docId(),snapshots:row.snapshots.map(s=>{
+    const {flow:f,points:p,vertical:v,category:cat,tags:labels}=readWorkflowFile(s.text)
+    return {time:s.time,rev:docId(),text:JSON.stringify({format:'hub-layout-2',body:JSON.stringify(f),points:p,vertical:v,category:cat,tags:labels})}
+   })}))
+   if(await writeLibrary([...incoming,...rows],expected))library()
+  }catch{feedback(conflict)}
+ }
+ async function storeVersion(asCopy=false){
+  if(pending())return
+  if(!orderWorkflow(flow)){feedback('内容过长，无法保存为参考稿。请先精简流程。');return}
+  try{
+   const expected=libraryText(),rows=readLibrary(expected),previous=asCopy?null:rows.find(r=>r.id===record)
+   if(record&&!asCopy&&previous?.snapshots[0].rev!==revision){
+    feedback('这份流程已有其他改动。请另存副本，再打开最新版本。')
+    return
+   }
+   const text=pack()
+   if(previous?.snapshots[0].text===text){feedback('这份流程已经保存。');return}
+   const entry={id:previous?.id||docId(),snapshots:[{time:Date.now(),rev:docId(),text},...(previous?.snapshots||[])].slice(0,20)}
+   if(!await writeLibrary([entry,...rows.filter(r=>r.id!==entry.id)],expected))return
+   record=entry.id
+   revision=entry.snapshots[0].rev
+   saved=text
+   if(bench.open)bench.close()
+   bar()
+   say('已保存到「我的流程」。每份流程保留最近 20 次保存记录。')
+  }catch{feedback(conflict)}
+ }
+ function openState(state,entry,latest=false){
+  if(!replaceOK())return
+  const next=orderWorkflow(state.flow)
+  if(!next){feedback('内容超出了工作流格式限制。');return}
+  if(bench.open)bench.close()
+  undo.length=redo.length=0
+  editing=true
+  const narrow=state.vertical??(viewport.clientWidth<640)
+  saved=entry?.snapshots[0].text||''
+  restore({flow:next,points:state.points||flowLayout(next,narrow),vertical:narrow,manual:!!state.points,
+   selected:'',eligible:false,changed:true,category:state.category||'未分类',tags:state.tags||[],
+   record:entry?.id||'',revision:entry?.snapshots[0].rev||''})
+  fit()
+  if(entry&&!latest)say('已打开历史快照。点「保存」可将它另存为新版本。')
+  else if(!entry)say('点步骤修改内容，或用「添加步骤」继续搭建。')
+ }
+ function library(){
+  choose('我的流程')
+  let rows
+  try{rows=readLibrary()}catch{feedback('无法读取流程库。请先导出当前草稿，再刷新页面检查存储。');return}
+  const search=node('input','','wf-search'),select=node('select'),results=box('wf-results')
+  search.type='search'
+  search.placeholder='搜索名称、标签、步骤或登记 ID'
+  search.setAttribute('aria-label',search.placeholder)
+  select.setAttribute('aria-label','按分类筛选')
+  const entries=rows.map(row=>({row,...readWorkflowFile(row.snapshots[0].text)}))
+  select.append(new Option('全部分类',''))
+  for(const name of new Set(entries.map(e=>e.category)))select.append(new Option(name,name))
+  const list=()=>{
+   results.replaceChildren()
+   const query=search.value.trim().toLowerCase()
+   for(const entry of entries){
+    const {row,flow:f,category:cat,tags:labels}=entry
+    if(select.value&&select.value!==cat||![f.title,cat,...labels,...f.steps.flatMap(s=>[s.name,s.detail,s.ref,workflowKinds[s.kind]])]
+     .join(' ').toLowerCase().includes(query))continue
+    const item=box('wf-library-item')
+    const load=button(f.title,()=>openState(entry,row,true))
+    const history=button('历史 · '+row.snapshots.length,()=>versions(row))
+    item.append(load,history,node('small',[cat,...labels.map(t=>'#'+t),f.steps.length+' 步',new Date(row.snapshots[0].time).toLocaleString()].join('　')))
+    results.append(item)
+   }
+   if(!results.childElementCount)results.append(node('p',rows.length?'没有符合条件的流程。':'还没有保存过流程。新建一份，或从示例开始。'))
+  }
+  const line=box('wf-transfer-line')
+  line.append(search,select)
+  search.oninput=select.onchange=list
+  bench.append(line,results,buttonList([['新建流程',newFlow,'plus'],['导入文件',()=>file.click(),'input']]),
+   node('p',host?.store?'流程和历史保存在本机 Manager。换设备前，请备份全部流程。':'只在当前浏览器和站点保存。换设备或端口前，请先备份全部流程。','wf-help'))
+  list()
+ }
+ function versions(row){
+  choose('历史快照')
+  bench.append(node('p','打开快照不会覆盖当前版本。再次保存时会新增一条记录，最多保留 20 条。','wf-help'))
+  row.snapshots.forEach((snapshot,index)=>{
+   const state=readWorkflowFile(snapshot.text)
+   const item=box('wf-library-item')
+   item.append(node('strong',state.flow.title),button(index?'恢复此版':'打开最新版',()=>openState(state,row,index===0)),
+    node('small',new Date(snapshot.time).toLocaleString()+' · '+state.flow.steps.length+' 步'))
+   bench.append(item)
+  })
+  bench.append(button('返回我的流程',library))
+ }
+ function newFlow(){
+  choose('新建流程')
+  const title=node('input','','wf-search')
+  title.placeholder='流程名称（可稍后填写）'
+  title.setAttribute('aria-label','新流程名称')
+  title.maxLength=80
+  const make=(f,name)=>{
+   const draft=structuredClone(f)
+   draft.id='wf-'+docId().slice(0,36)
+   draft.title=title.value.trim()||name
+   openState({flow:draft})
+  }
+  bench.append(title,buttonList([
+   ['从空白开始',()=>make(workflowTemplate(true),'未命名流程'),'plus'],
+   ['复制原版',()=>make(original,original.title+' 副本'),'step'],
+   ['分支与审批示例',()=>make(workflowTemplate(),workflowTemplate().title),'branch'],
+   ['RSS 去重示例',()=>make(rssWorkflow(),rssWorkflow().title),'solution'],
+   ['从文件导入',()=>file.click(),'input']
+  ]),node('p','每份新流程都有独立的保存记录，原版保持不变。','wf-help'))
+ }
+ function share(){
+  if(pending())return
+  choose('导出与分享')
+  const reference=orderWorkflow(flow)
+  if(!reference){feedback('参考稿超出长度限制，请先精简流程内容。');return}
+  const compact=workflowText(reference)
+  const raw=pack()
+  const fallback=node('textarea','','wf-copytext')
+  fallback.readOnly=true
+  fallback.hidden=true
+  const copy=async text=>{
+   fallback.hidden=true
+   try{await navigator.clipboard.writeText(text);feedback('已复制。分享前请检查内容中是否有私人信息。')}
+   catch{fallback.value=text;fallback.hidden=false;fallback.select();feedback('请手动复制选中的内容。')}
+  }
+  const download=(text,suffix)=>{
+   const a=node('a')
+   a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}))
+   a.download=flow.id+suffix+'.json'
+   a.click()
+   setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  }
+  bench.append(node('strong','工作流草稿'),node('p','包含布局、分类和标签。对方可以直接导入，继续编辑。','wf-help'),
+   buttonList([['下载草稿',()=>download(raw,'.draft')],['复制草稿',()=>copy(raw)]]),
+   node('strong','Hub 参考稿'),node('p','只保留流程和步骤，标记为参考方案。文件不含历史快照或运行权限。','wf-help'),
+   buttonList([['下载 Hub JSON',()=>download(compact,'')],['复制 Hub JSON',()=>copy(compact)]]),node('strong','本机流程库'),
+   node('p','备份全部已保存的流程和历史，不含未保存的修改。请妥善保管文件。','wf-help'),
+   button('备份全部流程',()=>{
+    try{
+     const rows=readLibrary()
+     if(!rows.length){feedback('请先保存一份流程。');return}
+     download(JSON.stringify({format:'restart-workspace-1',rows}),'.workspace')
+    }catch{feedback('无法读取本机流程库。')}
+   }),fallback)
+ }
+ function checkStructure(){
+  if(pending())return
+  const result=parseWorkflow(JSON.stringify(flow))
+  if(!result){say('结构检查未通过。请核对步骤、连线和必填项。');return}
+  choose('检查结构')
+  const issues=[]
+  for(const step of result.steps){
+   if(step.kind==='decision'){
+    const routes=new Set(result.steps.map(s=>s.when))
+    for(const value of ['yes','no'])if(!routes.has(step.id+':'+value))issues.push('「'+step.name+'」没有设置「'+(value==='yes'?'是':'否')+'」分支。')
+   }
+   if(supportsRef(step.kind)&&!step.ref)issues.push('「'+step.name+'」尚未填写能力 ID。')
+   if(step.kind==='parallel'&&result.steps.filter(s=>s.after.includes(step.id)).length<2)issues.push('「'+step.name+'」尚未连到两个并行步骤。')
+  }
+  bench.append(node('strong','结构检查通过 · '+result.steps.length+' 步'),
+    node('p','已核对字段、前置关系和条件指向，没有循环或悬空连线。未调用外部能力，也未授予运行权限。','wf-help'))
+  for(const note of issues)bench.append(node('p',note,'wf-help'))
+  bench.append(button('另存副本',()=>storeVersion(true)),buttonList(result.steps.map((s,i)=>[
+   String(i+1).padStart(2,'0')+'　'+s.name,()=>{
+    bench.close()
+    from=''
+    center(i)
+    select(s.id)
+   },s.kind||'step'])))
+ }
+ function extras(){
+  choose('更多选项')
+  const entries=[['导出与分享',share,'share'],['导入文件',()=>file.click(),'input'],
+   ['另存副本',()=>storeVersion(true),'step'],['还原原版',()=>{bench.close();reset()},'redo']]
+  if(!studio)entries.push(['恢复旧版草稿',()=>{bench.close();restoreDraft()},'undo'])
+  entries.push(['检查结构',checkStructure,'check'],['自动布局',()=>{
+   if(!confirmDiscard())return
+   bench.close()
+   if(update(flow,null,selected,viewport.clientWidth<640))fit()
+  },'fit'])
+  bench.append(buttonList(entries),node('p','支持工作流草稿、Hub JSON、本机备份和部分 n8n 结构文件。','wf-help'))
+  if(!studio)bench.append(button('交给 n8n',()=>{bench.close();transferPanel()},'wf-handoff'))
+ }
+
+ function showSteps(){
+  choose('查找步骤')
+  const input=node('input','','wf-search')
+  input.type='search'
+  input.placeholder='搜索步骤、类型、登记 ID 或说明'
+  input.setAttribute('aria-label',input.placeholder)
+  const results=box('wf-options')
+  const list=()=>{
+   results.replaceChildren()
+   flow.steps.forEach((s,i)=>{
+    const name=workflowKinds[s.kind||'step']
+    if(![s.name,s.detail,s.ref,name].join(' ').toLowerCase().includes(input.value.trim().toLowerCase()))return
+    results.append(button(String(i+1).padStart(2,'0')+' · '+name+'　'+s.name,()=>{
+     bench.close()
+     from=''
+     select(s.id)
+     center(i)
+    }))
+   })
+   if(!results.childElementCount)results.append(node('p','没有匹配的步骤。'))
+  }
+  input.oninput=list
+  bench.append(input,results)
+  list()
+  input.focus()
+ }
+ function addMenu(){
+  if(pending())return
+  choose('添加步骤')
+  bench.append(node('p','新步骤会接在「'+(current()||flow.steps.at(-1)).name+'」之后。','wf-help'),
+   buttonList(types.map(kind=>[workflowKinds[kind],()=>{bench.close();add(kind)},kind])))
+ }
+ const runTitles={current:'当前',choice:'待判断',waiting:'待审批',done:'已走过',skipped:'略过',rejected:'已拒绝'}
+ function rehearse(){
+  if(pending())return
+  from=''
+  answers=[]
+  paused=false
+  editing=false
+  selected=''
+  inspector()
+  nextStep()
+ }
+ function nextStep(choice){
+  if(choice)answers.push(choice)
+  preview=previewWorkflow(flow,answers)
+  const {current:step,count,skipped,complete,stopped}=preview
+  const done=complete||stopped
+  selected=step?.id||''
+  draw()
+  bar()
+  runner.replaceChildren()
+  const summary=box('wf-summary')
+  const progress=node('progress')
+  progress.max=flow.steps.length
+  progress.value=count+skipped
+  progress.setAttribute('aria-label','预演进度')
+  const rejected=stopped&&flow.steps.find(s=>preview.states.get(s.id)==='rejected')
+  summary.append(node('strong',stopped?(rejected.kind==='review'?'复核未通过':'审批已拒绝'):complete?'预演结束':paused?'预演已暂停':'本机预演'),progress,
+   node('small',count+' 步已走过 · '+skipped+' 步略过 · 共 '+flow.steps.length+' 步'))
+  const body=box('wf-summary')
+  const controls=box('wf-transfer-line')
+  const advance=(title,value)=>button(title,()=>nextStep(value),'wf-primary')
+  if(step){
+   body.append(node('strong',step.name),node('span',step.detail))
+   if(!paused){
+    if(step.kind==='approval'||step.kind==='review'){
+     const review=step.kind==='review'
+     body.prepend(node('b',review?'等待复核':'等待审批'))
+     controls.append(advance(review?'通过':'放行','approve'),button('拒绝',()=>nextStep('reject')))
+    }else if(step.kind==='decision')controls.append(advance('是','yes'),advance('否','no'))
+    else controls.append(advance('下一步','next'))
+   }
+   controls.append(button(paused?'继续预演':'暂停',()=>{paused=!paused;nextStep()}))
+  }else{
+   body.append(node('span',stopped?'已停止，后续步骤没有继续。':'预演只检查流程走向，没有调用外部能力。'))
+   controls.append(button('再走一次',rehearse))
+  }
+  controls.append(button('退出预演',()=>{preview=null;selected='';runner.replaceChildren();render();fit()}))
+  runner.append(summary,body,controls)
+  const first=controls.firstChild
+  first.focus({preventScroll:true})
+  const card=cards.get(selected)
+  if(card){
+   const r=card.getBoundingClientRect(),v=viewport.getBoundingClientRect()
+   if(z<.55||r.left<v.left||r.right>v.right||r.top<v.top||r.bottom>v.bottom)center(flow.steps.indexOf(step))
+  }
+  if(runner.getBoundingClientRect().bottom>innerHeight-12)runner.scrollIntoView({block:'end'})
+ }
+ function branchOptions(s){
+  const control=node('select')
+  control.name='when'
+  control.append(new Option('前置完成后继续',''))
+  for(const id of s.after){
+   const parent=flow.steps.find(t=>t.id===id)
+   if(parent?.kind==='decision'){
+    control.append(new Option(parent.name+' · 是',id+':yes'),new Option(parent.name+' · 否',id+':no'))
+   }
+  }
+  control.value=s.when||''
+  return control
+ }
+ function setBranch(data,parent,target){
+  if(data.steps.find(s=>s.id===parent)?.kind!=='decision'||target.when)return
+  const yes=parent+':yes',no=parent+':no'
+  target.when=data.steps.some(s=>s.when===yes)&&!data.steps.some(s=>s.when===no)?no:yes
+ }
+ const snapshot=()=>({flow,points,vertical,changed,manual,selected,eligible,...meta()})
  function restore(state){
-  ;({flow,points,vertical,changed,manual,selected,eligible}=state)
+  ;({flow,points,vertical,changed,manual,selected,eligible,category='未分类',tags=[],record='',revision=''}=state)
   from=''
   render()
  }
@@ -1528,7 +2115,7 @@ function workflowPanel(original,node,scope){
   restore(back.pop())
   fit()
  }
- function update(data,coords,focus=selected,direction=vertical){
+ function update(data,coords,focus=selected,direction=vertical,labels={}){
   const next=orderWorkflow(data)
   if(!next){
    say('请检查必填项、版本号和前置关系。Hub JSON 最多 5985 个字符。每项内容请写在一行内，避开网址、英文双引号、尖括号和反斜杠。')
@@ -1539,7 +2126,7 @@ function workflowPanel(original,node,scope){
   redo.length=0
   const byId=coords&&new Map(data.steps.map((s,i)=>[s.id,coords[i]]))
   restore({flow:next,points:byId?next.steps.map(s=>byId.get(s.id)):flowLayout(next,direction),
-    vertical:direction,changed:true,manual:true,selected:focus,eligible:eligible&&data===flow})
+    vertical:direction,changed:true,manual:true,selected:focus,eligible:eligible&&data===flow,...meta(),...labels})
   return true
  }
  function transform(){
@@ -1601,7 +2188,8 @@ function workflowPanel(original,node,scope){
  meter.append(tool('minus','缩小',()=>zoom(z/1.2)),percent,tool('plus','放大',()=>zoom(z*1.2)),tool('fit','适应画布',fit))
  scene.append(wires)
  viewport.append(scene)
- shell.append(top,tools,viewport,meter,notice,inspect)
+ bench.onkeydown=e=>e.stopPropagation()
+ shell.append(top,tools,viewport,meter,notice,runner,inspect,dispatch,bench)
  root.append(shell,modal,read)
 
  function drawEdges(coords){
@@ -1615,9 +2203,16 @@ function workflowPanel(original,node,scope){
    const dx=vertical?0:span,dy=vertical?span:0
    const path='M'+x1+' '+y1+' C'+[x1+dx,y1+dy,x2-dx,y2-dy,x2,y2].join(' ')
    const arrow=vertical?'m-5 -14 5 6 5 -6':'m-14 -5 6 5 -6 5'
-   const active=selected===s.id||selected===parent
-   const line=svg('path',{d:path+arrow,class:active?'wf-active':''})
+   const inactive=preview&&(preview.states.get(parent)==='skipped'||preview.states.get(s.id)==='skipped')
+   const active=preview?selected===s.id:selected===s.id||selected===parent
+   const line=svg('path',{d:path+arrow,class:inactive?'wf-muted-wire':active?'wf-active':
+    preview?.states.get(s.id)==='done'?'wf-traversed':''})
    wires.append(line)
+   if(s.when?.startsWith(parent+':')){
+    const label=svg('text',{x:(x1+x2)/2,y:(y1+y2)/2+4,class:'wf-route'})
+    label.textContent=s.when.endsWith(':yes')?'是':'否'
+    wires.append(label)
+   }
    if(editing){
     const hit=svg('path',{d:path,class:'wf-hit'})
     const title=svg('title')
@@ -1633,6 +2228,7 @@ function workflowPanel(original,node,scope){
   const data=structuredClone(flow)
   const step=data.steps.find(s=>s.id===id)
   step.after=step.after.filter(k=>k!==parent)
+  if(step.when?.startsWith(parent+':'))step.when=''
   if(update(data,points,id))say('已断开连线。可撤销。')
  }
  function connect(id,parent=from){
@@ -1643,9 +2239,11 @@ function workflowPanel(original,node,scope){
   const target=data.steps.find(s=>s.id===id)
   if(target.after.includes(parent)){say('这两个步骤已经连上了。');return}
   target.after.push(parent)
+  setBranch(data,parent,target)
   if(!update(data,points,id))say('这条连线会形成循环，或超出 Hub JSON 长度限制。')
  }
  function select(id){
+  if(preview)return
   if(from){connect(id);return}
   if(!confirmDiscard())return
   selected=id
@@ -1675,11 +2273,14 @@ function workflowPanel(original,node,scope){
   drawEdges(points)
   flow.steps.forEach((s,i)=>{
    const count=flow.steps.filter(t=>t.after.includes(s.id)).length
-   const key=!s.after.length?'input':!count?'output':s.after.length>1?'merge':count>1?'branch':
+   const key=s.kind&&s.kind!=='step'?s.kind:!s.after.length?'input':!count?'output':s.after.length>1?'merge':count>1?'branch':
     /检[查验]|核对|审|去重|验证|测试/.test(s.name)?'check':/改写|撰写|编辑|写入/.test(s.name)?'edit':/读取|提取|搜/.test(s.name)?'search':'step'
-   const role=!s.after.length?'起点':!count?'终点':s.after.length>1?'汇合':count>1?'分支':'步骤'
+   const state=preview?.states.get(s.id)
+   const role=state==='waiting'&&s.kind==='review'?'待复核':runTitles[state]||(s.kind&&s.kind!=='step'?workflowKinds[s.kind]:!s.after.length?'起点':!count?'终点':s.after.length>1?'汇合':count>1?'分支':'步骤')
    const card=box('wf-node'+(selected===s.id?' wf-selected':'')+(from===s.id?' wf-linking':''))
    card.dataset.id=s.id
+   card.dataset.kind=s.kind||'step'
+   if(state)card.dataset.state=state
    card.style.transform='translate('+points[i][0]+'px,'+points[i][1]+'px)'
    const main=button('',()=>select(s.id),'wf-face')
    main.title=s.name+' · '+s.detail
@@ -1807,10 +2408,43 @@ function workflowPanel(original,node,scope){
   inspect.hidden=!s&&!(editing&&selected==='@')
   if(inspect.hidden)return
   if(!editing){
+   if(s.ref)inspect.append(node('div',workflowKinds[s.kind]+' · '+s.ref,'flow-error'))
    inspect.append(node('strong',s.name),node('p',s.detail),node('div','异常处理 · '+s.failure,'flow-error'))
    return
   }
   const form=node('form','','wf-form')
+  const field=(title,input)=>{
+   const label=node('label',title)
+   label.append(input)
+   form.append(label)
+  }
+  let kind,ref,branch
+  if(s){
+   kind=node('select')
+   kind.name='kind'
+   for(const type of types)kind.append(new Option(workflowKinds[type],type))
+   kind.value=s.kind||'step'
+   field('步骤类型',kind)
+   ref=node('input')
+   ref.name='ref'
+   ref.value=s.ref||''
+   ref.placeholder='可选，填写已登记的 ID'
+   ref.maxLength=128
+   field('能力引用',ref)
+   const toggle=()=>{ref.parentElement.hidden=ref.disabled=!supportsRef(kind.value)}
+   kind.onchange=toggle
+   toggle()
+  }else{
+   const cat=node('input'),labels=node('input')
+   cat.name='category'
+   cat.value=category
+   cat.maxLength=32
+   cat.required=true
+   labels.name='tags'
+   labels.value=tags.join('，')
+   field('分类',cat)
+   field('标签（用逗号分隔）',labels)
+  }
   const fields=s?{name:'步骤名称',detail:'操作说明',failure:'异常处理'}:
    {title:'流程名称',version:'版本号',trigger:'触发条件',input:'输入',output:'输出',source:'来源',dependencies:'所需资源（每行一项）'}
   for(const [key,title] of Object.entries(fields)){
@@ -1844,6 +2478,18 @@ function workflowPanel(original,node,scope){
    }
    if(list.childElementCount===1)list.append(node('span','没有可选的前置步骤'))
    form.append(list)
+   branch=branchOptions(s)
+   field('进入条件',branch)
+   const setOptions=()=>{
+    const ids=[...list.querySelectorAll('input:checked')].map(c=>c.value)
+    const before=branch.value
+    const options=branchOptions({...s,after:ids})
+    branch.replaceChildren(...options.children)
+    branch.value=[...branch.options].some(o=>o.value===before)?before:''
+    branch.parentElement.hidden=branch.options.length<2
+   }
+   list.onchange=setOptions
+   setOptions()
   }
   const controls=box('wf-bar')
   const submit=button('应用修改',null,'wf-primary')
@@ -1854,7 +2500,10 @@ function workflowPanel(original,node,scope){
     if(!confirm('删除「'+s.name+'」和它的全部连线？'))return
     const data=structuredClone(flow)
     data.steps=data.steps.filter(t=>t.id!==s.id)
-    for(const t of data.steps)t.after=t.after.filter(id=>id!==s.id)
+    for(const t of data.steps){
+     t.after=t.after.filter(id=>id!==s.id)
+     if(t.when?.startsWith(s.id+':'))t.when=''
+    }
     update(data,points.filter((p,i)=>flow.steps[i].id!==s.id),'')
    },'wf-remove')
    remove.disabled=flow.steps.length===1
@@ -1868,27 +2517,48 @@ function workflowPanel(original,node,scope){
   form.onsubmit=e=>{
    e.preventDefault()
    const values=new FormData(form)
-   const data=structuredClone(flow)
+   let labels={}
+   const data=structuredClone(s&&(kind.value!=='step'||flow.schema===2)?workflowV2(flow):flow)
    const dest=s?data.steps.find(t=>t.id===s.id):data
    for(const key of Object.keys(fields))dest[key]=values.get(key).trim()
    if(s){
+    if(data.schema===2){
+     dest.kind=kind.value
+     dest.ref=ref.disabled?'':ref.value.trim()
+     dest.when=branch.value
+     if(dest.kind!=='decision'&&s.kind==='decision'&&data.steps.some(t=>t.when.startsWith(s.id+':'))){
+      if(!confirm('换型会清除本步骤的「是」和「否」条件，保留连线。继续吗？'))return
+      for(const t of data.steps)if(t.when.startsWith(s.id+':'))t.when=''
+     }
+     if(dest.ref&&!/^[A-Za-z][A-Za-z0-9._:-]{0,127}$/.test(dest.ref)){
+      feedback.textContent='请填写登记 ID，以英文字母开头，最多 128 个字符。'
+      return
+     }
+    }
     const ids=values.getAll('after')
     dest.after=s.after.filter(id=>ids.includes(id)).concat(ids.filter(id=>!s.after.includes(id)))
    }else dest.dependencies=dest.dependencies.split(/\r?\n/).map(t=>t.trim()).filter(Boolean)
-   if(update(data,points)){
+   if(!s){
+    labels={category:values.get('category').trim(),tags:[...new Set(values.get('tags').split(/[,，]/).map(t=>t.trim()).filter(Boolean))]}
+    if(!workflowLabels(labels.category,labels.tags)){feedback.textContent='请填写分类，标签最多 12 个，每项不超过 32 个字符。';return}
+   }
+   if(update(data,points,selected,vertical,labels)){
     say('已应用修改。要保留改动，请保存草稿或导出文件。')
    }else feedback.textContent=notice.textContent
   }
   inspect.append(form)
  }
- function add(){
+ function add(kind='step'){
   if(!confirmDiscard())return
   let i=flow.steps.length+1
   while(flow.steps.some(s=>s.id==='step'+i))i++
   const id='step'+i
   const parent=current()||flow.steps.at(-1)
-  const data=structuredClone(flow)
-  data.steps.push({id,name:'新步骤',detail:'填写操作说明',failure:'填写处理办法',after:[parent.id]})
+  const data=structuredClone(kind==='step'?flow:workflowV2(flow))
+  const step={id,name:kind==='step'?'新步骤':workflowKinds[kind],detail:'填写操作说明',failure:'填写处理办法',after:[parent.id]}
+  if(data.schema===2)Object.assign(step,{kind,ref:'',when:''})
+  setBranch(data,parent.id,step)
+  data.steps.push(step)
   const [a,b]=points[flow.steps.indexOf(parent)]
   let cx=a+(vertical?0:242),cy=b+(vertical?124:0)
   while(points.some(([px,py])=>Math.abs(cx-px)<width+16&&Math.abs(cy-py)<height+16)){
@@ -1897,20 +2567,18 @@ function workflowPanel(original,node,scope){
   }
   if(update(data,cx>20000||cy>20000?null:[...points,[cx,cy]],id)){
    center(flow.steps.length-1)
-   inspect.querySelector('input').select()
+   inspect.querySelector('[name=name]').select()
    reveal()
   }
  }
  function load(text,local){
+  if(!local){
+   try{if(JSON.parse(text)?.format==='restart-workspace-1'){restoreBackup(text);return}}catch{}
+  }
   const state=readWorkflowFile(text)
-  if(!state){say('请检查文件格式。只支持 Hub JSON、草稿和部分 n8n 流程，详见编辑与导入说明。');return}
+  if(!state){feedback('请检查文件格式。可导入 Hub JSON、工作流草稿、本机备份和部分 n8n 流程。');return}
   if(state.n8n&&!confirm('只提取节点类型和连线，不保留原名称、参数或凭据，也不会运行流程。继续导入吗？'))return
-  if(!confirmDiscard()||changed&&pack()!==saved&&!confirm('当前改动还没保存。要替换当前流程吗？'))return
-  if(!update(state.flow,state.points,'',state.vertical??(viewport.clientWidth<640)))return
-  if(local)saved=pack()
-  bar()
-  fit()
-  say(local?'已恢复本机草稿。':'已导入参考方案。请核对步骤和连线。')
+  openState(state)
  }
  const file=node('input')
  file.type='file'
@@ -1920,37 +2588,17 @@ function workflowPanel(original,node,scope){
   const selectedFile=file.files[0]
   file.value=''
   if(!selectedFile)return
-  if(selectedFile.size>1048576){say('请选择不超过 1 MB 的 JSON 文件。');return}
+  if(selectedFile.size>6400000){feedback('文件过大，请检查是否为工作流备份。');return}
   try{
    const text=await selectedFile.text()
-   if(editing)load(text,false)
-  }catch{say('无法读取文件，请检查文件内容。')}
- }
- function saveDraft(){
-  if(dirty){say('请先应用表单里的修改。');return}
-  try{
-   const existing=localStorage.getItem(storage)
-   if(existing&&existing!==saved&&existing!==pack()&&!confirm('本机已有一份草稿。要覆盖它吗？'))return
-   localStorage.setItem(storage,pack())
-   saved=pack()
-   bar()
-   shell.focus({preventScroll:true})
-   say('草稿和布局已保存在当前浏览器。')
-  }catch{say('浏览器无法保存草稿，请导出草稿文件。')}
+   load(text,false)
+  }catch{feedback('无法读取文件，请检查文件内容。')}
  }
  function restoreDraft(){
   let text
   try{text=localStorage.getItem(storage)}catch{say('浏览器无法读取草稿。');return}
   if(text)load(text,true)
   else say('当前浏览器里还没有这份流程的草稿。')
- }
- function exportDraft(){
-  if(dirty){say('请先应用表单里的修改。');return}
-  const link=node('a')
-  link.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}))
-  link.download=flow.id+'.draft.json'
-  link.click()
-  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
  }
  function reset(){
   if(!confirm('还原为原版流程和布局？已保存的本机草稿会保留。'))return
@@ -2045,7 +2693,17 @@ function workflowPanel(original,node,scope){
   const total=flow.steps.reduce((n,s)=>n+s.after.length,0)
   status.textContent=changed?pack()===saved?'草稿已保存':'草稿未保存':
    {reference:'参考方案',checked:'已检查结构',verified:'已验证运行'}[flow.status]
-  info.replaceChildren(status,node('span',flow.steps.length+' 步 · '+total+' 条连线'))
+  const name=node('strong',flow.title,'wf-title')
+  name.title=flow.title
+  if(studio&&!changed)status.textContent='本机示例'
+  info.replaceChildren(name,status,node('span',flow.steps.length+' 步 · '+total+' 条连线','wf-count'))
+  tools.replaceChildren()
+  const large=tool(modal.open?'close':'expand',modal.open?'退出大图':'放大工作区',fullscreen)
+  if(preview){
+   top.append(info,large)
+   say('本机预演只模拟步骤顺序，不会调用能力或发送资料。')
+   return
+  }
   const edit=button(editing?'结束编辑':'编辑流程',()=>{
    if(!confirmDiscard())return
    editing=!editing
@@ -2056,15 +2714,22 @@ function workflowPanel(original,node,scope){
     if(current())reveal()
     else if(viewport.getBoundingClientRect().bottom>innerHeight)shell.scrollIntoView({block:'start'})
    }
-  },'wf-edit wf-primary')
+  },'wf-edit'+(editing?'':' wf-primary'))
   edit.prepend(icon(editing?'check':'edit'))
-  const handoff=button('交给 n8n',transferPanel,'wf-handoff')
-  top.append(info,handoff,edit,tool(modal.open?'close':'expand',modal.open?'退出大图':'放大工作区',fullscreen))
-  tools.replaceChildren()
+  const play=button('预演',rehearse,'wf-play')
+  play.prepend(icon('play'))
+  const create=button('新建',newFlow,'wf-new')
+  create.prepend(icon('plus'))
+  top.append(info,button('我的流程',library,'wf-library'),create,play,edit)
+  if(editing)top.append(button('保存',()=>storeVersion(),'wf-primary wf-save'))
+  const more=button('更多',extras,'wf-extensions')
+  more.title='更多选项'
+  top.append(more)
+  const search=tool('search','查找步骤',showSteps)
   if(editing){
    const back=tool('undo','撤销',()=>history(undo,redo))
    const again=tool('redo','重做',()=>history(redo,undo))
-   const addStep=button('添加步骤',add)
+   const addStep=button('添加步骤',addMenu,'wf-add')
    addStep.prepend(icon('plus'))
    addStep.disabled=flow.steps.length>=32
    back.disabled=!undo.length
@@ -2072,12 +2737,23 @@ function workflowPanel(original,node,scope){
    tools.append(addStep,button('流程设置',()=>{if(confirmDiscard()){selected='@';from='';render();reveal()}}),
     back,again,button('自动布局',()=>{
      if(confirmDiscard()&&update(flow,null,selected,viewport.clientWidth<640))fit()
-    }),button('保存草稿',saveDraft),button('恢复草稿',restoreDraft),button('导入 JSON',()=>file.click()),
-    file,button('导出草稿',exportDraft),button('还原原版',reset))
+    }),button('检查结构',checkStructure))
   }
+  if(editing)tools.append(search,large)
+  else top.append(search,large)
+  if(host?.dispatch)tools.append(button('核对项目能力',()=>{
+   if(pending())return
+   const area=box('wf-capabilities')
+   const checked=parseWorkflow(JSON.stringify(flow))
+   if(!checked){say('请先核对流程结构。');return}
+   dispatch.replaceChildren(node('p','核对项目能力不会运行流程。','wf-help'),area)
+   host.dispatch(checked,area)
+   dispatch.scrollIntoView({block:'nearest'})
+  },'wf-dispatch-btn'))
   say(from?'点目标步骤完成连线，按 Esc 取消。':editing?'拖动步骤可调整位置。从输出端拖到下一步即可连线，点线可断开。':'点步骤看说明，拖动画布平移。')
  }
  function render(){
+  dispatch.replaceChildren()
   const active=shell.contains(document.activeElement)||drag?.active
   bar()
   draw()
@@ -2085,14 +2761,17 @@ function workflowPanel(original,node,scope){
   const reader=workflowReader(flow,node,()=>dirty)
   const hint=node('details')
   hint.append(node('summary','编辑与导入说明'),
-   node('p','选中步骤后，用 Alt + 方向键移动，用 Ctrl + Z 或 ⌘ + Z 撤销。每份流程只保留一份本机草稿。要换浏览器或端口，请先导出草稿，保留节点位置。'),
+   node('p','选中步骤后，用 Alt + 方向键移动，用 Ctrl + Z 或 ⌘ + Z 撤销。点「保存」可保留最近 20 次快照。换浏览器或端口前，在「更多 → 导出与分享」中备份全部流程。'),
    node('p','可导入 Hub JSON、草稿和部分 n8n 文件，限 1 MB、32 步。n8n 流程须由一个手动触发器启动，其余节点只支持设置字段、合并和去重。导入时只保留节点类型和连线，舍弃原名称、参数和凭据。'))
   read.replaceChildren(hint,...reader.childNodes)
   if(changed)read.prepend(node('strong',flow.title))
   if(active&&!shell.contains(document.activeElement))shell.focus({preventScroll:true})
  }
  points=flowLayout(flow,vertical)
- render()
+ editing=!!studio
+ if(studio==='new')openState({flow:{...workflowTemplate(true),id:'wf-'+docId()}})
+ else render()
+ if(studio==='library')requestAnimationFrame(library)
  return root
 }
 // END HUB WORKFLOW PANEL
@@ -2253,14 +2932,17 @@ async function load(file){
  try{
   const all=await validateHubIndex(await readIndex(file))
   const next=library(all)
-  desk=workbench(next.rows,all.catalog,r=>title(r.entry),link,()=>{page=0;browse()})
+  desk=workbench(next.rows,all.catalog,r=>title(r.entry),link,reason=>{
+   if(reason==='resize'&&!$('studio').hidden){desk.draw();return}
+   page=0;browse()
+  })
   next.dimension=desk.dimension
   desk.index(next.text)
   const switchSource=loaded&&(file||local)
   db=next
   local=!!file
   loaded=true
-  if(switchSource){project='';reset();location.hash=''}
+  if(switchSource){project='';reset();if($('studio').hidden)location.hash=''}
   if(!db.counts.has(project))project=''
   const previous=filters.map(k=>$(k).value)
   projects()
@@ -2297,14 +2979,14 @@ $('next').onclick=()=>move(1)
 history.scrollRestoration='manual'
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,location.hash?0:position)})
 window.addEventListener('keydown',e=>{
- if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!$('filters').hidden&&$('detail').hidden&&!['INPUT','SELECT'].includes(e.target.tagName)){
+ if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&$('studio').hidden&&!$('filters').hidden&&$('detail').hidden&&!['INPUT','SELECT'].includes(e.target.tagName)){
   e.preventDefault()
   $('search').focus()
  }
 })
 if(source)$('source').href='https://github.com/'+source+'/tree/HEAD/hub'
+if(!online||['#studio','#new','#library'].includes(location.hash))render()
 if(online)load()
-else render()
 </script>
 </body>
 </html>

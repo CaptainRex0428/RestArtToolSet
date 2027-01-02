@@ -292,18 +292,23 @@ function knowledgePanel({post,btn,chip,esc,msg,errors}){
 
 // The dashboard never receives host credentials, raw instance records or the execution ticket.
 function mountWorkflowRun(parent,post,configured){
- const area=document.createElement('section')
+ const area=document.createElement('div')
  area.className='panel knowledge runPanel'
- area.innerHTML='<div class="between"><h2>n8n 工作流</h2><button type="button" id="runList">读取本机清单</button></div>'+
+ area.innerHTML='<div class="between"><h2>RestArt Workflow</h2><a class="accent" href="workflow.html#studio" target="_blank" rel="noopener noreferrer">打开工作流工作室 ↗</a></div>'+
+  '<p>可以直接画流程、保存版本和导入文件。想试本机调度，点「新建」，选「RSS 去重示例」，再点「核对项目能力」。</p>'+
+  '<small>点「保存」后，流程和版本会留在本机。重启后点「我的流程」继续编辑。</small>'
+ const optional=document.createElement('details')
+ area.append(optional)
+ optional.innerHTML='<summary>可选扩展 · n8n 工作流</summary><div class="between"><h2>n8n 工作流</h2><button type="button" id="runList">读取本机清单</button></div>'+
   '<small>交接码用于核对 Hub 原版。运行的是你另选的 n8n 实例流程，画布和草稿不会上传。</small>'+
   '<details><summary>首次使用或找不到流程？</summary><ol>'+
-  '<li>先保存知识库地址，刷新本机镜像。到「授权矩阵」核对项目的 MCP、Sync、功能包权限，启用 Turing MCP 0.10.1 或同系列更新补丁、Sync 和 Development 的「流程自动化」。</li>'+
+  '<li>先保存知识库地址，刷新本机镜像。到「授权矩阵」核对项目的 MCP、Sync、功能包权限，启用 Turing MCP 0.10.1 及同系列后续补丁或 0.11.x、Sync 和 Development 的「流程自动化」。</li>'+
   '<li>在 n8n 开启实例级 MCP，开放指定流程。通过安全渠道向启动 Manager 的进程注入 TURING_N8N_TOKEN，再重开 Manager。不要把令牌填进网页或配置文件。</li>'+
   '<li>在本机维护 ~/.turing/toolset/n8n.json。下方仅供参考，请替换项目、真实根目录、实例和流程 ID，保留已有项目。</li></ol>'+
   '<code>[{"projectId":"demo","root":"/path/to/project","endpoint":"http://127.0.0.1:5678/mcp-server/http","workflows":[{"id":"exampleFlow"}]}]</code>'+
   '<p>只填 ID 可查版本。点击「查看草稿版本」后，核对实例里的实际步骤，再把对应项改成 {"id":"exampleFlow","manual":"核准的版本 ID"}，重新读取清单。仅支持手动运行，无额外输入。</p></details>'+
   '<fieldset hidden><div class="fields"><label>Hub 原版<select id="runRef"></select></label><label>执行项目<select id="runProject"></select></label></div>'+
-  '<div class="fields"><label>或粘贴原版交接码<input id="runCode" maxlength="6200" autocomplete="off" spellcheck="false" placeholder="hub-n8n:v1:…"></label></div>'+
+  '<div class="fields"><label>或粘贴原版交接码<input id="runCode" maxlength="6200" autocomplete="off" spellcheck="false" placeholder="restart-workflow:v2:… 或 hub-n8n:v1:…"></label></div>'+
   '<button type="button" id="runTargets">核对原版和项目权限</button>'+
   '<div id="runAllowed" hidden><p id="runMatch"></p><div class="fields"><label>n8n 实例流程<select id="runWorkflow"></select></label></div>'+
   '<div class="line"><button type="button" id="runDetails">查看草稿版本</button><button type="button" id="runPreview">连接并核对版本</button></div></div>'+
@@ -311,12 +316,12 @@ function mountWorkflowRun(parent,post,configured){
   '<p class="warn">手动运行也可能写入数据、发消息或产生费用。请在实例中核对流程，运行期间不要修改版本。</p>'+
   '<div class="line"><button type="button" id="runCancel">取消</button><button type="button" id="runExecute" class="accent">确认运行一次</button></div></div></fieldset>'+
   '<div role="status" id="runMessage"></div><button type="button" id="runStatus" hidden>查询执行状态</button>'
- parent.append(area)
+ parent.prepend(area)
  const at=id=>area.querySelector('#run'+id)
  const form=area.querySelector('fieldset')
  const say=text=>{at('Message').textContent=text}
  const issues={
-  N8N_INSTALL:'请更新并启用 Turing MCP 0.10.1 或同系列更新补丁，核对插件来源后重新打开 Manager。',
+  N8N_INSTALL:'请更新并启用 Turing MCP 0.10.1 及同系列后续补丁或 0.11.x，核对插件来源后重新打开 Manager。',
   N8N_ACCESS:'项目未通过授权核对。请检查目录关联、自动化技能和项目权限。',
   N8N_PROFILE:'未找到唯一有效的项目清单。请按首次使用说明核对 n8n.json。',
   N8N_TOKEN_REQUIRED:'启动 Manager 的进程缺少有效令牌。请按首次使用说明重新配置。',

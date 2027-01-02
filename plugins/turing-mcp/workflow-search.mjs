@@ -18,7 +18,7 @@ function* records(pack,allowed){
  for(const {id,skillId,title,version,status,keywords,sha256,body} of doc.workflows){
   if(!allowed.includes(skillId))continue
   const local=pluginId===development&&skillId===automation&&id===rss&&status==='verified'
-  const summary={...base,workflowId:id,skillId,title,version,status,mode:local?'local':'plan',
+  const summary={...base,workflowId:id,skillId,title,version,status,schema:body.schema,mode:local?'local':body.schema===2&&status!=='reference'?'native':'plan',
    fingerprint:digest([pluginId,pluginVersion,skillId,sha256,pack.hash])}
   yield {summary,keywords,body}
  }
@@ -127,8 +127,9 @@ function score(record,{focus,wanted,n8n,browse,numbers,ids}){
  if(numbers.length)return row&&numbers.includes(Number(workflowId.split('-')[1]))?10000:0
  if(ids.length||n8n&&!row)return 0
  const normalizedTitle=normalize(title)
- const exact=keywords.concat(nodes).map(normalize)
- const available=(row?nodes:keywords).map(service)
+ const refs=record.body?.steps.flatMap(s=>s.ref?[s.ref,s.name]:[])??[]
+ const exact=keywords.concat(nodes,refs).map(normalize)
+ const available=(row?nodes:keywords.concat(refs)).map(service)
  const matched=wanted.filter(k=>available.some(name=>includes(name,k)))
  if(wanted.length!==matched.length)return 0
  const search=[normalizedTitle,...exact,normalize(row?.path??'')].join(' ')

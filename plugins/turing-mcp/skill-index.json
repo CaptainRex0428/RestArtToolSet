@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "pluginId": "turing-mcp",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "skills": [
     {
       "skillId": "turing-mcp",
       "entry": "SKILL.md",
       "description": "在已授权项目中，开始任务前用 Turing MCP 检索技能、智能体、内置方案、工具、经验和知识库资料。协调 Keeper 整理指定决策的定稿，按明确请求预览入库、核对 Sync 逐条回执。也可检查资产重复、预览蒸馏、工具收录、能力变更和项目安装。按单条授权自动发布知识、技能和独立方案。需要分享独立插件 ZIP 时配合 Turing Export 选取和打包。",
-      "fingerprint": "b7b0b6e3fe094167065f8510b10a1638e6f6b1264e5639ce8a4eaec9d7ff3c7d",
+      "fingerprint": "33c33c99f2547c61bb5dda93190e1a9980addd04e18bf4d4003595d3c3c73ff7",
       "files": [
         {
           "path": "SKILL.md",
-          "bytes": 16819,
-          "sha256": "33db99db0a490eb4c375de2bc60e5e325d40442fd83d245ed786202801528907",
+          "bytes": 17173,
+          "sha256": "9231efa756e99b83656f326b10f503f0683220a4b4b054f0b58ce1a873b9c79d",
           "links": [
             {
               "label": "交接与回执核对",
@@ -21,6 +21,10 @@
             {
               "label": "从本地成果到远程回执",
               "path": "references/after-save.md"
+            },
+            {
+              "label": "通用工作流交付规范",
+              "path": "references/workflow-delivery.md"
             },
             {
               "label": "工作流检索与本机处理",
@@ -45,10 +49,39 @@
           "links": []
         },
         {
-          "path": "references/workflows.md",
-          "bytes": 2433,
-          "sha256": "39f37305254bf62ed1007bc329caef4a64e0fefc700d467de4583688634ace67",
+          "path": "references/workflow-delivery.md",
+          "bytes": 4043,
+          "sha256": "220554df4699ad046d1175109ea44ca139abc515b96b321aae9b72510cff6579",
           "links": [
+            {
+              "label": "订阅条目复核示例",
+              "path": "references/workflow-example.json"
+            },
+            {
+              "label": "工作流检索与本机处理",
+              "path": "references/workflows.md"
+            }
+          ]
+        },
+        {
+          "path": "references/workflow-example.json",
+          "bytes": 1435,
+          "sha256": "c86e6295e6b392621c2cd1a6ad48b2b334f7b894bb59fe302e2ff9160c366f67",
+          "links": []
+        },
+        {
+          "path": "references/workflows.md",
+          "bytes": 5503,
+          "sha256": "6423fe7b3823c574d2de69ec89c3d826c972c7255e1414f87eca6706493b3d38",
+          "links": [
+            {
+              "label": "通用工作流交付规范",
+              "path": "references/workflow-delivery.md"
+            },
+            {
+              "label": "订阅条目复核示例",
+              "path": "references/workflow-example.json"
+            },
             {
               "label": "n8n 实例",
               "path": "references/n8n.md"
@@ -67,7 +100,7 @@
   "mcp": {
     "server": "turing_mcp",
     "entry": "./mcp.mjs",
-    "fingerprint": "874e497d9e13f59c15c5c05edde78fc99ae96bdffee0005c927f5f0cb0277645",
+    "fingerprint": "2b69b7dd2e8e826842cbdf41f15b49687866ae652fa976342d12594c3a998587",
     "operations": [
       {
         "id": "turing_agent_resolve",
@@ -131,8 +164,8 @@
       },
       {
         "id": "turing_search",
-        "purpose": "即使没有 Hook，主会话接到项目任务时也先传简短主题，省略 sources。主会话逐项核权并核对目标和输入输出。routing.status=ambiguous 时只读比较 candidates，不派发。能判定时保留约束，用明确编号重查。仅宿主允许且 routing.status=ready 时按 tasks 的 hostRole 自动分派，无需再次确认。核对 combination.order，sequential 依次验收，independent 仅无依赖和冲突时并行。等待并核验结果，合并互补项，暂停采用冲突项。子任务禁止递归。只有建模任务返回 hostLoad 时，才按该字段指定的索引自动选读随包方法。可复用可信且启用的同版原生入口。禁用、冲突或未授权时停止，另核对软件环境。不安装软件，不执行检索结果。核对 results.workflows，按唯一来源 workflows、pluginId 和 workflowId 查步骤。仅在项目允许、任务明确且 hostRun.status=ready 时按 entry 处理。crayon-run.mjs 用于动画，workflow-run.mjs 只做本机计划或 RSS 整理。n8n-run.mjs 默认离线规划，访问实例须明确授权，执行另需确认。检索主题超过 200 字时保留目标与全部限制再缩写。将当前项目、未截断的原始任务和获准的 request 以 JSON 交给标准输入。需要文件时先核对路径。未执行前不报告已生成。子任务只读规划不限制主会话已获准的发布。用唯一来源 hub 和 delivery 核对 Sync 的单条回执，核对同一项目、目标和版本的 onlineSynced，检索命中不能证明已入库。",
-        "fingerprint": "1a1f7b31b9402db05e7fd7823ace554c333940c52d76aca50b55087620de3d12"
+        "purpose": "即使没有 Hook，主会话接到项目任务时也先传简短主题，省略 sources。主会话逐项核权并核对目标和输入输出。routing.status=ambiguous 时只读比较 candidates，不派发。能判定时保留约束，用明确编号重查。仅宿主允许且 routing.status=ready 时按 tasks 的 hostRole 自动分派，无需再次确认。核对 combination.order，sequential 依次验收，independent 仅无依赖和冲突时并行。等待并核验结果，合并互补项，暂停采用冲突项。子任务禁止递归。只有建模任务返回 hostLoad 时，才按该字段指定的索引自动选读随包方法。可复用可信且启用的同版原生入口。禁用、冲突或未授权时停止，另核对软件环境。不安装软件，不执行检索结果。核对 results.workflows，按唯一来源 workflows、pluginId 和 workflowId 查步骤。仅在项目允许、任务明确且 hostRun.status=ready 时按 entry 处理。crayon-run.mjs 用于动画，workflow-run.mjs 在本机规划和分派，仅核准的处理器可自动执行。n8n-run.mjs 默认离线规划，访问实例须明确授权，执行另需确认。检索主题超过 200 字时保留目标与全部限制再缩写。将当前项目、未截断的原始任务和获准的 request 以 JSON 交给标准输入。需要文件时先核对路径。未执行前不报告已生成。子任务只读规划不限制主会话已获准的发布。用唯一来源 hub 和 delivery 核对 Sync 的单条回执，核对同一项目、目标和版本的 onlineSynced，检索命中不能证明已入库。",
+        "fingerprint": "eb4355ec824e74bc038f0be8ec23839c4c1284059c09fbdc277eede6f6660f00"
       },
       {
         "id": "turing_skill_find",

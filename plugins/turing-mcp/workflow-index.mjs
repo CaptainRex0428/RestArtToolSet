@@ -1,5 +1,6 @@
 // Workflows are inert data. Resolve only registered package files, never a
 // request path, node implementation, or URL embedded in a workflow.
+import {parseWorkflow} from './workflow-contract.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
@@ -25,14 +26,14 @@ const read=(file,max,hash)=>{
 }
 function verifyBody(body,row){
  shape(body,['schema','id','title','version','status','trigger','input','output','source','dependencies','steps'])
- valid(body.schema===1&&['id','title','version','status'].every(key=>body[key]===row[key])&&
+ valid(parseWorkflow(JSON.stringify(body))&&['id','title','version','status'].every(key=>body[key]===row[key])&&
   ['trigger','input','output','source'].every(key=>text(body[key],1024))&&strings(body.dependencies,32,256)&&
   Array.isArray(body.steps)&&body.steps.length>=1&&body.steps.length<=32&&JSON.stringify(body).length+15<=6000)
  valid(!/\\|:\/\/|www\.|[<>]/i.test(JSON.stringify(body))&&unique(body.dependencies)&&
   [body.title,body.trigger,body.input,body.output,body.source,...body.dependencies,...body.steps.flatMap(s=>[s.name,s.detail,s.failure])].every(s=>s===s.trim()))
  const prior=new Set()
  for(const step of body.steps){
-  shape(step,['id','name','detail','after','failure'])
+  shape(step,['id','name','detail','after','failure',...(body.schema===2?['kind','ref','when']:[])])
   valid(stepId(step.id)&&!prior.has(step.id)&&text(step.name)&&text(step.detail,2048)&&text(step.failure,1024)&&
    strings(step.after)&&unique(step.after)&&step.after.every(key=>prior.has(key)))
   prior.add(step.id)

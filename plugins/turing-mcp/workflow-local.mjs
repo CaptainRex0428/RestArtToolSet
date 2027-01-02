@@ -1,3 +1,4 @@
+import {parseWorkflow} from './workflow-contract.mjs'
 import {createHash} from 'node:crypto'
 import {check} from './access.mjs'
 import {rss} from './workflow-search.mjs'
@@ -50,7 +51,17 @@ export function localResult(workflow,request,query){
 export function validateInput(input){
  check(plain(input,['root','projectId','query','request'])&&safe(input.query,4096))
  const r=input.request
- check(plain(r,['pluginId','workflowId','fingerprint','action','items'])&&
+ if(r?.answers!==undefined)check(r.action==='run'&&r.answers&&typeof r.answers==='object'&&!Array.isArray(r.answers)&&Object.keys(r.answers).length<=32)
+ if(r?.resume!==undefined)check(r.action==='run'&&plain(r.resume,['digest','waiting'])&&
+  typeof r.resume.digest==='string'&&/^[a-f0-9]{64}$/.test(r.resume.digest)&&
+  Array.isArray(r.resume.waiting)&&r.resume.waiting.length<=32&&r.resume.waiting.every(id=>safe(id,64)))
+ if(r?.flow!==undefined){
+  const raw=JSON.stringify(r.flow)
+  check(plain(r,['flow','action','answers','items','resume'])&&['run','plan'].includes(r.action)&&parseWorkflow(raw)&&safe(raw,5985))
+  if(r.items!==undefined)check(r.action==='run'&&Array.isArray(r.items)&&r.items.length<=100)
+  return
+ }
+ check(plain(r,['pluginId','workflowId','fingerprint','action','items','answers','resume'])&&
   ['plan','run'].includes(r.action)&&typeof r.pluginId==='string'&&typeof r.workflowId==='string'&&
   typeof r.fingerprint==='string'&&/^[a-f0-9]{64}$/.test(r.fingerprint))
 }

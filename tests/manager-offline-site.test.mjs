@@ -83,6 +83,12 @@ test('reviewed Hub script digests permit download but never authorize different 
  const {state,read,download}=fixture(t)
  // A declaration may match the reviewed release while a bundle is stale or altered.
  for(const pin of [
+  // RestArt native workflows, audited static build.
+  'e948223fa597eaf57dbc62b15fe35ccfe7b1099ddc7d0224a812a3e859167e12',
+  '2407ca3dea9de14b349d1076b8ccb747b73e39a78160fed97187a701a08f143c',
+  '4cc46826bae5f033ba71c0539ac67a6429f78af3fc508e8e7efb6d2c88fbef9f',
+  'a491bf6b37f138a7b866b1439641088262c980c8add22afe6803c5d28d958a33',
+  'e87694cf2e67c9a70f3e27ff5ec6f80a415902b4bc479c7c5236f6d6343b2c3e',
   // Hub n8n handoff, audited static build.
   '8e50f217551083152ec45a998384a281a1c0aaf96563c972575391800564cec1',
   '8f4415a6dc99344df3148cafcccb280124edde2107c039668cca606575818b3b',

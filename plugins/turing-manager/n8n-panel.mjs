@@ -4,7 +4,7 @@ import {execFile} from 'node:child_process'
 import path from 'node:path'
 import os from 'node:os'
 import {inventory,text} from './installed.mjs'
-import {readRegistry} from './project-policy.mjs'
+import {executionProjects} from './execution-projects.mjs'
 import {catalogPresentation} from './hub-taxonomy.mjs'
 
 export const runErrors=['N8N_INSTALL','N8N_ACCESS','N8N_PROFILE','N8N_TOKEN_REQUIRED','N8N_MIRROR',
@@ -19,19 +19,13 @@ const name=v=>typeof v==='string'&&/^[\w-]{1,128}$/.test(v)
 
 export function handoff(flow){
  const data=[flow.schema,flow.id,flow.title,flow.status,flow.version,flow.trigger,flow.input,flow.output,
-  flow.source,flow.dependencies,flow.steps.map(s=>[s.id,s.name,s.detail,s.after,s.failure])]
- return 'hub-n8n:v1:'+flow.id+':'+flow.version+':'+digest(data)
-}
-
-function candidates(){
- const state=readRegistry()
- return state?.projects.flatMap(p=>p.linked&&['mcp','sync','packs'].every(k=>p.grants.includes(k))?
-  p.roots.map((root,i)=>({root,projectId:p.projectId,number:i+1,key:digest([p.projectId,root,p.epoch,state.revision])})):[])??[]
+  flow.source,flow.dependencies,flow.steps.map(s=>[s.id,s.name,s.detail,s.after,s.failure,...(flow.schema===2?[s.kind,s.ref,s.when]:[])])]
+ return (flow.schema===2?'restart-workflow:v2:':'hub-n8n:v1:')+flow.id+':'+flow.version+':'+digest(data)
 }
 
 function invoke(scope,request,selection){
  const [tool]=inventory(['turing-mcp']).rows
- check(tool?.status==='ready'&&tool.enabled&&/^0\.10\.[1-9]\d*$/.test(tool.version),'N8N_INSTALL')
+ check(tool?.status==='ready'&&tool.enabled&&/^0\.(?:10\.[1-9]\d*|11\.\d+)$/.test(tool.version),'N8N_INSTALL')
  const file=path.join(path.dirname(tool.file),'n8n-run.mjs')
  text(file)
  const input={projectId:scope.projectId,root:scope.root,query:'Manager n8n',request,selection}
@@ -74,7 +68,7 @@ async function references(load){
  return {stamp,rows}
 }
 
-export function runController({load,projects=candidates,host=invoke,now=Date.now}){
+export function runController({load,projects=executionProjects,host=invoke,now=Date.now}){
  let session=null,review=null,job=null
  function expire(){session=review=job=null}
  async function request(data){
